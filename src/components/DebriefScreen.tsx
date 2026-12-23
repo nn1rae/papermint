@@ -4,18 +4,29 @@ import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
+import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry } from '../engine/pinRegistry';
-import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
+import { reviewTreatment, TREATMENTS } from '../engine/treatment';
+import type {
+  CaseDefinition,
+  Confidence,
+  GameState,
+  PlayerFinding,
+  VerdictChoice,
+} from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
+import { Glossed, Term } from './Glossary';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
+import { RiskReport } from './RiskReport';
 
 interface DebriefScreenProps {
   caseDef: CaseDefinition;
   state: GameState;
   onExportMarkdown: () => void;
+  onShowTerms: () => void;
   onRestartCase: () => void;
   onShowCases: () => void;
 }
@@ -37,6 +48,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   caseDef,
   state,
   onExportMarkdown,
+  onShowTerms,
   onRestartCase,
   onShowCases,
 }) => {
@@ -120,6 +132,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       aria-labelledby="debrief-hero-title"
       data-testid="debrief-screen"
     >
+      <RiskReport caseDef={caseDef} state={state} submission={submission} />
+
       {/* Theatrical Debrief Masthead */}
       <header className="opening-masthead">
         <p className="whisper-eyebrow">
@@ -169,8 +183,14 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-mint" onClick={onExportMarkdown}>
+            <button type="button" className="btn-mint" onClick={() => window.print()}>
+              PRINT OR SAVE REPORT (PDF)
+            </button>
+            <button type="button" className="btn-slate" onClick={onExportMarkdown}>
               EXPORT MY NOTES (.MD)
+            </button>
+            <button type="button" className="btn-slate" onClick={onShowTerms}>
+              TERMS
             </button>
             <button type="button" className="btn-slate" onClick={onRestartCase}>
               PLAY AGAIN
@@ -491,7 +511,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             badgeLabel="CAUGHT"
             badgeClass="pill-tag--mint"
             finding={sf}
-            confidence={playerFinding.confidence}
+            playerFinding={playerFinding}
+            verdict={submission.verdict}
             extraNotes={notes}
           />
         ))}
@@ -502,7 +523,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             badgeLabel="MISJUDGED"
             badgeClass="pill-tag--amber"
             finding={sf}
-            confidence={playerFinding.confidence}
+            playerFinding={playerFinding}
+            verdict={submission.verdict}
             extraNotes={issues}
           />
         ))}
@@ -513,6 +535,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             badgeLabel="MISSED"
             badgeClass="pill-tag--uv"
             finding={sf}
+            verdict={submission.verdict}
             extraNotes={[]}
           />
         ))}
@@ -657,9 +680,12 @@ const FindingDebriefCard: React.FC<{
   badgeLabel: string;
   badgeClass: string;
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
-  confidence?: Confidence;
+  playerFinding?: PlayerFinding;
+  verdict: VerdictChoice;
   extraNotes: string[];
-}> = ({ badgeLabel, badgeClass, finding, confidence, extraNotes }) => (
+}> = ({ badgeLabel, badgeClass, finding, playerFinding, verdict, extraNotes }) => {
+  const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
+  return (
   <article
     style={{
       border: '1px solid var(--border-hairline)',
@@ -674,7 +700,7 @@ const FindingDebriefCard: React.FC<{
     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
       <span className={`pill-tag ${badgeClass}`}>{badgeLabel}</span>
       <span className="pill-tag pill-tag--outline">{finding.id}</span>
-      <ConfidenceTag confidence={confidence} />
+      <ConfidenceTag confidence={playerFinding?.confidence} />
       <span className="pill-tag pill-tag--outline">
         RISK: {finding.likelihood.toUpperCase()} / {finding.impact.toUpperCase()}
       </span>
@@ -685,7 +711,7 @@ const FindingDebriefCard: React.FC<{
 
     <h3 style={{ margin: 0, fontSize: '1.35rem' }}>{finding.title}</h3>
 
-    <p style={{ margin: 0, lineHeight: 1.55 }}>{finding.debriefNarrative}</p>
+    <p style={{ margin: 0, lineHeight: 1.55 }}><Glossed text={finding.debriefNarrative} /></p>
 
     <div
       style={{
@@ -697,6 +723,54 @@ const FindingDebriefCard: React.FC<{
     >
       <strong>{finding.csfSubcategoryId}:</strong> {finding.csfSubcategoryText}
     </div>
+
+    <dl className="debrief-reasons">
+      <div>
+        <dt>
+          <Term name="likelihood">LIKELIHOOD</Term>
+        </dt>
+        <dd>
+          <Glossed text={finding.likelihoodReason} />
+        </dd>
+      </div>
+      <div>
+        <dt>
+          <Term name="impact">IMPACT</Term>
+        </dt>
+        <dd>
+          <Glossed text={finding.impactReason} />
+        </dd>
+      </div>
+      <div>
+        <dt>WHY {CSF_FUNCTION_NAMES[finding.csfFunction].toUpperCase()}</dt>
+        <dd>{CSF_GUIDE[finding.csfSubcategoryId].why}</dd>
+      </div>
+      <div>
+        <dt>
+          CLOSEST <Term name="ISO 27001">ISO 27001:2022</Term> CONTROLS
+        </dt>
+        <dd>{CSF_GUIDE[finding.csfSubcategoryId].iso.join('; ')}</dd>
+      </div>
+      {finding.ukGdpr && (
+        <div>
+          <dt>
+            <Term name="UK GDPR">UK GDPR</Term>
+          </dt>
+          <dd>{finding.ukGdpr}</dd>
+        </div>
+      )}
+      {playerFinding && treatmentNotes.length > 0 && (
+        <div>
+          <dt>
+            YOUR <Term name="risk treatment">PLAN</Term>
+          </dt>
+          <dd>
+            {playerFinding.treatment && `${TREATMENTS[playerFinding.treatment]}. `}
+            {treatmentNotes.join(' ')}
+          </dd>
+        </div>
+      )}
+    </dl>
 
     {extraNotes.length > 0 && (
       <ul
@@ -745,4 +819,5 @@ const FindingDebriefCard: React.FC<{
       </div>
     </div>
   </article>
-);
+  );
+};

@@ -1027,3 +1027,58 @@ test('sound is on by default and a choice to turn it off is kept', async ({ page
   await page.reload();
   await expect(page.getByRole('button', { name: 'SOUND: OFF' })).toBeVisible();
 });
+
+test('terms explain themselves on hover, and a plan reaches the debrief and the printed report', async ({
+  page,
+}) => {
+  const caseDef = PLAYABLE_CASES[0];
+  const [sf] = decodeCaseSolution(caseDef.encodedSolution).findings;
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+
+  await page.locator(`[data-doc-id="${caseDef.initialDocumentIds[0]}"]`).click();
+  const lines = page.locator('.white-sheet [data-pin-id]');
+  await lines.nth(0).click();
+  await lines.nth(1).click();
+  await page.locator('.white-sheet [data-term]').first().hover();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'TERMS', exact: true }).click();
+  await expect(page.locator('dialog')).toContainText('Self-assessment questionnaire');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  const free = page.locator('form button[aria-pressed="false"]', { hasText: '[' });
+  await free.first().click();
+  await free.first().click();
+  await page.locator('#claim-part-select').selectOption(sf.claimPartId);
+  await page.locator('#evidence-part-select').selectOption(sf.evidencePartId);
+  await page.locator('#treatment-select').selectOption('mitigate');
+  await page.locator('#owner-select').selectOption('supplier');
+  await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  await readDebriefNormalizedScore(page);
+
+  const debrief = page.getByTestId('debrief-screen');
+  await expect(debrief).toContainText(sf.likelihoodReason);
+  await expect(debrief).toContainText(sf.impactReason);
+  await expect(debrief).toContainText('The owner should be somebody inside the client.');
+
+  const report = page.getByTestId('risk-report');
+  await expect(report).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(report).toBeVisible();
+  await expect(debrief).toBeHidden();
+  await expect(report.locator('tbody tr')).toHaveCount(1);
+  await expect(report).toContainText('The supplier');
+  await page.emulateMedia({ media: 'screen' });
+
+  // One case has several missed problems, which is enough to show a pattern.
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await expect(page.getByTestId('weak-spots')).toContainText('You missed');
+});

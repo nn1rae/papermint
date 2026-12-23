@@ -32,6 +32,8 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           }
           for (const f of solution.findings) {
             expect(bundleText).not.toContain(f.debriefNarrative.slice(0, 48));
+            expect(bundleText).not.toContain(f.likelihoodReason);
+            expect(bundleText).not.toContain(f.impactReason);
           }
         }
       }

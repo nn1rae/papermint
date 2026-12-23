@@ -8,6 +8,7 @@ import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
+import { GlossaryDialog, GlossaryTip } from './components/Glossary';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
@@ -81,6 +82,7 @@ export const App: React.FC = () => {
     caseDef.people[0]?.id ?? null
   );
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const [showTerms, setShowTerms] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
@@ -510,6 +512,8 @@ export const App: React.FC = () => {
   const overlays = (
     <>
       <ReactiveWorldLayer />
+      <GlossaryTip />
+      {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
       {openingFolder && !choosingCase && (
         <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
       )}
@@ -588,6 +592,7 @@ export const App: React.FC = () => {
           caseDef={caseDef}
           state={state}
           onExportMarkdown={handleExportMarkdown}
+          onShowTerms={() => setShowTerms(true)}
           onRestartCase={() =>
             setConfirmRequest({
               title: 'Play this case again?',
@@ -712,6 +717,10 @@ export const App: React.FC = () => {
               onClick={handleExportMarkdown}
             >
               EXPORT
+            </button>
+
+            <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
+              TERMS
             </button>
 
             <button

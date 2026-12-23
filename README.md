@@ -15,13 +15,17 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
 5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
-6. **Decide.** You submit your report once. The debrief then shows what you caught, missed and got wrong.
+6. **Decide.** You submit your report once. The debrief then shows what you caught, missed and got wrong, why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
+
+You can also give each finding a treatment, an owner, a date and a residual risk. They are not scored, but they fill the risk register in the report that you can print or save as a PDF.
+
+Words with a dotted underline explain themselves when you point at them. **TERMS** lists them all.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
 ![The evidence desk with ten unread documents](docs/desk.png)
 
-Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
@@ -62,10 +66,14 @@ Run the build before the tests, because they check the built files. `npm run tes
 
 It is built with React, TypeScript, Vite and plain CSS.
 
+## Add a definition
+
+Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the word wherever it appears and adds it to the **TERMS** window. Say only what the word means, never what to look for.
+
 ## Add a case
 
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)).
-2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution.
+2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during a later case.
 4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.
 5. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts).

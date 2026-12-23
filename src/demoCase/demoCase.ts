@@ -20,6 +20,8 @@ const demoSolution: CaseSolution = {
       csfFunction: 'PR',
       csfSubcategoryId: 'PR.AA-03',
       csfSubcategoryText: 'Users, services, and hardware are authenticated.',
+      likelihoodReason: 'Medium: a stolen password is enough, but only from the office and VPN ranges.',
+      impactReason: 'High: the jumpbox leads straight to the systems that manage the vault.',
       evidenceGroups: [
         {
           sourceId: 'doc-02',
@@ -62,6 +64,8 @@ const demoSolution: CaseSolution = {
       csfSubcategoryId: 'RC.RP-03',
       csfSubcategoryText:
         'The integrity of backups and other restoration assets is verified before using them for restoration.',
+      likelihoodReason: 'Medium: a full restore is rarely needed, but every recent test of one has failed.',
+      impactReason: 'High: if the backup cannot be restored, the data may be lost for good.',
       evidenceGroups: [
         {
           sourceId: 'doc-02',

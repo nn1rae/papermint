@@ -1,3 +1,5 @@
+import type { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
+
 export type NistCsfFunction = 'GV' | 'ID' | 'PR' | 'DE' | 'RS' | 'RC';
 
 export type Nist1326Area =
@@ -427,6 +429,11 @@ export interface SolutionFinding {
   csfFunction: NistCsfFunction;
   csfSubcategoryId: string;
   csfSubcategoryText: string;
+  /** One sentence each on why the reference rating is what it is. */
+  likelihoodReason: string;
+  impactReason: string;
+  /** The UK GDPR rules that the problem touches, when it involves personal data. */
+  ukGdpr?: string;
   evidenceGroups: SolutionEvidenceGroup[];
   debriefNarrative: string;
 }
@@ -540,6 +547,11 @@ export interface PlayerFinding {
   csfFunction: NistCsfFunction;
   /** Missing on findings saved before confidence ratings existed. */
   confidence?: Confidence;
+  /** The treatment plan is optional and not scored. */
+  treatment?: keyof typeof TREATMENTS;
+  owner?: keyof typeof RISK_OWNERS;
+  due?: keyof typeof DUE_DATES;
+  residual?: RiskLevel;
 }
 
 /** The finding in the builder that is not saved yet. `id` is set while editing a saved one. */

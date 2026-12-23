@@ -1,3 +1,4 @@
+import { CSF_GUIDE } from './frameworks';
 import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
@@ -339,6 +340,12 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
 
     if (!f.csfSubcategoryId || !f.csfSubcategoryText) {
       fErrors.push('MISSING_CSF_SUBCATEGORY');
+    }
+    if (!CSF_GUIDE[f.csfSubcategoryId]) {
+      fErrors.push('CSF_SUBCATEGORY_NOT_IN_GUIDE');
+    }
+    if (!f.likelihoodReason || !f.impactReason) {
+      fErrors.push('MISSING_RATING_REASON');
     }
 
     findingChecks.push({

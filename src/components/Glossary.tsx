@@ -1,0 +1,147 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { GLOSSARY, type GlossaryEntry } from '../glossary';
+
+const ENTRIES = new Map(GLOSSARY.map((entry) => [entry.term, entry]));
+const TERM_BY_SPELLING = new Map(
+  GLOSSARY.flatMap(({ term, also = [] }) =>
+    [term, ...also].map((spelling) => [spelling.toLowerCase(), term] as const)
+  )
+);
+
+// Longest first, so "special category data" wins over "special category".
+const SPELLINGS = GLOSSARY.filter((entry) => !entry.labelOnly)
+  .flatMap(({ term, also = [] }) => [term, ...also])
+  .sort((a, b) => b.length - a.length)
+  .map((spelling) => {
+    const [first] = spelling;
+    const rest = spelling.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return `[${first.toUpperCase()}${first.toLowerCase()}]${rest}`;
+  });
+
+// Reference codes such as DPIA-04 are names of files, so they are left alone.
+const TERM_PATTERN = new RegExp(`(?<![\\w-])(${SPELLINGS.join('|')})s?(?!\\w|-\\d)`, 'g');
+
+export interface TextPiece {
+  text: string;
+  term?: string;
+}
+
+/** Cuts a text at the glossary terms in it. Only the first use of each term is marked. */
+export function splitTerms(text: string): TextPiece[] {
+  const seen = new Set<string>();
+  const pieces: TextPiece[] = [];
+  let end = 0;
+  for (const match of text.matchAll(TERM_PATTERN)) {
+    const term = TERM_BY_SPELLING.get(match[1].toLowerCase());
+    if (!term || seen.has(term)) continue;
+    seen.add(term);
+    if (match.index > end) pieces.push({ text: text.slice(end, match.index) });
+    pieces.push({ text: match[0], term });
+    end = match.index + match[0].length;
+  }
+  if (end < text.length) pieces.push({ text: text.slice(end) });
+  return pieces;
+}
+
+/** Marks one word or label with the definition of `name`. */
+export const Term: React.FC<{ name: string; children: React.ReactNode }> = ({ name, children }) => (
+  <span className="glossary-term" data-term={name}>
+    {children}
+  </span>
+);
+
+/** Shows a text with its glossary terms marked. */
+export const Glossed: React.FC<{ text: string }> = ({ text }) => (
+  <>
+    {splitTerms(text).map((piece, i) =>
+      piece.term ? (
+        <Term key={i} name={piece.term}>
+          {piece.text}
+        </Term>
+      ) : (
+        piece.text
+      )
+    )}
+  </>
+);
+
+const TIP_WIDTH = 300;
+const TIP_ROOM = 190;
+
+/** The small card beside a marked term. One is enough for the whole page. */
+export const GlossaryTip: React.FC = () => {
+  const [tip, setTip] = useState<{ entry: GlossaryEntry; box: DOMRect } | null>(null);
+
+  useEffect(() => {
+    const onOver = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target.closest('[data-term]') : null;
+      const entry = ENTRIES.get(el?.getAttribute('data-term') ?? '');
+      setTip(el && entry ? { entry, box: el.getBoundingClientRect() } : null);
+    };
+    const hide = () => setTip(null);
+    document.addEventListener('pointerover', onOver);
+    document.addEventListener('keydown', hide);
+    document.addEventListener('scroll', hide, true);
+    return () => {
+      document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('keydown', hide);
+      document.removeEventListener('scroll', hide, true);
+    };
+  }, []);
+
+  if (!tip) return null;
+  const { entry, box } = tip;
+  const above = box.bottom + TIP_ROOM > window.innerHeight;
+  return (
+    <div
+      role="tooltip"
+      className="glossary-tip"
+      style={{
+        width: TIP_WIDTH,
+        left: Math.max(8, Math.min(box.left, window.innerWidth - TIP_WIDTH - 8)),
+        ...(above ? { bottom: window.innerHeight - box.top + 8 } : { top: box.bottom + 8 }),
+      }}
+    >
+      <strong>{entry.term}</strong>
+      {entry.meaning}
+    </div>
+  );
+};
+
+/** Every definition in one list, for players who use a keyboard, a phone or a screen reader. */
+export const GlossaryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="aftermath-dialog"
+      aria-labelledby="glossary-title"
+      onClose={onClose}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <div style={{ padding: '28px 28px 8px' }}>
+        <h2 id="glossary-title" className="section-title">
+          Terms
+        </h2>
+        {/* Focusable, so that arrow keys scroll it. */}
+        <dl className="glossary-list" tabIndex={0} aria-labelledby="glossary-title">
+          {[...GLOSSARY]
+            .sort((a, b) => a.term.localeCompare(b.term, 'en'))
+            .map(({ term, meaning }) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+        </dl>
+      </div>
+      <div className="aftermath-dialog__footer">
+        <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
+          CLOSE
+        </button>
+      </div>
+    </dialog>
+  );
+};

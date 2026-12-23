@@ -8,6 +8,7 @@ import {
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadGameState } from '../engine/storage';
 import type { CaseDefinition } from '../engine/types';
+import { listWeakSpots } from '../engine/weakSpots';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo } from './PixelMintIcons';
 
@@ -60,6 +61,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                 likely: level('likely'),
                 certain: level('certain'),
               },
+              weakSpots: listWeakSpots(played.flatMap((r) => r.judgements ?? [])),
             }
           : null,
     };
@@ -121,6 +123,18 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             </span>
           </div>
           <ConfidenceTallyTags tally={record.confidence} />
+          {record.weakSpots.length > 0 && (
+            <div data-testid="weak-spots">
+              <h3 className="mono-kicker" style={{ margin: '6px 0 8px', color: 'var(--accent-amber)' }}>
+                WHAT TO WORK ON
+              </h3>
+              <ul style={{ margin: 0, paddingLeft: '18px', lineHeight: 1.6 }}>
+                {record.weakSpots.map((spot) => (
+                  <li key={spot}>{spot}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

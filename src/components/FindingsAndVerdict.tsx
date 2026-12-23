@@ -12,7 +12,9 @@ import type {
 } from '../engine/types';
 import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
 import { buildPinRegistry } from '../engine/pinRegistry';
+import { DUE_DATES, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
+import { Term } from './Glossary';
 import { PixelMintLeaf } from './PixelMintIcons';
 
 interface FindingsAndVerdictProps {
@@ -48,6 +50,50 @@ const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
   { value: 'likely', odds: '50 to 80% sure' },
   { value: 'certain', odds: 'Over 80% sure' },
 ];
+
+const RESIDUAL_LEVELS = { low: 'Low', medium: 'Medium', high: 'High' } as const;
+
+/** One optional choice in the treatment plan. */
+function PlanSelect<Key extends string>({
+  id,
+  term,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  term?: string;
+  label: string;
+  value?: Key;
+  options: Record<Key, string>;
+  onChange: (value?: Key) => void;
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="mono-kicker"
+        style={{ display: 'block', marginBottom: '6px' }}
+      >
+        {term ? <Term name={term}>{label}</Term> : label}
+      </label>
+      <select
+        id={id}
+        className="dd-select"
+        value={value ?? ''}
+        onChange={(e) => onChange((e.target.value || undefined) as Key | undefined)}
+      >
+        <option value="">Not decided</option>
+        {(Object.keys(options) as Key[]).map((key) => (
+          <option key={key} value={key}>
+            {options[key]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 // Clauses are sentences, so they drop the button font's capitals and centring.
 const CLAUSE_BUTTON_STYLE: React.CSSProperties = {
@@ -92,6 +138,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     impact = 'high',
     csfFunction = 'PR',
     confidence = 'likely',
+    treatment,
+    owner,
+    due,
+    residual,
   } = draft ?? {};
   const updateDraft = (patch: FindingDraft) =>
     onUpdateDraft({ draftFinding: { ...draft, ...patch } });
@@ -146,6 +196,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
       impact,
       csfFunction,
       confidence,
+      treatment,
+      owner,
+      due,
+      residual,
     });
   };
 
@@ -212,6 +266,11 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     {f.confidence && (
                       <span className="pill-tag pill-tag--outline">
                         CONFIDENCE: {f.confidence.toUpperCase()}
+                      </span>
+                    )}
+                    {f.treatment && (
+                      <span className="pill-tag pill-tag--outline">
+                        TREATMENT: {f.treatment.toUpperCase()}
                       </span>
                     )}
                   </div>
@@ -493,7 +552,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             >
               <div>
                 <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
-                  3A. LIKELIHOOD
+                  3A. <Term name="likelihood">LIKELIHOOD</Term>
                 </span>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   {RISK_LEVELS.map((lvl) => (
@@ -512,7 +571,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
               <div>
                 <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
-                  3B. IMPACT
+                  3B. <Term name="impact">IMPACT</Term>
                 </span>
                 <div style={{ display: 'flex', gap: '6px' }}>
                   {RISK_LEVELS.map((lvl) => (
@@ -535,7 +594,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   className="mono-kicker"
                   style={{ display: 'block', marginBottom: '8px' }}
                 >
-                  3C. NIST CSF 2.0 FUNCTION
+                  3C. <Term name="NIST CSF">NIST CSF 2.0</Term> FUNCTION
                 </label>
                 <select
                   id="csf-function-select"
@@ -586,6 +645,58 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     </span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div role="group" aria-labelledby="treatment-label">
+              <span
+                id="treatment-label"
+                className="mono-kicker"
+                style={{ display: 'block', marginBottom: '8px' }}
+              >
+                5. WHAT SHOULD HAPPEN NEXT? (OPTIONAL, NOT SCORED)
+              </span>
+              <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                Your plan goes into the risk register in your report. The debrief comments on it.
+              </p>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '16px',
+                }}
+              >
+                <PlanSelect
+                  id="treatment-select"
+                  term="risk treatment"
+                  label="TREATMENT"
+                  value={treatment}
+                  options={TREATMENTS}
+                  onChange={(value) => updateDraft({ treatment: value })}
+                />
+                <PlanSelect
+                  id="owner-select"
+                  term="risk owner"
+                  label="RISK OWNER"
+                  value={owner}
+                  options={RISK_OWNERS}
+                  onChange={(value) => updateDraft({ owner: value })}
+                />
+                <PlanSelect
+                  id="due-select"
+                  label="DONE BY"
+                  value={due}
+                  options={DUE_DATES}
+                  onChange={(value) => updateDraft({ due: value })}
+                />
+                <PlanSelect
+                  id="residual-select"
+                  term="residual risk"
+                  label="RESIDUAL RISK"
+                  value={residual}
+                  options={RESIDUAL_LEVELS}
+                  onChange={(value) => updateDraft({ residual: value })}
+                />
               </div>
             </div>
 

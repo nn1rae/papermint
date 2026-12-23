@@ -1,0 +1,114 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { VERDICT_LABELS } from '../engine/evaluator';
+import { CSF_FUNCTION_NAMES } from '../engine/frameworks';
+import { buildPinRegistry } from '../engine/pinRegistry';
+import { DUE_DATES, riskLevel, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
+import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
+
+interface RiskReportProps {
+  caseDef: CaseDefinition;
+  state: GameState;
+  submission: PlayerSubmission;
+}
+
+const LEVELS = { high: 2, medium: 1, low: 0 } as const;
+
+/**
+ * The player's own report as a printable page with a summary and a risk register. It exists only
+ * on paper: the screen hides it. It holds no model answers.
+ */
+export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submission }) => {
+  const pinRegistry = buildPinRegistry(caseDef);
+  const evidence = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
+  const impacts = new Map(caseDef.statementParts.impacts.map((m) => [m.id, m.text]));
+  const risks = state.findings
+    .map((f) => ({ ...f, level: riskLevel(f.likelihood, f.impact) }))
+    .sort((a, b) => LEVELS[b.level] - LEVELS[a.level]);
+  const count = (level: keyof typeof LEVELS) => risks.filter((r) => r.level === level).length;
+  const clauses = (caseDef.clauses ?? []).filter((c) => submission.clauseIds?.includes(c.id));
+  const note = submission.verdict === 'approve_with_conditions' ? submission.conditions.trim() : '';
+
+  return createPortal(
+    <article className="risk-report" data-testid="risk-report">
+      <p className="risk-report__notice">Fictional company, created for a training game (PaperMint)</p>
+      <h1>Third-Party Risk Assessment: {caseDef.supplierName}</h1>
+      <p>
+        <strong>Client:</strong> {caseDef.clientOrganisation}
+        <br />
+        <strong>Service:</strong> {caseDef.proposedService}
+        <br />
+        <strong>Data in scope:</strong> {caseDef.dataHeldSummary}
+      </p>
+
+      <h2>Executive summary</h2>
+      <p>
+        <strong>Recommendation: {VERDICT_LABELS[submission.verdict]}.</strong>{' '}
+        {risks.length === 0
+          ? 'The assessment recorded no risks.'
+          : `The assessment recorded ${risks.length} risk${risks.length === 1 ? '' : 's'}: ${count('high')} high, ${count('medium')} medium and ${count('low')} low.`}
+      </p>
+      {submission.rationale.trim() && (
+        <p style={{ whiteSpace: 'pre-wrap' }}>{submission.rationale.trim()}</p>
+      )}
+
+      {(clauses.length > 0 || note) && (
+        <>
+          <h2>Conditions</h2>
+          <ul>
+            {clauses.map((c) => (
+              <li key={c.id}>{c.text}</li>
+            ))}
+            {note && <li>{note}</li>}
+          </ul>
+        </>
+      )}
+
+      {risks.length > 0 && (
+        <>
+          <h2>Risk register</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Risk and evidence</th>
+                <th>Rating</th>
+                <th>NIST CSF 2.0</th>
+                <th>Treatment</th>
+                <th>Owner</th>
+                <th>Due</th>
+                <th>Residual</th>
+              </tr>
+            </thead>
+            <tbody>
+              {risks.map((r, i) => (
+                <tr key={r.id}>
+                  <td>R{i + 1}</td>
+                  <td>
+                    {evidence.get(r.evidencePartId)} {impacts.get(r.impactPartId)}
+                    <small>
+                      Sources:{' '}
+                      {[...new Set(r.pinIds.map((id) => pinRegistry.get(id)?.sourceTitle ?? id))].join('; ')}
+                    </small>
+                  </td>
+                  <td>
+                    <strong>{r.level}</strong>
+                    <small>
+                      Likelihood {r.likelihood}, impact {r.impact}
+                    </small>
+                  </td>
+                  <td>{CSF_FUNCTION_NAMES[r.csfFunction]}</td>
+                  <td>{r.treatment ? TREATMENTS[r.treatment].split(':')[0] : 'Not decided'}</td>
+                  <td>{r.owner ? RISK_OWNERS[r.owner] : 'Not decided'}</td>
+                  <td>{r.due ? DUE_DATES[r.due] : 'Not decided'}</td>
+                  <td>{r.residual ?? 'Not decided'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </article>,
+    document.body
+  );
+};

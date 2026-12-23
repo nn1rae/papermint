@@ -1,4 +1,5 @@
 import { buildPinRegistry } from './pinRegistry';
+import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 import type {
   CaseDefinition,
   CaseSolution,
@@ -357,7 +358,7 @@ export function evaluateCaseSubmission(
   };
 }
 
-const VERDICT_LABELS: Record<VerdictChoice, string> = {
+export const VERDICT_LABELS: Record<VerdictChoice, string> = {
   approve: 'Approve',
   approve_with_conditions: 'Approve with Conditions',
   reject: 'Reject',
@@ -437,6 +438,10 @@ export function exportInvestigationMarkdown(
         `- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`
       );
       if (f.confidence) lines.push(`- **Confidence:** ${f.confidence.toUpperCase()}`);
+      if (f.treatment) lines.push(`- **Treatment:** ${TREATMENTS[f.treatment]}`);
+      if (f.owner) lines.push(`- **Risk Owner:** ${RISK_OWNERS[f.owner]}`);
+      if (f.due) lines.push(`- **Due:** ${DUE_DATES[f.due]}`);
+      if (f.residual) lines.push(`- **Residual Risk:** ${f.residual.toUpperCase()}`);
       lines.push(
         `- **What was claimed:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
       );

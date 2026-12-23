@@ -14,6 +14,7 @@ import type {
 } from '../engine/types';
 import { extractDocumentPins } from '../engine/pinRegistry';
 import { CertificateSealSvg } from './Artwork';
+import { Glossed } from './Glossary';
 import { Pinnable } from './Pinnable';
 
 interface DocumentSheetProps {
@@ -261,7 +262,7 @@ const BriefRenderer: React.FC<SubRendererProps<BriefDocument>> = ({
                 isJumpTarget={highlightPinId === row.valuePin.pinId}
                 onTogglePin={onTogglePin}
               >
-                {row.valuePin.text}
+                <Glossed text={row.valuePin.text} />
               </Pinnable>
             </td>
           </tr>
@@ -278,7 +279,7 @@ const BriefRenderer: React.FC<SubRendererProps<BriefDocument>> = ({
           isJumpTarget={highlightPinId === p.pinId}
           onTogglePin={onTogglePin}
         >
-          {p.text}
+          <Glossed text={p.text} />
         </Pinnable>
       ))}
     </div>
@@ -335,7 +336,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
         onTogglePin={onTogglePin}
       >
         <strong>Respondent Attestation: </strong>
-        {doc.attestationPin.text}
+        <Glossed text={doc.attestationPin.text} />
       </Pinnable>
     </div>
 
@@ -372,7 +373,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   isJumpTarget={highlightPinId === row.questionPin.pinId}
                   onTogglePin={onTogglePin}
                 >
-                  {row.questionPin.text}
+                  <Glossed text={row.questionPin.text} />
                 </Pinnable>
               </td>
               <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
@@ -382,7 +383,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   isJumpTarget={highlightPinId === row.answerPin.pinId}
                   onTogglePin={onTogglePin}
                 >
-                  {row.answerPin.text}
+                  <Glossed text={row.answerPin.text} />
                 </Pinnable>
               </td>
               <td>
@@ -392,7 +393,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   isJumpTarget={highlightPinId === row.commentaryPin.pinId}
                   onTogglePin={onTogglePin}
                 >
-                  {row.commentaryPin.text}
+                  <Glossed text={row.commentaryPin.text} />
                 </Pinnable>
               </td>
             </tr>
@@ -431,7 +432,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
               isJumpTarget={highlightPinId === doc.docControl.versionPin.pinId}
               onTogglePin={onTogglePin}
             >
-              {doc.docControl.versionPin.text}
+              <Glossed text={doc.docControl.versionPin.text} />
             </Pinnable>
           </td>
           <th>Policy Owner</th>
@@ -442,7 +443,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
               isJumpTarget={highlightPinId === doc.docControl.ownerPin.pinId}
               onTogglePin={onTogglePin}
             >
-              {doc.docControl.ownerPin.text}
+              <Glossed text={doc.docControl.ownerPin.text} />
             </Pinnable>
           </td>
         </tr>
@@ -455,7 +456,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
               isJumpTarget={highlightPinId === doc.docControl.reviewCyclePin.pinId}
               onTogglePin={onTogglePin}
             >
-              {doc.docControl.reviewCyclePin.text}
+              <Glossed text={doc.docControl.reviewCyclePin.text} />
             </Pinnable>
           </td>
           <th>Classification</th>
@@ -466,7 +467,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
               isJumpTarget={highlightPinId === doc.docControl.classificationPin.pinId}
               onTogglePin={onTogglePin}
             >
-              {doc.docControl.classificationPin.text}
+              <Glossed text={doc.docControl.classificationPin.text} />
             </Pinnable>
           </td>
         </tr>
@@ -496,7 +497,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
                 isJumpTarget={highlightPinId === clause.pinId}
                 onTogglePin={onTogglePin}
               >
-                {clause.text}
+                <Glossed text={clause.text} />
               </Pinnable>
             ))}
           </div>
@@ -525,7 +526,7 @@ const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
             isJumpTarget={highlightPinId === rn.pinId}
             onTogglePin={onTogglePin}
           >
-            {rn.text}
+            <Glossed text={rn.text} />
           </Pinnable>
         ))}
       </div>
@@ -586,7 +587,7 @@ const EmailRenderer: React.FC<SubRendererProps<EmailDocument>> = ({
               isJumpTarget={highlightPinId === p.pinId}
               onTogglePin={onTogglePin}
             >
-              {p.text}
+              <Glossed text={p.text} />
             </Pinnable>
           ))}
           {msg.signature && (
@@ -637,7 +638,7 @@ const LogRenderer: React.FC<SubRendererProps<LogDocument>> = ({
           isJumpTarget={highlightPinId === doc.queryWindowPin.pinId}
           onTogglePin={onTogglePin}
         >
-          {doc.queryWindowPin.text}
+          <Glossed text={doc.queryWindowPin.text} />
         </Pinnable>
       </div>
     </div>
@@ -949,7 +950,7 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
           isJumpTarget={highlightPinId === doc.revisionPin.pinId}
           onTogglePin={onTogglePin}
         >
-          <strong>Title Block:</strong> {doc.revisionPin.text}
+          <strong>Title Block:</strong> <Glossed text={doc.revisionPin.text} />
         </Pinnable>
         {doc.notes.map((n) => (
           <Pinnable
@@ -959,7 +960,7 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
             isJumpTarget={highlightPinId === n.pinId}
             onTogglePin={onTogglePin}
           >
-            {n.text}
+            <Glossed text={n.text} />
           </Pinnable>
         ))}
       </div>
@@ -1009,7 +1010,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         isJumpTarget={highlightPinId === doc.certificateNumberPin.pinId}
         onTogglePin={onTogglePin}
       >
-        <strong>Certificate / Registration No.:</strong> {doc.certificateNumberPin.text}
+        <strong>Certificate / Registration No.:</strong> <Glossed text={doc.certificateNumberPin.text} />
       </Pinnable>
       <Pinnable
         pinId={doc.registeredEntityPin.pinId}
@@ -1017,7 +1018,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         isJumpTarget={highlightPinId === doc.registeredEntityPin.pinId}
         onTogglePin={onTogglePin}
       >
-        <strong>Registered Legal Entity:</strong> {doc.registeredEntityPin.text}
+        <strong>Registered Legal Entity:</strong> <Glossed text={doc.registeredEntityPin.text} />
       </Pinnable>
       <Pinnable
         pinId={doc.scopeStatementPin.pinId}
@@ -1025,7 +1026,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         isJumpTarget={highlightPinId === doc.scopeStatementPin.pinId}
         onTogglePin={onTogglePin}
       >
-        <strong>Certified Scope:</strong> {doc.scopeStatementPin.text}
+        <strong>Certified Scope:</strong> <Glossed text={doc.scopeStatementPin.text} />
       </Pinnable>
       <Pinnable
         pinId={doc.coveredLocationsPin.pinId}
@@ -1033,7 +1034,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         isJumpTarget={highlightPinId === doc.coveredLocationsPin.pinId}
         onTogglePin={onTogglePin}
       >
-        <strong>Covered Sites &amp; Locations:</strong> {doc.coveredLocationsPin.text}
+        <strong>Covered Sites &amp; Locations:</strong> <Glossed text={doc.coveredLocationsPin.text} />
       </Pinnable>
       <Pinnable
         pinId={doc.validityDatesPin.pinId}
@@ -1041,7 +1042,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         isJumpTarget={highlightPinId === doc.validityDatesPin.pinId}
         onTogglePin={onTogglePin}
       >
-        <strong>Validity Window:</strong> {doc.validityDatesPin.text}
+        <strong>Validity Window:</strong> <Glossed text={doc.validityDatesPin.text} />
       </Pinnable>
       <Pinnable
         pinId={doc.accreditationNotePin.pinId}
@@ -1050,7 +1051,7 @@ const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
         onTogglePin={onTogglePin}
       >
         <strong>Accreditation &amp; Statement of Applicability:</strong>{' '}
-        {doc.accreditationNotePin.text}
+        <Glossed text={doc.accreditationNotePin.text} />
       </Pinnable>
     </div>
 
@@ -1089,7 +1090,7 @@ const OrgChartRenderer: React.FC<SubRendererProps<OrgChartDocument>> = ({
           isJumpTarget={highlightPinId === doc.entityHeaderPin.pinId}
           onTogglePin={onTogglePin}
         >
-          {doc.entityHeaderPin.text}
+          <Glossed text={doc.entityHeaderPin.text} />
         </Pinnable>
       </div>
 
@@ -1174,7 +1175,7 @@ const OrgChartRenderer: React.FC<SubRendererProps<OrgChartDocument>> = ({
               isJumpTarget={highlightPinId === fn.pinId}
               onTogglePin={onTogglePin}
             >
-              {fn.text}
+              <Glossed text={fn.text} />
             </Pinnable>
           ))}
         </div>
@@ -1211,7 +1212,7 @@ const NotesRenderer: React.FC<SubRendererProps<MeetingNotesDocument>> = ({
           isJumpTarget={highlightPinId === doc.attendeesPin.pinId}
           onTogglePin={onTogglePin}
         >
-          <strong>Attendees:</strong> {doc.attendeesPin.text}
+          <strong>Attendees:</strong> <Glossed text={doc.attendeesPin.text} />
         </Pinnable>
       </div>
     </div>
@@ -1231,7 +1232,7 @@ const NotesRenderer: React.FC<SubRendererProps<MeetingNotesDocument>> = ({
                 isJumpTarget={highlightPinId === entry.pinId}
                 onTogglePin={onTogglePin}
               >
-                • {entry.text}
+                • <Glossed text={entry.text} />
               </Pinnable>
             ))}
           </div>
@@ -1260,7 +1261,7 @@ const NotesRenderer: React.FC<SubRendererProps<MeetingNotesDocument>> = ({
               isJumpTarget={highlightPinId === act.pinId}
               onTogglePin={onTogglePin}
             >
-              [ACTION] {act.text}
+              [ACTION] <Glossed text={act.text} />
             </Pinnable>
           ))}
         </div>
@@ -1289,7 +1290,7 @@ const RegisterRenderer: React.FC<SubRendererProps<RegisterDocument>> = ({
         isJumpTarget={highlightPinId === doc.headerNotePin.pinId}
         onTogglePin={onTogglePin}
       >
-        {doc.headerNotePin.text}
+        <Glossed text={doc.headerNotePin.text} />
       </Pinnable>
     </div>
 
@@ -1313,7 +1314,7 @@ const RegisterRenderer: React.FC<SubRendererProps<RegisterDocument>> = ({
                     isJumpTarget={highlightPinId === cell.pinId}
                     onTogglePin={onTogglePin}
                   >
-                    {cell.text}
+                    <Glossed text={cell.text} />
                   </Pinnable>
                 </td>
               ))}

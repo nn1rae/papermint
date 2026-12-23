@@ -1,5 +1,6 @@
 import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import type { CaseDefinition, Confidence, PlayerSubmission, VerdictChoice } from './types';
+import { listJudgements, type Judgement } from './weakSpots';
 
 const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
 const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
@@ -17,6 +18,8 @@ export interface CaseResult {
   /** Missing on results saved before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
   aftermathTold?: boolean;
+  /** Missing on results saved before weak spots existed. */
+  judgements?: Judgement[];
 }
 
 export function loadCompletedCaseIds(): string[] {
@@ -87,6 +90,7 @@ export function recordFirstResult(
       findingId: f.solutionFinding.id,
       confidence: f.playerFinding.confidence,
     })),
+    judgements: listJudgements(evaluation),
   };
   saveCaseResult(caseId, result);
 }
