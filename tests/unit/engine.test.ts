@@ -359,6 +359,30 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(slow).toContain('MIDWEEK_ROUTE_DOES_NOT_FIT');
   });
 
+  it('keeps public search optional, worded alike in every case, and one source per page', () => {
+    const cases = PLAYABLE_CASES.filter((c) => c.documentRequests.some((r) => r.isPublicSearch));
+    expect(cases.length).toBeGreaterThan(1);
+    const wording = new Map<string, string>();
+    for (const c of cases) {
+      expect(validateCase(c).errors).toEqual([]);
+      for (const r of c.documentRequests.filter((x) => x.isPublicSearch)) {
+        // The same search must read the same everywhere, so its label cannot hint at a result.
+        expect(wording.get(r.title) ?? r.description).toBe(r.description);
+        wording.set(r.title, r.description);
+        expect(c.documents.find((d) => d.id === r.documentId)?.kind).toBe('register');
+      }
+      // With everything else priced out of reach, the validator must refuse to lean on search.
+      const searchOnly = {
+        ...c,
+        documentRequests: c.documentRequests.map((r) =>
+          r.isPublicSearch ? r : { ...r, slotCost: 20 }
+        ),
+        people: c.people.map((p) => ({ ...p, slotCost: 20 })),
+      };
+      expect(validateCase(searchOnly).errors).toContain('ROUTE_NEEDS_PUBLIC_SEARCH');
+    }
+  });
+
   it('exports Markdown with training disclaimer at top and without model answers', () => {
     const state = createInitialGameState(DEMO_CASE);
     state.draftRationale = 'My analyst notes on Kestrel.';

@@ -434,6 +434,17 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     errors.push(`INSUFFICIENT_SPARE_SLOTS:spare=${spareSlotsOnOptimalRoute}`);
   }
 
+  // Search is optional, so every check below ignores what it finds.
+  const searchActions = new Set(
+    caseDef.documentRequests.filter((r) => r.isPublicSearch).map((r) => `doc:${r.documentId}`)
+  );
+  const optionsWithoutSearch = perFindingActionOptions.map((options) =>
+    options.filter((acts) => !acts.some((a) => searchActions.has(a)))
+  );
+  if (searchActions.size > 0 && cheapestRoute(optionsWithoutSearch) > totalSlots - 2) {
+    errors.push('ROUTE_NEEDS_PUBLIC_SEARCH');
+  }
+
   if (caseDef.midweek) {
     const event = caseDef.midweek;
     const action =
@@ -446,7 +457,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     const latestArrival = getMidweekSlot(caseDef.schedule) - 1 + Math.max(...actionCostMap.values());
     // Every finding must still fit if all the work before the event was wasted.
     const routeWithoutTarget = cheapestRoute(
-      perFindingActionOptions.map((options) => options.filter((acts) => !acts.includes(action)))
+      optionsWithoutSearch.map((options) => options.filter((acts) => !acts.includes(action)))
     );
     if (routeWithoutTarget > totalSlots - latestArrival) {
       errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - latestArrival}`);

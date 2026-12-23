@@ -290,9 +290,11 @@ export const App: React.FC = () => {
             id: `log-req-${Date.now()}`,
             slotIndex: nextSlots,
             timestampLabel: ts,
-            kicker: `DATA ROOM · −${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
-            headline: `Obtained ${req.title}`,
-            detail: `Delivered by ${req.providerName} and placed on your Evidence Desk.`,
+            kicker: `${req.isPublicSearch ? 'PUBLIC SEARCH' : 'DATA ROOM'} · −${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
+            headline: `${req.isPublicSearch ? 'Searched' : 'Obtained'} ${req.title}`,
+            detail: req.isPublicSearch
+              ? 'Results placed on your Evidence Desk.'
+              : `Delivered by ${req.providerName} and placed on your Evidence Desk.`,
             accent: 'mint',
           },
           ...midweekLog(news, nextSlots),

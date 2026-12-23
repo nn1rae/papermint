@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
-import type { CaseDefinition, EvidenceDocument, GameState } from '../engine/types';
+import type {
+  CaseDefinition,
+  DocumentRequestOption,
+  EvidenceDocument,
+  GameState,
+} from '../engine/types';
 import { isRequestListed } from '../engine/midweek';
 import { extractDocumentPins } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
@@ -32,6 +37,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   const pendingRequests = caseDef.documentRequests.filter(
     (r) => !completedReqSet.has(r.id) && isRequestListed(caseDef, state, r.id)
   );
+  const dataRoomRequests = pendingRequests.filter((r) => !r.isPublicSearch);
+  const searches = pendingRequests.filter((r) => r.isPublicSearch);
 
   const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
   const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);
@@ -39,6 +46,40 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   const visibleLog = logExpanded
     ? [...state.timelineLog].reverse()
     : [...state.timelineLog].reverse().slice(0, 5);
+
+  const renderRequest = (req: DocumentRequestOption) => {
+    const canAfford = remainingSlots >= req.slotCost && !state.submission;
+    return (
+      <InteractiveEvidenceCard key={req.id} variant="request">
+        <div className="request-tile">
+          <div className="tilt-depth-pop">
+            <div className="doc-tile__meta-row">
+              <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                {req.providerName}
+              </span>
+              <span className="slot-cost-tag">
+                {req.slotCost} slot{req.slotCost === 1 ? '' : 's'}
+              </span>
+            </div>
+            <h3 className="request-tile__title">{req.title}</h3>
+            <p className="doc-tile__subtitle">{req.description}</p>
+          </div>
+
+          <button
+            type="button"
+            className="btn-outline-mint tilt-depth-pop"
+            disabled={!canAfford}
+            onClick={() => onRequestDocument(req.id)}
+            style={{ width: '100%' }}
+          >
+            {canAfford
+              ? `${req.isPublicSearch ? 'SEARCH' : 'REQUEST FILE'} (-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'})`
+              : 'INSUFFICIENT SLOTS'}
+          </button>
+        </div>
+      </InteractiveEvidenceCard>
+    );
+  };
 
   return (
     <div className="desk-grid">
@@ -126,48 +167,33 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             </span>
           </div>
 
-          {pendingRequests.length === 0 ? (
+          {dataRoomRequests.length === 0 ? (
             <div className="empty-calm-box">
               All available document requests in this engagement have been fulfilled.
             </div>
           ) : (
             <div className="evidence-cards-grid">
-              {pendingRequests.map((req) => {
-                const canAfford = remainingSlots >= req.slotCost && !state.submission;
-                return (
-                  <InteractiveEvidenceCard key={req.id} variant="request">
-                    <div className="request-tile">
-                      <div className="tilt-depth-pop">
-                        <div className="doc-tile__meta-row">
-                          <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                            {req.providerName}
-                          </span>
-                          <span className="slot-cost-tag">
-                            {req.slotCost} slot{req.slotCost === 1 ? '' : 's'}
-                          </span>
-                        </div>
-                        <h3 className="request-tile__title">{req.title}</h3>
-                        <p className="doc-tile__subtitle">{req.description}</p>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="btn-outline-mint tilt-depth-pop"
-                        disabled={!canAfford}
-                        onClick={() => onRequestDocument(req.id)}
-                        style={{ width: '100%' }}
-                      >
-                        {canAfford
-                          ? `REQUEST FILE (-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'})`
-                          : 'INSUFFICIENT SLOTS'}
-                      </button>
-                    </div>
-                  </InteractiveEvidenceCard>
-                );
-              })}
+              {dataRoomRequests.map(renderRequest)}
             </div>
           )}
         </section>
+
+        {searches.length > 0 && (
+          <section aria-labelledby="public-search-heading" className="desk-section-divider">
+            <div className="section-header-row">
+              <div>
+                <h2 id="public-search-heading" className="section-title">
+                  Public Search
+                </h2>
+                <p className="section-subtitle">
+                  Look up the supplier’s name in public sources. You get every result, just as it was
+                  published.
+                </p>
+              </div>
+            </div>
+            <div className="evidence-cards-grid">{searches.map(renderRequest)}</div>
+          </section>
+        )}
       </div>
 
       {/* Right Rail: Calm, Borderless Five-Day Investigation Log */}

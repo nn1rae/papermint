@@ -523,6 +523,58 @@ test('a late file is listed only once its email arrives, and old saves list it f
   await expect(bar).toHaveCount(0);
 });
 
+for (const width of [360, 1280]) {
+  test(`${width}px wide: a public search costs a slot, and its results can be pinned and shown`, async ({
+    page,
+  }) => {
+    const caseDef = PLAYABLE_CASES.find((c) => c.documentRequests.some((r) => r.isPublicSearch))!;
+    const searches = caseDef.documentRequests.filter((r) => r.isPublicSearch);
+    const { [searches.length - 1]: search } = searches;
+    const doc = caseDef.documents.find((d) => d.id === search.documentId)!;
+    if (doc.kind !== 'register') throw new Error('unreachable');
+    const pin = doc.rows[0].cells[1];
+    const section = page.locator('section[aria-labelledby="public-search-heading"]');
+    const noSidewaysScroll = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width
+      );
+
+    await page.setViewportSize({ width, height: 800 });
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    // A case in progress from before searches existed: one booked person, no new fields.
+    const person = caseDef.people[0];
+    await patchSave(page, caseDef.id, { slotsSpent: 2, unlockedPersonIds: [person.id] });
+    await expect(section.locator('.request-tile')).toHaveCount(searches.length);
+    await noSidewaysScroll();
+
+    await section
+      .locator('.request-tile', { hasText: search.title })
+      .getByRole('button', { name: 'SEARCH (-1 SLOT)' })
+      .click();
+    await expect(section.locator('.request-tile')).toHaveCount(searches.length - 1);
+    await expect(page.getByText(`Searched ${search.title}`)).toBeVisible();
+
+    await page.locator(`[data-doc-id="${doc.id}"]`).click();
+    await expect(page.locator('.white-sheet')).not.toContainText(
+      /unverified|different company|press release|out of date/i
+    );
+    await noSidewaysScroll();
+    await page.locator(`[data-pin-id="${pin.pinId}"]`).click();
+    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+
+    await page.reload();
+    await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+    await page.locator('.color-tile', { hasText: person.name }).first().click();
+    await page.getByLabel('Choose a pinned item to present').selectOption(pin.pinId);
+    await page.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
+    await expect(page.locator('section[aria-labelledby="active-interview-heading"]')).toContainText(
+      person.defaultPinReaction
+    );
+  });
+}
+
 test('up to three clauses can be picked, kept over a reload and marked in the debrief', async ({
   page,
 }) => {
@@ -697,7 +749,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     for (const reqId of plan.docRequestIds) {
       const req = caseDef.documentRequests.find((r) => r.id === reqId)!;
       const tile = carefulPage.locator('.request-tile', { hasText: req.title });
-      await tile.getByRole('button', { name: /REQUEST FILE/i }).click();
+      await tile.getByRole('button', { name: /REQUEST FILE|SEARCH/ }).click();
     }
 
     const docPinsByDoc = new Map<string, string[]>();

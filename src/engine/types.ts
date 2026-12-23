@@ -293,6 +293,8 @@ export interface DocumentRequestOption {
   providerName: string;
   description: string;
   slotCost: number;
+  /** Listed under Public Search. The file is a page of results, and no finding may need it. */
+  isPublicSearch?: boolean;
 }
 
 export interface InterviewQuestion {
