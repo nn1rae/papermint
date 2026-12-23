@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
-  timeout: 45_000,
+  timeout: process.env.CI ? 120_000 : 45_000,
   use: {
     baseURL: 'http://127.0.0.1:4173',
     channel: 'chrome',

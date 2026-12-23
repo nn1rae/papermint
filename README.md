@@ -73,7 +73,7 @@ It is built with React, TypeScript, Vite and plain CSS.
 
 ## Deployment
 
-Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.yml) that lints, builds, tests and publishes `dist/` to GitHub Pages. To host a fork, set **Settings → Pages → Source** to **GitHub Actions**. Asset paths are relative, so `dist/` works on any static host.
+Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.yml) that lints, builds, runs the unit and browser tests, and publishes `dist/` to GitHub Pages. To host a fork, set **Settings → Pages → Source** to **GitHub Actions**. Asset paths are relative, so `dist/` works on any static host.
 
 ## Credits and licence
 

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type {
   CaseDefinition,
   Confidence,
+  FindingDraft,
   GameState,
   NistCsfFunction,
   PlayerFinding,
@@ -10,16 +11,18 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
+import { buildPinRegistry } from '../engine/pinRegistry';
+import type { ConfirmRequest } from './ConfirmDialog';
 import { PixelMintLeaf } from './PixelMintIcons';
 
 interface FindingsAndVerdictProps {
   caseDef: CaseDefinition;
   state: GameState;
-  preselectedPinIds: string[] | null;
-  onClearPreselectedPins: () => void;
+  onAskFirst: (request: ConfirmRequest) => void;
   onSaveFinding: (finding: PlayerFinding) => void;
   onDeleteFinding: (findingId: string) => void;
-  onUpdateDraftDecision: (patch: {
+  onUpdateDraft: (patch: {
+    draftFinding?: FindingDraft;
     draftVerdict?: VerdictChoice;
     draftConditions?: string;
     draftClauseIds?: string[];
@@ -66,11 +69,10 @@ const alphabetical = (options: StatementOption[]) =>
 export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   caseDef,
   state,
-  preselectedPinIds,
-  onClearPreselectedPins,
+  onAskFirst,
   onSaveFinding,
   onDeleteFinding,
-  onUpdateDraftDecision,
+  onUpdateDraft,
   onSubmitFinalReport,
   onGoToBoard,
 }) => {
@@ -79,64 +81,49 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const impactOptions = alphabetical(caseDef.statementParts.impacts);
   const clauseOptions = alphabetical(caseDef.clauses ?? []);
   const chosenClauseIds = state.draftClauseIds ?? [];
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedPins, setSelectedPins] = useState<string[]>([]);
-  const [claimPartId, setClaimPartId] = useState<string>(
-    claimOptions[0]?.id ?? ''
-  );
-  const [evidencePartId, setEvidencePartId] = useState<string>(
-    evidenceOptions[0]?.id ?? ''
-  );
-  const [impactPartId, setImpactPartId] = useState<string>(
-    impactOptions[0]?.id ?? ''
-  );
-  const [likelihood, setLikelihood] = useState<RiskLevel>('medium');
-  const [impact, setImpact] = useState<RiskLevel>('high');
-  const [csfFunction, setCsfFunction] = useState<NistCsfFunction>('PR');
-  const [confidence, setConfidence] = useState<Confidence>('likely');
+  const draft = state.draftFinding;
+  const {
+    id: editingId,
+    pinIds: selectedPins = [],
+    claimPartId = claimOptions[0]?.id ?? '',
+    evidencePartId = evidenceOptions[0]?.id ?? '',
+    impactPartId = impactOptions[0]?.id ?? '',
+    likelihood = 'medium',
+    impact = 'high',
+    csfFunction = 'PR',
+    confidence = 'likely',
+  } = draft ?? {};
+  const updateDraft = (patch: FindingDraft) =>
+    onUpdateDraft({ draftFinding: { ...draft, ...patch } });
+  const resetForm = () => onUpdateDraft({ draftFinding: undefined });
   const [confirmingSubmit, setConfirmingSubmit] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (preselectedPinIds && preselectedPinIds.length > 0) {
-      setEditingId(null);
-      setSelectedPins(preselectedPinIds);
-      onClearPreselectedPins();
-    }
-  }, [preselectedPinIds, onClearPreselectedPins]);
 
   const claimMap = new Map(claimOptions.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(evidenceOptions.map((e) => [e.id, e.text]));
   const impactMap = new Map(impactOptions.map((m) => [m.id, m.text]));
   const pinMap = new Map(state.pins.map((p) => [p.pinId, p]));
 
-  const togglePinForFinding = (pinId: string) => {
-    setSelectedPins((prev) =>
-      prev.includes(pinId) ? prev.filter((id) => id !== pinId) : [...prev, pinId]
-    );
-  };
+  const pinRegistry = useMemo(() => buildPinRegistry(caseDef), [caseDef]);
 
-  const resetForm = () => {
-    setEditingId(null);
-    setSelectedPins([]);
-    setClaimPartId(claimOptions[0]?.id ?? '');
-    setEvidencePartId(evidenceOptions[0]?.id ?? '');
-    setImpactPartId(impactOptions[0]?.id ?? '');
-    setLikelihood('medium');
-    setImpact('high');
-    setCsfFunction('PR');
-    setConfidence('likely');
-  };
+  const togglePinForFinding = (pinId: string) =>
+    updateDraft({
+      pinIds: selectedPins.includes(pinId)
+        ? selectedPins.filter((id) => id !== pinId)
+        : [...selectedPins, pinId],
+    });
 
   const handleLoadForEdit = (finding: PlayerFinding) => {
-    setEditingId(finding.id);
-    setSelectedPins(finding.pinIds.filter((id) => pinMap.has(id)));
-    setClaimPartId(finding.claimPartId);
-    setEvidencePartId(finding.evidencePartId);
-    setImpactPartId(finding.impactPartId);
-    setLikelihood(finding.likelihood);
-    setImpact(finding.impact);
-    setCsfFunction(finding.csfFunction);
-    setConfidence(finding.confidence ?? 'likely');
+    const load = () =>
+      onUpdateDraft({
+        draftFinding: { ...finding, pinIds: finding.pinIds.filter((id) => pinMap.has(id)) },
+      });
+    if (!draft) return load();
+    onAskFirst({
+      title: 'Replace your unfinished finding?',
+      detail: 'The builder holds a finding or an edit that you have not saved. It will be lost.',
+      action: 'REPLACE IT',
+      onConfirm: load,
+    });
   };
 
   const canSaveFinding =
@@ -160,7 +147,6 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
       csfFunction,
       confidence,
     });
-    resetForm();
   };
 
   return (
@@ -242,7 +228,15 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       <button
                         type="button"
                         className="btn-slate"
-                        onClick={() => onDeleteFinding(f.id)}
+                        onClick={() =>
+                          onAskFirst({
+                            title: `Remove finding #${idx + 1}?`,
+                            detail:
+                              'Its statement and ratings will be deleted. The pins stay on your board.',
+                            action: 'REMOVE',
+                            onConfirm: () => onDeleteFinding(f.id),
+                          })
+                        }
                       >
                         REMOVE
                       </button>
@@ -272,13 +266,18 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   }}
                 >
                   {f.pinIds.map((pid) => {
-                    const p = pinMap.get(pid);
+                    const p = pinRegistry.get(pid);
                     return (
                       <span key={pid} className="pill-tag pill-tag--outline">
                         {p ? `${p.sourceCode} · ${p.contextLabel}` : pid}
                       </span>
                     );
                   })}
+                  {f.pinIds.length < 2 && (
+                    <span className="mono-timestamp" style={{ color: 'var(--accent-amber)' }}>
+                      NEEDS AT LEAST 2 PINS
+                    </span>
+                  )}
                 </div>
               </article>
             ))}
@@ -408,7 +407,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   id="claim-part-select"
                   className="dd-select"
                   value={claimPartId}
-                  onChange={(e) => setClaimPartId(e.target.value)}
+                  onChange={(e) => updateDraft({ claimPartId: e.target.value })}
                 >
                   {claimOptions.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -430,7 +429,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   id="evidence-part-select"
                   className="dd-select"
                   value={evidencePartId}
-                  onChange={(e) => setEvidencePartId(e.target.value)}
+                  onChange={(e) => updateDraft({ evidencePartId: e.target.value })}
                 >
                   {evidenceOptions.map((ev) => (
                     <option key={ev.id} value={ev.id}>
@@ -452,7 +451,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   id="impact-part-select"
                   className="dd-select"
                   value={impactPartId}
-                  onChange={(e) => setImpactPartId(e.target.value)}
+                  onChange={(e) => updateDraft({ impactPartId: e.target.value })}
                 >
                   {impactOptions.map((im) => (
                     <option key={im.id} value={im.id}>
@@ -502,7 +501,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       key={lvl}
                       type="button"
                       className={likelihood === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => setLikelihood(lvl)}
+                      onClick={() => updateDraft({ likelihood: lvl })}
                       style={{ flex: 1, padding: '8px 10px' }}
                     >
                       {lvl.toUpperCase()}
@@ -521,7 +520,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       key={lvl}
                       type="button"
                       className={impact === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => setImpact(lvl)}
+                      onClick={() => updateDraft({ impact: lvl })}
                       style={{ flex: 1, padding: '8px 10px' }}
                     >
                       {lvl.toUpperCase()}
@@ -542,7 +541,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   id="csf-function-select"
                   className="dd-select"
                   value={csfFunction}
-                  onChange={(e) => setCsfFunction(e.target.value as NistCsfFunction)}
+                  onChange={(e) => updateDraft({ csfFunction: e.target.value as NistCsfFunction })}
                 >
                   {CSF_FUNCTIONS.map((fn) => (
                     <option key={fn.code} value={fn.code}>
@@ -561,6 +560,9 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               >
                 4. HOW SURE ARE YOU?
               </span>
+              <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                A partly right finding earns a few points, and fewer the surer you were.
+              </p>
               <div
                 style={{
                   display: 'grid',
@@ -574,7 +576,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     type="button"
                     className={confidence === value ? 'btn-mint' : 'btn-slate'}
                     aria-pressed={confidence === value}
-                    onClick={() => setConfidence(value)}
+                    onClick={() => updateDraft({ confidence: value })}
                     style={{ flexDirection: 'column', gap: '4px', padding: '10px' }}
                   >
                     <span>{value.toUpperCase()}</span>
@@ -591,9 +593,9 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               <button type="submit" className="btn-mint" disabled={!canSaveFinding}>
                 {editingId ? 'UPDATE FINDING' : 'ADD FINDING TO REPORT'}
               </button>
-              {editingId && (
+              {draft && (
                 <button type="button" className="btn-slate" onClick={resetForm}>
-                  CANCEL EDIT
+                  {editingId ? 'CANCEL EDIT' : 'CLEAR FORM'}
                 </button>
               )}
               {selectedPins.length < 2 && (
@@ -661,7 +663,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                 role="radio"
                 aria-checked={active}
                 disabled={Boolean(state.submission)}
-                onClick={() => onUpdateDraftDecision({ draftVerdict: opt.value })}
+                onClick={() => onUpdateDraft({ draftVerdict: opt.value })}
                 style={{
                   textAlign: 'left',
                   padding: '20px',
@@ -729,7 +731,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                           (!chosen && chosenClauseIds.length >= MAX_CLAUSES)
                         }
                         onClick={() =>
-                          onUpdateDraftDecision({
+                          onUpdateDraft({
                             draftClauseIds: chosen
                               ? chosenClauseIds.filter((id) => id !== clause.id)
                               : [...chosenClauseIds, clause.id],
@@ -758,7 +760,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               disabled={Boolean(state.submission)}
               placeholder="Anything else the contract should say..."
               value={state.draftConditions}
-              onChange={(e) => onUpdateDraftDecision({ draftConditions: e.target.value })}
+              onChange={(e) => onUpdateDraft({ draftConditions: e.target.value })}
             />
           </div>
         )}
@@ -778,7 +780,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             disabled={Boolean(state.submission)}
             placeholder="Summarise the key risks, verified controls, and why your verdict is proportionate..."
             value={state.draftRationale}
-            onChange={(e) => onUpdateDraftDecision({ draftRationale: e.target.value })}
+            onChange={(e) => onUpdateDraft({ draftRationale: e.target.value })}
           />
         </div>
 
@@ -797,6 +799,11 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
               {state.findings.length} FINDING{state.findings.length === 1 ? '' : 'S'} ATTACHED ·
               VERDICT: {state.draftVerdict.replace(/_/g, ' ').toUpperCase()}
+              {draft && (
+                <span style={{ display: 'block', color: 'var(--accent-amber)' }}>
+                  THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.
+                </span>
+              )}
             </span>
 
             {!confirmingSubmit ? (

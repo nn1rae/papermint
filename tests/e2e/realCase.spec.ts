@@ -342,6 +342,10 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   await tile.click();
   const first = await file(optionIndex[recommended]);
   await page.getByRole('button', { name: 'PLAY AGAIN' }).click();
+  await page.getByRole('button', { name: 'KEEP IT' }).click();
+  await expect(page.getByTestId('debrief-screen')).toBeVisible();
+  await page.getByRole('button', { name: 'PLAY AGAIN' }).click();
+  await page.getByRole('button', { name: 'DELETE AND PLAY AGAIN' }).click();
   const second = await file((optionIndex[recommended] + 1) % 3);
   expect(second).not.toBe(first);
 
@@ -350,6 +354,83 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   await expect(page.getByText(`AVERAGE SCORE: ${first} / 100`)).toBeVisible();
   await tile.click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
+});
+
+test('unsaved findings survive, and losing work needs a yes', async ({ page }) => {
+  const caseDef = PLAYABLE_CASES[0];
+  const docId = caseDef.initialDocumentIds[0];
+  const dialog = page.locator('dialog');
+  const sheet = page.locator('.white-sheet');
+  const openTab = (name: RegExp) => page.locator('.nav-tab', { hasText: name }).click();
+  const attached = page.locator('form button[aria-pressed="true"]', { hasText: 'ATTACHED' });
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.locator(`[data-doc-id="${docId}"]`).click();
+  const lines = sheet.locator('[data-pin-id]');
+  for (const i of [0, 1, 2]) await lines.nth(i).click();
+  // Nothing hangs on this pin yet, so it goes without a question.
+  await lines.nth(2).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(sheet.locator('[aria-pressed="true"]')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+
+  await openTab(/FINDINGS/);
+  const free = page.locator('form button[aria-pressed="false"]', { hasText: '[' });
+  await free.first().click();
+  await free.first().click();
+  await page.locator('#claim-part-select').selectOption({ index: 2 });
+  const claim = await page.locator('#claim-part-select').inputValue();
+  await openTab(/DESK/);
+  await openTab(/FINDINGS/);
+  await page.reload();
+  await openTab(/FINDINGS/);
+  await expect(page.locator('#claim-part-select')).toHaveValue(claim);
+  await expect(attached).toHaveCount(2);
+  await expect(page.getByText('THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
+  await expect(attached).toHaveCount(0);
+  await expect(page.getByText('THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.')).toHaveCount(0);
+  await free.first().click();
+  await page.getByRole('button', { name: 'EDIT', exact: true }).click();
+  await expect(dialog).toContainText('Replace your unfinished finding?');
+  await dialog.getByRole('button', { name: 'KEEP IT' }).click();
+  await expect(attached).toHaveCount(1);
+  await page.getByRole('button', { name: 'CLEAR FORM' }).click();
+
+  await openTab(/DESK/);
+  await page.locator(`[data-doc-id="${docId}"]`).click();
+  await lines.first().click();
+  await expect(dialog).toContainText('Finding #1 will lose this evidence.');
+  await expect(dialog.getByRole('button', { name: 'KEEP IT' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(lines.first()).toHaveAttribute('aria-pressed', 'true');
+  await lines.first().click();
+  await dialog.getByRole('button', { name: 'UNPIN' }).click();
+  await expect(lines.first()).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+
+  await openTab(/FINDINGS/);
+  await expect(page.getByText('NEEDS AT LEAST 2 PINS')).toBeVisible();
+  await page.getByRole('button', { name: 'REMOVE', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await dialog.getByRole('button', { name: 'REMOVE' }).click();
+  await expect(page.getByText('No findings recorded yet.')).toBeVisible();
+});
+
+test('the player is told when the browser refuses to save', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Your progress is not being saved.');
 });
 
 test('a finished case comes back by email during a later one, once', async ({ page }) => {

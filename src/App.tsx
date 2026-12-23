@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseSelect } from './components/CaseSelect';
+import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
@@ -50,6 +51,7 @@ import type {
   BoardPin,
   CaseDefinition,
   EvidenceDocument,
+  FindingDraft,
   GameState,
   PlayerFinding,
   PlayerSubmission,
@@ -76,9 +78,8 @@ export const App: React.FC = () => {
   const [activePersonId, setActivePersonId] = useState<string | null>(
     caseDef.people[0]?.id ?? null
   );
-  const [preselectedFindingPins, setPreselectedFindingPins] = useState<string[] | null>(
-    null
-  );
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
@@ -90,7 +91,7 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => {
-    saveGameState(state);
+    setSaveFailed(!saveGameState(state));
   }, [state]);
 
   const handleToggleSound = () => {
@@ -146,7 +147,6 @@ export const App: React.FC = () => {
     setCaseDef(nextCase);
     setState(nextState);
     setActivePersonId(nextCase.people[0]?.id ?? null);
-    setPreselectedFindingPins(null);
     setOpenDocumentId(null);
     setHighlightPinId(null);
     setActiveTab('desk');
@@ -188,18 +188,46 @@ export const App: React.FC = () => {
       const meta = pinRegistry.get(pinId);
       if (!meta) return;
 
-      setState((prev) => {
-        const exists = prev.pins.some((p) => p.pinId === pinId);
-        soundEngine.playPin(!exists);
-        if (exists) {
-          return {
+      const existing = state.pins.find((p) => p.pinId === pinId);
+      if (existing) {
+        const without = (pinIds: string[]) => pinIds.filter((id) => id !== pinId);
+        const unpin = () => {
+          soundEngine.playPin(false);
+          setState((prev) => ({
             ...prev,
             pins: prev.pins.filter((p) => p.pinId !== pinId),
             connections: prev.connections.filter(
               (c) => c.fromPinId !== pinId && c.toPinId !== pinId
             ),
-          };
+            findings: prev.findings.map((f) => ({ ...f, pinIds: without(f.pinIds) })),
+            draftFinding: prev.draftFinding?.pinIds
+              ? { ...prev.draftFinding, pinIds: without(prev.draftFinding.pinIds) }
+              : prev.draftFinding,
+          }));
+        };
+        const losses = [
+          existing.note.trim() && 'Its note will be deleted.',
+          state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
+            'Its links on the board will be deleted.',
+          ...state.findings.map(
+            (f, idx) => f.pinIds.includes(pinId) && `Finding #${idx + 1} will lose this evidence.`
+          ),
+        ].filter(Boolean);
+        if (losses.length === 0) {
+          unpin();
+        } else {
+          setConfirmRequest({
+            title: 'Unpin this evidence?',
+            detail: losses.join(' '),
+            action: 'UNPIN',
+            onConfirm: unpin,
+          });
         }
+        return;
+      }
+
+      soundEngine.playPin(true);
+      setState((prev) => {
         const idx = prev.pins.length;
         const col = idx % 4;
         const row = Math.floor(idx / 4);
@@ -222,7 +250,7 @@ export const App: React.FC = () => {
         };
       });
     },
-    [pinRegistry, state.submission]
+    [pinRegistry, state.submission, state.pins, state.connections, state.findings]
   );
 
   /**
@@ -435,6 +463,7 @@ export const App: React.FC = () => {
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
+      scoringVersion: 2,
     };
     // The report is sealed from here on, so the solution may be decoded.
     recordFirstResult(
@@ -475,11 +504,27 @@ export const App: React.FC = () => {
   const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
+  const overlays = (
+    <>
+      <ReactiveWorldLayer />
+      {saveFailed && (
+        <p role="alert" className="save-warning">
+          <strong>Your progress is not being saved.</strong> This browser’s storage is full or
+          blocked. Keep this tab open until you finish the case, and export your notes before you
+          close it.
+        </p>
+      )}
+      {confirmRequest && (
+        <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
+      )}
+    </>
+  );
+
   // 0. Case Selection
   if (choosingCase) {
     return (
       <>
-        <ReactiveWorldLayer />
+        {overlays}
         <CaseSelect
           cases={PLAYABLE_CASES}
           soundOn={soundOn}
@@ -494,7 +539,7 @@ export const App: React.FC = () => {
   if (!state.hasCompletedIntro && !state.submission) {
     return (
       <>
-        <ReactiveWorldLayer />
+        {overlays}
         <OpeningCurtain
           caseDef={caseDef}
           soundOn={soundOn}
@@ -510,7 +555,7 @@ export const App: React.FC = () => {
   if (showSealTheatre && state.submission) {
     return (
       <>
-        <ReactiveWorldLayer />
+        {overlays}
         <main
           className="opening-curtain"
           style={{
@@ -561,12 +606,20 @@ export const App: React.FC = () => {
   if (state.submission) {
     return (
       <>
-        <ReactiveWorldLayer />
+        {overlays}
         <DebriefScreen
           caseDef={caseDef}
           state={state}
           onExportMarkdown={handleExportMarkdown}
-          onRestartCase={() => openCase(caseDef, createInitialGameState(caseDef))}
+          onRestartCase={() =>
+            setConfirmRequest({
+              title: 'Play this case again?',
+              detail:
+                'This deletes your board, findings, notes and this debrief. Your first score stays in your track record. To keep your notes, export them first.',
+              action: 'DELETE AND PLAY AGAIN',
+              onConfirm: () => openCase(caseDef, createInitialGameState(caseDef)),
+            })
+          }
           onShowCases={handleShowCases}
         />
       </>
@@ -579,7 +632,7 @@ export const App: React.FC = () => {
   // 4. Main Investigation Workspace (Streamlined Single-Bar Liquid Glass Header)
   return (
     <>
-      <ReactiveWorldLayer />
+      {overlays}
       <header className="app-header">
         <div className="app-header__inner">
           <div className="brand-cluster">
@@ -832,7 +885,14 @@ export const App: React.FC = () => {
             }
             onJumpToSource={handleJumpToSource}
             onDraftFindingFromPins={(pinIds) => {
-              setPreselectedFindingPins(pinIds);
+              // Adds to an unfinished finding instead of replacing it.
+              setState((prev) => ({
+                ...prev,
+                draftFinding: {
+                  ...prev.draftFinding,
+                  pinIds: [...new Set([...(prev.draftFinding?.pinIds ?? []), ...pinIds])],
+                },
+              }));
               setActiveTab('findings');
             }}
           />
@@ -855,8 +915,7 @@ export const App: React.FC = () => {
           <FindingsAndVerdict
             caseDef={caseDef}
             state={state}
-            preselectedPinIds={preselectedFindingPins}
-            onClearPreselectedPins={() => setPreselectedFindingPins(null)}
+            onAskFirst={setConfirmRequest}
             onSaveFinding={(finding: PlayerFinding) => {
               soundEngine.playFindingSaved();
               emitFloatingChip(window.innerWidth * 0.5, 130, 'FINDING LOGGED', 'mint');
@@ -866,16 +925,22 @@ export const App: React.FC = () => {
                 const nextFindings = exists
                   ? prev.findings.map((f) => (f.id === finding.id ? finding : f))
                   : [...prev.findings, finding];
-                return { ...prev, findings: nextFindings };
+                return { ...prev, findings: nextFindings, draftFinding: undefined };
               });
             }}
             onDeleteFinding={(findingId) =>
               setState((prev) => ({
                 ...prev,
                 findings: prev.findings.filter((f) => f.id !== findingId),
+                // Without its original, an edit in progress becomes a new finding.
+                draftFinding:
+                  prev.draftFinding?.id === findingId
+                    ? { ...prev.draftFinding, id: undefined }
+                    : prev.draftFinding,
               }))
             }
-            onUpdateDraftDecision={(patch: {
+            onUpdateDraft={(patch: {
+              draftFinding?: FindingDraft;
               draftVerdict?: VerdictChoice;
               draftConditions?: string;
               draftClauseIds?: string[];

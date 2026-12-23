@@ -150,6 +150,55 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(tallyConfidence(run('certain')).certain).toEqual({ heldUp: 1, total: 2 });
   });
 
+  it('forgives duplicates and lowers partial credit by confidence, but not on earlier reports', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const [sf] = solution.findings;
+    const otherEvidence = DEMO_CASE.statementParts.evidence.find(
+      (e) => ![sf.evidencePartId, ...(sf.acceptableAltEvidencePartIds ?? [])].includes(e.id)
+    )!.id;
+    const finding = (id: string, confidence: Confidence, evidencePartId = sf.evidencePartId) => ({
+      id,
+      pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
+      claimPartId: sf.claimPartId,
+      evidencePartId,
+      impactPartId: sf.impactPartId,
+      likelihood: sf.likelihood,
+      impact: sf.impact,
+      csfFunction: sf.csfFunction,
+      confidence,
+    });
+    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2) =>
+      evaluateCaseSubmission(DEMO_CASE, solution, findings, {
+        verdict: 'reject',
+        conditions: '',
+        rationale: '',
+        submittedAtSlot: 0,
+        scoringVersion,
+      });
+
+    const twice = [finding('a', 'certain'), finding('b', 'certain')];
+    const once = run([twice[0]], 2);
+    const repeated = run(twice, 2);
+    expect(repeated.totalScore).toBe(once.totalScore);
+    expect(repeated.duplicates.map((d) => d.playerFinding.id)).toEqual(['b']);
+    expect(repeated.wronglyAccused).toEqual([]);
+    expect(tallyConfidence(repeated).certain).toEqual({ heldUp: 1, total: 1 });
+    expect(run(twice).wronglyAccused[0].penaltyPoints).toBe(22);
+
+    // A guess at other evidence for the same claim is still an accusation.
+    const guess = run([twice[0], { ...finding('b', 'certain', otherEvidence), pinIds: [] }], 2);
+    expect(guess.duplicates).toEqual([]);
+    expect(guess.wronglyAccused).toHaveLength(1);
+
+    const partial = (confidence: Confidence, version?: 2) =>
+      run([finding('a', confidence, otherEvidence)], version).misjudged[0].pointsAwarded;
+    const full = partial('hunch');
+    expect(partial('certain')).toBe(full);
+    expect(partial('hunch', 2)).toBe(full);
+    expect(partial('likely', 2)).toBe(full - 4);
+    expect(partial('certain', 2)).toBe(0);
+  });
+
   it('scores clauses only on conditional approvals that chose from a list', () => {
     const caseDef = PLAYABLE_CASES.find(
       (c) =>

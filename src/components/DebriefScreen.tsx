@@ -533,6 +533,34 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </section>
       )}
 
+      {evaluation.duplicates.length > 0 && (
+        <section
+          aria-labelledby="duplicates-heading"
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          <h2 id="duplicates-heading" className="section-title">
+            Reported More Than Once ({evaluation.duplicates.length})
+          </h2>
+          {evaluation.duplicates.map(({ solutionFinding, playerFinding }) => (
+            <article
+              key={playerFinding.id}
+              style={{
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-card)',
+                padding: '20px 24px',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <span className="pill-tag pill-tag--outline">DUPLICATE · 0 PTS</span>
+              <p style={{ margin: '10px 0 0', lineHeight: 1.5 }}>
+                Another of your findings already covers <strong>{solutionFinding.title}</strong>, so
+                this one neither earned nor cost points.
+              </p>
+            </article>
+          ))}
+        </section>
+      )}
+
       {/* Benign Red Herrings & Working Controls */}
       <section
         aria-labelledby="controls-herrings-heading"
