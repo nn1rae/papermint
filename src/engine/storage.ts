@@ -79,11 +79,13 @@ export function loadGameState(caseDef: CaseDefinition): GameState {
   }
 }
 
-export function saveGameState(state: GameState): void {
+/** Returns false when the browser refuses to store the game, so the player can be warned. */
+export function saveGameState(state: GameState): boolean {
   try {
     window.localStorage.setItem(`${STORAGE_PREFIX}${state.caseId}`, JSON.stringify(state));
+    return true;
   } catch {
-    // Ignore quota errors in restricted environments
+    return false;
   }
 }
 

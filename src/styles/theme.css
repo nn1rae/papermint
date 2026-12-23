@@ -889,6 +889,14 @@ body:has(.aftermath-bar) {
   flex-shrink: 0;
 }
 
+.save-warning {
+  margin: 0;
+  padding: 12px 28px;
+  background: var(--accent-amber);
+  color: var(--text-inverted);
+  line-height: 1.5;
+}
+
 .aftermath-dialog {
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);

@@ -22,6 +22,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      # Runners have Google Chrome installed, which is the browser the tests use.
+      - run: npm run test:e2e -- --fully-parallel --workers=4
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

@@ -32,6 +32,12 @@ export interface WrongAccusationResult {
   matchedFalseAlarmTitle?: string;
 }
 
+/** A second finding about a problem that another finding already reported. Costs nothing. */
+export interface DuplicateFindingResult {
+  solutionFinding: SolutionFinding;
+  playerFinding: PlayerFinding;
+}
+
 export interface DebriefEvaluation {
   totalScore: number;
   maxPossibleScore: number;
@@ -43,6 +49,7 @@ export interface DebriefEvaluation {
   misjudged: MisjudgedFindingResult[];
   missed: SolutionFinding[];
   wronglyAccused: WrongAccusationResult[];
+  duplicates: DuplicateFindingResult[];
 }
 
 /**
@@ -66,6 +73,10 @@ const stakesFor = (pf: PlayerFinding) =>
   pf.confidence ? CONFIDENCE_STAKES[pf.confidence] : UNRATED_STAKES;
 
 export type ConfidenceTally = Record<Confidence, { heldUp: number; total: number }>;
+
+/** Partial credit lost for being surer than a hunch about a finding that was only partly right. */
+const partialCreditCut = (pf: PlayerFinding) =>
+  pf.confidence ? CONFIDENCE_STAKES[pf.confidence].wrong - CONFIDENCE_STAKES.hunch.wrong : 0;
 
 /** Counts how many findings at each confidence level were caught cleanly. */
 export function tallyConfidence(evaluation: DebriefEvaluation): ConfidenceTally {
@@ -107,6 +118,7 @@ export function evaluateCaseSubmission(
   const caught: CaughtFindingResult[] = [];
   const misjudged: MisjudgedFindingResult[] = [];
   const wronglyAccused: WrongAccusationResult[] = [];
+  const duplicates: DuplicateFindingResult[] = [];
 
   // Score matrix between each playerFinding and each solutionFinding
   interface CandidateMatch {
@@ -229,7 +241,14 @@ export function evaluateCaseSubmission(
       if (!csfExact) {
         issues.push(`Mapped to NIST CSF ${pf.csfFunction} rather than ${sf.csfFunction}.`);
       }
-      const pts = Math.max(4, Math.min(11, cand.affinity));
+      const credit = Math.max(4, Math.min(11, cand.affinity));
+      const pts =
+        submission.scoringVersion === 2 ? Math.max(0, credit - partialCreditCut(pf)) : credit;
+      if (pts < credit) {
+        issues.push(
+          `You were ${pf.confidence}, so this partly right finding earned ${pts} instead of ${credit} points.`
+        );
+      }
       misjudged.push({
         solutionFinding: sf,
         playerFinding: pf,
@@ -243,6 +262,16 @@ export function evaluateCaseSubmission(
 
   for (const pf of playerFindings) {
     if (usedPlayerIds.has(pf.id)) continue;
+    // Only a fully correct statement counts, or guessing at variations would be free.
+    const repeated =
+      submission.scoringVersion === 2 &&
+      candidates.find(
+        (c) => playerFindings[c.pIdx] === pf && c.claimMatch && c.evidencePartMatch
+      );
+    if (repeated) {
+      duplicates.push({ solutionFinding: solution.findings[repeated.sIdx], playerFinding: pf });
+      continue;
+    }
     const matchedAlarm = solution.falseAlarms.find(
       (fa) =>
         fa.relatedClaimPartIds.includes(pf.claimPartId) ||
@@ -324,6 +353,7 @@ export function evaluateCaseSubmission(
     misjudged,
     missed,
     wronglyAccused,
+    duplicates,
   };
 }
 

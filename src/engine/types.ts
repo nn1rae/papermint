@@ -540,6 +540,9 @@ export interface PlayerFinding {
   confidence?: Confidence;
 }
 
+/** The finding in the builder that is not saved yet. `id` is set while editing a saved one. */
+export type FindingDraft = Partial<PlayerFinding>;
+
 export interface TimelineLogEntry {
   id: string;
   slotIndex: number;
@@ -557,6 +560,11 @@ export interface PlayerSubmission {
   clauseIds?: string[];
   rationale: string;
   submittedAtSlot: number;
+  /**
+   * 2 forgives duplicates and lets confidence lower partial credit. Missing on earlier reports,
+   * which keep their scores.
+   */
+  scoringVersion?: 2;
 }
 
 export interface GameState {
@@ -574,6 +582,8 @@ export interface GameState {
   groups: BoardGroup[];
   connections: BoardConnection[];
   findings: PlayerFinding[];
+  /** Missing while the builder is untouched. */
+  draftFinding?: FindingDraft;
   timelineLog: TimelineLogEntry[];
   draftVerdict: VerdictChoice;
   draftConditions: string;
