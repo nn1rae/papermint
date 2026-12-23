@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { CaseDefinition, EvidenceDocument, GameState } from '../engine/types';
+import { isRequestListed } from '../engine/midweek';
 import { extractDocumentPins } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
 import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
@@ -28,7 +29,9 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
   // Preserve case definition order strictly so document order never hints at importance
   const unlockedDocs = caseDef.documents.filter((d) => unlockedSet.has(d.id));
-  const pendingRequests = caseDef.documentRequests.filter((r) => !completedReqSet.has(r.id));
+  const pendingRequests = caseDef.documentRequests.filter(
+    (r) => !completedReqSet.has(r.id) && isRequestListed(caseDef, state, r.id)
+  );
 
   const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
   const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);

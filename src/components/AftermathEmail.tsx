@@ -41,9 +41,18 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
   </article>
 );
 
-export const AftermathDialog: React.FC<AftermathEmailProps & { onClose: () => void }> = ({
+interface EmailDialogProps {
+  labelledBy: string;
+  note: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+export const EmailDialog: React.FC<EmailDialogProps> = ({
+  labelledBy,
+  note,
   onClose,
-  ...email
+  children,
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -56,12 +65,12 @@ export const AftermathDialog: React.FC<AftermathEmailProps & { onClose: () => vo
     <dialog
       ref={ref}
       className="aftermath-dialog"
-      aria-labelledby="aftermath-subject"
+      aria-labelledby={labelledBy}
       onClose={onClose}
     >
-      <AftermathEmail {...email} />
+      {children}
       <div className="aftermath-dialog__footer">
-        <span>This is about an earlier case. A copy is kept with its debrief.</span>
+        <span>{note}</span>
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
           BACK TO WORK
         </button>
@@ -69,3 +78,22 @@ export const AftermathDialog: React.FC<AftermathEmailProps & { onClose: () => vo
     </dialog>
   );
 };
+
+interface EmailBarProps {
+  kicker: string;
+  subject: string;
+  accent: 'coral' | 'amber';
+  onRead: () => void;
+}
+
+export const EmailBar: React.FC<EmailBarProps> = ({ kicker, subject, accent, onRead }) => (
+  <div className={`aftermath-bar color-tile--${accent}`} role="status">
+    <span>
+      <span className="mono-timestamp">{kicker}</span>
+      <strong className="aftermath-bar__subject">{subject}</strong>
+    </span>
+    <button type="button" className="btn-slate" onClick={onRead}>
+      READ EMAIL
+    </button>
+  </div>
+);

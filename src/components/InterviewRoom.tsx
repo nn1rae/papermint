@@ -1,9 +1,12 @@
 import React, { useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, CasePerson, GameState } from '../engine/types';
+import { getDeparture } from '../engine/midweek';
 import { getTotalSlots } from '../engine/storage';
 import { PersonPortraitSvg } from './Artwork';
 import { Pinnable } from './Pinnable';
 import { PixelMintLeaf } from './PixelMintIcons';
+
+const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
 
 interface InterviewRoomProps {
   caseDef: CaseDefinition;
@@ -52,6 +55,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   };
 
   const isPersonUnlocked = selectedPerson ? unlockedPeople.has(selectedPerson.id) : false;
+  const selectedHasLeft =
+    selectedPerson && getDeparture(caseDef, state, selectedPerson.id) === 'left';
   const personTranscript = selectedPerson ? state.transcripts[selectedPerson.id] ?? [] : [];
 
   return (
@@ -80,6 +85,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
         >
           {caseDef.people.map((person) => {
             const unlocked = unlockedPeople.has(person.id);
+            const departure = getDeparture(caseDef, state, person.id);
             const isSelected = selectedPerson?.id === person.id;
             const invertedAvatar = !isSelected || person.tileAccent === 'ultraviolet';
 
@@ -146,6 +152,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     {person.role}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.42 }}>{person.bio}</p>
+                  {departure && (
+                    <p style={{ margin: '10px 0 0', fontSize: '0.88rem', fontWeight: 700 }}>
+                      {departure === 'leaving'
+                        ? `Can be booked until the end of ${dayName(caseDef.schedule.days[2])}.`
+                        : 'Has left for the week.'}
+                    </p>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -165,7 +178,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     <button
                       type="button"
                       className="btn-slate"
-                      disabled={remainingSlots < person.slotCost || Boolean(state.submission)}
+                      disabled={
+                        departure === 'left' ||
+                        remainingSlots < person.slotCost ||
+                        Boolean(state.submission)
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectPerson(person.id);
@@ -173,9 +190,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         jumpToRoom();
                       }}
                     >
-                      {remainingSlots >= person.slotCost
-                        ? `BOOK INTERVIEW (-${person.slotCost} SLOTS)`
-                        : 'INSUFFICIENT SLOTS'}
+                      {departure === 'left'
+                        ? 'NOT AVAILABLE'
+                        : remainingSlots >= person.slotCost
+                          ? `BOOK INTERVIEW (-${person.slotCost} SLOTS)`
+                          : 'INSUFFICIENT SLOTS'}
                     </button>
                   )}
                 </div>
@@ -217,7 +236,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               </h3>
             </div>
 
-            {!isPersonUnlocked && (
+            {!isPersonUnlocked && !selectedHasLeft && (
               <button
                 type="button"
                 className="btn-mint"
@@ -233,9 +252,18 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
           {!isPersonUnlocked ? (
             <div style={{ padding: '36px 24px', color: 'var(--text-secondary)' }}>
-              Schedule an interview session ({selectedPerson.slotCost} slots) with{' '}
-              <strong>{selectedPerson.name}</strong> to ask questions or put pinned evidence in
-              front of them.
+              {selectedHasLeft ? (
+                <>
+                  <strong>{selectedPerson.name}</strong> has left for the week and can no longer be
+                  interviewed.
+                </>
+              ) : (
+                <>
+                  Schedule an interview session ({selectedPerson.slotCost} slots) with{' '}
+                  <strong>{selectedPerson.name}</strong> to ask questions or put pinned evidence in
+                  front of them.
+                </>
+              )}
             </div>
           ) : (
             <div

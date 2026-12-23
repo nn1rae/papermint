@@ -357,6 +357,12 @@ export interface CaseSchedule {
   slotLabels: string[];
 }
 
+/** Something that happens partway through the week. Its text is public, so it must stay neutral. */
+export type MidweekEvent = { email: { subject: string; body: string[] } } & (
+  | { kind: 'departure'; personId: string }
+  | { kind: 'late_file'; requestId: string }
+);
+
 export interface CaseDefinition {
   id: string;
   isDemo?: boolean;
@@ -386,6 +392,7 @@ export interface CaseDefinition {
   };
   /** Contract clauses offered with a conditional approval. The solution says which are strong. */
   clauses?: StatementOption[];
+  midweek?: MidweekEvent;
   /**
    * Encoded CaseSolution blob so inspecting source bundles or browser state
    * before debrief does not accidentally reveal findings or the model verdict.
@@ -574,4 +581,6 @@ export interface GameState {
   /** The earlier case whose aftermath arrived during this one. */
   aftermathCaseId?: string;
   aftermathRead?: boolean;
+  /** Missing in cases without an event, and in cases started before events existed. */
+  midweek?: 'pending' | 'unread' | 'read';
 }

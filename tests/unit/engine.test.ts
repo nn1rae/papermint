@@ -10,6 +10,7 @@ import {
   tallyConfidence,
 } from '../../src/engine/evaluator';
 import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
+import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import type { Confidence, VerdictChoice } from '../../src/engine/types';
@@ -307,6 +308,55 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(errors).toContain('EARLY_REPLY_QUESTION_UNKNOWN');
     expect(errors).toContain('EARLY_REPLY_NEEDS_TWO_DOCUMENTS');
     expect(errors).toContain('UNREACHABLE_FINDING_EVIDENCE');
+  });
+
+  it('delivers a midweek event once, on time, and never in saves from before events', () => {
+    const leaving = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const event = leaving.midweek!;
+    if (event.kind !== 'departure') throw new Error('unreachable');
+    const fresh = createInitialGameState(leaving);
+    const { midweek: _omit, ...oldSave } = fresh;
+    expect(_omit).toBe('pending');
+    expect(advanceMidweek(leaving, fresh, 5)).toBeUndefined();
+    expect(advanceMidweek(leaving, fresh, 6)).toBe('unread');
+    expect(advanceMidweek(leaving, fresh, 7, event.personId)).toBe('read');
+    expect(advanceMidweek(leaving, { ...fresh, unlockedPersonIds: [event.personId] }, 6)).toBe('read');
+    expect(advanceMidweek(leaving, { ...fresh, midweek: 'read' }, 8)).toBeUndefined();
+    expect(advanceMidweek(leaving, oldSave, 6)).toBeUndefined();
+
+    const at = (slotsSpent: number, booked: string[] = []) =>
+      getDeparture(
+        leaving,
+        { ...fresh, midweek: 'read', slotsSpent, unlockedPersonIds: booked },
+        event.personId
+      );
+    expect(at(8)).toBe('leaving');
+    expect(at(9)).toBe('left');
+    expect(at(9, [event.personId])).toBeNull();
+    expect(getDeparture(leaving, { ...oldSave, slotsSpent: 12 }, event.personId)).toBeNull();
+
+    const late = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'late_file')!;
+    const file = late.midweek!;
+    if (file.kind !== 'late_file') throw new Error('unreachable');
+    const lateFresh = createInitialGameState(late);
+    expect(isRequestListed(late, lateFresh, file.requestId)).toBe(false);
+    expect(isRequestListed(late, { ...lateFresh, midweek: 'unread' }, file.requestId)).toBe(true);
+    expect(isRequestListed(late, { ...lateFresh, midweek: undefined }, file.requestId)).toBe(true);
+  });
+
+  it('rejects midweek events that could put a finding out of reach', () => {
+    const base = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const email = base.midweek!.email;
+    const check = (patch: Partial<typeof base>) => validateCase({ ...base, ...patch }).errors.join();
+    expect(check({})).toBe('');
+    expect(check({ midweek: { kind: 'departure', personId: 'nobody', email } })).toContain(
+      'MIDWEEK_TARGET_UNKNOWN'
+    );
+    // One very long interview could carry the player past the event and the departure at once.
+    const [first, ...others] = base.people;
+    const slow = check({ people: [{ ...first, slotCost: 4 }, ...others] });
+    expect(slow).toContain('MIDWEEK_NOTICE_TOO_SHORT');
+    expect(slow).toContain('MIDWEEK_ROUTE_DOES_NOT_FIT');
   });
 
   it('exports Markdown with training disclaimer at top and without model answers', () => {

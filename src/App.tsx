@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
-import { AftermathDialog } from './components/AftermathEmail';
+import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseSelect } from './components/CaseSelect';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
@@ -8,6 +8,7 @@ import { EvidenceBoard } from './components/EvidenceBoard';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
+import { MidweekEmail } from './components/MidweekEmail';
 import { OpeningCurtain } from './components/OpeningCurtain';
 import {
   PixelMintLeaf,
@@ -33,6 +34,7 @@ import {
 import { decodeCaseSolution } from './engine/codec';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
 import { replyToPin } from './engine/interview';
+import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { buildPinRegistry } from './engine/pinRegistry';
 import {
   createInitialGameState,
@@ -51,6 +53,7 @@ import type {
   GameState,
   PlayerFinding,
   PlayerSubmission,
+  TimelineLogEntry,
   VerdictChoice,
 } from './engine/types';
 
@@ -76,7 +79,7 @@ export const App: React.FC = () => {
   const [preselectedFindingPins, setPreselectedFindingPins] = useState<string[] | null>(
     null
   );
-  const [readingAftermath, setReadingAftermath] = useState<boolean>(false);
+  const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
@@ -147,7 +150,7 @@ export const App: React.FC = () => {
     setOpenDocumentId(null);
     setHighlightPinId(null);
     setActiveTab('desk');
-    setReadingAftermath(false);
+    setReadingEmail(null);
     setShowSealTheatre(false);
     setChoosingCase(false);
     window.scrollTo({ top: 0 });
@@ -222,7 +225,33 @@ export const App: React.FC = () => {
     [pinRegistry, state.submission]
   );
 
-  /** News of an earlier case arrives with the work that takes this one past the third slot. */
+  /**
+   * News arrives with the work that spends enough slots: an event in this case, or word of an
+   * earlier one. An event goes first, and the earlier case waits for the next paid work.
+   */
+  const newsAfterSpending = (slotCost: number, bookedPersonId?: string): Partial<GameState> => {
+    const midweek = advanceMidweek(caseDef, state, state.slotsSpent + slotCost, bookedPersonId);
+    if (midweek === 'unread') return { midweek };
+    return { ...aftermathAfterSpending(slotCost), ...(midweek && { midweek }) };
+  };
+
+  const midweekEvent = caseDef.midweek;
+  /** Keeps the event in the investigation log after its email is closed. */
+  const midweekLog = (news: Partial<GameState>, slotIndex: number): TimelineLogEntry[] =>
+    midweekEvent && news.midweek === 'unread'
+      ? [
+          {
+            id: `log-midweek-${Date.now()}`,
+            slotIndex,
+            timestampLabel: formatSlotTimestamp(caseDef.schedule, slotIndex),
+            kicker: 'EMAIL',
+            headline: midweekEvent.email.subject,
+            detail: `From ${caseDef.managerName}.`,
+            accent: 'amber',
+          },
+        ]
+      : [];
+
   const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
     if (state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
     const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
@@ -232,7 +261,7 @@ export const App: React.FC = () => {
   const handleRequestDocument = (requestId: string) => {
     if (state.submission) return;
     const req = caseDef.documentRequests.find((r) => r.id === requestId);
-    if (!req) return;
+    if (!req || !isRequestListed(caseDef, state, req.id)) return;
     const remaining = totalSlots - state.slotsSpent;
     if (remaining < req.slotCost || state.completedRequestIds.includes(req.id)) return;
 
@@ -243,13 +272,13 @@ export const App: React.FC = () => {
       `-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
       'amber'
     );
-    const aftermath = aftermathAfterSpending(req.slotCost);
+    const news = newsAfterSpending(req.slotCost);
     setState((prev) => {
       const nextSlots = prev.slotsSpent + req.slotCost;
       const ts = formatSlotTimestamp(caseDef.schedule, nextSlots);
       return {
         ...prev,
-        ...aftermath,
+        ...news,
         slotsSpent: nextSlots,
         completedRequestIds: [...prev.completedRequestIds, req.id],
         unlockedDocumentIds: prev.unlockedDocumentIds.includes(req.documentId)
@@ -266,6 +295,7 @@ export const App: React.FC = () => {
             detail: `Delivered by ${req.providerName} and placed on your Evidence Desk.`,
             accent: 'mint',
           },
+          ...midweekLog(news, nextSlots),
         ],
       };
     });
@@ -274,7 +304,7 @@ export const App: React.FC = () => {
   const handleBookInterview = (personId: string) => {
     if (state.submission) return;
     const person = caseDef.people.find((p) => p.id === personId);
-    if (!person) return;
+    if (!person || getDeparture(caseDef, state, personId) === 'left') return;
     const remaining = totalSlots - state.slotsSpent;
     if (remaining < person.slotCost || state.unlockedPersonIds.includes(personId)) return;
 
@@ -285,13 +315,13 @@ export const App: React.FC = () => {
       `-${person.slotCost} SLOT${person.slotCost === 1 ? '' : 'S'}`,
       'amber'
     );
-    const aftermath = aftermathAfterSpending(person.slotCost);
+    const news = newsAfterSpending(person.slotCost, person.id);
     setState((prev) => {
       const nextSlots = prev.slotsSpent + person.slotCost;
       const ts = formatSlotTimestamp(caseDef.schedule, nextSlots);
       return {
         ...prev,
-        ...aftermath,
+        ...news,
         slotsSpent: nextSlots,
         unlockedPersonIds: [...prev.unlockedPersonIds, person.id],
         timelineLog: [
@@ -305,6 +335,7 @@ export const App: React.FC = () => {
             detail: `${person.role}, ${person.organisation}`,
             accent: 'ultraviolet',
           },
+          ...midweekLog(news, nextSlots),
         ],
       };
     });
@@ -854,36 +885,63 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {aftermathCase && aftermathNews && !state.aftermathRead && !readingAftermath && (
-        <div className="aftermath-bar color-tile--coral" role="status">
-          <span>
-            <span className="mono-timestamp">EMAIL ABOUT AN EARLIER CASE</span>
-            <strong className="aftermath-bar__subject">{aftermathNews.subject}</strong>
-          </span>
-          <button
-            type="button"
-            className="btn-slate"
-            onClick={() => {
-              soundEngine.playSheetOpen();
-              setReadingAftermath(true);
-            }}
-          >
-            READ EMAIL
-          </button>
-        </div>
-      )}
-
-      {aftermathCase && aftermathNews && aftermathResult?.verdict && readingAftermath && (
-        <AftermathDialog
-          caseDef={aftermathCase}
-          verdict={aftermathResult.verdict}
-          news={aftermathNews}
-          onClose={() => {
-            soundEngine.playSheetClose();
-            setReadingAftermath(false);
-            setState((prev) => ({ ...prev, aftermathRead: true }));
+      {/* One notice at a time: news about this case goes first. */}
+      {midweekEvent && state.midweek === 'unread' && !readingEmail ? (
+        <EmailBar
+          kicker="EMAIL ABOUT THIS CASE"
+          subject={midweekEvent.email.subject}
+          accent="amber"
+          onRead={() => {
+            soundEngine.playSheetOpen();
+            setReadingEmail('midweek');
           }}
         />
+      ) : (
+        aftermathNews &&
+        !state.aftermathRead &&
+        !readingEmail && (
+          <EmailBar
+            kicker="EMAIL ABOUT AN EARLIER CASE"
+            subject={aftermathNews.subject}
+            accent="coral"
+            onRead={() => {
+              soundEngine.playSheetOpen();
+              setReadingEmail('aftermath');
+            }}
+          />
+        )
+      )}
+
+      {midweekEvent && readingEmail === 'midweek' && (
+        <EmailDialog
+          labelledBy="midweek-subject"
+          note="This is about the case you are working on."
+          onClose={() => {
+            soundEngine.playSheetClose();
+            setReadingEmail(null);
+            setState((prev) => ({ ...prev, midweek: 'read' }));
+          }}
+        >
+          <MidweekEmail caseDef={caseDef} event={midweekEvent} />
+        </EmailDialog>
+      )}
+
+      {aftermathCase && aftermathNews && aftermathResult?.verdict && readingEmail === 'aftermath' && (
+        <EmailDialog
+          labelledBy="aftermath-subject"
+          note="This is about an earlier case. A copy is kept with its debrief."
+          onClose={() => {
+            soundEngine.playSheetClose();
+            setReadingEmail(null);
+            setState((prev) => ({ ...prev, aftermathRead: true }));
+          }}
+        >
+          <AftermathEmail
+            caseDef={aftermathCase}
+            verdict={aftermathResult.verdict}
+            news={aftermathNews}
+          />
+        </EmailDialog>
       )}
 
       {openDocument && (

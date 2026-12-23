@@ -61,6 +61,7 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
     draftConditions: '',
     draftRationale: '',
     submission: null,
+    ...(caseDef.midweek && { midweek: 'pending' }),
   };
 }
 

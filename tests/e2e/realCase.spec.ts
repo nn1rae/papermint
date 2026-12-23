@@ -32,6 +32,13 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const initialDocs = new Set(caseDef.initialDocumentIds);
   const reqByDocId = new Map(caseDef.documentRequests.map((r) => [r.documentId, r]));
 
+  // A careful run must work without the person or file in a midweek event.
+  const event = caseDef.midweek;
+  const eventSourceId =
+    event?.kind === 'departure'
+      ? `interview:${event.personId}`
+      : caseDef.documentRequests.find((r) => r.id === event?.requestId)?.documentId;
+
   const actionCost = new Map<string, number>();
   for (const r of caseDef.documentRequests) {
     actionCost.set(`doc:${r.documentId}`, r.slotCost);
@@ -51,7 +58,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const resolvePin = (pinId: string, depth = 0): PinAcquisition | null => {
     if (depth > 2) return null;
     const meta = pinRegistry.get(pinId);
-    if (!meta) return null;
+    if (!meta || meta.sourceId === eventSourceId) return null;
     if (!meta.isInterview) {
       if (initialDocs.has(meta.sourceId)) {
         return { pinId, sourceId: meta.sourceId, actions: [] };
@@ -394,6 +401,126 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await page.locator(`[data-case-id="${first.id}"]`).click();
   await expect(page.getByText('What Happened After Your First Report')).toBeVisible();
   await expect(page.getByText(approve.body[0])).toBeVisible();
+});
+
+/** Changes the saved game of the open case, then reloads it. */
+async function patchSave(page: Page, caseId: string, patch: Record<string, unknown>) {
+  await page.evaluate(
+    ([id, changes]) => {
+      const key = `due-diligence:state:v1:${id}`;
+      const saved = JSON.parse(window.localStorage.getItem(key)!);
+      window.localStorage.setItem(key, JSON.stringify({ ...saved, ...changes }));
+    },
+    [caseId, patch] as const
+  );
+  await page.reload();
+}
+
+for (const width of [360, 1280]) {
+  test(`${width}px wide: someone leaves midweek, and an aftermath email waits its turn`, async ({
+    page,
+  }) => {
+    const caseDef = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const event = caseDef.midweek!;
+    if (event.kind !== 'departure') throw new Error('unreachable');
+    const person = caseDef.people.find((p) => p.id === event.personId)!;
+    const earlier = PLAYABLE_CASES.find(
+      (c) => c.id !== caseDef.id && decodeCaseSolution(c.encodedSolution).aftermath
+    )!;
+    const { approve } = decodeCaseSolution(earlier.encodedSolution).aftermath!;
+    const bar = page.locator('.aftermath-bar');
+    const card = page.locator('.color-tile', { hasText: person.name }).first();
+    const requestFile = async () => {
+      await page.getByRole('button', { name: /EVIDENCE DESK/i }).first().click();
+      await page.getByRole('button', { name: /REQUEST FILE/i }).first().click();
+    };
+
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await page.evaluate(
+      ([id]) =>
+        window.localStorage.setItem(
+          'papermint:case-results:v1',
+          JSON.stringify({
+            [id]: {
+              score: 0,
+              caught: 0,
+              totalFindings: 0,
+              wronglyAccused: 0,
+              confidence: {
+                hunch: { heldUp: 0, total: 0 },
+                likely: { heldUp: 0, total: 0 },
+                certain: { heldUp: 0, total: 0 },
+              },
+              verdict: 'approve',
+            },
+          })
+        ),
+      [earlier.id]
+    );
+    await patchSave(page, caseDef.id, { slotsSpent: 5 });
+
+    await expect(bar).toHaveCount(0);
+    await requestFile();
+    await expect(bar).toHaveCount(1);
+    await expect(bar).toContainText(event.email.subject);
+    await page.reload();
+    await bar.getByRole('button', { name: 'READ EMAIL' }).click();
+    await expect(page.getByRole('dialog')).toContainText(event.email.body[0]);
+    await expect(page.locator('#midweek-subject')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
+    await expect(bar).toHaveCount(0);
+
+    await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+    await expect(card).toContainText('Can be booked until the end of Wednesday.');
+    await expect(card.getByRole('button', { name: /BOOK INTERVIEW/i })).toBeEnabled();
+
+    await requestFile();
+    await expect(bar).toContainText(approve.subject);
+    await patchSave(page, caseDef.id, { slotsSpent: 9 });
+    await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+    await expect(card).toContainText('Has left for the week.');
+    await expect(card.getByRole('button', { name: 'NOT AVAILABLE' })).toBeDisabled();
+    await card.click();
+    await expect(page.getByRole('button', { name: /START INTERVIEW/i })).toHaveCount(0);
+  });
+}
+
+test('a late file is listed only once its email arrives, and old saves list it from the start', async ({
+  page,
+}) => {
+  const caseDef = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'late_file')!;
+  const event = caseDef.midweek!;
+  if (event.kind !== 'late_file') throw new Error('unreachable');
+  const request = caseDef.documentRequests.find((r) => r.id === event.requestId)!;
+  const tile = page.locator('.request-tile', { hasText: request.title });
+  const bar = page.locator('.aftermath-bar');
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await expect(tile).toHaveCount(0);
+  await patchSave(page, caseDef.id, { slotsSpent: 5 });
+  await expect(tile).toHaveCount(0);
+  await page.getByRole('button', { name: /REQUEST FILE/i }).first().click();
+  await expect(bar).toContainText(event.email.subject);
+  await tile.getByRole('button', { name: /REQUEST FILE/i }).click();
+  await expect(page.locator(`[data-doc-id="${request.documentId}"]`)).toBeVisible();
+
+  // A save from before events existed has no such field.
+  await patchSave(page, caseDef.id, {
+    slotsSpent: 5,
+    midweek: undefined,
+    completedRequestIds: [],
+    unlockedDocumentIds: caseDef.initialDocumentIds,
+  });
+  await expect(tile).toHaveCount(1);
+  await page.getByRole('button', { name: /REQUEST FILE/i }).first().click();
+  await expect(bar).toHaveCount(0);
 });
 
 test('up to three clauses can be picked, kept over a reload and marked in the debrief', async ({

@@ -1,5 +1,6 @@
 import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
+import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
 import type { CaseDefinition, CaseSolution } from './types';
 
@@ -396,34 +397,32 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   }
 
   // Branch-and-bound search for minimum total slot cost covering all findings
-  let minOptimalSlotCost = Number.POSITIVE_INFINITY;
   const costOfSet = (acts: Set<string>): number => {
     let sum = 0;
     for (const a of acts) sum += actionCostMap.get(a) ?? 0;
     return sum;
   };
 
-  if (
-    perFindingActionOptions.length === solution.findings.length &&
-    solution.findings.length > 0
-  ) {
+  const cheapestRoute = (options: string[][][]): number => {
+    if (options.length !== solution.findings.length) return Number.POSITIVE_INFINITY;
+    let best = Number.POSITIVE_INFINITY;
     const search = (idx: number, chosen: Set<string>) => {
       const currentCost = costOfSet(chosen);
-      if (currentCost >= minOptimalSlotCost) return;
-      if (idx === perFindingActionOptions.length) {
-        minOptimalSlotCost = currentCost;
+      if (currentCost >= best) return;
+      if (idx === options.length) {
+        best = currentCost;
         return;
       }
-      for (const opt of perFindingActionOptions[idx]) {
+      for (const opt of options[idx]) {
         const next = new Set(chosen);
         for (const a of opt) next.add(a);
         search(idx + 1, next);
       }
     };
     search(0, new Set());
-  } else if (solution.findings.length === 0) {
-    minOptimalSlotCost = 0;
-  }
+    return best;
+  };
+  let minOptimalSlotCost = cheapestRoute(perFindingActionOptions);
 
   if (!Number.isFinite(minOptimalSlotCost)) {
     minOptimalSlotCost = totalSlots + 1;
@@ -433,6 +432,28 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   const spareSlotsOnOptimalRoute = totalSlots - minOptimalSlotCost;
   if (spareSlotsOnOptimalRoute < 2) {
     errors.push(`INSUFFICIENT_SPARE_SLOTS:spare=${spareSlotsOnOptimalRoute}`);
+  }
+
+  if (caseDef.midweek) {
+    const event = caseDef.midweek;
+    const action =
+      event.kind === 'departure'
+        ? `person:${event.personId}`
+        : `doc:${caseDef.documentRequests.find((r) => r.id === event.requestId)?.documentId}`;
+    if (!actionCostMap.has(action)) errors.push('MIDWEEK_TARGET_UNKNOWN');
+
+    // The latest arrival: the dearest action, started one slot before the event is due.
+    const latestArrival = getMidweekSlot(caseDef.schedule) - 1 + Math.max(...actionCostMap.values());
+    // Every finding must still fit if all the work before the event was wasted.
+    const routeWithoutTarget = cheapestRoute(
+      perFindingActionOptions.map((options) => options.filter((acts) => !acts.includes(action)))
+    );
+    if (routeWithoutTarget > totalSlots - latestArrival) {
+      errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - latestArrival}`);
+    }
+    if (event.kind === 'departure' && latestArrival >= getDepartureSlot(caseDef.schedule)) {
+      errors.push('MIDWEEK_NOTICE_TOO_SHORT');
+    }
   }
 
   return {
