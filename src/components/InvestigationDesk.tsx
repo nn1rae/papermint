@@ -176,8 +176,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           {formatSlotTimestamp(caseDef.schedule, state.slotsSpent)}
         </h2>
 
-        {/* Five-day compact progress strip */}
-        <div className="day-strip" aria-label="Five working days progress">
+        {/* Compact progress strip, one cell per day */}
+        <div className="day-strip" aria-label="Working days progress">
           {caseDef.schedule.days.map((day, idx) => {
             const isCurrent = idx === currentDayIdx && state.slotsSpent < totalSlots;
             const isPast = idx < currentDayIdx || state.slotsSpent >= totalSlots;

@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import { loadCaseResults, loadCompletedCaseIds, pickRandomCase } from '../engine/caseSelector';
+import {
+  loadCaseResults,
+  loadCompletedCaseIds,
+  pickRandomCase,
+  type CaseResult,
+} from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadGameState } from '../engine/storage';
 import type { CaseDefinition } from '../engine/types';
@@ -119,53 +124,83 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </section>
       )}
 
-      <section
-        aria-labelledby="case-list-heading"
-        style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
-      >
-        <h2 id="case-list-heading" className="section-title">
-          Choose a Case
-        </h2>
-        <ul className="case-drawer">
-          {tiles.map(({ caseDef, done, inProgress, result }, idx) => {
-            const colour = `color-tile--${FOLDER_COLOURS[idx % FOLDER_COLOURS.length]}`;
-            return (
-              <li key={caseDef.id}>
-                <button
-                  type="button"
-                  className="case-folder"
-                  data-case-id={caseDef.id}
-                  onClick={() => onChooseCase(caseDef)}
-                >
-                  <span
-                    className={`case-folder__tab mono-timestamp ${colour}`}
-                    style={{ '--tab-step': idx % 4 } as React.CSSProperties}
-                  >
-                    CASE {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <span className={`case-folder__body ${colour}`}>
-                    <span className="case-folder__label">
-                      <span className="case-folder__title">{caseDef.title}</span>
-                      <span className="case-folder__client">
-                        {caseDef.clientOrganisation}. {caseDef.clientSector}.
-                      </span>
-                    </span>
-                    <span className="case-folder__stamps">
-                      {done && (
-                        <span className="case-folder__stamp">
-                          {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
-                        </span>
-                      )}
-                      {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
-                      {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <CaseDrawer
+        heading="Five-Minute Cases"
+        tabLabel="QUICK"
+        tiles={tiles.filter((t) => t.caseDef.isShort)}
+        onChooseCase={onChooseCase}
+      />
+      <CaseDrawer
+        heading="Full Cases"
+        tabLabel="CASE"
+        tiles={tiles.filter((t) => !t.caseDef.isShort)}
+        onChooseCase={onChooseCase}
+      />
     </main>
+  );
+};
+
+interface CaseTile {
+  caseDef: CaseDefinition;
+  done: boolean;
+  inProgress: boolean;
+  result?: CaseResult;
+}
+
+const CaseDrawer: React.FC<{
+  heading: string;
+  tabLabel: string;
+  tiles: CaseTile[];
+  onChooseCase: (caseDef: CaseDefinition) => void;
+}> = ({ heading, tabLabel, tiles, onChooseCase }) => {
+  const headingId = `drawer-${tabLabel.toLowerCase()}`;
+  return (
+    <section
+      aria-labelledby={headingId}
+      style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+    >
+      <h2 id={headingId} className="section-title">
+        {heading}
+      </h2>
+      <ul className="case-drawer">
+        {tiles.map(({ caseDef, done, inProgress, result }, idx) => {
+          const colour = `color-tile--${FOLDER_COLOURS[idx % FOLDER_COLOURS.length]}`;
+          return (
+            <li key={caseDef.id}>
+              <button
+                type="button"
+                className="case-folder"
+                data-case-id={caseDef.id}
+                onClick={() => onChooseCase(caseDef)}
+              >
+                <span
+                  className={`case-folder__tab mono-timestamp ${colour}`}
+                  style={{ '--tab-step': idx % 4 } as React.CSSProperties}
+                >
+                  {tabLabel} {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className={`case-folder__body ${colour}`}>
+                  <span className="case-folder__label">
+                    <span className="case-folder__title">{caseDef.title}</span>
+                    <span className="case-folder__client">
+                      {caseDef.clientOrganisation}. {caseDef.clientSector}.
+                    </span>
+                  </span>
+                  <span className="case-folder__stamps">
+                    {done && (
+                      <span className="case-folder__stamp">
+                        {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
+                      </span>
+                    )}
+                    {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
+                    {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 };

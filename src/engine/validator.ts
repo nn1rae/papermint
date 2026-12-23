@@ -29,8 +29,9 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   const errors: string[] = [];
   const totalSlots = caseDef.schedule.days.length * caseDef.schedule.slotsPerDay;
 
-  if (caseDef.schedule.days.length !== 5) {
-    errors.push(`SCHEDULE_DAYS_INVALID: expected 5 days, got ${caseDef.schedule.days.length}`);
+  const expectedDays = caseDef.isShort ? 1 : 5;
+  if (caseDef.schedule.days.length !== expectedDays) {
+    errors.push(`SCHEDULE_DAYS_INVALID: expected ${expectedDays} days, got ${caseDef.schedule.days.length}`);
   }
 
   let solution: CaseSolution;
@@ -308,8 +309,18 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     }
   }
 
-  // Full production case rules (skipped only when isDemo === true)
-  if (!caseDef.isDemo) {
+  if (caseDef.isShort) {
+    if (caseDef.documents.length < 4 || caseDef.documents.length > 6) {
+      errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
+    }
+    if (solution.findings.length !== 1) {
+      errors.push('FINDING_COUNT_OUT_OF_RANGE');
+    }
+    if (solution.falseAlarms.length < 1 || solution.workingControls.length < 1) {
+      errors.push('MISSING_FALSE_ALARM_OR_WORKING_CONTROL');
+    }
+  } else if (!caseDef.isDemo) {
+    // Full production case rules
     if (caseDef.documents.length < 18 || caseDef.documents.length > 25) {
       errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
     }

@@ -11,10 +11,13 @@ import { CASE_09 } from './case09';
 import { CASE_10 } from './case10';
 import { CASE_11 } from './case11';
 import { CASE_12 } from './case12';
+import { SHORT_01 } from './short01';
+import { SHORT_02 } from './short02';
+import { SHORT_03 } from './short03';
 
 /**
  * Central registry of all playable PaperMint levels.
  * Add future AI-generated cases here — they appear on the
  * case selection screen in this order, and unit tests automatically validate every entry.
  */
-export const CASE_POOL: readonly CaseDefinition[] = [REAL_CASE, CASE_02, CASE_03, CASE_04, CASE_05, CASE_06, CASE_07, CASE_08, CASE_09, CASE_10, CASE_11, CASE_12];
+export const CASE_POOL: readonly CaseDefinition[] = [REAL_CASE, CASE_02, CASE_03, CASE_04, CASE_05, CASE_06, CASE_07, CASE_08, CASE_09, CASE_10, CASE_11, CASE_12, SHORT_01, SHORT_02, SHORT_03];

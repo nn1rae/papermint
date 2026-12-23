@@ -35,7 +35,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     }
   });
 
-  it('validates all referenced IDs, independent evidence sources, and 5-day route with >=2 spare slots for every case', () => {
+  it('validates all referenced IDs, independent evidence sources, and route with >=2 spare slots for every case', () => {
     for (const caseDef of PLAYABLE_CASES) {
       const result = validateCase(caseDef);
 

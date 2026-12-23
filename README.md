@@ -2,7 +2,7 @@
 
 A supplier wants the contract. Its paperwork looks clean, and some of it is untrue.
 
-PaperMint is a single-player browser game about third-party cyber risk. You are a UK risk analyst with five working days to read the evidence, question people and decide: approve, approve with conditions, or reject.
+PaperMint is a single-player browser game about third-party cyber risk. You are a UK risk analyst with five working days (or just one, in the short cases) to read the evidence, question people and decide: approve, approve with conditions, or reject.
 
 **[Play it in your browser](https://nn1rae.github.io/papermint/)**. There is nothing to install and no account.
 
@@ -21,7 +21,7 @@ The game never hints that you missed something. Until the debrief, being observa
 
 ![The evidence desk with ten unread documents](docs/desk.png)
 
-Choose any of the twelve cases from the opening screen, which also keeps your track record. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the twelve full cases or three five-minute ones from the opening screen, which also keeps your track record. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
@@ -67,8 +67,9 @@ It is built with React, TypeScript, Vite and plain CSS.
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)).
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution.
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during a later case.
-4. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts).
-5. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
+4. For a five-minute case, set `isShort`: one day, four to six documents and one finding.
+5. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts).
+6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
 ## Deployment
 

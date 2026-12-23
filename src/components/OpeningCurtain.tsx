@@ -66,7 +66,8 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             <PixelMintLeaf size={13} /> NEW SUPPLIER DOSSIER
           </span>
           <span className="pill-tag pill-tag--outline">
-            <PixelMintSparkle size={12} /> {caseDef.schedule.days.length} WORKING DAYS ·{' '}
+            <PixelMintSparkle size={12} /> {caseDef.schedule.days.length} WORKING DAY
+            {caseDef.schedule.days.length === 1 ? '' : 'S'} ·{' '}
             {totalSlots} SLOTS
           </span>
           <span className="pill-tag pill-tag--outline">

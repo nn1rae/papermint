@@ -350,6 +350,8 @@ export interface CaseSchedule {
 export interface CaseDefinition {
   id: string;
   isDemo?: boolean;
+  /** A one-day case with a handful of papers, for a quick game. */
+  isShort?: boolean;
   title: string;
   clientOrganisation: string;
   clientSector: string;

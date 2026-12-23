@@ -338,7 +338,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
 test('a finished case comes back by email during a later one, once', async ({ page }) => {
   const first = PLAYABLE_CASES.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
   const { approve } = decodeCaseSolution(first.encodedSolution).aftermath!;
-  const later = PLAYABLE_CASES.filter((c) => c.id !== first.id).slice(-2);
+  const later = PLAYABLE_CASES.filter((c) => c.id !== first.id && !c.isShort).slice(-2);
   const bar = page.locator('.aftermath-bar');
   const spendSlots = async () => {
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
