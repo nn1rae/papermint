@@ -14,8 +14,7 @@ import { PixelMintLogo } from './PixelMintIcons';
 
 interface CaseSelectProps {
   cases: readonly CaseDefinition[];
-  soundOn: boolean;
-  onToggleSound: () => void;
+  onShowSettings: () => void;
   onChooseCase: (caseDef: CaseDefinition) => void;
 }
 
@@ -23,8 +22,7 @@ const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as con
 
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
-  soundOn,
-  onToggleSound,
+  onShowSettings,
   onChooseCase,
 }) => {
   const { tiles, completedIds, record } = useMemo(() => {
@@ -84,13 +82,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             >
               PICK ONE FOR ME
             </button>
-            <button
-              type="button"
-              className="btn-slate"
-              aria-pressed={soundOn}
-              onClick={onToggleSound}
-            >
-              SOUND: {soundOn ? 'ON' : 'OFF'}
+            <button type="button" className="btn-slate" onClick={onShowSettings}>
+              SETTINGS
             </button>
           </div>
         </div>

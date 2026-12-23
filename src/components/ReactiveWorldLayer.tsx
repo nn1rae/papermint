@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../engine/motion';
 
 export type BurstKind = 'pin' | 'leaf' | 'tea' | 'spark';
 export type ChipTone = 'mint' | 'amber' | 'white';
@@ -25,7 +26,7 @@ const CHIP_EVENT = 'papermint:chip';
  */
 export function emitMintBurst(x: number, y: number, kind: BurstKind = 'pin'): void {
   if (typeof window === 'undefined') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReducedMotion()) return;
   window.dispatchEvent(new CustomEvent<BurstDetail>(BURST_EVENT, { detail: { x, y, kind } }));
 }
 
@@ -40,7 +41,7 @@ export function emitFloatingChip(
   tone: ChipTone = 'mint'
 ): void {
   if (typeof window === 'undefined') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReducedMotion()) return;
   window.dispatchEvent(
     new CustomEvent<FloatingChipDetail>(CHIP_EVENT, { detail: { x, y, label, tone } })
   );
@@ -97,10 +98,7 @@ export const ReactiveWorldLayer: React.FC = () => {
   });
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReducedMotion()) return;
 
     const w = window.innerWidth;
     const h = window.innerHeight;

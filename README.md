@@ -21,6 +21,8 @@ You can also give each finding a treatment, an owner, a date and a residual risk
 
 Words with a dotted underline explain themselves when you point at them. **TERMS** lists them all.
 
+**SETTINGS** has the sound, the volume, less motion, larger text and a button that clears your saved data.
+
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
 ![The evidence desk with ten unread documents](docs/desk.png)

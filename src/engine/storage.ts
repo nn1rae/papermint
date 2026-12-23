@@ -2,6 +2,7 @@ import type { CaseDefinition, CaseSchedule, GameState } from './types';
 
 const STORAGE_PREFIX = 'due-diligence:state:v1:';
 const SOUND_PREF_KEY = 'due-diligence:sound:v1';
+const SETTINGS_KEY = 'papermint:settings:v1';
 
 export function getTotalSlots(schedule: CaseSchedule): number {
   return schedule.days.length * schedule.slotsPerDay;
@@ -89,17 +90,42 @@ export function saveGameState(state: GameState): boolean {
   }
 }
 
-export function loadSoundEnabled(): boolean {
+export interface Settings {
+  soundOn: boolean;
+  /** From 0 to 1. */
+  volume: number;
+  reduceMotion: boolean;
+  largeText: boolean;
+}
+
+export function loadSettings(): Settings {
+  const defaults = { soundOn: true, volume: 1, reduceMotion: false, largeText: false };
   try {
-    return window.localStorage.getItem(SOUND_PREF_KEY) !== 'false';
+    return {
+      ...defaults,
+      // The sound choice was saved under its own key before there were settings.
+      soundOn: window.localStorage.getItem(SOUND_PREF_KEY) !== 'false',
+      ...JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? '{}'),
+    };
   } catch {
-    return true;
+    return defaults;
   }
 }
 
-export function saveSoundEnabled(enabled: boolean): void {
+export function saveSettings(settings: Settings): void {
   try {
-    window.localStorage.setItem(SOUND_PREF_KEY, enabled ? 'true' : 'false');
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** Removes only this game's keys, because other sites on the same origin share the storage. */
+export function clearSavedData(): void {
+  try {
+    Object.keys(window.localStorage)
+      .filter((key) => key.startsWith('due-diligence:') || key.startsWith('papermint:'))
+      .forEach((key) => window.localStorage.removeItem(key));
   } catch {
     // Ignore storage errors
   }

@@ -10,16 +10,14 @@ import {
 
 interface OpeningCurtainProps {
   caseDef: CaseDefinition;
-  soundOn: boolean;
-  onToggleSound: () => void;
+  onShowSettings: () => void;
   onShowCases: () => void;
   onStartInvestigation: () => void;
 }
 
 export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
   caseDef,
-  soundOn,
-  onToggleSound,
+  onShowSettings,
   onShowCases,
   onStartInvestigation,
 }) => {
@@ -40,13 +38,8 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             <button type="button" className="btn-outline-mint" onClick={onShowCases}>
               ← ALL CASES
             </button>
-            <button
-              type="button"
-              className="btn-slate"
-              aria-pressed={soundOn}
-              onClick={onToggleSound}
-            >
-              SOUND: {soundOn ? 'ON' : 'OFF'}
+            <button type="button" className="btn-slate" onClick={onShowSettings}>
+              SETTINGS
             </button>
           </div>
         </div>

@@ -1020,12 +1020,41 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
   });
 });
 
-test('sound is on by default and a choice to turn it off is kept', async ({ page }) => {
+test('settings are kept, and clearing the data removes only what the game saved', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'SOUND: ON' }).click();
-  await expect(page.getByRole('button', { name: 'SOUND: OFF' })).toBeVisible();
+  // Saved by a version that had only a sound button.
+  await page.evaluate(() => {
+    window.localStorage.setItem('due-diligence:sound:v1', 'false');
+    window.localStorage.setItem('papermint:completed-case-ids:v1', '["x"]');
+    window.localStorage.setItem('another-site', 'keep');
+  });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'SOUND: OFF' })).toBeVisible();
+  const settings = page.getByRole('button', { name: 'SETTINGS' });
+  await settings.click();
+  await expect(page.getByLabel('Sound')).not.toBeChecked();
+  await expect(page.getByLabel('Volume')).toBeDisabled();
+  await page.getByLabel('Sound').check();
+  await page.getByLabel('Volume').fill('40');
+  await page.getByLabel('Reduce motion').check();
+  await page.getByLabel('Larger text').check();
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass('reduce-motion large-text');
+  await settings.click();
+  await expect(page.getByLabel('Sound')).toBeChecked();
+  await expect(page.getByLabel('Volume')).toHaveValue('40');
+
+  await page.getByRole('button', { name: 'CLEAR DATA' }).click();
+  await page.getByRole('button', { name: 'KEEP IT' }).click();
+  await expect(page.getByLabel('Volume')).toHaveValue('40');
+  await page.getByRole('button', { name: 'CLEAR DATA' }).click();
+  await page.getByRole('button', { name: 'DELETE EVERYTHING' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/large-text/);
+  const left = await page.evaluate(() => ({ ...window.localStorage }));
+  expect(left).toMatchObject({ 'another-site': 'keep' });
+  expect(left).not.toHaveProperty('papermint:completed-case-ids:v1');
+  expect(left).not.toHaveProperty('papermint:settings:v1');
+  expect(left).not.toHaveProperty('due-diligence:sound:v1');
 });
 
 test('terms explain themselves on hover, and a plan reaches the debrief and the printed report', async ({

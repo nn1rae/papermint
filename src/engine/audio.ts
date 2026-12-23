@@ -8,6 +8,7 @@ class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private enabled = false;
+  private volume = 1;
   private lastHoverAt = 0;
   private pinComboCount = 0;
   private lastPinAt = 0;
@@ -18,6 +19,12 @@ class ProceduralSoundEngine {
     if (enabled) {
       this.bindGestureUnlock();
     }
+  }
+
+  /** Takes a volume from 0 to 1. */
+  public setVolume(volume: number): void {
+    this.volume = volume;
+    if (this.masterGain) this.masterGain.gain.value = 0.85 * volume;
   }
 
   public isEnabled(): boolean {
@@ -58,7 +65,7 @@ class ProceduralSoundEngine {
       compressor.release.setValueAtTime(0.12, ctx.currentTime);
 
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.85, ctx.currentTime);
+      master.gain.setValueAtTime(0.85 * this.volume, ctx.currentTime);
       master.connect(compressor);
       compressor.connect(ctx.destination);
 

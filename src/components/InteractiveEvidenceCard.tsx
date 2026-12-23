@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { soundEngine } from '../engine/audio';
+import { prefersReducedMotion } from '../engine/motion';
 import { PixelMintLeaf } from './PixelMintIcons';
 
 interface InteractiveEvidenceCardProps {
@@ -26,12 +27,7 @@ export const InteractiveEvidenceCard: React.FC<InteractiveEvidenceCardProps> = (
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = stageRef.current;
     if (!el) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
+    if (prefersReducedMotion()) return;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 

@@ -14,6 +14,7 @@ import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
 import { OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
+import { SettingsDialog } from './components/SettingsDialog';
 import {
   PixelMintLeaf,
   PixelMintLogo,
@@ -41,13 +42,15 @@ import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek'
 import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry } from './engine/pinRegistry';
 import {
+  clearSavedData,
   createInitialGameState,
   formatSlotTimestamp,
   getTotalSlots,
   loadGameState,
-  loadSoundEnabled,
+  loadSettings,
   saveGameState,
-  saveSoundEnabled,
+  saveSettings,
+  type Settings,
 } from './engine/storage';
 import type {
   BoardGroup,
@@ -63,6 +66,13 @@ import type {
 } from './engine/types';
 
 type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
+
+function applySettings(settings: Settings): void {
+  soundEngine.setEnabled(settings.soundOn);
+  soundEngine.setVolume(settings.volume);
+  document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
+  document.documentElement.classList.toggle('large-text', settings.largeText);
+}
 
 export const App: React.FC = () => {
   const [caseDef, setCaseDef] = useState<CaseDefinition>(
@@ -89,9 +99,10 @@ export const App: React.FC = () => {
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
-  const [soundOn, setSoundOn] = useState<boolean>(() => {
-    const initial = loadSoundEnabled();
-    soundEngine.setEnabled(initial);
+  const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [settings, setSettings] = useState<Settings>(() => {
+    const initial = loadSettings();
+    applySettings(initial);
     return initial;
   });
 
@@ -99,12 +110,13 @@ export const App: React.FC = () => {
     setSaveFailed(!saveGameState(state));
   }, [state]);
 
-  const handleToggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    soundEngine.setEnabled(next);
-    saveSoundEnabled(next);
-    if (next) soundEngine.playSoundEnabledChime();
+  const handleChangeSettings = (patch: Partial<Settings>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    applySettings(next);
+    saveSettings(next);
+    if (patch.soundOn) soundEngine.playSoundEnabledChime();
+    if (patch.volume) soundEngine.playGlassTap();
   };
 
   const handleRustleLogo = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -511,9 +523,29 @@ export const App: React.FC = () => {
 
   const overlays = (
     <>
-      <ReactiveWorldLayer />
+      {/* The key restarts the drifting leaves when the motion setting changes. */}
+      <ReactiveWorldLayer key={String(settings.reduceMotion)} />
       <GlossaryTip />
       {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
+      {showSettings && (
+        <SettingsDialog
+          settings={settings}
+          onChange={handleChangeSettings}
+          onClearData={() =>
+            setConfirmRequest({
+              title: 'Clear all your data?',
+              detail:
+                'This deletes every case in progress, your scores, your track record and your settings from this browser. You cannot undo it.',
+              action: 'DELETE EVERYTHING',
+              onConfirm: () => {
+                clearSavedData();
+                window.location.reload();
+              },
+            })
+          }
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       {openingFolder && !choosingCase && (
         <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
       )}
@@ -537,8 +569,7 @@ export const App: React.FC = () => {
         {overlays}
         <CaseSelect
           cases={PLAYABLE_CASES}
-          soundOn={soundOn}
-          onToggleSound={handleToggleSound}
+          onShowSettings={() => setShowSettings(true)}
           onChooseCase={(next) => {
             setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
             openCase(next, loadGameState(next));
@@ -555,8 +586,7 @@ export const App: React.FC = () => {
         {overlays}
         <OpeningCurtain
           caseDef={caseDef}
-          soundOn={soundOn}
-          onToggleSound={handleToggleSound}
+          onShowSettings={() => setShowSettings(true)}
           onShowCases={handleShowCases}
           onStartInvestigation={handleStartInvestigation}
         />
@@ -705,10 +735,9 @@ export const App: React.FC = () => {
             <button
               type="button"
               className="quiet-header-btn"
-              aria-pressed={soundOn}
-              onClick={handleToggleSound}
+              onClick={() => setShowSettings(true)}
             >
-              {soundOn ? 'SOUND ON' : 'SOUND OFF'}
+              SETTINGS
             </button>
 
             <button
