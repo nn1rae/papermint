@@ -5,6 +5,7 @@ import { getTotalSlots } from '../engine/storage';
 import { PersonPortraitSvg } from './Artwork';
 import { Pinnable } from './Pinnable';
 import { PixelMintLeaf } from './PixelMintIcons';
+import { TypedText } from './TypedText';
 
 const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
 
@@ -37,6 +38,15 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
   const selectedPerson: CasePerson | undefined =
     caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
+
+  // Only what is said while this screen is open types out.
+  const [heardBefore] = useState(
+    () =>
+      new Set([
+        ...state.unlockedPersonIds,
+        ...Object.values(state.transcripts).flatMap((entries) => entries.map((e) => e.id)),
+      ])
+  );
 
   const [selectedPinToPresent, setSelectedPinToPresent] = useState<string>('');
 
@@ -227,7 +237,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               flexWrap: 'wrap',
             }}
           >
-            <div>
+            {isPersonUnlocked && (
+              <div key={selectedPerson.id} className="interview-portrait">
+                <PersonPortraitSvg variant={selectedPerson.portraitVariant} />
+              </div>
+            )}
+            <div style={{ flex: '1 1 220px' }}>
               <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
                 INTERVIEW SESSION · {selectedPerson.organisation}
               </div>
@@ -410,7 +425,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     fontFamily: 'var(--font-serif)',
                   }}
                 >
-                  <strong>{selectedPerson.name}:</strong> “{selectedPerson.openingLine}”
+                  <strong>{selectedPerson.name}:</strong> “
+                  <TypedText
+                    key={selectedPerson.id}
+                    text={selectedPerson.openingLine}
+                    typed={!heardBefore.has(selectedPerson.id)}
+                  />
+                  ”
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -454,11 +475,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           onTogglePin={onTogglePin}
                           className="doc-serif-prose"
                         >
-                          <strong>{selectedPerson.name}:</strong> “{entry.response}”
+                          <strong>{selectedPerson.name}:</strong> “
+                          <TypedText text={entry.response} typed={!heardBefore.has(entry.id)} />”
                         </Pinnable>
                       ) : (
                         <div className="doc-serif-prose" style={{ padding: '4px 2px' }}>
-                          <strong>{selectedPerson.name}:</strong> “{entry.response}”
+                          <strong>{selectedPerson.name}:</strong> “
+                          <TypedText text={entry.response} typed={!heardBefore.has(entry.id)} />”
                         </div>
                       )}
                     </div>

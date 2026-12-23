@@ -64,6 +64,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const [viewMode, setViewMode] = useState<'canvas' | 'list'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'canvas'
   );
+  // Only a string tied while the board is open snaps tight.
+  const [oldConnectionIds] = useState(() => new Set(connections.map((c) => c.id)));
   const [zoom, setZoom] = useState<number>(1);
   const [selectedPinIds, setSelectedPinIds] = useState<string[]>([]);
   const [connectSourcePinId, setConnectSourcePinId] = useState<string | null>(null);
@@ -498,21 +500,26 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   const pathD = `M ${x1} ${y1} C ${x1 + ctrlOffset} ${y1}, ${x2 - ctrlOffset} ${y2}, ${x2} ${y2}`;
 
                   return (
-                    <g key={conn.id}>
+                    <g
+                      key={conn.id}
+                      className={oldConnectionIds.has(conn.id) ? undefined : 'board-thread--new'}
+                    >
                       <path
                         d={pathD}
+                        pathLength="1"
+                        className="board-thread-string"
                         fill="none"
-                        stroke="rgba(60, 255, 208, 0.25)"
+                        stroke="rgba(255, 90, 79, 0.45)"
                         strokeWidth="4.5"
                       />
                       <path
                         d={pathD}
                         fill="none"
-                        stroke="#3cffd0"
+                        stroke="#ff5a4f"
                         strokeWidth="2.2"
                         className="board-thread-flow"
                       />
-                      <circle cx={mx} cy={my} r="5" fill="#3cffd0" />
+                      <circle cx={mx} cy={my} r="5" fill="#ff5a4f" />
                     </g>
                   );
                 })}

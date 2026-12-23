@@ -328,14 +328,21 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Weighty archival wax-seal press thud + lush harmonic chord when filing the final report. */
+  /** Quiet brush of a sheet landing in the case folder. */
+  public playFilingPaper(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playFilteredNoise(ctx, out, now, 0.07, this.jitter(1300, 0.12), 0.8, 0.12);
+    });
+  }
+
+  /** Short, dry knock of a wooden stamp on a desk, with no chord, when the final report is filed. */
   public playSealReport(): void {
     this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.1, 680, 1.0, 0.26);
-      this.playTone(ctx, out, now, 0.16, 130.81, 78, 'triangle', 0.32);
-      [196.0, 261.63, 329.63, 392.0].forEach((freq, idx) => {
-        this.playTone(ctx, out, now + 0.04 + idx * 0.04, 0.55, freq, freq * 1.005, 'sine', 0.18);
-      });
+      this.playTone(ctx, out, now, 0.17, 98, 60, 'sine', 0.6);
+      this.playTone(ctx, out, now, 0.07, 215, 196, 'sine', 0.24);
+      this.playTone(ctx, out, now, 0.045, 342, 325, 'sine', 0.13);
+      this.playFilteredNoise(ctx, out, now, 0.03, 700, 0.7, 0.5);
+      this.playFilteredNoise(ctx, out, now + 0.02, 0.09, 360, 0.7, 0.16);
     });
   }
 }

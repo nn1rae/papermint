@@ -69,6 +69,10 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
       onClose={onClose}
     >
       {children}
+      <div className="envelope" aria-hidden="true">
+        <span className="envelope__strip" />
+        <span className="envelope__body" />
+      </div>
       <div className="aftermath-dialog__footer">
         <span>{note}</span>
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>

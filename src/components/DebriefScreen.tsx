@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
 import { listEarlyShowings } from '../engine/interview';
+import { prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
@@ -24,6 +25,13 @@ const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
   approve_with_conditions: 'APPROVE WITH CONDITIONS',
   reject: 'REJECT',
 };
+
+function scoreGrade(score: number): string {
+  if (score >= 90) return 'OUTSTANDING';
+  if (score >= 70) return 'SOLID WORK';
+  if (score >= 40) return 'SOME GAPS';
+  return 'LOOK AGAIN';
+}
 
 export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   caseDef,
@@ -78,7 +86,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
 
-  // Balatro-style pitch-escalating audio tally when the Debrief reveals
+  const [shownScore, setShownScore] = useState(() =>
+    prefersReducedMotion() ? evaluation.normalizedScore : 0
+  );
+  const [stamped, setStamped] = useState(prefersReducedMotion);
+
+  // The score counts up in time with the rising ticks, then the committee stamps it.
   useEffect(() => {
     const timers: number[] = [];
     const steps = Math.min(8, Math.max(4, evaluation.caught.length + 3));
@@ -86,13 +99,20 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       timers.push(
         window.setTimeout(() => {
           soundEngine.playScoreEscalationTick(i);
+          setShownScore(Math.round((evaluation.normalizedScore * (i + 1)) / steps));
         }, 90 + i * 85)
       );
     }
+    timers.push(
+      window.setTimeout(() => {
+        setStamped(true);
+        soundEngine.playSealReport();
+      }, 90 + steps * 85 + 160)
+    );
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [evaluation.caught.length]);
+  }, [evaluation.caught.length, evaluation.normalizedScore]);
 
   return (
     <main
@@ -112,6 +132,23 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </h1>
           <PixelMintSparkle size={18} />
         </div>
+        <div className="debrief-score" data-testid="debrief-score">
+          <span className="visually-hidden">
+            SCORE: {evaluation.normalizedScore} / 100. {scoreGrade(evaluation.normalizedScore)}
+          </span>
+          <span className="debrief-score__number" aria-hidden="true">
+            {shownScore}
+          </span>
+          <span className="debrief-score__total" aria-hidden="true">
+            / 100
+          </span>
+          <span
+            className={`debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
+            aria-hidden="true"
+          >
+            {scoreGrade(evaluation.normalizedScore)}
+          </span>
+        </div>
         <div
           style={{
             display: 'flex',
@@ -123,12 +160,6 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           }}
         >
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span
-              className="pill-tag pill-tag--mint debrief-score-pop"
-              data-testid="debrief-score"
-            >
-              SCORE: {evaluation.normalizedScore} / 100
-            </span>
             <span className="pill-tag pill-tag--uv">
               YOUR VERDICT: {VERDICT_DISPLAY[submission.verdict]}
             </span>

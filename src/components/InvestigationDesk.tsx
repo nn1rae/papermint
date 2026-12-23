@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import type {
   CaseDefinition,
   DocumentRequestOption,
   EvidenceDocument,
   GameState,
 } from '../engine/types';
+import { soundEngine } from '../engine/audio';
 import { isRequestListed } from '../engine/midweek';
+import { prefersReducedMotion } from '../engine/motion';
 import { extractDocumentPins } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
 import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
@@ -43,6 +45,42 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
   const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);
 
+  // A requested file flies from its request card to its place on the desk.
+  const requested = useRef<{ documentId: string; from: DOMRect } | null>(null);
+  useLayoutEffect(() => {
+    const request = requested.current;
+    requested.current = null;
+    if (!request || prefersReducedMotion()) return;
+    const card = document
+      .querySelector(`[data-doc-id="${request.documentId}"]`)
+      ?.closest<HTMLElement>('.tilt-stage');
+    if (!card) return;
+    const to = card.getBoundingClientRect();
+    const x = request.from.left - to.left;
+    const y = request.from.top - to.top;
+    card.style.zIndex = '20';
+    const flight = card.animate?.(
+      [
+        { transform: `translate(${x}px, ${y}px) rotate(-5deg)`, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+        { transform: 'translateY(8px) scale(1.05, 0.93) rotate(1deg)', offset: 0.72 },
+        { transform: 'translateY(-5px) rotate(-0.5deg)', offset: 0.86 },
+        { transform: 'none' },
+      ],
+      460
+    );
+    const land = () => {
+      card.style.zIndex = '';
+    };
+    if (!flight) return land();
+    const landing = window.setTimeout(() => soundEngine.playCardDrop(), 330);
+    flight.onfinish = land;
+    return () => {
+      window.clearTimeout(landing);
+      flight.cancel();
+      land();
+    };
+  }, [state.unlockedDocumentIds]);
+
   const visibleLog = logExpanded
     ? [...state.timelineLog].reverse()
     : [...state.timelineLog].reverse().slice(0, 5);
@@ -69,7 +107,16 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             type="button"
             className="btn-outline-mint tilt-depth-pop"
             disabled={!canAfford}
-            onClick={() => onRequestDocument(req.id)}
+            onClick={(e) => {
+              const tile = e.currentTarget.closest('.tilt-stage');
+              if (tile) {
+                requested.current = {
+                  documentId: req.documentId,
+                  from: tile.getBoundingClientRect(),
+                };
+              }
+              onRequestDocument(req.id);
+            }}
             style={{ width: '100%' }}
           >
             {canAfford

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
+import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseSelect } from './components/CaseSelect';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { DebriefScreen } from './components/DebriefScreen';
@@ -11,10 +12,10 @@ import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
 import { OpeningCurtain } from './components/OpeningCurtain';
+import { ReportFiled } from './components/ReportFiled';
 import {
   PixelMintLeaf,
   PixelMintLogo,
-  PixelMintSparkle,
   PixelMintTea,
 } from './components/PixelMintIcons';
 import {
@@ -36,6 +37,7 @@ import { decodeCaseSolution } from './engine/codec';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
 import { replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
+import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry } from './engine/pinRegistry';
 import {
   createInitialGameState,
@@ -82,6 +84,7 @@ export const App: React.FC = () => {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
+  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
   const [soundOn, setSoundOn] = useState<boolean>(() => {
@@ -157,6 +160,7 @@ export const App: React.FC = () => {
   };
 
   const handleShowCases = () => {
+    setOpeningFolder(null);
     soundEngine.playGlassTap();
     clearActiveCaseId();
     setChoosingCase(true);
@@ -453,7 +457,6 @@ export const App: React.FC = () => {
 
   const handleSubmitFinalReport = () => {
     if (state.submission) return;
-    soundEngine.playSealReport();
     const submission: PlayerSubmission = {
       verdict: state.draftVerdict,
       conditions: state.draftConditions,
@@ -507,6 +510,9 @@ export const App: React.FC = () => {
   const overlays = (
     <>
       <ReactiveWorldLayer />
+      {openingFolder && !choosingCase && (
+        <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
+      )}
       {saveFailed && (
         <p role="alert" className="save-warning">
           <strong>Your progress is not being saved.</strong> This browser’s storage is full or
@@ -529,7 +535,10 @@ export const App: React.FC = () => {
           cases={PLAYABLE_CASES}
           soundOn={soundOn}
           onToggleSound={handleToggleSound}
-          onChooseCase={(next) => openCase(next, loadGameState(next))}
+          onChooseCase={(next) => {
+            setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
+            openCase(next, loadGameState(next));
+          }}
         />
       </>
     );
@@ -556,48 +565,16 @@ export const App: React.FC = () => {
     return (
       <>
         {overlays}
-        <main
-          className="opening-curtain"
-          style={{
-            minHeight: '85vh',
-            justifyContent: 'center',
-            alignItems: 'flex-start',
+        <ReportFiled
+          verdict={state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
+          summary={`${caseDef.supplierName} · ${state.findings.length} finding${
+            state.findings.length === 1 ? '' : 's'
+          } · ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'} · Sent to committee`}
+          onReveal={() => {
+            soundEngine.playGlassTap();
+            setShowSealTheatre(false);
           }}
-        >
-          <span className="pill-tag pill-tag--mint">
-            <PixelMintSparkle size={13} /> ASSESSMENT SEALED · SENT TO COMMITTEE
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
-            <PixelMintLogo size={58} />
-            <h1 className="display-hero">REPORT FILED</h1>
-          </div>
-          <div
-            className="color-tile color-tile--ultraviolet"
-            style={{ maxWidth: '680px', width: '100%' }}
-          >
-            <div className="mono-kicker" style={{ marginBottom: '8px' }}>
-              {caseDef.supplierName} · FINAL RECOMMENDATION
-            </div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 700, marginBottom: '8px' }}>
-              {state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
-            </div>
-            <div className="mono-timestamp">
-              {state.findings.length} RECORDED FINDING
-              {state.findings.length === 1 ? '' : 'S'} · {state.pins.length} EVIDENCE PIN
-              {state.pins.length === 1 ? '' : 'S'}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn-mint"
-            onClick={() => {
-              soundEngine.playGlassTap();
-              setShowSealTheatre(false);
-            }}
-          >
-            REVEAL COMMITTEE DEBRIEF →
-          </button>
-        </main>
+        />
       </>
     );
   }

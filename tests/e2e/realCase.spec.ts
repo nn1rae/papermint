@@ -324,6 +324,19 @@ test('the edge of a folder beside the next tab opens that folder, not the next o
   await expect(page.locator('.opening-quote')).toContainText(PLAYABLE_CASES[0].briefLeadText);
 });
 
+test('any key skips the filing animation', async ({ page }) => {
+  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  const reveal = page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i });
+  await expect(reveal).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(reveal).toBeVisible({ timeout: 500 });
+});
+
 test('the track record keeps the first run and ignores replays', async ({ page }) => {
   const caseDef = PLAYABLE_CASES[0];
   const { recommended } = decodeCaseSolution(caseDef.encodedSolution).verdict;
