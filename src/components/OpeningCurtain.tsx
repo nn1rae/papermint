@@ -1,7 +1,6 @@
 import React from 'react';
 import type { CaseDefinition } from '../engine/types';
 import { getTotalSlots } from '../engine/storage';
-import { EditorialDossierArt } from './Artwork';
 import {
   PixelMintLeaf,
   PixelMintLogo,
@@ -25,6 +24,10 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
   onStartInvestigation,
 }) => {
   const totalSlots = getTotalSlots(caseDef.schedule);
+  const topFiles = caseDef.initialDocumentIds
+    .slice(0, 3)
+    .flatMap((id) => caseDef.documents.find((doc) => doc.id === id) ?? []);
+  const filesBeneath = caseDef.initialDocumentIds.length - topFiles.length;
 
   return (
     <main className="opening-curtain" aria-labelledby="opening-hero-title">
@@ -142,8 +145,11 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
           style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
           aria-label="Case sites and visual overview"
         >
-          <div className="color-tile color-tile--ultraviolet">
-            <div className="mono-kicker" style={{ marginBottom: '8px' }}>
+          <div>
+            <div
+              className="mono-kicker"
+              style={{ marginBottom: '8px', color: 'var(--accent-mint)' }}
+            >
               CASE BRIEFING · {caseDef.supplierName}
             </div>
             <h2
@@ -157,7 +163,20 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             >
               {caseDef.title}
             </h2>
-            <EditorialDossierArt />
+            <ul className="file-stack" aria-label="Files waiting on your desk">
+              {topFiles.map((doc) => (
+                <li key={doc.id} className="file-stack__sheet">
+                  <div className="mono-timestamp file-stack__meta">
+                    <span>{doc.code}</span>
+                    <span>{doc.date}</span>
+                  </div>
+                  <div className="file-stack__title">{doc.title}</div>
+                </li>
+              ))}
+            </ul>
+            {filesBeneath > 0 && (
+              <p className="mono-timestamp file-stack__more">+ {filesBeneath} MORE UNDERNEATH</p>
+            )}
           </div>
 
           <div
@@ -168,8 +187,10 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             }}
           >
             {caseDef.places.map((place) => (
-              <div key={place.id} className={`color-tile color-tile--${place.tileAccent}`}>
-                <div className="mono-timestamp">{place.kindLabel}</div>
+              <div key={place.id} className="color-tile color-tile--slate">
+                <div className="mono-timestamp" style={{ color: 'var(--text-on-slate-secondary)' }}>
+                  {place.kindLabel}
+                </div>
                 <div
                   style={{
                     fontFamily: 'var(--font-sans)',

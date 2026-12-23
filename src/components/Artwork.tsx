@@ -1,55 +1,6 @@
 import React from 'react';
 
 /**
- * Editorial architectural & dossier vector illustration for the opening masthead
- * (strictly avoiding hacker clichés: no padlocks, matrix rain, terminals, or globes).
- */
-export const EditorialDossierArt: React.FC = () => (
-  <svg
-    viewBox="0 0 360 220"
-    width="100%"
-    height="190"
-    role="img"
-    aria-label="Tactile paper dossier with pixel mint leaf seal and glass reference cards"
-    style={{ display: 'block' }}
-  >
-    <rect x="8" y="8" width="344" height="204" rx="16" fill="#131716" stroke="rgba(255,255,255,0.2)" />
-    {/* Stacked Warm Cotton Paper Sheets */}
-    <rect x="33" y="33" width="144" height="162" rx="8" fill="#dfd8c5" />
-    <rect x="28" y="28" width="144" height="162" rx="8" fill="#f8f4ea" stroke="#c8c0ab" />
-    <rect x="44" y="48" width="72" height="8" fill="#151918" />
-    <rect x="44" y="66" width="112" height="5" fill="#8b8577" />
-    <rect x="44" y="78" width="98" height="5" fill="#8b8577" />
-    <rect x="44" y="96" width="112" height="12" fill="#151918" />
-    <rect x="44" y="118" width="88" height="5" fill="#8b8577" />
-    <rect x="44" y="130" width="104" height="5" fill="#8b8577" />
-    <rect x="44" y="154" width="52" height="18" rx="9" fill="#3cffd0" />
-    {/* Mini pixel mint leaf stamp on paper */}
-    <g shapeRendering="crispEdges" transform="translate(132, 148) scale(2.2)">
-      <rect x="4" y="0" width="3" height="2" fill="#24c99b" />
-      <rect x="2" y="2" width="5" height="3" fill="#3cffd0" />
-      <rect x="1" y="4" width="4" height="2" fill="#189370" />
-      <rect x="0" y="6" width="2" height="1" fill="#0b4635" />
-    </g>
-
-    {/* Cross-Reference Thread Nodes */}
-    <line x1="156" y1="102" x2="226" y2="68" stroke="#3cffd0" strokeWidth="2.5" />
-    <line x1="156" y1="163" x2="226" y2="148" stroke="#ffd600" strokeWidth="2.5" strokeDasharray="5 4" />
-
-    {/* Translucent Glass Cards */}
-    <rect x="216" y="34" width="116" height="68" rx="14" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.38)" strokeWidth="1.5" />
-    <circle cx="236" cy="54" r="6" fill="#3cffd0" />
-    <rect x="250" y="50" width="64" height="7" fill="#ffffff" />
-    <rect x="230" y="72" width="84" height="5" fill="#dce5e1" />
-
-    <rect x="216" y="118" width="116" height="72" rx="14" fill="rgba(36, 52, 47, 0.72)" stroke="rgba(60,255,208,0.5)" strokeWidth="1.5" />
-    <circle cx="236" cy="146" r="6" fill="#ffd600" />
-    <rect x="250" y="142" width="60" height="7" fill="#ffffff" />
-    <rect x="230" y="164" width="76" height="5" fill="#c5cfcb" />
-  </svg>
-);
-
-/**
  * Geometric editorial avatar portraits drawn purely in SVG code for interviewees.
  */
 export const PersonPortraitSvg: React.FC<{
