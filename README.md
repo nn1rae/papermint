@@ -21,7 +21,7 @@ The game never hints that you missed something. Until the debrief, being observa
 
 ![The evidence desk with ten unread documents](docs/desk.png)
 
-Choose any of the twelve full cases or six five-minute ones from the opening screen, which also keeps your track record. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the twelve full cases or nine five-minute ones from the opening screen, which also keeps your track record. Only your first run of a case counts, and some verdicts come back to you by email while you work on a later case. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.

@@ -91,9 +91,9 @@ export function saveGameState(state: GameState): boolean {
 
 export function loadSoundEnabled(): boolean {
   try {
-    return window.localStorage.getItem(SOUND_PREF_KEY) === 'true';
+    return window.localStorage.getItem(SOUND_PREF_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 

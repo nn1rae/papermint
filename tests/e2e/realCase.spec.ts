@@ -1003,3 +1003,11 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     expect(carefulScore).toBeGreaterThan(accuseAllScore + 35);
   });
 });
+
+test('sound is on by default and a choice to turn it off is kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'SOUND: ON' }).click();
+  await expect(page.getByRole('button', { name: 'SOUND: OFF' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'SOUND: OFF' })).toBeVisible();
+});
