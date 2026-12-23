@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, CasePerson, GameState } from '../engine/types';
 import { getTotalSlots } from '../engine/storage';
 import { PersonPortraitSvg } from './Artwork';
@@ -36,6 +36,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
     caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
 
   const [selectedPinToPresent, setSelectedPinToPresent] = useState<string>('');
+
+  const roomRef = useRef<HTMLElement>(null);
+  // On phones the room sits below the whole roster. Wait a frame so the newly opened room has rendered.
+  const jumpToRoomOnPhone = () => {
+    if (!window.matchMedia('(max-width: 767px)').matches) return;
+    requestAnimationFrame(() => roomRef.current?.scrollIntoView({ block: 'start' }));
+  };
 
   const isPersonUnlocked = selectedPerson ? unlockedPeople.has(selectedPerson.id) : false;
   const personTranscript = selectedPerson ? state.transcripts[selectedPerson.id] ?? [] : [];
@@ -84,7 +91,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   gap: '16px',
                   cursor: 'pointer',
                 }}
-                onClick={() => onSelectPerson(person.id)}
+                onClick={() => {
+                  onSelectPerson(person.id);
+                  if (unlocked) jumpToRoomOnPhone();
+                }}
               >
                 <div>
                   <div
@@ -139,6 +149,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectPerson(person.id);
+                        jumpToRoomOnPhone();
                       }}
                     >
                       {isSelected ? 'ACTIVE ROOM ↓' : 'OPEN TRANSCRIPT'}
@@ -152,6 +163,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         e.stopPropagation();
                         onSelectPerson(person.id);
                         onBookInterview(person.id);
+                        jumpToRoomOnPhone();
                       }}
                     >
                       {remainingSlots >= person.slotCost
@@ -169,6 +181,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       {/* Active Interview Session Panel */}
       {selectedPerson && (
         <section
+          ref={roomRef}
           aria-labelledby="active-interview-heading"
           className="liquid-glass"
           style={{

@@ -235,6 +235,38 @@ test('phone layout: no view scrolls sideways and every tab is on screen', async 
   }
 });
 
+for (const { device, width, jumps } of [
+  { device: 'phone', width: 360, jumps: true },
+  { device: 'desktop', width: 1280, jumps: false },
+]) {
+  test(`${device} layout: opening a meeting room ${jumps ? 'jumps to it' : 'keeps the page still'}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+    const roomTop = () =>
+      page.locator('section[aria-labelledby="active-interview-heading"]').evaluate((el) => el.getBoundingClientRect().top);
+    const cards = page.locator('section[aria-labelledby="people-roster-heading"] .color-tile');
+    const expectRoom = async () => {
+      if (jumps) {
+        await expect.poll(async () => Math.abs(await roomTop())).toBeLessThan(5);
+      } else {
+        await page.waitForTimeout(200);
+        expect(await roomTop()).toBeGreaterThan(100);
+      }
+    };
+
+    await cards.first().getByRole('button', { name: /BOOK INTERVIEW/i }).click();
+    await expectRoom();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await cards.first().getByRole('button', { name: /ACTIVE ROOM/i }).click();
+    await expectRoom();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await cards.first().getByRole('heading').click();
+    await expectRoom();
+  });
+}
+
 test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
