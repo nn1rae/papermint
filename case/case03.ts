@@ -2,7 +2,7 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const CASE_03: CaseDefinition = {
   "id": "merrowby-lanternpost-2026",
-  "title": "Merrowby Lanternpost Patient Messaging and Results",
+  "title": "Your Results Are Ready",
   "clientOrganisation": "Ellerwick Hospitals NHS Foundation Trust",
   "clientSector": "NHS acute hospital trust",
   "supplierName": "Merrowby Health Ltd",

@@ -25,10 +25,16 @@ import {
   emitMintBurst,
   ReactiveWorldLayer,
 } from './components/ReactiveWorldLayer';
-import { AFTERMATH_SLOT, claimAftermath, readAftermath } from './engine/aftermath';
+import {
+  AFTERMATH_SLOT,
+  claimAftermath,
+  markAftermathRead,
+  readAftermath,
+} from './engine/aftermath';
 import { soundEngine } from './engine/audio';
 import {
   clearActiveCaseId,
+  folderColour,
   loadActiveCase,
   loadCaseResults,
   markCaseCompleted,
@@ -494,6 +500,8 @@ export const App: React.FC = () => {
       submission
     );
     markCaseCompleted(caseDef.id);
+    // A past client writes after each report, unless one already did during this case.
+    if (!state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
@@ -600,6 +608,7 @@ export const App: React.FC = () => {
       <>
         {overlays}
         <ReportFiled
+          colour={folderColour(PLAYABLE_CASES, caseDef)}
           verdict={state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
           summary={`${caseDef.supplierName} · ${state.findings.length} finding${
             state.findings.length === 1 ? '' : 's'
@@ -619,6 +628,7 @@ export const App: React.FC = () => {
       <>
         {overlays}
         <DebriefScreen
+          cases={PLAYABLE_CASES}
           caseDef={caseDef}
           state={state}
           onExportMarkdown={handleExportMarkdown}
@@ -1015,6 +1025,7 @@ export const App: React.FC = () => {
           onClose={() => {
             soundEngine.playSheetClose();
             setReadingEmail(null);
+            markAftermathRead(aftermathCase.id);
             setState((prev) => ({ ...prev, aftermathRead: true }));
           }}
         >

@@ -18,6 +18,7 @@ export interface CaseResult {
   /** Missing on results saved before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
   aftermathTold?: boolean;
+  aftermathRead?: boolean;
   /** Missing on results saved before weak spots existed. */
   judgements?: Judgement[];
 }
@@ -93,6 +94,15 @@ export function recordFirstResult(
     judgements: listJudgements(evaluation),
   };
   saveCaseResult(caseId, result);
+}
+
+const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;
+export type FolderColour = (typeof FOLDER_COLOURS)[number];
+
+/** A case's folder has the same colour in its drawer and when its report is filed. */
+export function folderColour(cases: readonly CaseDefinition[], caseDef: CaseDefinition): FolderColour {
+  const drawer = cases.filter((c) => Boolean(c.isShort) === Boolean(caseDef.isShort));
+  return FOLDER_COLOURS[drawer.indexOf(caseDef) % FOLDER_COLOURS.length];
 }
 
 export function saveActiveCaseId(caseId: string): void {

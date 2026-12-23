@@ -1111,3 +1111,51 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
   await page.getByRole('button', { name: /ALL CASES/i }).click();
   await expect(page.getByTestId('weak-spots')).toContainText('You missed');
 });
+
+for (const width of [360, 1280]) {
+  test(`${width}px wide: finished cases bring a promotion, souvenirs and email`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const record = page.getByRole('region', { name: 'Your Track Record' });
+    const inbox = page.getByRole('region', { name: 'Emails From Past Clients' });
+    const souvenirs = record.getByRole('list', { name: 'Souvenirs from your clients' });
+    const finish = async (caseId: string) => {
+      await page.locator(`[data-case-id="${caseId}"]`).click();
+      await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+      await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+      await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+      await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+      const filed = await page
+        .locator('.filing__front')
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+      await readDebriefNormalizedScore(page);
+      return filed;
+    };
+    const [first, second] = PLAYABLE_CASES.filter((c) => c.isShort);
+
+    await expect(record).toHaveCount(0);
+    await expect(page.getByText('Welcome to PaperMint.')).toBeVisible();
+    await finish(first.id);
+    await expect(page.getByTestId('debrief-career')).toContainText('JOB: Trainee Analyst');
+    await page.getByRole('button', { name: /ALL CASES/i }).click();
+    await expect(page.getByText('Welcome to PaperMint.')).toHaveCount(0);
+    await expect(souvenirs.getByRole('listitem')).toHaveCount(1);
+    await expect(inbox).toHaveCount(0);
+
+    const drawerColour = await page
+      .locator(`[data-case-id="${second.id}"] .case-folder__body`)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await finish(second.id)).toBe(drawerColour);
+    await expect(page.getByTestId('debrief-career')).toContainText('PROMOTED TO: Junior Analyst');
+    await page.getByRole('button', { name: /ALL CASES/i }).click();
+    await expect(record).toContainText('JOB: Junior Analyst');
+    await expect(souvenirs.getByRole('listitem')).toHaveCount(2);
+    await inbox.getByRole('button', { name: /unread/i }).click();
+    await expect(page.getByRole('dialog')).toContainText(first.managerName);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.reload();
+    await expect(inbox.getByRole('button', { name: /opened/i })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { soundEngine } from '../engine/audio';
+import type { FolderColour } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 
 /** When the stamp touches the folder. Must match the filing-* delays in theme.css. */
@@ -21,6 +22,7 @@ const INK = Array.from({ length: 16 }, (_, i) => {
 });
 
 interface ReportFiledProps {
+  colour: FolderColour;
   verdict: string;
   /** Who and what was filed, in one line. */
   summary: string;
@@ -28,7 +30,12 @@ interface ReportFiledProps {
 }
 
 /** The player's verdict is stamped on the case folder. It never hints whether the verdict was right. */
-export const ReportFiled: React.FC<ReportFiledProps> = ({ verdict, summary, onReveal }) => {
+export const ReportFiled: React.FC<ReportFiledProps> = ({
+  colour,
+  verdict,
+  summary,
+  onReveal,
+}) => {
   const [skipped, setSkipped] = useState(prefersReducedMotion);
 
   useEffect(() => {
@@ -54,7 +61,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({ verdict, summary, onRe
   return (
     <main className={`filing${skipped ? ' filing--skipped' : ''}`} onClick={() => setSkipped(true)}>
       <div className="filing__scene">
-        <div className="filing__folder" aria-hidden="true">
+        <div className={`filing__folder filing__folder--${colour}`} aria-hidden="true">
           <div className="filing__back">
             <span className="filing__tab" />
           </div>

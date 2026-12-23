@@ -83,7 +83,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             <dl className="opening-meta-list">
               <div className="opening-meta-item">
                 <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  WHO WE ARE
+                  YOUR CLIENT
                 </dt>
                 <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
                   {caseDef.clientOrganisation} ({caseDef.clientSector})

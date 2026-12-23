@@ -1,16 +1,25 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { markAftermathRead, readInbox } from '../engine/aftermath';
+import { soundEngine } from '../engine/audio';
+import { formatPounds, latestNote, readCareer } from '../engine/career';
 import {
+  folderColour,
   loadCaseResults,
   loadCompletedCaseIds,
   pickRandomCase,
   type CaseResult,
+  type FolderColour,
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadGameState } from '../engine/storage';
 import type { CaseDefinition } from '../engine/types';
 import { listWeakSpots } from '../engine/weakSpots';
+import { AftermathEmail, EmailDialog } from './AftermathEmail';
+import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo } from './PixelMintIcons';
+import { Souvenirs } from './Souvenirs';
+import { Welcome } from './Welcome';
 
 interface CaseSelectProps {
   cases: readonly CaseDefinition[];
@@ -18,14 +27,16 @@ interface CaseSelectProps {
   onChooseCase: (caseDef: CaseDefinition) => void;
 }
 
-const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;
-
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
   onShowSettings,
   onChooseCase,
 }) => {
-  const { tiles, completedIds, record } = useMemo(() => {
+  const [inbox, setInbox] = useState(() => readInbox(cases));
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const reading = inbox.find((email) => email.caseDef.id === readingId);
+
+  const { tiles, completedIds, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
     const results = loadCaseResults();
     const caseTiles = cases.map((caseDef) => {
@@ -34,7 +45,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0;
       const done = completed.includes(caseDef.id);
       const inProgress = started && !saved.submission;
-      return { caseDef, done, inProgress, result: results[caseDef.id] };
+      return { caseDef, done, inProgress, result: results[caseDef.id], folder: folderColour(cases, caseDef) };
     });
 
     const played = caseTiles.flatMap((t) => (t.result ? [t.result] : []));
@@ -47,6 +58,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     return {
       tiles: caseTiles,
       completedIds: completed,
+      career: readCareer(cases, results),
+      note: latestNote(cases, results),
       record:
         played.length > 0
           ? {
@@ -95,6 +108,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </div>
       </header>
 
+      {!record && <Welcome />}
+
       {record && (
         <section
           aria-labelledby="track-record-heading"
@@ -105,6 +120,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               Your Track Record
             </h2>
             <p className="section-subtitle">Only your first run of each case counts.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <span className="pill-tag pill-tag--white">JOB: {career.title}</span>
+            <span className="pill-tag pill-tag--white">SALARY: {formatPounds(career.salary)}</span>
+            {career.next && (
+              <span className="pill-tag pill-tag--outline">
+                {career.next.casesLeft} MORE CASE{career.next.casesLeft === 1 ? '' : 'S'} TO{' '}
+                {career.next.title}
+              </span>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <span className="pill-tag pill-tag--mint">AVERAGE SCORE: {record.average} / 100</span>
@@ -128,7 +153,57 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               </ul>
             </div>
           )}
+          {note && <ColleagueQuote note={note} />}
+          <Souvenirs caseIds={completedIds} />
         </section>
+      )}
+
+      {inbox.length > 0 && (
+        <section
+          aria-labelledby="inbox-heading"
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          <div>
+            <h2 id="inbox-heading" className="section-title">
+              Emails From Past Clients
+            </h2>
+            <p className="section-subtitle">How your verdicts turned out.</p>
+          </div>
+          <ul className="inbox-list">
+            {inbox.map(({ caseDef, news, read }) => (
+              <li key={caseDef.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playSheetOpen();
+                    setReadingId(caseDef.id);
+                    markAftermathRead(caseDef.id);
+                    setInbox(readInbox(cases));
+                  }}
+                >
+                  <span className={`status-dot status-dot--${read ? 'opened' : 'unread'}`}>
+                    {read ? 'Opened' : 'Unread'}
+                  </span>
+                  <strong>{news.subject}</strong>
+                  <span>{caseDef.managerName}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {reading && (
+        <EmailDialog
+          labelledBy="aftermath-subject"
+          note="A copy is kept with its debrief."
+          onClose={() => {
+            soundEngine.playSheetClose();
+            setReadingId(null);
+          }}
+        >
+          <AftermathEmail caseDef={reading.caseDef} verdict={reading.verdict} news={reading.news} />
+        </EmailDialog>
       )}
 
       <CaseDrawer
@@ -152,6 +227,7 @@ interface CaseTile {
   done: boolean;
   inProgress: boolean;
   result?: CaseResult;
+  folder: FolderColour;
 }
 
 const CaseDrawer: React.FC<{
@@ -170,8 +246,8 @@ const CaseDrawer: React.FC<{
         {heading}
       </h2>
       <ul className="case-drawer">
-        {tiles.map(({ caseDef, done, inProgress, result }, idx) => {
-          const colour = `color-tile--${FOLDER_COLOURS[idx % FOLDER_COLOURS.length]}`;
+        {tiles.map(({ caseDef, done, inProgress, result, folder }, idx) => {
+          const colour = `color-tile--${folder}`;
           return (
             <li key={caseDef.id}>
               <button

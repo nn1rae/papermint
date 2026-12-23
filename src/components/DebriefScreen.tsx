@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
+import { formatPounds, noteAbout, readCareerStep } from '../engine/career';
 import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
@@ -17,12 +18,15 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
+import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { Glossed, Term } from './Glossary';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
 import { RiskReport } from './RiskReport';
+import { souvenirName, Souvenirs } from './Souvenirs';
 
 interface DebriefScreenProps {
+  cases: readonly CaseDefinition[];
   caseDef: CaseDefinition;
   state: GameState;
   onExportMarkdown: () => void;
@@ -45,6 +49,7 @@ function scoreGrade(score: number): string {
 }
 
 export const DebriefScreen: React.FC<DebriefScreenProps> = ({
+  cases,
   caseDef,
   state,
   onExportMarkdown,
@@ -62,7 +67,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     return { solution: sol, evaluation: ev, pinRegistry: reg };
   }, [caseDef, state.findings, submission]);
 
-  const firstResult = loadCaseResults()[caseDef.id];
+  const results = loadCaseResults();
+  const firstResult = results[caseDef.id];
+  const step = readCareerStep(cases, results, caseDef.id);
   const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
 
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
@@ -253,6 +260,32 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       </section>
 
       <ConfidenceTallyTags tally={tallyConfidence(evaluation)} />
+
+      {step && (
+        <section
+          aria-labelledby="career-heading"
+          data-testid="debrief-career"
+          style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+        >
+          <h2 id="career-heading" className="section-title">
+            Your Career
+          </h2>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <span className="pill-tag pill-tag--mint">
+              {step.promotedTo ? 'PROMOTED TO' : 'JOB'}: {step.career.title}
+            </span>
+            <span className="pill-tag pill-tag--outline">
+              SALARY: {formatPounds(step.career.salary)}
+              {step.raise > 0 && ` (+${formatPounds(step.raise)})`}
+            </span>
+          </div>
+          <ColleagueQuote note={noteAbout(firstResult, step.career.solved - 1)} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <Souvenirs caseIds={[caseDef.id]} />
+            <span aria-hidden="true">{souvenirName(caseDef.id)}</span>
+          </div>
+        </section>
+      )}
 
       {news && firstResult.verdict && (
         <section aria-labelledby="aftermath-heading">

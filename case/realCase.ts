@@ -2,7 +2,7 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const REAL_CASE: CaseDefinition = {
   "id": "varnwick-claimflow-2026",
-  "title": "Varnwick ClaimFlow & BACS Connector Onboarding",
+  "title": "Nineteen Days Behind",
   "clientOrganisation": "Wrenbrook Pension Master Trust",
   "clientSector": "UK Occupational Pensions & Financial Services",
   "supplierName": "Varnwick Digital Systems Ltd",

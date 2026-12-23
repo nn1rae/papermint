@@ -2,7 +2,7 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const CASE_02: CaseDefinition = {
   "id": "keldmoor-weirpulse-2026",
-  "title": "Keldmoor WeirPulse Telemetry & KM-G42 Gateway Onboarding",
+  "title": "One Hundred and Forty-Two Boxes",
   "clientOrganisation": "Fenmere Water plc",
   "clientSector": "UK Regulated Water Utility & Critical National Infrastructure (NIS OES)",
   "supplierName": "Keldmoor Telemetry Ltd",

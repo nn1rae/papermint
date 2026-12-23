@@ -1,0 +1,146 @@
+import type { CaseResult } from './caseSelector';
+import type { CaseDefinition } from './types';
+
+const JOBS = [
+  { cases: 0, title: 'Trainee Analyst' },
+  { cases: 2, title: 'Junior Analyst' },
+  { cases: 5, title: 'Risk Analyst' },
+  { cases: 10, title: 'Senior Analyst' },
+  { cases: 16, title: 'Principal Analyst' },
+  { cases: 24, title: 'Partner' },
+] as const;
+
+const STARTING_SALARY = 26_000;
+const PROMOTION_RAISE = 2_000;
+const BEST_RAISE = { short: 500, full: 1_500 };
+
+/** The raise for one case, from its first score. */
+export function raiseFor(caseDef: CaseDefinition, result: CaseResult): number {
+  const best = caseDef.isShort ? BEST_RAISE.short : BEST_RAISE.full;
+  return Math.round((best * result.score) / 100 / 50) * 50;
+}
+
+export interface Career {
+  title: string;
+  salary: number;
+  solved: number;
+  next?: { title: string; casesLeft: number };
+}
+
+/** The player's job after the first runs in `results`. Replays never change it. */
+export function readCareer(
+  cases: readonly CaseDefinition[],
+  results: Record<string, CaseResult>
+): Career {
+  const solved = cases.filter((c) => results[c.id]);
+  const level = JOBS.filter((job) => job.cases <= solved.length).length - 1;
+  const next = JOBS[level + 1];
+  return {
+    title: JOBS[level].title,
+    salary:
+      STARTING_SALARY +
+      level * PROMOTION_RAISE +
+      solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
+    solved: solved.length,
+    next: next && { title: next.title, casesLeft: next.cases - solved.length },
+  };
+}
+
+/** What one finished case did for the player's job, or null when it has no first result. */
+export function readCareerStep(
+  cases: readonly CaseDefinition[],
+  results: Record<string, CaseResult>,
+  caseId: string
+): { raise: number; promotedTo?: string; career: Career } | null {
+  // Results are stored in the order in which the cases were finished.
+  const entries = Object.entries(results);
+  const idx = entries.findIndex(([id]) => id === caseId);
+  if (idx < 0) return null;
+  const before = readCareer(cases, Object.fromEntries(entries.slice(0, idx)));
+  const career = readCareer(cases, Object.fromEntries(entries.slice(0, idx + 1)));
+  return {
+    raise: career.salary - before.salary,
+    promotedTo: career.title === before.title ? undefined : career.title,
+    career,
+  };
+}
+
+export const formatPounds = (amount: number) => `£${amount.toLocaleString('en-GB')}`;
+
+export interface Colleague {
+  name: string;
+  role: string;
+}
+
+const SELWYN: Colleague = { name: 'Selwyn Mint', role: 'Founder' };
+const NOOR: Colleague = { name: 'Noor Haddad', role: 'Office Manager' };
+const WILBUR: Colleague = { name: 'Wilbur Rook', role: 'Analyst, at the next desk' };
+
+export interface ColleagueNote {
+  from: Colleague;
+  text: string;
+}
+
+const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', ColleagueNote[]> = {
+  accused: [
+    {
+      from: WILBUR,
+      text: 'I once accused a man of deleting a log that had never existed. Now I write down what would prove me wrong, and I go and look for that first.',
+    },
+    {
+      from: SELWYN,
+      text: 'One of your findings was not a problem at all. The supplier will remember that one longest. Look for the innocent reason before you write.',
+    },
+  ],
+  missed: [
+    {
+      from: WILBUR,
+      text: 'Something got past you. When you read the debrief, go back to the page it was on. I learn more from the page than from the answer.',
+    },
+    {
+      from: NOOR,
+      text: 'Selwyn has read your report and gone for a walk. He does that. There is tea, and there are eleven sorts of biscuit.',
+    },
+  ],
+  excellent: [
+    { from: SELWYN, text: 'I read your report twice, looking for something to add. I corrected a comma and put it back.' },
+    { from: WILBUR, text: 'I had a pound on you missing one. It is on your desk, under the mug.' },
+  ],
+  solid: [
+    { from: WILBUR, text: 'Good report. I would argue with one page of it, and Noor says that from me this is praise.' },
+    { from: NOOR, text: 'The client rang to ask how you spell your name. That is usually a good sign. I spelled it slowly.' },
+  ],
+  gaps: [
+    { from: SELWYN, text: 'You were looking in the right place. Next time, bring a second document that says the same thing.' },
+    { from: NOOR, text: 'Selwyn made the face, but not the bad face. Your folder is back in the cabinet, and nobody has cried on it.' },
+  ],
+};
+
+/** A colleague's word on a finished case. `turn` picks between notes, so they do not repeat at once. */
+export function noteAbout(result: CaseResult, turn: number): ColleagueNote {
+  const found = result.raised?.length ?? result.caught;
+  const kind =
+    result.wronglyAccused > 0
+      ? 'accused'
+      : found < result.totalFindings / 2
+        ? 'missed'
+        : result.score >= 90
+          ? 'excellent'
+          : result.score >= 70
+            ? 'solid'
+            : 'gaps';
+  return NOTES[kind][turn % NOTES[kind].length];
+}
+
+/** The latest word from a colleague, or null before the first report. */
+export function latestNote(
+  cases: readonly CaseDefinition[],
+  results: Record<string, CaseResult>
+): ColleagueNote | null {
+  const finished = Object.values(results);
+  if (finished.length === 0) return null;
+  if (cases.every((c) => results[c.id])) {
+    return { from: NOOR, text: 'That was the last folder in the cabinet. I have checked behind it.' };
+  }
+  return noteAbout(finished[finished.length - 1], finished.length - 1);
+}

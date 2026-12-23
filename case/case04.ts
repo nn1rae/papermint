@@ -2,7 +2,7 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const CASE_04: CaseDefinition = {
   "id": "clatterfield-thrum-2026",
-  "title": "Clatterfield Festival: Bands, Faces and Crowds",
+  "title": "Gates Open in a Fortnight",
   "clientOrganisation": "Clatterfield Festival Ltd",
   "clientSector": "Family-run summer music festival",
   "supplierName": "Thrumgate Ltd",

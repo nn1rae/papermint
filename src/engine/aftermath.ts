@@ -1,6 +1,6 @@
 import { loadCaseResults, saveCaseResult, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
-import type { AftermathEnding, CaseDefinition, Confidence } from './types';
+import type { AftermathEnding, CaseDefinition, Confidence, VerdictChoice } from './types';
 
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
@@ -52,4 +52,29 @@ export function claimAftermath(
     return caseId;
   }
   return undefined;
+}
+
+export interface InboxEmail {
+  caseDef: CaseDefinition;
+  verdict: VerdictChoice;
+  news: AftermathNews;
+  read: boolean;
+}
+
+/** Every email that past clients have sent, newest case first. */
+export function readInbox(cases: readonly CaseDefinition[]): InboxEmail[] {
+  return Object.entries(loadCaseResults())
+    .flatMap(([caseId, result]) => {
+      const caseDef = cases.find((c) => c.id === caseId);
+      const news = caseDef && result.aftermathTold && readAftermath(caseDef, result);
+      return news && result.verdict
+        ? [{ caseDef, verdict: result.verdict, news, read: Boolean(result.aftermathRead) }]
+        : [];
+    })
+    .reverse();
+}
+
+export function markAftermathRead(caseId: string): void {
+  const result = loadCaseResults()[caseId];
+  if (result) saveCaseResult(caseId, { ...result, aftermathRead: true });
 }
