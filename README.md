@@ -67,7 +67,7 @@ It is built with React, TypeScript, Vite and plain CSS.
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)).
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution.
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during a later case.
-4. For a five-minute case, set `isShort`: one day, four to six documents and one finding.
+4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.
 5. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 

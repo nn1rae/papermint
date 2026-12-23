@@ -187,6 +187,11 @@ const CaseDrawer: React.FC<{
                     </span>
                   </span>
                   <span className="case-folder__stamps">
+                    {caseDef.isFunny && (
+                      <span className="case-folder__funny">
+                        <small>CLASSIFIED</small> FUNNY
+                      </span>
+                    )}
                     {done && (
                       <span className="case-folder__stamp">
                         {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
