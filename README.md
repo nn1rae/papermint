@@ -1,0 +1,80 @@
+# PaperMint
+
+A supplier wants the contract. Its paperwork looks clean, and some of it is untrue.
+
+PaperMint is a single-player browser game about third-party cyber risk. You are a UK risk analyst with five working days to read the evidence, question people and decide: approve, approve with conditions, or reject.
+
+**[Play it in your browser](https://nn1rae.github.io/papermint/)**. There is nothing to install and no account.
+
+![The opening brief for a case set on a snowbound sleeper train](docs/opening.png)
+
+## How it plays
+
+1. **Read.** Questionnaires, policies, emails, logs, network diagrams and certificates. Reading is free.
+2. **Pin.** Any line, log row, table cell or diagram node can go on your evidence board.
+3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
+4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
+5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk and pick a NIST CSF 2.0 function.
+6. **Decide.** You submit your report once. The debrief then shows what you caught, missed and got wrong.
+
+The game never hints that you missed something. Until the debrief, being observant is the only help you get.
+
+![The evidence desk with ten unread documents](docs/desk.png)
+
+There are ten cases, including a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+
+> [!WARNING]
+> **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
+
+## Run it locally
+
+You need Node.js 22.18 or newer.
+
+```bash
+git clone https://github.com/nn1rae/papermint.git
+cd papermint
+npm install
+npm run dev
+```
+
+Progress is saved in your browser's `localStorage`. The game has no backend, analytics or external requests.
+
+## Checks
+
+```bash
+npm run lint
+npm run build
+npm test
+npm run test:e2e
+```
+
+Run the build before the tests, because they check the built files. `npm run test:e2e` plays through every case and needs Google Chrome installed.
+
+## Project layout
+
+| Path | What it holds |
+|---|---|
+| `src/engine/` | Case types, scoring, saving, validation and sound |
+| `src/components/` | The React interface |
+| `src/demoCase/` | A small case used by the tests |
+| `case/` | The playable cases (spoilers) |
+| `tests/` | Vitest unit tests and Playwright playthroughs |
+
+It is built with React, TypeScript, Vite and plain CSS.
+
+## Add a case
+
+1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)).
+2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution.
+3. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts).
+4. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
+
+## Deployment
+
+Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.yml) that lints, builds, tests and publishes `dist/` to GitHub Pages. To host a fork, set **Settings → Pages → Source** to **GitHub Actions**. Asset paths are relative, so `dist/` works on any static host.
+
+## Credits and licence
+
+The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Newsreader, Space Grotesk and Space Mono) are under the [SIL Open Font License](public/fonts-OFL.txt).
+
+The visual style started from the Verge-inspired reference in [awesome-design-md](https://github.com/VoltAgent/awesome-design-md).

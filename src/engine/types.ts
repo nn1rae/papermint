@@ -1,0 +1,529 @@
+export type NistCsfFunction = 'GV' | 'ID' | 'PR' | 'DE' | 'RS' | 'RC';
+
+export type Nist1326Area =
+  | 'foci'
+  | 'provenance'
+  | 'resilience'
+  | 'foundational'
+  | 'tiers';
+
+export type RiskLevel = 'low' | 'medium' | 'high';
+
+export type VerdictChoice = 'approve' | 'approve_with_conditions' | 'reject';
+
+export type TileAccent = 'mint' | 'ultraviolet' | 'amber' | 'coral' | 'white' | 'slate';
+
+export interface PinnableTextUnit {
+  pinId: string;
+  text: string;
+  contextLabel: string;
+  label?: string;
+}
+
+export interface BriefDocument {
+  kind: 'brief';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  fromRole: string;
+  toRole: string;
+  metadataRows: {
+    label: string;
+    valuePin: PinnableTextUnit;
+  }[];
+  paragraphs: PinnableTextUnit[];
+}
+
+export interface QuestionnaireRow {
+  rowId: string;
+  refCode: string;
+  domain: string;
+  questionPin: PinnableTextUnit;
+  answerPin: PinnableTextUnit;
+  commentaryPin: PinnableTextUnit;
+}
+
+export interface QuestionnaireDocument {
+  kind: 'questionnaire';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  respondentOrg: string;
+  attestationPin: PinnableTextUnit;
+  rows: QuestionnaireRow[];
+}
+
+export interface PolicySection {
+  number: string;
+  heading: string;
+  clauses: PinnableTextUnit[];
+}
+
+export interface PolicyDocument {
+  kind: 'policy';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  docControl: {
+    versionPin: PinnableTextUnit;
+    ownerPin: PinnableTextUnit;
+    reviewCyclePin: PinnableTextUnit;
+    classificationPin: PinnableTextUnit;
+  };
+  sections: PolicySection[];
+  revisionNotes?: PinnableTextUnit[];
+}
+
+export interface EmailMessage {
+  messageId: string;
+  from: string;
+  to: string;
+  cc?: string;
+  sentAt: string;
+  subject: string;
+  headerPin: PinnableTextUnit;
+  bodyParagraphs: PinnableTextUnit[];
+  signature?: string;
+}
+
+export interface EmailDocument {
+  kind: 'email';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  messages: EmailMessage[];
+}
+
+export interface LogEntryRow {
+  pinId: string;
+  contextLabel: string;
+  timestamp: string;
+  actor: string;
+  sourceIp: string;
+  action: string;
+  target: string;
+  outcome: string;
+  detail: string;
+}
+
+export interface LogDocument {
+  kind: 'log';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  systemName: string;
+  queryWindowPin: PinnableTextUnit;
+  entries: LogEntryRow[];
+}
+
+export interface DiagramZone {
+  id: string;
+  pinId: string;
+  contextLabel: string;
+  label: string;
+  sublabel: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DiagramNode {
+  id: string;
+  pinId: string;
+  contextLabel: string;
+  label: string;
+  sublabel: string;
+  nodeType: 'client' | 'edge' | 'compute' | 'data' | 'external' | 'ops';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DiagramEdge {
+  id: string;
+  pinId: string;
+  contextLabel: string;
+  fromNodeId: string;
+  toNodeId: string;
+  label: string;
+  protocol: string;
+}
+
+export interface DiagramDocument {
+  kind: 'diagram';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  revisionPin: PinnableTextUnit;
+  viewBoxWidth: number;
+  viewBoxHeight: number;
+  zones: DiagramZone[];
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  notes: PinnableTextUnit[];
+}
+
+export interface CertificateDocument {
+  kind: 'certificate';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  issuerName: string;
+  standardTitle: string;
+  certificateNumberPin: PinnableTextUnit;
+  registeredEntityPin: PinnableTextUnit;
+  scopeStatementPin: PinnableTextUnit;
+  coveredLocationsPin: PinnableTextUnit;
+  validityDatesPin: PinnableTextUnit;
+  accreditationNotePin: PinnableTextUnit;
+  signatory: string;
+}
+
+export interface OrgChartNode {
+  id: string;
+  pinId: string;
+  contextLabel: string;
+  roleTitle: string;
+  holderName: string;
+  department: string;
+  meta: string;
+  parentId?: string;
+  tier: number;
+}
+
+export interface OrgChartDocument {
+  kind: 'orgchart';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  entityHeaderPin: PinnableTextUnit;
+  nodes: OrgChartNode[];
+  footnotes: PinnableTextUnit[];
+}
+
+export interface MeetingNotesDocument {
+  kind: 'notes';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  meetingLocation: string;
+  attendeesPin: PinnableTextUnit;
+  agendaItems: {
+    heading: string;
+    entries: PinnableTextUnit[];
+  }[];
+  actionItems: PinnableTextUnit[];
+}
+
+export interface RegisterTableRow {
+  rowId: string;
+  cells: PinnableTextUnit[];
+}
+
+export interface RegisterDocument {
+  kind: 'register';
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  date: string;
+  author: string;
+  headerNotePin: PinnableTextUnit;
+  columns: string[];
+  rows: RegisterTableRow[];
+}
+
+export type EvidenceDocument =
+  | BriefDocument
+  | QuestionnaireDocument
+  | PolicyDocument
+  | EmailDocument
+  | LogDocument
+  | DiagramDocument
+  | CertificateDocument
+  | OrgChartDocument
+  | MeetingNotesDocument
+  | RegisterDocument;
+
+export interface DocumentRequestOption {
+  id: string;
+  documentId: string;
+  title: string;
+  providerName: string;
+  description: string;
+  slotCost: number;
+}
+
+export interface InterviewQuestion {
+  id: string;
+  prompt: string;
+  response: string;
+  responsePinId: string;
+  responseContextLabel: string;
+}
+
+export interface InterviewPinReaction {
+  id: string;
+  triggerPinIds: string[];
+  reaction: string;
+  reactionPinId: string;
+  reactionContextLabel: string;
+}
+
+export interface CasePerson {
+  id: string;
+  name: string;
+  role: string;
+  organisation: string;
+  location: string;
+  tileAccent: Exclude<TileAccent, 'slate'>;
+  portraitVariant: 1 | 2 | 3 | 4 | 5 | 6;
+  slotCost: number;
+  bio: string;
+  openingLine: string;
+  defaultPinReaction: string;
+  questions: InterviewQuestion[];
+  pinReactions: InterviewPinReaction[];
+}
+
+export interface CasePlaceTile {
+  id: string;
+  name: string;
+  kindLabel: string;
+  city: string;
+  summary: string;
+  tileAccent: Exclude<TileAccent, 'slate'>;
+}
+
+export interface StatementOption {
+  id: string;
+  text: string;
+}
+
+export interface CaseSchedule {
+  days: string[];
+  slotsPerDay: number;
+  slotLabels: string[];
+}
+
+export interface CaseDefinition {
+  id: string;
+  isDemo?: boolean;
+  title: string;
+  clientOrganisation: string;
+  clientSector: string;
+  supplierName: string;
+  proposedService: string;
+  dataHeldSummary: string;
+  contractValueSummary: string;
+  decisionDeadlineSummary: string;
+  briefLeadText: string;
+  managerName: string;
+  managerRole: string;
+  schedule: CaseSchedule;
+  places: CasePlaceTile[];
+  initialDocumentIds: string[];
+  documents: EvidenceDocument[];
+  documentRequests: DocumentRequestOption[];
+  people: CasePerson[];
+  statementParts: {
+    claims: StatementOption[];
+    evidence: StatementOption[];
+    impacts: StatementOption[];
+  };
+  /**
+   * Encoded CaseSolution blob so inspecting source bundles or browser state
+   * before debrief does not accidentally reveal findings or the model verdict.
+   */
+  encodedSolution: string;
+}
+
+/* ---------- Encoded Solution Types (Decoded only at Debrief / Validator) ---------- */
+
+export interface SolutionEvidenceGroup {
+  sourceId: string;
+  pinIds: string[];
+  explanation: string;
+}
+
+export interface SolutionFinding {
+  id: string;
+  title: string;
+  nist1326Area: Nist1326Area;
+  claimPartId: string;
+  acceptableAltClaimPartIds?: string[];
+  evidencePartId: string;
+  acceptableAltEvidencePartIds?: string[];
+  impactPartId: string;
+  acceptableAltImpactPartIds?: string[];
+  likelihood: RiskLevel;
+  impact: RiskLevel;
+  csfFunction: NistCsfFunction;
+  csfSubcategoryId: string;
+  csfSubcategoryText: string;
+  evidenceGroups: SolutionEvidenceGroup[];
+  debriefNarrative: string;
+}
+
+export interface SolutionFalseAlarm {
+  id: string;
+  title: string;
+  relatedClaimPartIds: string[];
+  relatedPinIds: string[];
+  explanation: string;
+}
+
+export interface SolutionWorkingControl {
+  id: string;
+  title: string;
+  relatedPinIds: string[];
+  explanation: string;
+}
+
+export interface CaseSolution {
+  findings: SolutionFinding[];
+  falseAlarms: SolutionFalseAlarm[];
+  workingControls: SolutionWorkingControl[];
+  verdict: {
+    recommended: VerdictChoice;
+    arguableAlternative: VerdictChoice;
+    caseForRecommended: string;
+    caseAgainstRecommended: string;
+    expectedConditions: string[];
+    modelRationale: string;
+  };
+}
+
+/* ---------- Player Runtime & Persistence Types ---------- */
+
+export interface BoardPin {
+  pinId: string;
+  sourceId: string;
+  sourceCode: string;
+  sourceTitle: string;
+  contextLabel: string;
+  text: string;
+  x: number;
+  y: number;
+  groupId: string | null;
+  note: string;
+  pinnedAtSlot: number;
+}
+
+export interface BoardGroup {
+  id: string;
+  title: string;
+  accent: Exclude<TileAccent, 'slate'>;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface BoardConnection {
+  id: string;
+  fromPinId: string;
+  toPinId: string;
+  label: string;
+}
+
+export interface TranscriptEntry {
+  id: string;
+  personId: string;
+  speakerPrompt: string;
+  presentedPinId?: string;
+  presentedPinExcerpt?: string;
+  response: string;
+  responsePinId?: string;
+  responseContextLabel?: string;
+  slotIndex: number;
+}
+
+export interface PlayerFinding {
+  id: string;
+  pinIds: string[];
+  claimPartId: string;
+  evidencePartId: string;
+  impactPartId: string;
+  likelihood: RiskLevel;
+  impact: RiskLevel;
+  csfFunction: NistCsfFunction;
+}
+
+export interface TimelineLogEntry {
+  id: string;
+  slotIndex: number;
+  timestampLabel: string;
+  kicker: string;
+  headline: string;
+  detail?: string;
+  accent?: TileAccent;
+}
+
+export interface PlayerSubmission {
+  verdict: VerdictChoice;
+  conditions: string;
+  rationale: string;
+  submittedAtSlot: number;
+}
+
+export interface GameState {
+  caseId: string;
+  hasCompletedIntro: boolean;
+  slotsSpent: number;
+  unlockedDocumentIds: string[];
+  openedDocumentIds: string[];
+  completedRequestIds: string[];
+  unlockedPersonIds: string[];
+  askedQuestionIds: string[];
+  triggeredReactionKeys: string[];
+  transcripts: Record<string, TranscriptEntry[]>;
+  pins: BoardPin[];
+  groups: BoardGroup[];
+  connections: BoardConnection[];
+  findings: PlayerFinding[];
+  timelineLog: TimelineLogEntry[];
+  draftVerdict: VerdictChoice;
+  draftConditions: string;
+  draftRationale: string;
+  submission: PlayerSubmission | null;
+}

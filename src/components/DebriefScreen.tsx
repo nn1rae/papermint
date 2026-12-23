@@ -1,0 +1,531 @@
+import React, { useEffect, useMemo } from 'react';
+import { soundEngine } from '../engine/audio';
+import { decodeCaseSolution } from '../engine/codec';
+import { evaluateCaseSubmission } from '../engine/evaluator';
+import { buildPinRegistry } from '../engine/pinRegistry';
+import type { CaseDefinition, GameState, VerdictChoice } from '../engine/types';
+import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
+
+interface DebriefScreenProps {
+  caseDef: CaseDefinition;
+  hasMultipleCases?: boolean;
+  state: GameState;
+  onExportMarkdown: () => void;
+  onRestartCase: () => void;
+}
+
+const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
+  approve: 'APPROVE',
+  approve_with_conditions: 'APPROVE WITH CONDITIONS',
+  reject: 'REJECT',
+};
+
+export const DebriefScreen: React.FC<DebriefScreenProps> = ({
+  caseDef,
+  hasMultipleCases = false,
+  state,
+  onExportMarkdown,
+  onRestartCase,
+}) => {
+  const submission = state.submission!;
+
+  // Solution is decoded strictly here, after the player's report has been sealed.
+  const { solution, evaluation, pinRegistry } = useMemo(() => {
+    const sol = decodeCaseSolution(caseDef.encodedSolution);
+    const ev = evaluateCaseSubmission(caseDef, sol, state.findings, submission);
+    const reg = buildPinRegistry(caseDef);
+    return { solution: sol, evaluation: ev, pinRegistry: reg };
+  }, [caseDef, state.findings, submission]);
+
+  const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
+  const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
+
+  // Balatro-style pitch-escalating audio tally when the Debrief reveals
+  useEffect(() => {
+    const timers: number[] = [];
+    const steps = Math.min(8, Math.max(4, evaluation.caught.length + 3));
+    for (let i = 0; i < steps; i++) {
+      timers.push(
+        window.setTimeout(() => {
+          soundEngine.playScoreEscalationTick(i);
+        }, 90 + i * 85)
+      );
+    }
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [evaluation.caught.length]);
+
+  return (
+    <main
+      className="opening-curtain"
+      aria-labelledby="debrief-hero-title"
+      data-testid="debrief-screen"
+    >
+      {/* Theatrical Debrief Masthead */}
+      <header className="opening-masthead">
+        <p className="whisper-eyebrow">
+          PaperMint Risk Committee Review · {caseDef.supplierName}
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <PixelMintLogo size={54} />
+          <h1 id="debrief-hero-title" className="display-hero">
+            CASE DEBRIEF
+          </h1>
+          <PixelMintSparkle size={18} />
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '16px',
+            flexWrap: 'wrap',
+            marginTop: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <span
+              className="pill-tag pill-tag--mint debrief-score-pop"
+              data-testid="debrief-score"
+            >
+              SCORE: {evaluation.normalizedScore} / 100
+            </span>
+            <span className="pill-tag pill-tag--uv">
+              YOUR VERDICT: {VERDICT_DISPLAY[submission.verdict]}
+            </span>
+            <span className="pill-tag pill-tag--outline">
+              REFERENCE VERDICT: {VERDICT_DISPLAY[solution.verdict.recommended]}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button type="button" className="btn-mint" onClick={onExportMarkdown}>
+              EXPORT MY NOTES (.MD)
+            </button>
+            <button type="button" className="btn-slate" onClick={onRestartCase}>
+              {hasMultipleCases ? 'NEXT RANDOM CASE →' : 'NEW RUN / RESET'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Summary Colour Tile Strip */}
+      <section
+        aria-label="Outcome counts"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '16px',
+        }}
+      >
+        <div className="color-tile color-tile--mint debrief-tile-pop" style={{ '--pop-delay': '60ms' } as React.CSSProperties}>
+          <div className="mono-kicker">CAUGHT CLEANLY</div>
+          <div className="display-section" style={{ marginTop: '6px' }}>
+            {evaluation.caught.length}
+          </div>
+          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
+            Corroborated across independent sources
+          </div>
+        </div>
+
+        <div className="color-tile color-tile--amber debrief-tile-pop" style={{ '--pop-delay': '150ms' } as React.CSSProperties}>
+          <div className="mono-kicker">MISJUDGED</div>
+          <div className="display-section" style={{ marginTop: '6px' }}>
+            {evaluation.misjudged.length}
+          </div>
+          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
+            Spotted issue with partial proof or misrating
+          </div>
+        </div>
+
+        <div className="color-tile color-tile--ultraviolet debrief-tile-pop" style={{ '--pop-delay': '240ms' } as React.CSSProperties}>
+          <div className="mono-kicker">MISSED</div>
+          <div className="display-section" style={{ marginTop: '6px' }}>
+            {evaluation.missed.length}
+          </div>
+          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
+            Undisclosed gaps not included in report
+          </div>
+        </div>
+
+        <div className="color-tile color-tile--coral debrief-tile-pop" style={{ '--pop-delay': '330ms' } as React.CSSProperties}>
+          <div className="mono-kicker">WRONGLY ACCUSED</div>
+          <div className="display-section" style={{ marginTop: '6px' }}>
+            {evaluation.wronglyAccused.length}
+          </div>
+          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
+            False alarms or unsupported accusations
+          </div>
+        </div>
+      </section>
+
+      {/* Arguable Verdict & Side-by-Side Rationale Comparison */}
+      <section
+        aria-labelledby="rationale-comparison-heading"
+        style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+      >
+        <h2 id="rationale-comparison-heading" className="section-title">
+          Verdict Debate &amp; Rationale Comparison
+        </h2>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: '18px',
+          }}
+        >
+          <div
+            style={{
+              border: '1px solid var(--border-hairline)',
+              borderRadius: 'var(--radius-card)',
+              padding: '24px',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <div className="mono-kicker" style={{ color: 'var(--accent-mint)', marginBottom: '8px' }}>
+              STRONGEST CASE FOR {VERDICT_DISPLAY[solution.verdict.recommended]}
+            </div>
+            <p style={{ margin: '0 0 16px', lineHeight: 1.55 }}>
+              {solution.verdict.caseForRecommended}
+            </p>
+            {solution.verdict.expectedConditions.length > 0 && (
+              <>
+                <div
+                  className="mono-timestamp"
+                  style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
+                >
+                  KEY REMEDIATION CONDITIONS
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                  {solution.verdict.expectedConditions.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+
+          <div
+            style={{
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-card)',
+              padding: '24px',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <div className="mono-kicker" style={{ color: 'var(--accent-amber)', marginBottom: '8px' }}>
+              COUNTER-CASE FOR {VERDICT_DISPLAY[solution.verdict.arguableAlternative]}
+            </div>
+            <p style={{ margin: 0, lineHeight: 1.55 }}>{solution.verdict.caseAgainstRecommended}</p>
+          </div>
+        </div>
+
+        {/* Side-by-side Your Rationale vs Model Rationale */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: '18px',
+          }}
+        >
+          <div
+            style={{
+              border: '1px solid var(--border-hairline)',
+              borderRadius: 'var(--radius-card)',
+              padding: '24px',
+              backgroundColor: 'var(--bg-canvas)',
+            }}
+          >
+            <div className="mono-kicker" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
+              YOUR WRITTEN RATIONALE (SELF-COMPARISON — NOT AUTO-MARKED)
+            </div>
+            <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '10px' }}>
+              VERDICT FILED: {VERDICT_DISPLAY[submission.verdict]}
+            </div>
+            {submission.conditions.trim() && (
+              <p style={{ margin: '0 0 12px', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
+                <strong>Your Conditions:</strong> {submission.conditions}
+              </p>
+            )}
+            <p
+              style={{
+                margin: 0,
+                fontFamily: 'var(--font-serif)',
+                fontSize: '1.04rem',
+                lineHeight: 1.6,
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              {submission.rationale.trim() || 'No written rationale entered.'}
+            </p>
+          </div>
+
+          <div
+            className="paper-surface"
+            style={{
+              border: '1px solid #cfc8b6',
+              boxShadow: '0 3px 0 #dfd9c8, 0 6px 0 #c8c0ab',
+              borderRadius: 'var(--radius-card)',
+              padding: '24px',
+            }}
+          >
+            <div
+              className="mono-kicker"
+              style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '8px' }}
+            >
+              MODEL ANALYST RATIONALE
+            </div>
+            <div
+              className="mono-timestamp"
+              style={{ color: 'var(--sheet-ink-muted)', marginBottom: '10px' }}
+            >
+              REFERENCE CALL: {VERDICT_DISPLAY[solution.verdict.recommended]}
+            </div>
+            <p
+              style={{
+                margin: 0,
+                fontFamily: 'var(--font-serif)',
+                fontSize: '1.04rem',
+                lineHeight: 1.6,
+              }}
+            >
+              {solution.verdict.modelRationale}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Detailed Findings Trail: Caught, Misjudged, Missed */}
+      <section
+        aria-labelledby="findings-trail-heading"
+        style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+      >
+        <h2 id="findings-trail-heading" className="section-title">
+          Findings &amp; Trail of Evidence
+        </h2>
+
+        {evaluation.caught.map(({ solutionFinding: sf, notes }) => (
+          <FindingDebriefCard
+            key={sf.id}
+            badgeLabel="CAUGHT"
+            badgeClass="pill-tag--mint"
+            finding={sf}
+            extraNotes={notes}
+          />
+        ))}
+
+        {evaluation.misjudged.map(({ solutionFinding: sf, issues }) => (
+          <FindingDebriefCard
+            key={sf.id}
+            badgeLabel="MISJUDGED"
+            badgeClass="pill-tag--amber"
+            finding={sf}
+            extraNotes={issues}
+          />
+        ))}
+
+        {evaluation.missed.map((sf) => (
+          <FindingDebriefCard
+            key={sf.id}
+            badgeLabel="MISSED"
+            badgeClass="pill-tag--uv"
+            finding={sf}
+            extraNotes={[]}
+          />
+        ))}
+      </section>
+
+      {/* Wrongly Accused */}
+      {evaluation.wronglyAccused.length > 0 && (
+        <section
+          aria-labelledby="wrongly-accused-heading"
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          <h2 id="wrongly-accused-heading" className="section-title">
+            Wrongly Accused ({evaluation.wronglyAccused.length})
+          </h2>
+          {evaluation.wronglyAccused.map((wa, idx) => (
+            <article
+              key={wa.playerFinding.id}
+              style={{
+                border: '1px solid var(--accent-coral)',
+                borderRadius: 'var(--radius-card)',
+                padding: '20px 24px',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
+                <span className="pill-tag pill-tag--coral">FALSE ACCUSATION #{idx + 1}</span>
+                <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                  −{wa.penaltyPoints} PTS
+                </span>
+              </div>
+              <p style={{ margin: '0 0 8px', fontSize: '0.93rem', color: 'var(--text-muted)' }}>
+                <strong>Your claim:</strong> {claimMap.get(wa.playerFinding.claimPartId)} /{' '}
+                {evidenceMap.get(wa.playerFinding.evidencePartId)}
+              </p>
+              <p style={{ margin: '0 0 8px', lineHeight: 1.5 }}>{wa.reason}</p>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {wa.playerFinding.pinIds.map((pid) => {
+                  const meta = pinRegistry.get(pid);
+                  return (
+                    <span key={pid} className="pill-tag pill-tag--outline">
+                      {meta ? `${meta.sourceCode} · ${meta.contextLabel}` : pid}
+                    </span>
+                  );
+                })}
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {/* Benign Red Herrings & Working Controls */}
+      <section
+        aria-labelledby="controls-herrings-heading"
+        style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+      >
+        <h2 id="controls-herrings-heading" className="section-title">
+          What Turned Out Fine &amp; Controls That Work
+        </h2>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          {solution.falseAlarms.map((fa) => (
+            <div
+              key={fa.id}
+              style={{
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-card)',
+                padding: '20px',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <span className="pill-tag pill-tag--amber">LOOKED BAD · TURNED OUT FINE</span>
+              <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{fa.title}</h3>
+              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                {fa.explanation}
+              </p>
+            </div>
+          ))}
+
+          {solution.workingControls.map((wc) => (
+            <div
+              key={wc.id}
+              style={{
+                border: '1px solid var(--accent-mint)',
+                borderRadius: 'var(--radius-card)',
+                padding: '20px',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <span className="pill-tag pill-tag--mint">VERIFIED WORKING CONTROL</span>
+              <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{wc.title}</h3>
+              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                {wc.explanation}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+};
+
+const FindingDebriefCard: React.FC<{
+  badgeLabel: string;
+  badgeClass: string;
+  finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
+  extraNotes: string[];
+}> = ({ badgeLabel, badgeClass, finding, extraNotes }) => (
+  <article
+    style={{
+      border: '1px solid var(--border-hairline)',
+      borderRadius: 'var(--radius-card)',
+      padding: '24px',
+      backgroundColor: 'var(--bg-surface)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+    }}
+  >
+    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+      <span className={`pill-tag ${badgeClass}`}>{badgeLabel}</span>
+      <span className="pill-tag pill-tag--outline">{finding.id}</span>
+      <span className="pill-tag pill-tag--outline">
+        RISK: {finding.likelihood.toUpperCase()} / {finding.impact.toUpperCase()}
+      </span>
+      <span className="pill-tag pill-tag--uv">
+        NIST CSF 2.0 · {finding.csfSubcategoryId}
+      </span>
+    </div>
+
+    <h3 style={{ margin: 0, fontSize: '1.35rem' }}>{finding.title}</h3>
+
+    <p style={{ margin: 0, lineHeight: 1.55 }}>{finding.debriefNarrative}</p>
+
+    <div
+      style={{
+        padding: '12px 16px',
+        backgroundColor: 'var(--bg-canvas)',
+        borderLeft: '3px solid var(--accent-mint)',
+        fontSize: '0.9rem',
+      }}
+    >
+      <strong>{finding.csfSubcategoryId}:</strong> {finding.csfSubcategoryText}
+    </div>
+
+    {extraNotes.length > 0 && (
+      <ul
+        style={{
+          margin: 0,
+          paddingLeft: '20px',
+          color: 'var(--accent-amber)',
+          fontSize: '0.9rem',
+        }}
+      >
+        {extraNotes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+    )}
+
+    <div>
+      <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
+        INDEPENDENT EVIDENCE TRAIL
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '10px',
+        }}
+      >
+        {finding.evidenceGroups.map((grp) => (
+          <div
+            key={grp.sourceId}
+            style={{
+              padding: '12px',
+              borderRadius: '12px',
+              border: '1px solid var(--border-quiet)',
+              backgroundColor: 'var(--bg-canvas)',
+              fontSize: '0.86rem',
+              lineHeight: 1.45,
+            }}
+          >
+            <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '4px' }}>
+              SOURCE: {grp.sourceId.toUpperCase()}
+            </div>
+            {grp.explanation}
+          </div>
+        ))}
+      </div>
+    </div>
+  </article>
+);

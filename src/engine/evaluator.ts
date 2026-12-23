@@ -1,0 +1,390 @@
+import { buildPinRegistry } from './pinRegistry';
+import type {
+  CaseDefinition,
+  CaseSolution,
+  GameState,
+  PlayerFinding,
+  PlayerSubmission,
+  RiskLevel,
+  SolutionFinding,
+  VerdictChoice,
+} from './types';
+
+export interface CaughtFindingResult {
+  solutionFinding: SolutionFinding;
+  playerFinding: PlayerFinding;
+  pointsAwarded: number;
+  notes: string[];
+}
+
+export interface MisjudgedFindingResult {
+  solutionFinding: SolutionFinding;
+  playerFinding: PlayerFinding;
+  pointsAwarded: number;
+  issues: string[];
+}
+
+export interface WrongAccusationResult {
+  playerFinding: PlayerFinding;
+  penaltyPoints: number;
+  reason: string;
+  matchedFalseAlarmTitle?: string;
+}
+
+export interface DebriefEvaluation {
+  totalScore: number;
+  maxPossibleScore: number;
+  normalizedScore: number;
+  verdictPoints: number;
+  maxVerdictPoints: number;
+  verdictAlignment: 'recommended' | 'arguable' | 'misaligned';
+  caught: CaughtFindingResult[];
+  misjudged: MisjudgedFindingResult[];
+  missed: SolutionFinding[];
+  wronglyAccused: WrongAccusationResult[];
+}
+
+const RISK_ORDER: Record<RiskLevel, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+};
+
+function riskDistance(a: RiskLevel, b: RiskLevel): number {
+  return Math.abs(RISK_ORDER[a] - RISK_ORDER[b]);
+}
+
+export function evaluateCaseSubmission(
+  _caseDef: CaseDefinition,
+  solution: CaseSolution,
+  playerFindings: PlayerFinding[],
+  submission: PlayerSubmission
+): DebriefEvaluation {
+  const matchedSolutionIds = new Set<string>();
+  const usedPlayerIds = new Set<string>();
+
+  const caught: CaughtFindingResult[] = [];
+  const misjudged: MisjudgedFindingResult[] = [];
+  const wronglyAccused: WrongAccusationResult[] = [];
+
+  // Score matrix between each playerFinding and each solutionFinding
+  interface CandidateMatch {
+    pIdx: number;
+    sIdx: number;
+    affinity: number;
+    claimMatch: boolean;
+    evidencePartMatch: boolean;
+    impactPartMatch: boolean;
+    matchedGroupCount: number;
+  }
+
+  const candidates: CandidateMatch[] = [];
+
+  playerFindings.forEach((pf, pIdx) => {
+    solution.findings.forEach((sf, sIdx) => {
+      const claimMatch =
+        pf.claimPartId === sf.claimPartId ||
+        (sf.acceptableAltClaimPartIds?.includes(pf.claimPartId) ?? false);
+      const evidencePartMatch =
+        pf.evidencePartId === sf.evidencePartId ||
+        (sf.acceptableAltEvidencePartIds?.includes(pf.evidencePartId) ?? false);
+      const impactPartMatch =
+        pf.impactPartId === sf.impactPartId ||
+        (sf.acceptableAltImpactPartIds?.includes(pf.impactPartId) ?? false);
+
+      let matchedGroupCount = 0;
+      for (const grp of sf.evidenceGroups) {
+        if (pf.pinIds.some((pid) => grp.pinIds.includes(pid))) {
+          matchedGroupCount++;
+        }
+      }
+
+      const affinity =
+        (claimMatch ? 4 : 0) +
+        (evidencePartMatch ? 5 : 0) +
+        (impactPartMatch ? 2 : 0) +
+        matchedGroupCount * 3;
+
+      // Require substantive connection (either statement match or >=2 matching evidence groups)
+      if (claimMatch || evidencePartMatch || matchedGroupCount >= 2) {
+        candidates.push({
+          pIdx,
+          sIdx,
+          affinity,
+          claimMatch,
+          evidencePartMatch,
+          impactPartMatch,
+          matchedGroupCount,
+        });
+      }
+    });
+  });
+
+  candidates.sort((a, b) => b.affinity - a.affinity);
+
+  for (const cand of candidates) {
+    const pf = playerFindings[cand.pIdx];
+    const sf = solution.findings[cand.sIdx];
+    if (usedPlayerIds.has(pf.id) || matchedSolutionIds.has(sf.id)) continue;
+
+    usedPlayerIds.add(pf.id);
+    matchedSolutionIds.add(sf.id);
+
+    const issues: string[] = [];
+    if (!cand.claimMatch) {
+      issues.push('Selected an inaccurate statement of what the supplier claimed.');
+    }
+    if (!cand.evidencePartMatch) {
+      issues.push('Selected an inaccurate summary of what the underlying evidence shows.');
+    }
+    if (!cand.impactPartMatch) {
+      issues.push('Selected a mismatched governance or regulatory risk rationale.');
+    }
+    if (cand.matchedGroupCount < 2) {
+      issues.push(
+        `Attached corroborating pins from ${cand.matchedGroupCount} relevant independent source(s); at least 2 independent sources were needed.`
+      );
+    }
+
+    const lDist = riskDistance(pf.likelihood, sf.likelihood);
+    const iDist = riskDistance(pf.impact, sf.impact);
+    if (lDist > 1 || iDist > 1) {
+      issues.push(
+        `Risk severity materially miscalibrated (rated ${pf.likelihood.toUpperCase()} / ${pf.impact.toUpperCase()} vs expected ${sf.likelihood.toUpperCase()} / ${sf.impact.toUpperCase()}).`
+      );
+    }
+
+    const csfExact = pf.csfFunction === sf.csfFunction;
+
+    const isCaught =
+      cand.claimMatch &&
+      cand.evidencePartMatch &&
+      cand.matchedGroupCount >= 2 &&
+      lDist <= 1 &&
+      iDist <= 1;
+
+    if (isCaught) {
+      let pts = 20;
+      const notes: string[] = [];
+      if (!cand.impactPartMatch) {
+        pts -= 2;
+        notes.push('Core contradiction proven; risk-consequence framing differed slightly.');
+      }
+      if (!csfExact) {
+        pts -= 2;
+        notes.push(`Mapped to NIST CSF ${pf.csfFunction} rather than primary function ${sf.csfFunction}.`);
+      }
+      if (lDist === 1 || iDist === 1) {
+        pts -= 1;
+        notes.push('Risk rating within one step of reference calibration.');
+      }
+      caught.push({
+        solutionFinding: sf,
+        playerFinding: pf,
+        pointsAwarded: pts,
+        notes,
+      });
+    } else {
+      if (!csfExact) {
+        issues.push(`Mapped to NIST CSF ${pf.csfFunction} rather than ${sf.csfFunction}.`);
+      }
+      const pts = Math.max(4, Math.min(11, cand.affinity));
+      misjudged.push({
+        solutionFinding: sf,
+        playerFinding: pf,
+        pointsAwarded: pts,
+        issues,
+      });
+    }
+  }
+
+  const missed = solution.findings.filter((sf) => !matchedSolutionIds.has(sf.id));
+
+  for (const pf of playerFindings) {
+    if (usedPlayerIds.has(pf.id)) continue;
+    const matchedAlarm = solution.falseAlarms.find(
+      (fa) =>
+        fa.relatedClaimPartIds.includes(pf.claimPartId) ||
+        pf.pinIds.some((pid) => fa.relatedPinIds.includes(pid))
+    );
+    const matchedControl = solution.workingControls.find((wc) =>
+      pf.pinIds.some((pid) => wc.relatedPinIds.includes(pid))
+    );
+
+    let reason =
+      'Unsupported accusation: the cited evidence does not substantiate a material control failure or misrepresentation.';
+    if (matchedAlarm) {
+      reason = `False alarm (${matchedAlarm.title}): ${matchedAlarm.explanation}`;
+    } else if (matchedControl) {
+      reason = `Misread a working control (${matchedControl.title}): ${matchedControl.explanation}`;
+    }
+
+    wronglyAccused.push({
+      playerFinding: pf,
+      penaltyPoints: 14,
+      reason,
+      matchedFalseAlarmTitle: matchedAlarm?.title,
+    });
+  }
+
+  const maxVerdictPoints = 15;
+  let verdictPoints = 0;
+  let verdictAlignment: 'recommended' | 'arguable' | 'misaligned' = 'misaligned';
+
+  if (submission.verdict === solution.verdict.recommended) {
+    verdictPoints = 15;
+    verdictAlignment = 'recommended';
+  } else if (submission.verdict === solution.verdict.arguableAlternative) {
+    verdictPoints = 9;
+    verdictAlignment = 'arguable';
+  } else {
+    verdictPoints = 0;
+    verdictAlignment = 'misaligned';
+  }
+
+  // Only award full verdict credit if backed by at least one caught or misjudged finding when non-approve
+  if (
+    submission.verdict !== 'approve' &&
+    caught.length === 0 &&
+    misjudged.length === 0
+  ) {
+    verdictPoints = Math.min(verdictPoints, 3);
+  }
+
+  const rawPoints =
+    caught.reduce((sum, c) => sum + c.pointsAwarded, 0) +
+    misjudged.reduce((sum, m) => sum + m.pointsAwarded, 0) +
+    verdictPoints -
+    wronglyAccused.reduce((sum, w) => sum + w.penaltyPoints, 0);
+
+  const maxPossibleScore = solution.findings.length * 20 + maxVerdictPoints;
+  const totalScore = Math.max(0, rawPoints);
+  const normalizedScore =
+    maxPossibleScore > 0
+      ? Math.max(0, Math.min(100, Math.round((totalScore / maxPossibleScore) * 100)))
+      : 0;
+
+  return {
+    totalScore,
+    maxPossibleScore,
+    normalizedScore,
+    verdictPoints,
+    maxVerdictPoints,
+    verdictAlignment,
+    caught,
+    misjudged,
+    missed,
+    wronglyAccused,
+  };
+}
+
+const VERDICT_LABELS: Record<VerdictChoice, string> = {
+  approve: 'Approve',
+  approve_with_conditions: 'Approve with Conditions',
+  reject: 'Reject',
+};
+
+/**
+ * Exports player pins, findings, verdict, conditions, and written rationale as Markdown.
+ * Deliberately excludes all model answers so the analyst can use it for their own write-up.
+ */
+export function exportInvestigationMarkdown(
+  caseDef: CaseDefinition,
+  state: GameState
+): string {
+  const pinRegistry = buildPinRegistry(caseDef);
+  const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
+  const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
+  const impactMap = new Map(caseDef.statementParts.impacts.map((m) => [m.id, m.text]));
+
+  const activeVerdict = state.submission ? state.submission.verdict : state.draftVerdict;
+  const activeConditions = state.submission
+    ? state.submission.conditions
+    : state.draftConditions;
+  const activeRationale = state.submission
+    ? state.submission.rationale
+    : state.draftRationale;
+
+  const lines: string[] = [
+    'Fictional company, created for a training game',
+    '',
+    `# Third-Party Risk Assessment Notes: ${caseDef.supplierName}`,
+    '',
+    `- **Assessed Supplier:** ${caseDef.supplierName}`,
+    `- **Client Organisation:** ${caseDef.clientOrganisation}`,
+    `- **Proposed Service:** ${caseDef.proposedService}`,
+    `- **Data in Scope:** ${caseDef.dataHeldSummary}`,
+    `- **Selected Verdict:** ${VERDICT_LABELS[activeVerdict]}`,
+    '',
+  ];
+
+  if (activeVerdict === 'approve_with_conditions' || activeConditions.trim().length > 0) {
+    lines.push('## Proposed Conditions');
+    lines.push('');
+    lines.push(activeConditions.trim() || '_No conditions recorded._');
+    lines.push('');
+  }
+
+  lines.push('## Analyst Rationale');
+  lines.push('');
+  lines.push(activeRationale.trim() || '_No rationale recorded._');
+  lines.push('');
+
+  lines.push(`## Assembled Findings (${state.findings.length})`);
+  lines.push('');
+  if (state.findings.length === 0) {
+    lines.push('_No findings recorded._');
+    lines.push('');
+  } else {
+    state.findings.forEach((f, index) => {
+      lines.push(`### Finding ${index + 1}`);
+      lines.push('');
+      lines.push(
+        `- **NIST CSF 2.0 Function:** ${f.csfFunction}`
+      );
+      lines.push(
+        `- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`
+      );
+      lines.push(
+        `- **What was claimed:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
+      );
+      lines.push(
+        `- **What the evidence shows:** ${evidenceMap.get(f.evidencePartId) ?? f.evidencePartId}`
+      );
+      lines.push(
+        `- **Why it matters:** ${impactMap.get(f.impactPartId) ?? f.impactPartId}`
+      );
+      lines.push('- **Supporting Pins:**');
+      for (const pid of f.pinIds) {
+        const meta = pinRegistry.get(pid);
+        const boardPin = state.pins.find((p) => p.pinId === pid);
+        const sourceLabel = meta
+          ? `[${meta.sourceCode}] ${meta.sourceTitle} — ${meta.contextLabel}`
+          : pid;
+        const quote = boardPin?.text ?? meta?.text ?? '';
+        lines.push(`  - **${sourceLabel}:** ${quote}`);
+      }
+      lines.push('');
+    });
+  }
+
+  lines.push(`## Pinned Evidence Board (${state.pins.length})`);
+  lines.push('');
+  if (state.pins.length === 0) {
+    lines.push('_No items pinned._');
+    lines.push('');
+  } else {
+    const groupMap = new Map(state.groups.map((g) => [g.id, g.title]));
+    for (const pin of state.pins) {
+      const grpLabel = pin.groupId ? ` (Group: ${groupMap.get(pin.groupId) ?? 'Unnamed'})` : '';
+      lines.push(`- **[${pin.sourceCode}] ${pin.contextLabel}**${grpLabel}`);
+      lines.push(`  - Excerpt: ${pin.text}`);
+      if (pin.note.trim()) {
+        lines.push(`  - Analyst Note: ${pin.note.trim()}`);
+      }
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n');
+}

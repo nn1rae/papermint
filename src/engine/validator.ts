@@ -1,0 +1,373 @@
+import { decodeCaseSolution } from './codec';
+import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
+import type { CaseDefinition, CaseSolution } from './types';
+
+export interface FindingValidationSummary {
+  findingId: string;
+  passed: boolean;
+  errorCodes: string[];
+}
+
+export interface CaseValidationResult {
+  valid: boolean;
+  totalSlots: number;
+  totalOptionalActionCost: number;
+  minOptimalSlotCost: number;
+  spareSlotsOnOptimalRoute: number;
+  findingChecks: FindingValidationSummary[];
+  errors: string[];
+}
+
+const SUSPICIOUS_ID_TOKEN =
+  /(clue|spoiler|herring|fake|fraud|lie|lying|culprit|vuln|secret|guilty|bad|wrong|correct|truth|finding|flaw|breach)/i;
+
+/**
+ * Validates structural integrity, DOM-ID neutrality, evidence independence,
+ * and 5-day time budget reachability without leaking case content in output.
+ */
+export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
+  const errors: string[] = [];
+  const totalSlots = caseDef.schedule.days.length * caseDef.schedule.slotsPerDay;
+
+  if (caseDef.schedule.days.length !== 5) {
+    errors.push(`SCHEDULE_DAYS_INVALID: expected 5 days, got ${caseDef.schedule.days.length}`);
+  }
+
+  let solution: CaseSolution;
+  try {
+    solution = decodeCaseSolution(caseDef.encodedSolution);
+  } catch {
+    return {
+      valid: false,
+      totalSlots,
+      totalOptionalActionCost: 0,
+      minOptimalSlotCost: 0,
+      spareSlotsOnOptimalRoute: 0,
+      findingChecks: [],
+      errors: ['SOLUTION_DECODE_FAILED'],
+    };
+  }
+
+  const docMap = new Map(caseDef.documents.map((d) => [d.id, d]));
+  if (docMap.size !== caseDef.documents.length) {
+    errors.push('DUPLICATE_DOCUMENT_IDS');
+  }
+
+  // Check ID neutrality across all public IDs rendered into the DOM
+  const allPublicIds: string[] = [
+    ...caseDef.documents.map((d) => d.id),
+    ...caseDef.documentRequests.map((r) => r.id),
+    ...caseDef.people.map((p) => p.id),
+    ...caseDef.statementParts.claims.map((c) => c.id),
+    ...caseDef.statementParts.evidence.map((e) => e.id),
+    ...caseDef.statementParts.impacts.map((m) => m.id),
+  ];
+
+  // Build pin registry and check duplicate pin IDs
+  const seenPins = new Set<string>();
+  for (const doc of caseDef.documents) {
+    const docPins = extractDocumentPins(doc);
+    if (docPins.length === 0) {
+      errors.push(`EMPTY_DOCUMENT_PINS:${doc.id}`);
+    }
+    for (const p of docPins) {
+      if (seenPins.has(p.pinId)) {
+        errors.push(`DUPLICATE_PIN_ID:${p.pinId}`);
+      }
+      seenPins.add(p.pinId);
+      allPublicIds.push(p.pinId);
+    }
+  }
+
+  for (const person of caseDef.people) {
+    for (const q of person.questions) {
+      allPublicIds.push(q.id, q.responsePinId);
+      if (seenPins.has(q.responsePinId)) {
+        errors.push(`DUPLICATE_PIN_ID:${q.responsePinId}`);
+      }
+      seenPins.add(q.responsePinId);
+    }
+    for (const r of person.pinReactions) {
+      allPublicIds.push(r.id, r.reactionPinId);
+      if (seenPins.has(r.reactionPinId)) {
+        errors.push(`DUPLICATE_PIN_ID:${r.reactionPinId}`);
+      }
+      seenPins.add(r.reactionPinId);
+    }
+  }
+
+  for (const pubId of allPublicIds) {
+    if (SUSPICIOUS_ID_TOKEN.test(pubId)) {
+      errors.push(`NON_NEUTRAL_PUBLIC_ID:${pubId}`);
+    }
+  }
+
+  const pinRegistry = buildPinRegistry(caseDef);
+
+  // Verify initial documents & requests cover documents cleanly
+  const initialSet = new Set(caseDef.initialDocumentIds);
+  for (const initId of initialSet) {
+    if (!docMap.has(initId)) {
+      errors.push(`MISSING_INITIAL_DOC:${initId}`);
+    }
+  }
+
+  const requestByDocId = new Map<string, { reqId: string; cost: number }>();
+  for (const req of caseDef.documentRequests) {
+    if (!docMap.has(req.documentId)) {
+      errors.push(`REQUEST_TARGET_MISSING:${req.id}->${req.documentId}`);
+    }
+    if (initialSet.has(req.documentId)) {
+      errors.push(`REQUEST_ALREADY_INITIAL:${req.id}`);
+    }
+    requestByDocId.set(req.documentId, { reqId: req.id, cost: req.slotCost });
+  }
+
+  for (const doc of caseDef.documents) {
+    if (!initialSet.has(doc.id) && !requestByDocId.has(doc.id)) {
+      errors.push(`UNREACHABLE_DOCUMENT:${doc.id}`);
+    }
+  }
+
+  // Verify interviewee pin reaction triggers exist
+  for (const person of caseDef.people) {
+    for (const r of person.pinReactions) {
+      if (r.triggerPinIds.length === 0) {
+        errors.push(`EMPTY_REACTION_TRIGGERS:${person.id}:${r.id}`);
+      }
+      for (const trigId of r.triggerPinIds) {
+        if (!pinRegistry.has(trigId)) {
+          errors.push(`MISSING_REACTION_TRIGGER_PIN:${person.id}:${r.id}:${trigId}`);
+        }
+      }
+    }
+  }
+
+  // Check total action cost exceeds slot budget ("can't afford everything")
+  const totalOptionalActionCost =
+    caseDef.documentRequests.reduce((acc, r) => acc + r.slotCost, 0) +
+    caseDef.people.reduce((acc, p) => acc + p.slotCost, 0);
+
+  if (totalOptionalActionCost <= totalSlots) {
+    errors.push(
+      `INSUFFICIENT_SCARCITY: optionalCost=${totalOptionalActionCost} <= totalSlots=${totalSlots}`
+    );
+  }
+
+  const claimSet = new Set(caseDef.statementParts.claims.map((c) => c.id));
+  const evidenceSet = new Set(caseDef.statementParts.evidence.map((e) => e.id));
+  const impactSet = new Set(caseDef.statementParts.impacts.map((m) => m.id));
+
+  // Action cost model: each action token is either `doc:<docId>` or `person:<personId>`
+  const actionCostMap = new Map<string, number>();
+  for (const req of caseDef.documentRequests) {
+    actionCostMap.set(`doc:${req.documentId}`, req.slotCost);
+  }
+  for (const person of caseDef.people) {
+    actionCostMap.set(`person:${person.id}`, person.slotCost);
+  }
+
+  // Compute action set options required to obtain a single pinId
+  const actionsForPin = (pinId: string, depth = 0): string[][] => {
+    if (depth > 3) return [];
+    const meta = pinRegistry.get(pinId);
+    if (!meta) return [];
+    if (!meta.isInterview) {
+      if (initialSet.has(meta.sourceId)) return [[]];
+      if (requestByDocId.has(meta.sourceId)) return [[`doc:${meta.sourceId}`]];
+      return [];
+    }
+    const personId = meta.sourceId.replace('interview:', '');
+    const person = caseDef.people.find((p) => p.id === personId);
+    if (!person) return [];
+    if (person.questions.some((q) => q.responsePinId === pinId)) {
+      return [[`person:${person.id}`]];
+    }
+    const reaction = person.pinReactions.find((r) => r.reactionPinId === pinId);
+    if (!reaction) return [];
+    const combos: string[][] = [];
+    for (const trigPin of reaction.triggerPinIds) {
+      for (const sub of actionsForPin(trigPin, depth + 1)) {
+        combos.push(Array.from(new Set([`person:${person.id}`, ...sub])));
+      }
+    }
+    return combos;
+  };
+
+  // Validate each finding without exposing content
+  const findingChecks: FindingValidationSummary[] = [];
+  // For each finding, collect candidate action sets that unlock >= 2 distinct evidenceGroups
+  const perFindingActionOptions: string[][][] = [];
+
+  for (const f of solution.findings) {
+    const fErrors: string[] = [];
+    if (!claimSet.has(f.claimPartId)) fErrors.push('MISSING_CLAIM_PART');
+    if (!evidenceSet.has(f.evidencePartId)) fErrors.push('MISSING_EVIDENCE_PART');
+    if (!impactSet.has(f.impactPartId)) fErrors.push('MISSING_IMPACT_PART');
+
+    for (const alt of f.acceptableAltClaimPartIds ?? []) {
+      if (!claimSet.has(alt)) fErrors.push('MISSING_ALT_CLAIM_PART');
+    }
+    for (const alt of f.acceptableAltEvidencePartIds ?? []) {
+      if (!evidenceSet.has(alt)) fErrors.push('MISSING_ALT_EVIDENCE_PART');
+    }
+    for (const alt of f.acceptableAltImpactPartIds ?? []) {
+      if (!impactSet.has(alt)) fErrors.push('MISSING_ALT_IMPACT_PART');
+    }
+
+    if (f.evidenceGroups.length < 2) {
+      fErrors.push('FEWER_THAN_TWO_EVIDENCE_GROUPS');
+    }
+
+    const distinctSources = new Set<string>();
+    const groupActionChoices: string[][][] = [];
+
+    for (const grp of f.evidenceGroups) {
+      distinctSources.add(grp.sourceId);
+      if (grp.pinIds.length === 0) {
+        fErrors.push('EMPTY_EVIDENCE_GROUP_PINS');
+      }
+      const groupPinOptions: string[][] = [];
+      for (const pid of grp.pinIds) {
+        const meta = pinRegistry.get(pid);
+        if (!meta) {
+          fErrors.push('MISSING_EVIDENCE_PIN');
+        } else if (meta.sourceId !== grp.sourceId) {
+          fErrors.push('MISMATCHED_EVIDENCE_SOURCE');
+        } else {
+          groupPinOptions.push(...actionsForPin(pid));
+        }
+      }
+      if (groupPinOptions.length > 0) {
+        groupActionChoices.push(groupPinOptions);
+      }
+    }
+
+    if (distinctSources.size < 2) {
+      fErrors.push('NON_DISTINCT_EVIDENCE_SOURCES');
+    }
+
+    // Build all 2-group combinations for reaching this finding
+    const findingCombos: string[][] = [];
+    for (let i = 0; i < groupActionChoices.length; i++) {
+      for (let j = i + 1; j < groupActionChoices.length; j++) {
+        for (const optA of groupActionChoices[i]) {
+          for (const optB of groupActionChoices[j]) {
+            findingCombos.push(Array.from(new Set([...optA, ...optB])));
+          }
+        }
+      }
+    }
+
+    if (findingCombos.length === 0) {
+      fErrors.push('UNREACHABLE_FINDING_EVIDENCE');
+    } else {
+      // Prune dominated supersets to keep search fast
+      findingCombos.sort((a, b) => a.length - b.length);
+      const pruned: string[][] = [];
+      for (const cand of findingCombos) {
+        const isSuperset = pruned.some((existing) => existing.every((act) => cand.includes(act)));
+        if (!isSuperset) pruned.push(cand);
+      }
+      perFindingActionOptions.push(pruned);
+    }
+
+    if (!f.csfSubcategoryId || !f.csfSubcategoryText) {
+      fErrors.push('MISSING_CSF_SUBCATEGORY');
+    }
+
+    findingChecks.push({
+      findingId: f.id,
+      passed: fErrors.length === 0,
+      errorCodes: fErrors,
+    });
+    for (const code of fErrors) {
+      errors.push(`FINDING_${f.id}:${code}`);
+    }
+  }
+
+  // Validate false alarms & working controls references
+  for (const fa of solution.falseAlarms) {
+    for (const cid of fa.relatedClaimPartIds) {
+      if (!claimSet.has(cid)) errors.push(`FALSE_ALARM_${fa.id}:MISSING_CLAIM_PART`);
+    }
+    for (const pid of fa.relatedPinIds) {
+      if (!pinRegistry.has(pid)) errors.push(`FALSE_ALARM_${fa.id}:MISSING_PIN`);
+    }
+  }
+  for (const wc of solution.workingControls) {
+    for (const pid of wc.relatedPinIds) {
+      if (!pinRegistry.has(pid)) errors.push(`WORKING_CONTROL_${wc.id}:MISSING_PIN`);
+    }
+  }
+
+  // Full production case rules (skipped only when isDemo === true)
+  if (!caseDef.isDemo) {
+    if (caseDef.documents.length < 18 || caseDef.documents.length > 25) {
+      errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
+    }
+    if (solution.findings.length < 6 || solution.findings.length > 9) {
+      errors.push('FINDING_COUNT_OUT_OF_RANGE');
+    }
+    if (solution.falseAlarms.length < 2) {
+      errors.push('FEWER_THAN_TWO_FALSE_ALARMS');
+    }
+    if (solution.workingControls.length < 2) {
+      errors.push('FEWER_THAN_TWO_WORKING_CONTROLS');
+    }
+    const areas = new Set(solution.findings.map((f) => f.nist1326Area));
+    if (areas.size < 3) {
+      errors.push(`INSUFFICIENT_NIST_1326_AREAS:${areas.size}`);
+    }
+  }
+
+  // Branch-and-bound search for minimum total slot cost covering all findings
+  let minOptimalSlotCost = Number.POSITIVE_INFINITY;
+  const costOfSet = (acts: Set<string>): number => {
+    let sum = 0;
+    for (const a of acts) sum += actionCostMap.get(a) ?? 0;
+    return sum;
+  };
+
+  if (
+    perFindingActionOptions.length === solution.findings.length &&
+    solution.findings.length > 0
+  ) {
+    const search = (idx: number, chosen: Set<string>) => {
+      const currentCost = costOfSet(chosen);
+      if (currentCost >= minOptimalSlotCost) return;
+      if (idx === perFindingActionOptions.length) {
+        minOptimalSlotCost = currentCost;
+        return;
+      }
+      for (const opt of perFindingActionOptions[idx]) {
+        const next = new Set(chosen);
+        for (const a of opt) next.add(a);
+        search(idx + 1, next);
+      }
+    };
+    search(0, new Set());
+  } else if (solution.findings.length === 0) {
+    minOptimalSlotCost = 0;
+  }
+
+  if (!Number.isFinite(minOptimalSlotCost)) {
+    minOptimalSlotCost = totalSlots + 1;
+    errors.push('NO_FEASIBLE_ROUTE');
+  }
+
+  const spareSlotsOnOptimalRoute = totalSlots - minOptimalSlotCost;
+  if (spareSlotsOnOptimalRoute < 2) {
+    errors.push(`INSUFFICIENT_SPARE_SLOTS:spare=${spareSlotsOnOptimalRoute}`);
+  }
+
+  return {
+    valid: errors.length === 0,
+    totalSlots,
+    totalOptionalActionCost,
+    minOptimalSlotCost,
+    spareSlotsOnOptimalRoute,
+    findingChecks,
+    errors,
+  };
+}

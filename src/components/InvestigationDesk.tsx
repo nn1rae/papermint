@@ -1,0 +1,243 @@
+import React, { useState } from 'react';
+import type { CaseDefinition, EvidenceDocument, GameState } from '../engine/types';
+import { extractDocumentPins } from '../engine/pinRegistry';
+import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
+import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
+
+interface InvestigationDeskProps {
+  caseDef: CaseDefinition;
+  state: GameState;
+  onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
+  onRequestDocument: (requestId: string) => void;
+}
+
+export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
+  caseDef,
+  state,
+  onOpenDocument,
+  onRequestDocument,
+}) => {
+  const [logExpanded, setLogExpanded] = useState<boolean>(false);
+
+  const totalSlots = getTotalSlots(caseDef.schedule);
+  const remainingSlots = Math.max(0, totalSlots - state.slotsSpent);
+  const unlockedSet = new Set(state.unlockedDocumentIds);
+  const openedSet = new Set(state.openedDocumentIds);
+  const completedReqSet = new Set(state.completedRequestIds);
+  const pinnedIds = new Set(state.pins.map((p) => p.pinId));
+
+  // Preserve case definition order strictly so document order never hints at importance
+  const unlockedDocs = caseDef.documents.filter((d) => unlockedSet.has(d.id));
+  const pendingRequests = caseDef.documentRequests.filter((r) => !completedReqSet.has(r.id));
+
+  const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
+  const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);
+
+  const visibleLog = logExpanded
+    ? [...state.timelineLog].reverse()
+    : [...state.timelineLog].reverse().slice(0, 5);
+
+  return (
+    <div className="desk-grid">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '52px' }}>
+        {/* Evidence Files on Desk */}
+        <section aria-labelledby="desk-files-heading">
+          <div className="section-header-row">
+            <div>
+              <h2 id="desk-files-heading" className="section-title">
+                Evidence on Your Desk
+              </h2>
+              <p className="section-subtitle">
+                Reading is free. Open any dossier to inspect and pin lines, cells, or nodes.
+              </p>
+            </div>
+            <span className="quiet-meta-pill">
+              {openedCount} / {unlockedDocs.length} opened
+            </span>
+          </div>
+
+          <div className="evidence-cards-grid">
+            {unlockedDocs.map((doc) => {
+              const isOpened = openedSet.has(doc.id);
+              const pinCountInDoc = extractDocumentPins(doc).filter((p) =>
+                pinnedIds.has(p.pinId)
+              ).length;
+
+              return (
+                <InteractiveEvidenceCard key={doc.id} variant="folder">
+                  <button
+                    type="button"
+                    className="doc-tile"
+                    data-doc-id={doc.id}
+                    onClick={() => onOpenDocument(doc)}
+                  >
+                    <div className="tilt-depth-pop" style={{ width: '100%' }}>
+                      <div className="doc-tile__meta-row">
+                        <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                          {doc.code} · {doc.categoryLabel}
+                        </span>
+                        <span
+                          className={
+                            isOpened ? 'status-dot status-dot--opened' : 'status-dot status-dot--unread'
+                          }
+                        >
+                          {isOpened ? 'Opened' : 'Unread'}
+                        </span>
+                      </div>
+                      <div style={{ marginTop: '10px' }}>
+                        <span className="doc-tile__title">{doc.title}</span>
+                      </div>
+                      <p className="doc-tile__subtitle">{doc.subtitle}</p>
+                    </div>
+
+                    <div className="tilt-depth-pop doc-tile__footer">
+                      <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                        {doc.date}
+                      </span>
+                      {pinCountInDoc > 0 && (
+                        <span className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
+                          {pinCountInDoc} pinned
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                </InteractiveEvidenceCard>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Data Room Document Requests (Costs Slots) */}
+        <section aria-labelledby="data-room-heading" className="desk-section-divider">
+          <div className="section-header-row">
+            <div>
+              <h2 id="data-room-heading" className="section-title">
+                Data Room Requests
+              </h2>
+              <p className="section-subtitle">
+                Request deeper records from the supplier or internal teams. Each pull costs working slots.
+              </p>
+            </div>
+            <span className="quiet-meta-pill">
+              {remainingSlots} slot{remainingSlots === 1 ? '' : 's'} remaining
+            </span>
+          </div>
+
+          {pendingRequests.length === 0 ? (
+            <div className="empty-calm-box">
+              All available document requests in this engagement have been fulfilled.
+            </div>
+          ) : (
+            <div className="evidence-cards-grid">
+              {pendingRequests.map((req) => {
+                const canAfford = remainingSlots >= req.slotCost && !state.submission;
+                return (
+                  <InteractiveEvidenceCard key={req.id} variant="request">
+                    <div className="request-tile">
+                      <div className="tilt-depth-pop">
+                        <div className="doc-tile__meta-row">
+                          <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                            {req.providerName}
+                          </span>
+                          <span className="slot-cost-tag">
+                            {req.slotCost} slot{req.slotCost === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                        <h3 className="request-tile__title">{req.title}</h3>
+                        <p className="doc-tile__subtitle">{req.description}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn-outline-mint tilt-depth-pop"
+                        disabled={!canAfford}
+                        onClick={() => onRequestDocument(req.id)}
+                        style={{ width: '100%' }}
+                      >
+                        {canAfford
+                          ? `REQUEST FILE (-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'})`
+                          : 'INSUFFICIENT SLOTS'}
+                      </button>
+                    </div>
+                  </InteractiveEvidenceCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Right Rail: Calm, Borderless Five-Day Investigation Log */}
+      <aside className="timeline-rail-panel" aria-labelledby="timeline-log-heading">
+        <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
+          INVESTIGATION LOG
+        </div>
+        <h2 id="timeline-log-heading" style={{ margin: '4px 0 14px', fontSize: '1.18rem', fontWeight: 700 }}>
+          {formatSlotTimestamp(caseDef.schedule, state.slotsSpent)}
+        </h2>
+
+        {/* Five-day compact progress strip */}
+        <div className="day-strip" aria-label="Five working days progress">
+          {caseDef.schedule.days.map((day, idx) => {
+            const isCurrent = idx === currentDayIdx && state.slotsSpent < totalSlots;
+            const isPast = idx < currentDayIdx || state.slotsSpent >= totalSlots;
+            return (
+              <div
+                key={day}
+                className={[
+                  'day-strip__cell',
+                  isCurrent ? 'day-strip__cell--current' : '',
+                  isPast && !isCurrent ? 'day-strip__cell--past' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {day.slice(0, 3)}
+              </div>
+            );
+          })}
+        </div>
+
+        <ol className="storystream-list">
+          {visibleLog.map((entry) => (
+            <li key={entry.id} className="storystream-item">
+              <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', fontSize: '0.64rem' }}>
+                {entry.timestampLabel}
+              </div>
+              <div className="storystream-entry-body">
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.3 }}>
+                  {entry.headline}
+                </div>
+                {entry.detail && (
+                  <p
+                    style={{
+                      margin: '3px 0 0',
+                      fontSize: '0.8rem',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {entry.detail}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        {state.timelineLog.length > 5 && (
+          <button
+            type="button"
+            className="quiet-text-btn"
+            style={{ marginTop: '14px' }}
+            onClick={() => setLogExpanded((v) => !v)}
+          >
+            {logExpanded
+              ? 'Show recent only'
+              : `Show all ${state.timelineLog.length} log entries`}
+          </button>
+        )}
+      </aside>
+    </div>
+  );
+};

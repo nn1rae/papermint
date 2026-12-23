@@ -1,0 +1,477 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PLAYABLE_CASES } from '../../src/activeCase';
+import { decodeCaseSolution } from '../../src/engine/codec';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import type { CaseDefinition } from '../../src/engine/types';
+
+interface PlannedPlaythrough {
+  docRequestIds: string[];
+  personIds: string[];
+  questionsToAsk: { personId: string; questionId: string }[];
+  reactionsToTrigger: { personId: string; triggerPinId: string }[];
+  pinsToCollect: { sourceId: string; pinId: string }[];
+  findingsToSubmit: {
+    pinIds: [string, string];
+    claimPartId: string;
+    evidencePartId: string;
+    impactPartId: string;
+    likelihood: 'low' | 'medium' | 'high';
+    impact: 'low' | 'medium' | 'high';
+    csfFunction: string;
+  }[];
+  verdict: 'approve' | 'approve_with_conditions' | 'reject';
+}
+
+/**
+ * Computes an optimal, budget-legal UI playthrough dynamically from the encoded
+ * solution so test source files never hardcode spoilers, counts, or verdicts.
+ */
+function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
+  const solution = decodeCaseSolution(caseDef.encodedSolution);
+  const pinRegistry = buildPinRegistry(caseDef);
+  const initialDocs = new Set(caseDef.initialDocumentIds);
+  const reqByDocId = new Map(caseDef.documentRequests.map((r) => [r.documentId, r]));
+
+  const actionCost = new Map<string, number>();
+  for (const r of caseDef.documentRequests) {
+    actionCost.set(`doc:${r.documentId}`, r.slotCost);
+  }
+  for (const p of caseDef.people) {
+    actionCost.set(`person:${p.id}`, p.slotCost);
+  }
+
+  interface PinAcquisition {
+    pinId: string;
+    sourceId: string;
+    actions: string[];
+    question?: { personId: string; questionId: string };
+    reaction?: { personId: string; triggerPinId: string; triggerSourceId: string };
+  }
+
+  const resolvePin = (pinId: string, depth = 0): PinAcquisition | null => {
+    if (depth > 2) return null;
+    const meta = pinRegistry.get(pinId);
+    if (!meta) return null;
+    if (!meta.isInterview) {
+      if (initialDocs.has(meta.sourceId)) {
+        return { pinId, sourceId: meta.sourceId, actions: [] };
+      }
+      const req = reqByDocId.get(meta.sourceId);
+      if (req) {
+        return { pinId, sourceId: meta.sourceId, actions: [`doc:${meta.sourceId}`] };
+      }
+      return null;
+    }
+    const personId = meta.sourceId.replace('interview:', '');
+    const person = caseDef.people.find((p) => p.id === personId);
+    if (!person) return null;
+    const q = person.questions.find((item) => item.responsePinId === pinId);
+    if (q) {
+      return {
+        pinId,
+        sourceId: meta.sourceId,
+        actions: [`person:${personId}`],
+        question: { personId, questionId: q.id },
+      };
+    }
+    const r = person.pinReactions.find((item) => item.reactionPinId === pinId);
+    if (!r) return null;
+    for (const trigId of r.triggerPinIds) {
+      const trigAcq = resolvePin(trigId, depth + 1);
+      if (trigAcq && !trigAcq.sourceId.startsWith('interview:')) {
+        return {
+          pinId,
+          sourceId: meta.sourceId,
+          actions: Array.from(new Set([`person:${personId}`, ...trigAcq.actions])),
+          reaction: {
+            personId,
+            triggerPinId: trigId,
+            triggerSourceId: trigAcq.sourceId,
+          },
+        };
+      }
+    }
+    return null;
+  };
+
+  const perFindingPairs: [PinAcquisition, PinAcquisition][][] = solution.findings.map((sf) => {
+    const groupBest: PinAcquisition[] = [];
+    for (const grp of sf.evidenceGroups) {
+      for (const pid of grp.pinIds) {
+        const acq = resolvePin(pid);
+        if (acq) {
+          groupBest.push(acq);
+          break;
+        }
+      }
+    }
+    const pairs: [PinAcquisition, PinAcquisition][] = [];
+    for (let i = 0; i < groupBest.length; i++) {
+      for (let j = i + 1; j < groupBest.length; j++) {
+        if (groupBest[i].sourceId !== groupBest[j].sourceId) {
+          pairs.push([groupBest[i], groupBest[j]]);
+        }
+      }
+    }
+    return pairs;
+  });
+
+  let bestCost = Number.POSITIVE_INFINITY;
+  let bestChoice: [PinAcquisition, PinAcquisition][] = [];
+
+  const costOf = (acts: Set<string>) => {
+    let total = 0;
+    for (const a of acts) total += actionCost.get(a) ?? 0;
+    return total;
+  };
+
+  const search = (
+    idx: number,
+    chosenActions: Set<string>,
+    chosenPairs: [PinAcquisition, PinAcquisition][]
+  ) => {
+    const c = costOf(chosenActions);
+    if (c >= bestCost) return;
+    if (idx === perFindingPairs.length) {
+      bestCost = c;
+      bestChoice = [...chosenPairs];
+      return;
+    }
+    for (const pair of perFindingPairs[idx]) {
+      const nextActs = new Set(chosenActions);
+      for (const a of pair[0].actions) nextActs.add(a);
+      for (const a of pair[1].actions) nextActs.add(a);
+      chosenPairs.push(pair);
+      search(idx + 1, nextActs, chosenPairs);
+      chosenPairs.pop();
+    }
+  };
+
+  search(0, new Set(), []);
+
+  const allActions = new Set<string>();
+  const docRequestIds: string[] = [];
+  const personIds: string[] = [];
+  const questionsMap = new Map<string, { personId: string; questionId: string }>();
+  const reactionsMap = new Map<string, { personId: string; triggerPinId: string }>();
+  const pinsMap = new Map<string, { sourceId: string; pinId: string }>();
+
+  for (const [a, b] of bestChoice) {
+    for (const acq of [a, b]) {
+      for (const act of acq.actions) allActions.add(act);
+      if (acq.reaction) {
+        pinsMap.set(acq.reaction.triggerPinId, {
+          sourceId: acq.reaction.triggerSourceId,
+          pinId: acq.reaction.triggerPinId,
+        });
+        reactionsMap.set(`${acq.reaction.personId}:${acq.reaction.triggerPinId}`, {
+          personId: acq.reaction.personId,
+          triggerPinId: acq.reaction.triggerPinId,
+        });
+      }
+      if (acq.question) {
+        questionsMap.set(acq.question.questionId, acq.question);
+      }
+      pinsMap.set(acq.pinId, { sourceId: acq.sourceId, pinId: acq.pinId });
+    }
+  }
+
+  for (const act of allActions) {
+    if (act.startsWith('doc:')) {
+      const docId = act.slice(4);
+      const req = reqByDocId.get(docId);
+      if (req) docRequestIds.push(req.id);
+    } else if (act.startsWith('person:')) {
+      personIds.push(act.slice(7));
+    }
+  }
+
+  const findingsToSubmit = solution.findings.map((sf, idx) => ({
+    pinIds: [bestChoice[idx][0].pinId, bestChoice[idx][1].pinId] as [string, string],
+    claimPartId: sf.claimPartId,
+    evidencePartId: sf.evidencePartId,
+    impactPartId: sf.impactPartId,
+    likelihood: sf.likelihood,
+    impact: sf.impact,
+    csfFunction: sf.csfFunction,
+  }));
+
+  return {
+    docRequestIds,
+    personIds,
+    questionsToAsk: Array.from(questionsMap.values()),
+    reactionsToTrigger: Array.from(reactionsMap.values()),
+    pinsToCollect: Array.from(pinsMap.values()),
+    findingsToSubmit,
+    verdict: solution.verdict.recommended,
+  };
+}
+
+async function pinCaseInStorage(page: Page, caseId: string): Promise<void> {
+  await page.addInitScript((id) => {
+    window.localStorage.setItem('papermint:active-case-id:v1', id);
+  }, caseId);
+}
+
+async function readDebriefNormalizedScore(page: Page): Promise<number> {
+  await expect(page.getByRole('heading', { name: 'REPORT FILED' })).toBeVisible();
+  await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i }).click();
+  await expect(page.getByTestId('debrief-screen')).toBeVisible();
+  const text = (await page.getByTestId('debrief-score').textContent()) ?? '';
+  const match = text.match(/SCORE:\s*(\d+)\s*\/\s*100/);
+  if (!match) throw new Error(`Unexpected score badge format: ${text}`);
+  return Number(match[1]);
+}
+
+test('phone layout: no view scrolls sideways and every tab is on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  const tabs = page.locator('.nav-tab');
+  for (let i = 0; i < (await tabs.count()); i++) {
+    await tabs.nth(i).click();
+    await expect(tabs.nth(i)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+
+test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  for (const id of ['#claim-part-select', '#evidence-part-select', '#impact-part-select']) {
+    const texts = await page.locator(`${id} option`).allTextContents();
+    expect(texts.length).toBeGreaterThan(1);
+    expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'en')));
+  }
+});
+
+PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
+  const label = `Case #${caseIndex + 1}`;
+
+  test(`${label}: pre-debrief DOM contains no spoilers or markers separating key evidence`, async ({
+    page,
+  }) => {
+    const solution = decodeCaseSolution(caseDef.encodedSolution);
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+
+    const docCards = page.locator('[data-doc-id]');
+    const cardCount = await docCards.count();
+    expect(cardCount).toBe(caseDef.initialDocumentIds.length);
+
+    for (let i = 0; i < cardCount; i++) {
+      const className = await docCards.nth(i).getAttribute('class');
+      expect(className).toBe('doc-tile');
+    }
+
+    const html = await page.content();
+    const storageDump = await page.evaluate(() => JSON.stringify(window.localStorage));
+    expect(html).not.toContain(solution.verdict.modelRationale.slice(0, 45));
+    expect(storageDump).not.toContain(solution.verdict.modelRationale.slice(0, 45));
+
+    for (const docId of caseDef.initialDocumentIds) {
+      await page.locator(`[data-doc-id="${docId}"]`).click();
+      const mismatchCount = await page.evaluate(() => {
+        const pins = Array.from(document.querySelectorAll('.white-sheet [data-pin-id]'));
+        let mismatches = 0;
+        for (const el of pins) {
+          const peers = pins.filter(
+            (p) => p.tagName === el.tagName && p.parentElement === el.parentElement
+          );
+          if (
+            peers.length > 1 &&
+            (el.getAttribute('class') ?? '') !== (peers[0].getAttribute('class') ?? '')
+          ) {
+            mismatches++;
+          }
+        }
+        return mismatches;
+      });
+      expect(mismatchCount).toBe(0);
+      await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    }
+  });
+
+  test(`${label}: careful run scores clearly higher than lazy and accuse-everything runs`, async ({
+    browser,
+  }) => {
+    const plan = planCarefulPlaythrough(caseDef);
+
+    // --- RUN 1: Careful Run ---
+    const carefulCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const carefulPage = await carefulCtx.newPage();
+    await pinCaseInStorage(carefulPage, caseDef.id);
+    await carefulPage.goto('/');
+    await carefulPage.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+
+    for (const reqId of plan.docRequestIds) {
+      const req = caseDef.documentRequests.find((r) => r.id === reqId)!;
+      const tile = carefulPage.locator('.request-tile', { hasText: req.title });
+      await tile.getByRole('button', { name: /REQUEST FILE/i }).click();
+    }
+
+    const docPinsByDoc = new Map<string, string[]>();
+    for (const item of plan.pinsToCollect) {
+      if (!item.sourceId.startsWith('interview:')) {
+        const list = docPinsByDoc.get(item.sourceId) ?? [];
+        list.push(item.pinId);
+        docPinsByDoc.set(item.sourceId, list);
+      }
+    }
+
+    for (const [docId, pinIds] of docPinsByDoc.entries()) {
+      await carefulPage.locator(`[data-doc-id="${docId}"]`).click();
+      for (const pid of pinIds) {
+        await carefulPage.locator(`[data-pin-id="${pid}"]`).click();
+      }
+      await carefulPage.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    }
+
+    if (plan.personIds.length > 0) {
+      await carefulPage.getByRole('button', { name: /^INTERVIEWS/i }).click();
+      for (const personId of plan.personIds) {
+        const person = caseDef.people.find((p) => p.id === personId)!;
+        await carefulPage.locator('.color-tile', { hasText: person.name }).first().click();
+        await carefulPage.getByRole('button', { name: /START INTERVIEW/i }).click();
+
+        for (const q of plan.questionsToAsk.filter((x) => x.personId === personId)) {
+          const qObj = person.questions.find((item) => item.id === q.questionId)!;
+          await carefulPage.getByRole('button', { name: qObj.prompt }).click();
+        }
+
+        for (const r of plan.reactionsToTrigger.filter((x) => x.personId === personId)) {
+          await carefulPage
+            .getByLabel('Choose a pinned item to present')
+            .selectOption(r.triggerPinId);
+          await carefulPage.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
+        }
+
+        for (const item of plan.pinsToCollect.filter(
+          (x) => x.sourceId === `interview:${personId}`
+        )) {
+          await carefulPage.locator(`[data-pin-id="${item.pinId}"]`).click();
+        }
+      }
+    }
+
+    await carefulPage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    const pinRegistry = buildPinRegistry(caseDef);
+
+    for (const f of plan.findingsToSubmit) {
+      for (const pid of f.pinIds) {
+        const meta = pinRegistry.get(pid)!;
+        await carefulPage
+          .locator('form button[aria-pressed="false"]', {
+            hasText: `[${meta.sourceCode}] ${meta.contextLabel}`,
+          })
+          .first()
+          .click();
+      }
+      await carefulPage.locator('#claim-part-select').selectOption(f.claimPartId);
+      await carefulPage.locator('#evidence-part-select').selectOption(f.evidencePartId);
+      await carefulPage.locator('#impact-part-select').selectOption(f.impactPartId);
+
+      const likelihoodGroup = carefulPage
+        .locator('span.mono-kicker', { hasText: '3A. LIKELIHOOD' })
+        .locator('..');
+      await likelihoodGroup
+        .getByRole('button', { name: new RegExp(`^${f.likelihood}$`, 'i') })
+        .click();
+
+      const impactGroup = carefulPage
+        .locator('span.mono-kicker', { hasText: '3B. IMPACT' })
+        .locator('..');
+      await impactGroup
+        .getByRole('button', { name: new RegExp(`^${f.impact}$`, 'i') })
+        .click();
+
+      await carefulPage.locator('#csf-function-select').selectOption(f.csfFunction);
+      await carefulPage.getByRole('button', { name: /ADD FINDING TO REPORT/i }).click();
+    }
+
+    if (plan.verdict === 'approve') {
+      await carefulPage.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
+    } else if (plan.verdict === 'approve_with_conditions') {
+      await carefulPage.getByRole('radio', { name: /APPROVE WITH CONDITIONS/i }).click();
+    } else {
+      await carefulPage.getByRole('radio', { name: /REJECT/i }).click();
+    }
+
+    if (plan.verdict === 'approve_with_conditions') {
+      await carefulPage
+        .locator('#conditions-textarea')
+        .fill('Binding remediation conditions gated prior to production go-live.');
+    }
+    await carefulPage
+      .locator('#rationale-textarea')
+      .fill('Comprehensive evidence-backed risk recommendation following document and interview review.');
+
+    await carefulPage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await carefulPage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    const carefulScore = await readDebriefNormalizedScore(carefulPage);
+    await carefulCtx.close();
+
+    // --- RUN 2: Lazy Run ---
+    const lazyCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const lazyPage = await lazyCtx.newPage();
+    await pinCaseInStorage(lazyPage, caseDef.id);
+    await lazyPage.goto('/');
+    await lazyPage.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await lazyPage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    await lazyPage.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
+    await lazyPage.locator('#rationale-textarea').fill('Paperwork looks clean; approving as-is.');
+    await lazyPage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await lazyPage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    const lazyScore = await readDebriefNormalizedScore(lazyPage);
+    await lazyCtx.close();
+
+    // --- RUN 3: Accuse-Everything Run ---
+    const accuseCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const accusePage = await accuseCtx.newPage();
+    await pinCaseInStorage(accusePage, caseDef.id);
+    await accusePage.goto('/');
+    await accusePage.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+
+    for (const docId of caseDef.initialDocumentIds.slice(0, 2)) {
+      await accusePage.locator(`[data-doc-id="${docId}"]`).click();
+      await accusePage.locator('.white-sheet [data-pin-id]').first().click();
+      await accusePage.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    }
+
+    await accusePage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    for (let i = 0; i < caseDef.statementParts.claims.length; i++) {
+      const claim = caseDef.statementParts.claims[i];
+      const ev =
+        caseDef.statementParts.evidence[i % caseDef.statementParts.evidence.length];
+      const imp =
+        caseDef.statementParts.impacts[i % caseDef.statementParts.impacts.length];
+
+      const pinBtns = accusePage.locator('form button[aria-pressed="false"]');
+      await pinBtns.nth(0).click();
+      await pinBtns.nth(0).click();
+
+      await accusePage.locator('#claim-part-select').selectOption(claim.id);
+      await accusePage.locator('#evidence-part-select').selectOption(ev.id);
+      await accusePage.locator('#impact-part-select').selectOption(imp.id);
+      await accusePage.getByRole('button', { name: /ADD FINDING TO REPORT/i }).click();
+    }
+
+    await accusePage.getByRole('radio', { name: /REJECT/i }).click();
+    await accusePage.locator('#rationale-textarea').fill('Accusing supplier of every possible issue.');
+    await accusePage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await accusePage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    const accuseAllScore = await readDebriefNormalizedScore(accusePage);
+    await accuseCtx.close();
+
+    console.log(
+      `${label} Playwright 3-way normalized scores — careful: ${carefulScore}/100, lazy: ${lazyScore}/100, accuse-all: ${accuseAllScore}/100`
+    );
+
+    expect(carefulScore).toBeGreaterThanOrEqual(90);
+    expect(carefulScore).toBeGreaterThan(lazyScore + 40);
+    expect(carefulScore).toBeGreaterThan(accuseAllScore + 35);
+  });
+});

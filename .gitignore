@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store
+
+# Private working notes, kept on disk only
+NEW_CASE_HANDOFF.md
+LEVEL_AUTHORING_GUIDE.md
+PROMPT.md
+DESIGN.md
