@@ -2,7 +2,7 @@
  * Procedural cozy + tactile Web Audio foley engine for PaperMint.
  * Inspired by Stardew Valley (randomized pitch variation & material foley)
  * and Balatro (snappy card-shuffle ticks, spring snaps & pitch-escalating chimes).
- * Off by default (persisted in localStorage); zero external audio assets.
+ * On by default (choice persisted in localStorage); zero external audio assets.
  */
 class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
@@ -26,7 +26,7 @@ class ProceduralSoundEngine {
 
   /**
    * Ensures AudioContext wakes cleanly on the first user gesture when
-   * sound was previously enabled in localStorage.
+   * sound is already on at page load.
    */
   public bindGestureUnlock(): void {
     if (this.unlockBound || typeof window === 'undefined') return;
@@ -73,6 +73,8 @@ class ProceduralSoundEngine {
    * preventing silent dropped notes in Safari and Chrome.
    */
   private withAudio(fn: (ctx: AudioContext, out: AudioNode, now: number) => void): void {
+    // Before the first gesture, resume() stays pending and hover sounds would all play at once later.
+    if (navigator.userActivation?.hasBeenActive === false) return;
     const graph = this.getOrCreateGraph();
     if (!graph) return;
     const { ctx, out } = graph;
