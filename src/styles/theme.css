@@ -874,6 +874,11 @@ a:hover,
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
+/* Room to scroll the last button on a page clear of the bar. */
+body:has(.aftermath-bar) {
+  padding-bottom: 190px;
+}
+
 .aftermath-bar__subject {
   display: block;
   margin-top: 4px;
