@@ -732,6 +732,56 @@ a:hover,
   padding-top: 10px;
 }
 
+/* The case's real starting files, as loose sheets. Each covers the empty bottom edge of the last. */
+.file-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.file-stack__sheet {
+  position: relative;
+  padding: 18px 22px 40px;
+  color: var(--sheet-ink);
+  background-color: var(--sheet-bg);
+  background-image: var(--paper-grain-light);
+  border: 1px solid var(--sheet-rule);
+  border-radius: var(--radius-nested);
+  box-shadow: 0 3px 0 #cfc7b2, 0 10px 22px rgba(0, 0, 0, 0.22);
+  transform: rotate(-1.2deg);
+}
+
+.file-stack__sheet + .file-stack__sheet {
+  margin-top: -22px;
+}
+
+.file-stack__sheet:nth-child(2) {
+  transform: translateX(6px) rotate(0.9deg);
+}
+
+.file-stack__sheet:nth-child(3) {
+  transform: rotate(-0.4deg);
+}
+
+.file-stack__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--sheet-ink-muted);
+}
+
+.file-stack__title {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  line-height: 1.25;
+}
+
+.file-stack__more {
+  margin: 14px 6px 0;
+  color: var(--text-secondary);
+}
+
 /* ---------- Case Selection: a Drawer of Overlapping Folders ---------- */
 .case-drawer {
   list-style: none;
