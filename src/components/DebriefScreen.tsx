@@ -4,6 +4,7 @@ import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
+import { listEarlyShowings } from '../engine/interview';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
@@ -43,6 +44,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   const firstResult = loadCaseResults()[caseDef.id];
   const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
+
+  const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
+  const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));
 
   const clauseText = new Map((caseDef.clauses ?? []).map((c) => [c.id, c.text]));
   const clauseGroups = submission.clauseIds
@@ -205,6 +209,53 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             What Happened After Your First Report
           </h2>
           <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
+        </section>
+      )}
+
+      {earlyShowings.length > 0 && (
+        <section aria-labelledby="early-evidence-heading" data-testid="debrief-early-evidence">
+          <h2 id="early-evidence-heading" className="section-title" style={{ marginBottom: '8px' }}>
+            Evidence You Showed Too Early
+          </h2>
+          <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
+            Ask first, so the person commits to an answer. Then show the document that contradicts
+            it.
+          </p>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+              gap: '18px',
+            }}
+          >
+            {earlyShowings.map(({ person, reaction, question, documentIds, recovered }) => (
+              <article
+                key={`${person.id}:${reaction.id}`}
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-card)',
+                  padding: '24px',
+                  backgroundColor: 'var(--bg-surface)',
+                  lineHeight: 1.5,
+                }}
+              >
+                <h3 style={{ margin: '0 0 10px', fontSize: '1.15rem' }}>{person.name}</h3>
+                <p style={{ margin: '0 0 8px', color: 'var(--text-muted)' }}>
+                  <strong>You showed:</strong>{' '}
+                  {documentIds.map((id) => documentTitle.get(id) ?? id).join(' · ')}
+                </p>
+                <p style={{ margin: '0 0 8px', color: 'var(--text-muted)' }}>
+                  <strong>Before asking:</strong> {question.prompt}
+                </p>
+                <p style={{ margin: 0, color: 'var(--text-muted)' }}>
+                  <strong>
+                    {recovered ? 'You recovered with another document:' : 'What you did not hear:'}
+                  </strong>{' '}
+                  “{reaction.reaction}”
+                </p>
+              </article>
+            ))}
+          </div>
         </section>
       )}
 

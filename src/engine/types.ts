@@ -309,6 +309,16 @@ export interface InterviewPinReaction {
   reaction: string;
   reactionPinId: string;
   reactionContextLabel: string;
+  /**
+   * Makes the reaction timed. Until `questionId` has been asked, the person gives this reply
+   * instead, and the document shown can no longer trigger the full reaction.
+   */
+  early?: {
+    questionId: string;
+    reaction: string;
+    reactionPinId: string;
+    reactionContextLabel: string;
+  };
 }
 
 export interface CasePerson {

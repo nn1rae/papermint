@@ -96,6 +96,13 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         errors.push(`DUPLICATE_PIN_ID:${r.reactionPinId}`);
       }
       seenPins.add(r.reactionPinId);
+      if (r.early) {
+        allPublicIds.push(r.early.reactionPinId);
+        if (seenPins.has(r.early.reactionPinId)) {
+          errors.push(`DUPLICATE_PIN_ID:${r.early.reactionPinId}`);
+        }
+        seenPins.add(r.early.reactionPinId);
+      }
     }
   }
 
@@ -143,6 +150,28 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
           errors.push(`MISSING_REACTION_TRIGGER_PIN:${person.id}:${r.id}:${trigId}`);
         }
       }
+      if (r.early) {
+        if (!person.questions.some((q) => q.id === r.early?.questionId)) {
+          errors.push(`EARLY_REPLY_QUESTION_UNKNOWN:${person.id}:${r.id}`);
+        }
+        // Showing one document too early uses it up, so a second one must be able to recover.
+        const triggerDocs = new Set(
+          r.triggerPinIds
+            .map((id) => pinRegistry.get(id))
+            .filter((meta) => meta && !meta.isInterview)
+            .map((meta) => meta?.sourceId)
+        );
+        if (triggerDocs.size < 2) {
+          errors.push(`EARLY_REPLY_NEEDS_TWO_DOCUMENTS:${person.id}:${r.id}`);
+        }
+        if (
+          solution.findings.some((f) =>
+            f.evidenceGroups.some((g) => g.pinIds.includes(r.early!.reactionPinId))
+          )
+        ) {
+          errors.push(`EARLY_REPLY_USED_AS_EVIDENCE:${person.id}:${r.id}`);
+        }
+      }
     }
   }
 
@@ -187,7 +216,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       return [[`person:${person.id}`]];
     }
     const reaction = person.pinReactions.find((r) => r.reactionPinId === pinId);
-    if (!reaction) return [];
+    // Timed reactions can be lost for good, so no finding may depend on one.
+    if (!reaction || reaction.early) return [];
     const combos: string[][] = [];
     for (const trigPin of reaction.triggerPinIds) {
       for (const sub of actionsForPin(trigPin, depth + 1)) {

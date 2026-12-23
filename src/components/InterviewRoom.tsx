@@ -241,7 +241,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
               }}
             >
               {/* Controls: Questions + Put Pin in Front */}
@@ -304,6 +304,16 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   >
                     PUT PINNED EVIDENCE IN FRONT OF {selectedPerson.name.split(' ')[0].toUpperCase()}
                   </div>
+                  <p
+                    style={{
+                      margin: '0 0 10px',
+                      fontSize: '0.88rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    What you show someone can change what they say next. They will not answer the
+                    same evidence twice.
+                  </p>
                   {state.pins.length === 0 ? (
                     <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                       Pin items from documents onto your Evidence Board first, then bring them here

@@ -205,7 +205,7 @@ export function buildPinRegistry(caseDef: CaseDefinition): Map<string, Registere
         isInterview: true,
       });
     }
-    for (const r of person.pinReactions) {
+    for (const r of person.pinReactions.flatMap((p) => (p.early ? [p, p.early] : [p]))) {
       map.set(r.reactionPinId, {
         pinId: r.reactionPinId,
         sourceId,

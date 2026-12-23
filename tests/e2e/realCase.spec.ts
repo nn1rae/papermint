@@ -160,6 +160,16 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     for (const acq of [a, b]) {
       for (const act of acq.actions) allActions.add(act);
       if (acq.reaction) {
+        const { personId } = acq.reaction;
+        const early = caseDef.people
+          .find((p) => p.id === personId)!
+          .pinReactions.find((r) => r.reactionPinId === acq.pinId)?.early;
+        if (early) {
+          questionsMap.set(`${personId}:${early.questionId}`, {
+            personId,
+            questionId: early.questionId,
+          });
+        }
         pinsMap.set(acq.reaction.triggerPinId, {
           sourceId: acq.reaction.triggerSourceId,
           pinId: acq.reaction.triggerPinId,
@@ -170,7 +180,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
         });
       }
       if (acq.question) {
-        questionsMap.set(acq.question.questionId, acq.question);
+        questionsMap.set(`${acq.question.personId}:${acq.question.questionId}`, acq.question);
       }
       pinsMap.set(acq.pinId, { sourceId: acq.sourceId, pinId: acq.pinId });
     }
@@ -422,6 +432,65 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
   const debrief = page.getByTestId('debrief-clauses');
   for (const c of [...picks, strong[2]]) await expect(debrief).toContainText(c.explanation);
   await expect(debrief).not.toContainText(weak[1].explanation);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('evidence shown too early gets a different reply, and another document recovers it', async ({
+  page,
+}) => {
+  const caseDef = PLAYABLE_CASES.find(
+    (c) => c.isShort && c.people.some((p) => p.pinReactions.some((r) => r.early))
+  )!;
+  const person = caseDef.people.find((p) => p.pinReactions.some((r) => r.early))!;
+  const reaction = person.pinReactions.find((r) => r.early)!;
+  const early = reaction.early!;
+  const question = person.questions.find((q) => q.id === early.questionId)!;
+  const registry = buildPinRegistry(caseDef);
+  const sourceOf = (id: string) => registry.get(id)!.sourceId;
+  const initial = reaction.triggerPinIds.filter((id) =>
+    caseDef.initialDocumentIds.includes(sourceOf(id))
+  );
+  const firstPin = initial[0];
+  const secondPin = initial.find((id) => sourceOf(id) !== sourceOf(firstPin))!;
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  for (const id of [firstPin, secondPin]) {
+    await page.locator(`[data-doc-id="${sourceOf(id)}"]`).click();
+    await page.locator(`[data-pin-id="${id}"]`).click();
+    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+  }
+  await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+
+  const room = page.locator('section[aria-labelledby="active-interview-heading"]');
+  const show = async (pinId: string) => {
+    await page.getByLabel('Choose a pinned item to present').selectOption(pinId);
+    await page.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
+  };
+  await show(firstPin);
+  await expect(room).toContainText(early.reaction);
+  await expect(room).not.toContainText(/too early/i);
+  await expect(room.locator(`[data-pin-id="${early.reactionPinId}"]`)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+  await page.getByRole('button', { name: question.prompt }).click();
+  await show(firstPin);
+  await expect(room).not.toContainText(reaction.reaction);
+  await show(secondPin);
+  await expect(room).toContainText(reaction.reaction);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  await readDebriefNormalizedScore(page);
+  const debrief = page.getByTestId('debrief-early-evidence');
+  await expect(debrief).toContainText(question.prompt);
+  await expect(debrief).toContainText('You recovered with another document');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

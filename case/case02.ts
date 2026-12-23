@@ -2416,14 +2416,19 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p03-r01",
           "triggerPinIds": [
-            "d05-p08",
             "d12-p03",
             "d12-p04",
             "d15-p03"
           ],
           "reaction": "Well—look, Class B preference voting parity and Clause 7.3 portfolio reporting are completely standard Series B investor protections in infrastructure tech. Alistair still owns 74% of the ordinary equity, which is what our SAQ summary reflected.",
           "reactionPinId": "p03-rp01",
-          "reactionContextLabel": "Interview (Verity) · Concedes Class B & Clause 7.3"
+          "reactionContextLabel": "Interview (Verity) · Concedes Class B & Clause 7.3",
+          "early": {
+            "questionId": "p03-q01",
+            "reaction": "Every growth company files papers like that after a funding round. It’s investor boilerplate about share classes, and nobody in Singapore has ever told us how to run this business. I’d hate for it to distract your Committee from the pilot results.",
+            "reactionPinId": "p03-rp04",
+            "reactionContextLabel": "Interview (Verity) · Kalmor Paperwork"
+          }
         },
         {
           "id": "p03-r02",
@@ -2436,7 +2441,13 @@ export const CASE_02: CaseDefinition = {
           ],
           "reaction": "Oh—I was told Product was only sending anonymised consumption curves to Bengaluru. If the ETL pipeline is still exporting full Priority Services addresses and dialysis flags to Veldor before Legal signs the IDTA, that clearly needs tidying up before go-live.",
           "reactionPinId": "p03-rp02",
-          "reactionContextLabel": "Interview (Verity) · Caught Out on Veldor PSR"
+          "reactionContextLabel": "Interview (Verity) · Caught Out on Veldor PSR",
+          "early": {
+            "questionId": "p03-q02",
+            "reaction": "That will be the leakage modelling trial. It was a small research exercise on sample data, and as far as I know it’s winding down. It has no bearing on the service Fenmere is buying.",
+            "reactionPinId": "p03-rp05",
+            "reactionContextLabel": "Interview (Verity) · Leakage Modelling Records"
+          }
         },
         {
           "id": "p03-r03",

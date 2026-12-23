@@ -3,12 +3,14 @@ import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { claimAftermath, readAftermath } from '../../src/engine/aftermath';
 import { loadCaseResults, pickRandomCase, saveCaseResult } from '../../src/engine/caseSelector';
-import { decodeCaseSolution } from '../../src/engine/codec';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import {
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
   tallyConfidence,
 } from '../../src/engine/evaluator';
+import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import type { Confidence, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
@@ -239,6 +241,72 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(claimAftermath(PLAYABLE_CASES, 'another-case')).toBeUndefined();
     expect(loadCaseResults()[older.id].aftermathTold).toBe(true);
     vi.unstubAllGlobals();
+  });
+
+  it('times reactions: early evidence is spent, and a second document can still recover', () => {
+    const timed = PLAYABLE_CASES.flatMap((caseDef) =>
+      caseDef.people.flatMap((person) =>
+        person.pinReactions.filter((r) => r.early).map((reaction) => ({ caseDef, person, reaction }))
+      )
+    );
+    expect(timed.length).toBeGreaterThan(0);
+    for (const { caseDef, person, reaction } of timed) {
+      const registry = buildPinRegistry(caseDef);
+      const pins = reaction.triggerPinIds.map((id) => registry.get(id)!);
+      const [first] = pins;
+      const other = pins.find((p) => p.sourceId !== first.sourceId)!;
+      const { questionId } = reaction.early!;
+      const reply = (pin: typeof first, asked: string[], used: string[]) =>
+        replyToPin(person, pin, { askedQuestionIds: asked, triggeredReactionKeys: used });
+
+      // Asked first, including in saves from before timing existed.
+      expect(reply(first, [questionId], [])?.response).toBe(reaction.reaction);
+      // Reactions already received in an old save stay received.
+      expect(reply(first, [], [`${person.id}:${reaction.id}`])).toBeNull();
+
+      const early = reply(first, [], [])!;
+      expect(early.response).toBe(reaction.early!.reaction);
+      const sameDocument = pins.filter((p) => p.sourceId === first.sourceId);
+      for (const pin of sameDocument) expect(reply(pin, [questionId], [early.key])).toBeNull();
+      const full = reply(other, [questionId], [early.key])!;
+      expect(full.response).toBe(reaction.reaction);
+
+      const showings = (used: string[]) => listEarlyShowings(caseDef.people, used);
+      expect(showings([full.key])).toEqual([]);
+      expect(showings([early.key])).toMatchObject([
+        { documentIds: [first.sourceId], recovered: false },
+      ]);
+      expect(showings([early.key, full.key])).toMatchObject([{ recovered: true }]);
+    }
+  });
+
+  it('rejects timed reactions that cannot be recovered or that a finding depends on', () => {
+    const caseDef = structuredClone(PLAYABLE_CASES.find((c) => c.isShort)!);
+    const solution = decodeCaseSolution(caseDef.encodedSolution);
+    const [person] = caseDef.people;
+    const reaction = person.pinReactions.find((r) =>
+      solution.findings[0].evidenceGroups.some((g) => g.pinIds.includes(r.reactionPinId))
+    )!;
+    const early = {
+      questionId: 'none',
+      reaction: 'x',
+      reactionPinId: 'p01-r09-pin',
+      reactionContextLabel: 'x',
+    };
+    reaction.triggerPinIds = [reaction.triggerPinIds[0]];
+    reaction.early = early;
+    const documentGroup = solution.findings[0].evidenceGroups.find(
+      (g) => !g.sourceId.startsWith('interview:')
+    )!;
+    solution.findings[0].evidenceGroups = [
+      documentGroup,
+      { sourceId: `interview:${person.id}`, pinIds: [reaction.reactionPinId], explanation: '' },
+    ];
+    caseDef.encodedSolution = encodeCaseSolution(solution);
+    const errors = validateCase(caseDef).errors.join();
+    expect(errors).toContain('EARLY_REPLY_QUESTION_UNKNOWN');
+    expect(errors).toContain('EARLY_REPLY_NEEDS_TWO_DOCUMENTS');
+    expect(errors).toContain('UNREACHABLE_FINDING_EVIDENCE');
   });
 
   it('exports Markdown with training disclaimer at top and without model answers', () => {

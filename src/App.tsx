@@ -32,6 +32,7 @@ import {
 } from './engine/caseSelector';
 import { decodeCaseSolution } from './engine/codec';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
+import { replyToPin } from './engine/interview';
 import { buildPinRegistry } from './engine/pinRegistry';
 import {
   createInitialGameState,
@@ -346,18 +347,14 @@ export const App: React.FC = () => {
     const person = caseDef.people.find((p) => p.id === personId);
     if (!person) return;
 
-    const matchedReaction = person.pinReactions.find((r) =>
-      r.triggerPinIds.includes(pin.pinId)
-    );
-    const reactionKey = `${personId}:${matchedReaction ? matchedReaction.id : `default:${pin.pinId}`}`;
-
     soundEngine.playDialogueBlip(person.portraitVariant);
     setState((prev) => {
-      if (prev.triggeredReactionKeys.includes(reactionKey)) return prev;
+      const reply = replyToPin(person, pin, prev);
+      if (!reply) return prev;
       const existing = prev.transcripts[personId] ?? [];
       return {
         ...prev,
-        triggeredReactionKeys: [...prev.triggeredReactionKeys, reactionKey],
+        triggeredReactionKeys: [...prev.triggeredReactionKeys, reply.key],
         transcripts: {
           ...prev.transcripts,
           [personId]: [
@@ -368,11 +365,9 @@ export const App: React.FC = () => {
               speakerPrompt: `Put [${pin.sourceCode}] ${pin.contextLabel} on the table.`,
               presentedPinId: pin.pinId,
               presentedPinExcerpt: pin.text,
-              response: matchedReaction
-                ? matchedReaction.reaction
-                : person.defaultPinReaction,
-              responsePinId: matchedReaction?.reactionPinId,
-              responseContextLabel: matchedReaction?.reactionContextLabel,
+              response: reply.response,
+              responsePinId: reply.responsePinId,
+              responseContextLabel: reply.responseContextLabel,
               slotIndex: prev.slotsSpent,
             },
           ],
