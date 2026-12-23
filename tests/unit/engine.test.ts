@@ -10,7 +10,7 @@ import {
   tallyConfidence,
 } from '../../src/engine/evaluator';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { Confidence } from '../../src/engine/types';
+import type { Confidence, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 
 describe('Case codec, validator, evaluator, and exporter', () => {
@@ -147,6 +147,43 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(tallyConfidence(run('certain')).certain).toEqual({ heldUp: 1, total: 2 });
   });
 
+  it('scores clauses only on conditional approvals that chose from a list', () => {
+    const caseDef = PLAYABLE_CASES.find(
+      (c) =>
+        decodeCaseSolution(c.encodedSolution).verdict.recommended === 'approve_with_conditions'
+    )!;
+    const solution = decodeCaseSolution(caseDef.encodedSolution);
+    const [sf] = solution.findings;
+    const strong = solution.clauses!.filter((c) => c.findingId).map((c) => c.clauseId);
+    const weak = solution.clauses!.filter((c) => !c.findingId).map((c) => c.clauseId);
+    const points = (clauseIds?: string[], verdict: VerdictChoice = 'approve_with_conditions') =>
+      evaluateCaseSubmission(
+        caseDef,
+        solution,
+        [
+          {
+            id: 'pf-1',
+            pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
+            claimPartId: sf.claimPartId,
+            evidencePartId: sf.evidencePartId,
+            impactPartId: sf.impactPartId,
+            likelihood: sf.likelihood,
+            impact: sf.impact,
+            csfFunction: sf.csfFunction,
+          },
+        ],
+        { verdict, conditions: '', clauseIds, rationale: '', submittedAtSlot: 0 }
+      ).verdictPoints;
+
+    expect(points(strong.slice(0, 3))).toBe(15);
+    expect(points([strong[0], weak[0], weak[1]])).toBe(11);
+    expect(points([strong[0]])).toBe(11);
+    expect(points([])).toBe(9);
+    // Reports filed before clauses existed, and other verdicts, keep their points.
+    expect(points(undefined)).toBe(15);
+    expect(points(undefined, 'reject')).toBe(9);
+  });
+
   it('picks the aftermath by verdict and finding, and tells each one once, oldest first', () => {
     const store = new Map<string, string>();
     vi.stubGlobal('localStorage', {
@@ -180,6 +217,17 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(readAftermath(older, { ...conditions, raised: [] })?.subject).toBe(
       aftermath.conditionsMissed.subject
     );
+    // With clauses, the ending follows the contract and not the finding.
+    const { clauses } = decodeCaseSolution(older.encodedSolution);
+    const cover = clauses!.find((c) => c.findingId === aftermath.findingId)!.clauseId;
+    expect(readAftermath(older, { ...conditions, raised, clauseIds: [] })).toMatchObject({
+      ...aftermath.conditionsMissed,
+      raised: true,
+      covered: false,
+    });
+    expect(
+      readAftermath(older, { ...conditions, raised: [], clauseIds: [cover] })
+    ).toMatchObject({ ...aftermath.conditionsRaised, raised: false, covered: true });
     expect(readAftermath(older, { ...base, verdict: 'reject', raised })?.subject).toBe(
       aftermath.reject.subject
     );

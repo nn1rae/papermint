@@ -1,4 +1,5 @@
 import { decodeCaseSolution } from './codec';
+import { MAX_CLAUSES } from './evaluator';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
 import type { CaseDefinition, CaseSolution } from './types';
 
@@ -62,6 +63,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     ...caseDef.statementParts.claims.map((c) => c.id),
     ...caseDef.statementParts.evidence.map((e) => e.id),
     ...caseDef.statementParts.impacts.map((m) => m.id),
+    ...(caseDef.clauses ?? []).map((c) => c.id),
   ];
 
   // Build pin registry and check duplicate pin IDs
@@ -205,6 +207,30 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     !solution.findings.some((f) => f.id === solution.aftermath?.findingId)
   ) {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
+  }
+
+  if (!caseDef.isDemo || caseDef.clauses) {
+    const publicIds = (caseDef.clauses ?? []).map((c) => c.id).sort();
+    const answers = solution.clauses ?? [];
+    if (
+      new Set(publicIds).size !== publicIds.length ||
+      publicIds.join() !== answers.map((c) => c.clauseId).sort().join()
+    ) {
+      errors.push('CLAUSES_MISMATCHED');
+    }
+    const strong = answers.filter((c) => c.findingId);
+    if (strong.length < MAX_CLAUSES || answers.length - strong.length < MAX_CLAUSES) {
+      errors.push('TOO_FEW_STRONG_OR_WEAK_CLAUSES');
+    }
+    if (strong.some((c) => !solution.findings.some((f) => f.id === c.findingId))) {
+      errors.push('CLAUSE_FINDING_UNKNOWN');
+    }
+    if (
+      solution.aftermath &&
+      !strong.some((c) => c.findingId === solution.aftermath?.findingId)
+    ) {
+      errors.push('AFTERMATH_WITHOUT_CLAUSE');
+    }
   }
 
   for (const f of solution.findings) {

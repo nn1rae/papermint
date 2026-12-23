@@ -3,7 +3,7 @@ import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
-import { evaluateCaseSubmission, tallyConfidence } from '../engine/evaluator';
+import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
@@ -43,6 +43,33 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   const firstResult = loadCaseResults()[caseDef.id];
   const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
+
+  const clauseText = new Map((caseDef.clauses ?? []).map((c) => [c.id, c.text]));
+  const clauseGroups = submission.clauseIds
+    ? [
+        {
+          title: 'STRONG PICKS',
+          color: 'var(--accent-mint)',
+          clauses: solution.clauses?.filter(
+            (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
+          ),
+        },
+        {
+          title: 'WEAK PICKS',
+          color: 'var(--accent-amber)',
+          clauses: solution.clauses?.filter(
+            (c) => !c.findingId && submission.clauseIds?.includes(c.clauseId)
+          ),
+        },
+        {
+          title: 'STRONG CLAUSES YOU LEFT OUT',
+          color: 'var(--text-secondary)',
+          clauses: solution.clauses?.filter(
+            (c) => c.findingId && !submission.clauseIds?.includes(c.clauseId)
+          ),
+        },
+      ]
+    : [];
 
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
@@ -181,6 +208,55 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </section>
       )}
 
+      {submission.clauseIds && (
+        <section aria-labelledby="clauses-heading" data-testid="debrief-clauses">
+          <h2 id="clauses-heading" className="section-title" style={{ marginBottom: '8px' }}>
+            Your Conditions
+          </h2>
+          <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
+            You used {submission.clauseIds.length} of {MAX_CLAUSES} picks. Verdict and conditions
+            together: {evaluation.verdictPoints} of {evaluation.maxVerdictPoints} points.
+            {evaluation.caught.length + evaluation.misjudged.length === 0 &&
+              ' With no real problem in your findings, 3 is the most that they can earn.'}
+          </p>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+              gap: '18px',
+            }}
+          >
+            {clauseGroups.map(
+              ({ title, color, clauses }) =>
+                clauses &&
+                clauses.length > 0 && (
+                  <div
+                    key={title}
+                    style={{
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 'var(--radius-card)',
+                      padding: '24px',
+                      backgroundColor: 'var(--bg-surface)',
+                    }}
+                  >
+                    <h3 className="mono-kicker" style={{ margin: 0, color }}>
+                      {title}
+                    </h3>
+                    {clauses.map((c) => (
+                      <div key={c.clauseId} style={{ marginTop: '14px', lineHeight: 1.5 }}>
+                        <strong>{clauseText.get(c.clauseId)}</strong>
+                        <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
+                          {c.explanation}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Arguable Verdict & Side-by-Side Rationale Comparison */}
       <section
         aria-labelledby="rationale-comparison-heading"
@@ -193,7 +269,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
             gap: '18px',
           }}
         >
@@ -247,7 +323,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
             gap: '18px',
           }}
         >
@@ -267,7 +343,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </div>
             {submission.conditions.trim() && (
               <p style={{ margin: '0 0 12px', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-                <strong>Your Conditions:</strong> {submission.conditions}
+                <strong>{submission.clauseIds ? 'Your Note' : 'Your Conditions'}:</strong> {submission.conditions}
               </p>
             )}
             <p
@@ -321,7 +397,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       {/* Detailed Findings Trail: Caught, Misjudged, Missed */}
       <section
         aria-labelledby="findings-trail-heading"
-        style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+        style={{ overflowWrap: 'anywhere', display: 'flex', flexDirection: 'column', gap: '18px' }}
       >
         <h2 id="findings-trail-heading" className="section-title">
           Findings &amp; Trail of Evidence

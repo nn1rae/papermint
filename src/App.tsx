@@ -401,6 +401,10 @@ export const App: React.FC = () => {
     const submission: PlayerSubmission = {
       verdict: state.draftVerdict,
       conditions: state.draftConditions,
+      clauseIds:
+        caseDef.clauses && state.draftVerdict === 'approve_with_conditions'
+          ? state.draftClauseIds ?? []
+          : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
     };
@@ -413,7 +417,7 @@ export const App: React.FC = () => {
         state.findings,
         submission
       ),
-      submission.verdict
+      submission
     );
     markCaseCompleted(caseDef.id);
     setShowSealTheatre(true);
@@ -846,6 +850,7 @@ export const App: React.FC = () => {
             onUpdateDraftDecision={(patch: {
               draftVerdict?: VerdictChoice;
               draftConditions?: string;
+              draftClauseIds?: string[];
               draftRationale?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}

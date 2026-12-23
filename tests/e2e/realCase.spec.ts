@@ -386,6 +386,45 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await expect(page.getByText(approve.body[0])).toBeVisible();
 });
 
+test('up to three clauses can be picked, kept over a reload and marked in the debrief', async ({
+  page,
+}) => {
+  const caseDef = PLAYABLE_CASES[0];
+  const { clauses } = decodeCaseSolution(caseDef.encodedSolution);
+  const text = (id: string) => caseDef.clauses!.find((c) => c.id === id)!.text;
+  const strong = clauses!.filter((c) => c.findingId);
+  const weak = clauses!.filter((c) => !c.findingId);
+  const picks = [strong[0], strong[1], weak[0]];
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('radio', { name: /APPROVE WITH CONDITIONS/i }).click();
+
+  const list = page.getByRole('group', { name: /BINDING CONDITIONS/ });
+  const shown = await list.getByRole('button').allTextContents();
+  expect(shown).toEqual([...shown].sort((a, b) => a.localeCompare(b, 'en')));
+  for (const c of picks) await list.getByRole('button', { name: text(c.clauseId) }).click();
+  await expect(list).toContainText('3 OF 3 PICKED');
+  await expect(list.getByRole('button', { name: text(weak[1].clauseId) })).toBeDisabled();
+  await expect(list).not.toContainText(weak[0].explanation);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.reload();
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await expect(list.locator('[aria-pressed="true"]')).toHaveCount(3);
+
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  await readDebriefNormalizedScore(page);
+  const debrief = page.getByTestId('debrief-clauses');
+  for (const c of [...picks, strong[2]]) await expect(debrief).toContainText(c.explanation);
+  await expect(debrief).not.toContainText(weak[1].explanation);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
   await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');
@@ -557,6 +596,13 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
       await carefulPage
         .locator('#conditions-textarea')
         .fill('Binding remediation conditions gated prior to production go-live.');
+      const strongIds = decodeCaseSolution(caseDef.encodedSolution)
+        .clauses!.filter((c) => c.findingId)
+        .slice(0, 3)
+        .map((c) => c.clauseId);
+      for (const clause of caseDef.clauses!.filter((c) => strongIds.includes(c.id))) {
+        await carefulPage.getByRole('button', { name: clause.text }).click();
+      }
     }
     await carefulPage
       .locator('#rationale-textarea')

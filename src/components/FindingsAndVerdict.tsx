@@ -9,7 +9,7 @@ import type {
   StatementOption,
   VerdictChoice,
 } from '../engine/types';
-import { CONFIDENCE_STAKES } from '../engine/evaluator';
+import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
 import { PixelMintLeaf } from './PixelMintIcons';
 
 interface FindingsAndVerdictProps {
@@ -22,6 +22,7 @@ interface FindingsAndVerdictProps {
   onUpdateDraftDecision: (patch: {
     draftVerdict?: VerdictChoice;
     draftConditions?: string;
+    draftClauseIds?: string[];
     draftRationale?: string;
   }) => void;
   onSubmitFinalReport: () => void;
@@ -45,6 +46,19 @@ const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
   { value: 'certain', odds: 'Over 80% sure' },
 ];
 
+// Clauses are sentences, so they drop the button font's capitals and centring.
+const CLAUSE_BUTTON_STYLE: React.CSSProperties = {
+  justifyContent: 'flex-start',
+  padding: '12px 16px',
+  textAlign: 'left',
+  textTransform: 'none',
+  whiteSpace: 'normal',
+  fontFamily: 'inherit',
+  fontSize: '0.95rem',
+  letterSpacing: 'normal',
+  lineHeight: 1.45,
+};
+
 // Cases list parts in matching topic order, so showing file order would hint at which parts belong together.
 const alphabetical = (options: StatementOption[]) =>
   [...options].sort((a, b) => a.text.localeCompare(b.text, 'en'));
@@ -63,6 +77,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const claimOptions = alphabetical(caseDef.statementParts.claims);
   const evidenceOptions = alphabetical(caseDef.statementParts.evidence);
   const impactOptions = alphabetical(caseDef.statementParts.impacts);
+  const clauseOptions = alphabetical(caseDef.clauses ?? []);
+  const chosenClauseIds = state.draftClauseIds ?? [];
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedPins, setSelectedPins] = useState<string[]>([]);
   const [claimPartId, setClaimPartId] = useState<string>(
@@ -679,19 +695,68 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
         {state.draftVerdict === 'approve_with_conditions' && (
           <div style={{ marginBottom: '20px' }}>
+            {clauseOptions.length > 0 && (
+              <div role="group" aria-labelledby="clauses-label" style={{ marginBottom: '20px' }}>
+                <span
+                  id="clauses-label"
+                  className="mono-kicker"
+                  style={{ display: 'block', color: 'var(--accent-mint)' }}
+                >
+                  BINDING CONDITIONS · {chosenClauseIds.length} OF {MAX_CLAUSES} PICKED
+                </span>
+                <p
+                  style={{
+                    margin: '8px 0 12px',
+                    fontSize: '0.9rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  The supplier will accept up to {MAX_CLAUSES} clauses. A strong one fixes a real
+                  problem in a way you can check. Each pick that is weak or left empty costs{' '}
+                  {CLAUSE_STAKE} points.
+                </p>
+                <div style={{ display: 'grid', gap: '8px' }}>
+                  {clauseOptions.map((clause) => {
+                    const chosen = chosenClauseIds.includes(clause.id);
+                    return (
+                      <button
+                        key={clause.id}
+                        type="button"
+                        className={chosen ? 'btn-mint' : 'btn-slate'}
+                        aria-pressed={chosen}
+                        disabled={
+                          Boolean(state.submission) ||
+                          (!chosen && chosenClauseIds.length >= MAX_CLAUSES)
+                        }
+                        onClick={() =>
+                          onUpdateDraftDecision({
+                            draftClauseIds: chosen
+                              ? chosenClauseIds.filter((id) => id !== clause.id)
+                              : [...chosenClauseIds, clause.id],
+                          })
+                        }
+                        style={CLAUSE_BUTTON_STYLE}
+                      >
+                        {clause.text}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <label
               htmlFor="conditions-textarea"
               className="mono-kicker"
-              style={{ display: 'block', marginBottom: '8px', color: 'var(--accent-mint)' }}
+              style={{ display: 'block', marginBottom: '8px' }}
             >
-              BINDING CONDITIONS FOR APPROVAL
+              NOTE ON CONDITIONS (OPTIONAL, NOT SCORED)
             </label>
             <textarea
               id="conditions-textarea"
               className="dd-textarea"
               rows={3}
               disabled={Boolean(state.submission)}
-              placeholder="Specify pre-transfer or contractual remediation conditions..."
+              placeholder="Anything else the contract should say..."
               value={state.draftConditions}
               onChange={(e) => onUpdateDraftDecision({ draftConditions: e.target.value })}
             />

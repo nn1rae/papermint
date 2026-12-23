@@ -374,6 +374,8 @@ export interface CaseDefinition {
     evidence: StatementOption[];
     impacts: StatementOption[];
   };
+  /** Contract clauses offered with a conditional approval. The solution says which are strong. */
+  clauses?: StatementOption[];
   /**
    * Encoded CaseSolution blob so inspecting source bundles or browser state
    * before debrief does not accidentally reveal findings or the model verdict.
@@ -423,6 +425,13 @@ export interface SolutionWorkingControl {
   explanation: string;
 }
 
+export interface SolutionClause {
+  clauseId: string;
+  /** The finding that a strong clause fixes. Missing on weak clauses. */
+  findingId?: string;
+  explanation: string;
+}
+
 export interface AftermathEnding {
   subject: string;
   body: string[];
@@ -450,6 +459,7 @@ export interface CaseSolution {
     expectedConditions: string[];
     modelRationale: string;
   };
+  clauses?: SolutionClause[];
   aftermath?: CaseAftermath;
 }
 
@@ -524,6 +534,8 @@ export interface TimelineLogEntry {
 export interface PlayerSubmission {
   verdict: VerdictChoice;
   conditions: string;
+  /** Missing on reports filed before clauses were scored, and on other verdicts. */
+  clauseIds?: string[];
   rationale: string;
   submittedAtSlot: number;
 }
@@ -546,6 +558,7 @@ export interface GameState {
   timelineLog: TimelineLogEntry[];
   draftVerdict: VerdictChoice;
   draftConditions: string;
+  draftClauseIds?: string[];
   draftRationale: string;
   submission: PlayerSubmission | null;
   /** The earlier case whose aftermath arrived during this one. */

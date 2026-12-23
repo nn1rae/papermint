@@ -1,5 +1,5 @@
 import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
-import type { CaseDefinition, Confidence, VerdictChoice } from './types';
+import type { CaseDefinition, Confidence, PlayerSubmission, VerdictChoice } from './types';
 
 const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
 const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
@@ -14,6 +14,8 @@ export interface CaseResult {
   /** Missing on results saved before aftermath emails existed. */
   verdict?: VerdictChoice;
   raised?: { findingId: string; confidence?: Confidence }[];
+  /** Missing on results saved before clauses were scored, and on other verdicts. */
+  clauseIds?: string[];
   aftermathTold?: boolean;
 }
 
@@ -69,7 +71,7 @@ export function saveCaseResult(caseId: string, result: CaseResult): void {
 export function recordFirstResult(
   caseId: string,
   evaluation: DebriefEvaluation,
-  verdict: VerdictChoice
+  submission: PlayerSubmission
 ): void {
   if (loadCompletedCaseIds().includes(caseId)) return;
   const result: CaseResult = {
@@ -79,7 +81,8 @@ export function recordFirstResult(
       evaluation.caught.length + evaluation.misjudged.length + evaluation.missed.length,
     wronglyAccused: evaluation.wronglyAccused.length,
     confidence: tallyConfidence(evaluation),
-    verdict,
+    verdict: submission.verdict,
+    clauseIds: submission.clauseIds,
     raised: [...evaluation.caught, ...evaluation.misjudged].map((f) => ({
       findingId: f.solutionFinding.id,
       confidence: f.playerFinding.confidence,

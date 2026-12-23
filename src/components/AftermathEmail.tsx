@@ -35,6 +35,8 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
             news.confidence ? ` and called it ${CONFIDENCE_TEXT[news.confidence]}` : ''
           }.`
         : 'You did not raise this problem.'}
+      {news.covered !== undefined &&
+        (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
     </p>
   </article>
 );

@@ -55,6 +55,10 @@ export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: numbe
   certain: { right: 20, wrong: 22 },
 };
 
+/** Clauses a player may pick, and the verdict points lost for each pick that is weak or unused. */
+export const MAX_CLAUSES = 3;
+export const CLAUSE_STAKE = 2;
+
 /** Keeps the original scoring for findings saved before confidence ratings existed. */
 const UNRATED_STAKES = { right: 20, wrong: 14 };
 
@@ -279,6 +283,14 @@ export function evaluateCaseSubmission(
     verdictAlignment = 'misaligned';
   }
 
+  // Reports filed before clauses were scored have no clauseIds and keep their points.
+  if (submission.verdict === 'approve_with_conditions' && submission.clauseIds) {
+    const strong = solution.clauses?.filter(
+      (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
+    );
+    verdictPoints -= CLAUSE_STAKE * (MAX_CLAUSES - (strong?.length ?? 0));
+  }
+
   // Only award full verdict credit if backed by at least one caught or misjudged finding when non-approve
   if (
     submission.verdict !== 'approve' &&
@@ -355,11 +367,23 @@ export function exportInvestigationMarkdown(
     '',
   ];
 
+  const activeClauseIds = state.submission ? state.submission.clauseIds : state.draftClauseIds;
+
   if (activeVerdict === 'approve_with_conditions' || activeConditions.trim().length > 0) {
     lines.push('## Proposed Conditions');
     lines.push('');
-    lines.push(activeConditions.trim() || '_No conditions recorded._');
-    lines.push('');
+    const chosen =
+      activeVerdict === 'approve_with_conditions'
+        ? (caseDef.clauses ?? []).filter((c) => activeClauseIds?.includes(c.id))
+        : [];
+    if (chosen.length > 0) {
+      lines.push(...chosen.map((c) => `- ${c.text}`));
+      lines.push('');
+    }
+    if (activeConditions.trim() || chosen.length === 0) {
+      lines.push(activeConditions.trim() || '_No conditions recorded._');
+      lines.push('');
+    }
   }
 
   lines.push('## Analyst Rationale');

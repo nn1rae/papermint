@@ -8,6 +8,8 @@ export const AFTERMATH_SLOT = 3;
 export interface AftermathNews extends AftermathEnding {
   /** Whether the first report raised the problem that caused this. */
   raised: boolean;
+  /** Whether a chosen clause fixed it. Missing when no clauses were chosen from a list. */
+  covered?: boolean;
   confidence?: Confidence;
 }
 
@@ -15,16 +17,23 @@ export interface AftermathNews extends AftermathEnding {
 export function readAftermath(caseDef: CaseDefinition, result?: CaseResult): AftermathNews | null {
   // Results saved before aftermaths existed have no verdict.
   if (!result?.verdict) return null;
-  const { aftermath } = decodeCaseSolution(caseDef.encodedSolution);
+  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedSolution);
   if (!aftermath) return null;
   const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
+  const covered =
+    result.clauseIds &&
+    Boolean(
+      clauses?.some(
+        (c) => c.findingId === aftermath.findingId && result.clauseIds?.includes(c.clauseId)
+      )
+    );
   const ending =
     result.verdict === 'approve_with_conditions'
-      ? match
+      ? (covered ?? match)
         ? aftermath.conditionsRaised
         : aftermath.conditionsMissed
       : aftermath[result.verdict];
-  return { ...ending, raised: Boolean(match), confidence: match?.confidence };
+  return { ...ending, raised: Boolean(match), covered, confidence: match?.confidence };
 }
 
 /**
