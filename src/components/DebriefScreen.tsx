@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo } from 'react';
+import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
+import { loadCaseResults } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, tallyConfidence } from '../engine/evaluator';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
+import { AftermathEmail } from './AftermathEmail';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
 
@@ -37,6 +40,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const reg = buildPinRegistry(caseDef);
     return { solution: sol, evaluation: ev, pinRegistry: reg };
   }, [caseDef, state.findings, submission]);
+
+  const firstResult = loadCaseResults()[caseDef.id];
+  const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
 
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
@@ -165,6 +171,15 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       </section>
 
       <ConfidenceTallyTags tally={tallyConfidence(evaluation)} />
+
+      {news && firstResult.verdict && (
+        <section aria-labelledby="aftermath-heading">
+          <h2 id="aftermath-heading" className="section-title" style={{ marginBottom: '18px' }}>
+            What Happened After Your First Report
+          </h2>
+          <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
+        </section>
+      )}
 
       {/* Arguable Verdict & Side-by-Side Rationale Comparison */}
       <section

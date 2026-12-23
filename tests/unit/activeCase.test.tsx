@@ -24,6 +24,9 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         const solution = decodeCaseSolution(caseDef.encodedSolution);
         for (const bundleText of jsBundles) {
           expect(bundleText).not.toContain(solution.verdict.modelRationale.slice(0, 48));
+          if (solution.aftermath) {
+            expect(bundleText).not.toContain(solution.aftermath.approve.body[0].slice(0, 48));
+          }
           for (const f of solution.findings) {
             expect(bundleText).not.toContain(f.debriefNarrative.slice(0, 48));
           }

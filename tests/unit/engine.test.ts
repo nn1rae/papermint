@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
-import { pickRandomCase } from '../../src/engine/caseSelector';
+import { PLAYABLE_CASES } from '../../src/activeCase';
+import { claimAftermath, readAftermath } from '../../src/engine/aftermath';
+import { loadCaseResults, pickRandomCase, saveCaseResult } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import {
   evaluateCaseSubmission,
@@ -143,6 +145,52 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(points('certain')).toEqual([20, 22]);
     expect(points(undefined)).toEqual([20, 14]);
     expect(tallyConfidence(run('certain')).certain).toEqual({ heldUp: 1, total: 2 });
+  });
+
+  it('picks the aftermath by verdict and finding, and tells each one once, oldest first', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    const [older, newer] = PLAYABLE_CASES.filter(
+      (c) => decodeCaseSolution(c.encodedSolution).aftermath
+    );
+    const aftermath = decodeCaseSolution(older.encodedSolution).aftermath!;
+    const base = {
+      score: 0,
+      caught: 0,
+      totalFindings: 0,
+      wronglyAccused: 0,
+      confidence: {
+        hunch: { heldUp: 0, total: 0 },
+        likely: { heldUp: 0, total: 0 },
+        certain: { heldUp: 0, total: 0 },
+      },
+    };
+    const raised = [{ findingId: aftermath.findingId, confidence: 'hunch' as const }];
+    const conditions = { ...base, verdict: 'approve_with_conditions' as const };
+
+    expect(readAftermath(older, base)).toBeNull();
+    expect(readAftermath(older, { ...conditions, raised })).toEqual({
+      ...aftermath.conditionsRaised,
+      raised: true,
+      confidence: 'hunch',
+    });
+    expect(readAftermath(older, { ...conditions, raised: [] })?.subject).toBe(
+      aftermath.conditionsMissed.subject
+    );
+    expect(readAftermath(older, { ...base, verdict: 'reject', raised })?.subject).toBe(
+      aftermath.reject.subject
+    );
+
+    saveCaseResult(older.id, conditions);
+    saveCaseResult(newer.id, conditions);
+    expect(claimAftermath(PLAYABLE_CASES, older.id)).toBe(newer.id);
+    expect(claimAftermath(PLAYABLE_CASES, newer.id)).toBe(older.id);
+    expect(claimAftermath(PLAYABLE_CASES, 'another-case')).toBeUndefined();
+    expect(loadCaseResults()[older.id].aftermathTold).toBe(true);
+    vi.unstubAllGlobals();
   });
 
   it('exports Markdown with training disclaimer at top and without model answers', () => {

@@ -1,5 +1,5 @@
 import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
-import type { CaseDefinition } from './types';
+import type { CaseDefinition, Confidence, VerdictChoice } from './types';
 
 const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
 const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
@@ -11,6 +11,10 @@ export interface CaseResult {
   totalFindings: number;
   wronglyAccused: number;
   confidence: ConfidenceTally;
+  /** Missing on results saved before aftermath emails existed. */
+  verdict?: VerdictChoice;
+  raised?: { findingId: string; confidence?: Confidence }[];
+  aftermathTold?: boolean;
 }
 
 export function loadCompletedCaseIds(): string[] {
@@ -47,20 +51,7 @@ export function loadCaseResults(): Record<string, CaseResult> {
   }
 }
 
-/**
- * Stores the result of a first run. Replays are ignored, because the debrief has already
- * given the answers away. Call before `markCaseCompleted`.
- */
-export function recordFirstResult(caseId: string, evaluation: DebriefEvaluation): void {
-  if (loadCompletedCaseIds().includes(caseId)) return;
-  const result: CaseResult = {
-    score: evaluation.normalizedScore,
-    caught: evaluation.caught.length,
-    totalFindings:
-      evaluation.caught.length + evaluation.misjudged.length + evaluation.missed.length,
-    wronglyAccused: evaluation.wronglyAccused.length,
-    confidence: tallyConfidence(evaluation),
-  };
+export function saveCaseResult(caseId: string, result: CaseResult): void {
   try {
     window.localStorage.setItem(
       CASE_RESULTS_STORAGE_KEY,
@@ -69,6 +60,32 @@ export function recordFirstResult(caseId: string, evaluation: DebriefEvaluation)
   } catch {
     // Ignore storage errors
   }
+}
+
+/**
+ * Stores the result of a first run. Replays are ignored, because the debrief has already
+ * given the answers away. Call before `markCaseCompleted`.
+ */
+export function recordFirstResult(
+  caseId: string,
+  evaluation: DebriefEvaluation,
+  verdict: VerdictChoice
+): void {
+  if (loadCompletedCaseIds().includes(caseId)) return;
+  const result: CaseResult = {
+    score: evaluation.normalizedScore,
+    caught: evaluation.caught.length,
+    totalFindings:
+      evaluation.caught.length + evaluation.misjudged.length + evaluation.missed.length,
+    wronglyAccused: evaluation.wronglyAccused.length,
+    confidence: tallyConfidence(evaluation),
+    verdict,
+    raised: [...evaluation.caught, ...evaluation.misjudged].map((f) => ({
+      findingId: f.solutionFinding.id,
+      confidence: f.playerFinding.confidence,
+    })),
+  };
+  saveCaseResult(caseId, result);
 }
 
 export function saveActiveCaseId(caseId: string): void {

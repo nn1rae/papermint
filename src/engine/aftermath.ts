@@ -1,0 +1,46 @@
+import { loadCaseResults, saveCaseResult, type CaseResult } from './caseSelector';
+import { decodeCaseSolution } from './codec';
+import type { AftermathEnding, CaseDefinition, Confidence } from './types';
+
+/** Slots spent on a case before news of an earlier one interrupts it. */
+export const AFTERMATH_SLOT = 3;
+
+export interface AftermathNews extends AftermathEnding {
+  /** Whether the first report raised the problem that caused this. */
+  raised: boolean;
+  confidence?: Confidence;
+}
+
+/** Picks the ending for a finished case, or null when there is none to tell. */
+export function readAftermath(caseDef: CaseDefinition, result?: CaseResult): AftermathNews | null {
+  // Results saved before aftermaths existed have no verdict.
+  if (!result?.verdict) return null;
+  const { aftermath } = decodeCaseSolution(caseDef.encodedSolution);
+  if (!aftermath) return null;
+  const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
+  const ending =
+    result.verdict === 'approve_with_conditions'
+      ? match
+        ? aftermath.conditionsRaised
+        : aftermath.conditionsMissed
+      : aftermath[result.verdict];
+  return { ...ending, raised: Boolean(match), confidence: match?.confidence };
+}
+
+/**
+ * Takes the oldest untold aftermath for delivery during `currentCaseId` and marks it as told,
+ * so each one arrives once. Returns the case it is about.
+ */
+export function claimAftermath(
+  cases: readonly CaseDefinition[],
+  currentCaseId: string
+): string | undefined {
+  for (const [caseId, result] of Object.entries(loadCaseResults())) {
+    if (caseId === currentCaseId || result.aftermathTold) continue;
+    const caseDef = cases.find((c) => c.id === caseId);
+    if (!caseDef || !readAftermath(caseDef, result)) continue;
+    saveCaseResult(caseId, { ...result, aftermathTold: true });
+    return caseId;
+  }
+  return undefined;
+}

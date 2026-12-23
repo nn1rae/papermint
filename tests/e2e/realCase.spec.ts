@@ -335,6 +335,57 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
 });
 
+test('a finished case comes back by email during a later one, once', async ({ page }) => {
+  const first = PLAYABLE_CASES.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
+  const { approve } = decodeCaseSolution(first.encodedSolution).aftermath!;
+  const later = PLAYABLE_CASES.filter((c) => c.id !== first.id).slice(-2);
+  const bar = page.locator('.aftermath-bar');
+  const spendSlots = async () => {
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: /REQUEST FILE/i }).first().click();
+    }
+  };
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.locator(`[data-case-id="${first.id}"]`).click();
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  await readDebriefNormalizedScore(page);
+  await expect(page.getByText('What Happened After Your First Report')).toHaveCount(0);
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+
+  await page.locator(`[data-case-id="${later[0].id}"]`).click();
+  await spendSlots();
+  await expect(bar).toContainText(approve.subject);
+  await page.reload();
+  await bar.getByRole('button', { name: 'READ EMAIL' }).click();
+  const email = page.getByRole('dialog');
+  await expect(email).toContainText(approve.body[0]);
+  await expect(page.locator('#aftermath-subject')).toBeInViewport({ ratio: 1 });
+  await expect(email).toContainText('You did not raise this problem.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.keyboard.press('Escape');
+  await expect(email).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await page.locator(`[data-case-id="${later[1].id}"]`).click();
+  await spendSlots();
+  await expect(bar).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await page.locator(`[data-case-id="${first.id}"]`).click();
+  await expect(page.getByText('What Happened After Your First Report')).toBeVisible();
+  await expect(page.getByText(approve.body[0])).toBeVisible();
+});
+
 test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
   await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');

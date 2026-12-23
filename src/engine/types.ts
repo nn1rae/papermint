@@ -421,6 +421,21 @@ export interface SolutionWorkingControl {
   explanation: string;
 }
 
+export interface AftermathEnding {
+  subject: string;
+  body: string[];
+}
+
+/** An email about this case that arrives while the player works on a later one. */
+export interface CaseAftermath {
+  /** The finding behind what went wrong. */
+  findingId: string;
+  approve: AftermathEnding;
+  conditionsRaised: AftermathEnding;
+  conditionsMissed: AftermathEnding;
+  reject: AftermathEnding;
+}
+
 export interface CaseSolution {
   findings: SolutionFinding[];
   falseAlarms: SolutionFalseAlarm[];
@@ -433,6 +448,7 @@ export interface CaseSolution {
     expectedConditions: string[];
     modelRationale: string;
   };
+  aftermath?: CaseAftermath;
 }
 
 /* ---------- Player Runtime & Persistence Types ---------- */
@@ -530,4 +546,7 @@ export interface GameState {
   draftConditions: string;
   draftRationale: string;
   submission: PlayerSubmission | null;
+  /** The earlier case whose aftermath arrived during this one. */
+  aftermathCaseId?: string;
+  aftermathRead?: boolean;
 }

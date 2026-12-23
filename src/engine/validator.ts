@@ -199,6 +199,13 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   // For each finding, collect candidate action sets that unlock >= 2 distinct evidenceGroups
   const perFindingActionOptions: string[][][] = [];
 
+  if (
+    solution.aftermath &&
+    !solution.findings.some((f) => f.id === solution.aftermath?.findingId)
+  ) {
+    errors.push('AFTERMATH_FINDING_UNKNOWN');
+  }
+
   for (const f of solution.findings) {
     const fErrors: string[] = [];
     if (!claimSet.has(f.claimPartId)) fErrors.push('MISSING_CLAIM_PART');

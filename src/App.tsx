@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
+import { AftermathDialog } from './components/AftermathEmail';
 import { CaseSelect } from './components/CaseSelect';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
@@ -19,10 +20,12 @@ import {
   emitMintBurst,
   ReactiveWorldLayer,
 } from './components/ReactiveWorldLayer';
+import { AFTERMATH_SLOT, claimAftermath, readAftermath } from './engine/aftermath';
 import { soundEngine } from './engine/audio';
 import {
   clearActiveCaseId,
   loadActiveCase,
+  loadCaseResults,
   markCaseCompleted,
   recordFirstResult,
   saveActiveCaseId,
@@ -72,6 +75,7 @@ export const App: React.FC = () => {
   const [preselectedFindingPins, setPreselectedFindingPins] = useState<string[] | null>(
     null
   );
+  const [readingAftermath, setReadingAftermath] = useState<boolean>(false);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
@@ -142,6 +146,7 @@ export const App: React.FC = () => {
     setOpenDocumentId(null);
     setHighlightPinId(null);
     setActiveTab('desk');
+    setReadingAftermath(false);
     setShowSealTheatre(false);
     setChoosingCase(false);
     window.scrollTo({ top: 0 });
@@ -216,6 +221,13 @@ export const App: React.FC = () => {
     [pinRegistry, state.submission]
   );
 
+  /** News of an earlier case arrives with the work that takes this one past the third slot. */
+  const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
+    if (state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
+    const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
+    return aftermathCaseId ? { aftermathCaseId } : {};
+  };
+
   const handleRequestDocument = (requestId: string) => {
     if (state.submission) return;
     const req = caseDef.documentRequests.find((r) => r.id === requestId);
@@ -230,11 +242,13 @@ export const App: React.FC = () => {
       `-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
       'amber'
     );
+    const aftermath = aftermathAfterSpending(req.slotCost);
     setState((prev) => {
       const nextSlots = prev.slotsSpent + req.slotCost;
       const ts = formatSlotTimestamp(caseDef.schedule, nextSlots);
       return {
         ...prev,
+        ...aftermath,
         slotsSpent: nextSlots,
         completedRequestIds: [...prev.completedRequestIds, req.id],
         unlockedDocumentIds: prev.unlockedDocumentIds.includes(req.documentId)
@@ -270,11 +284,13 @@ export const App: React.FC = () => {
       `-${person.slotCost} SLOT${person.slotCost === 1 ? '' : 'S'}`,
       'amber'
     );
+    const aftermath = aftermathAfterSpending(person.slotCost);
     setState((prev) => {
       const nextSlots = prev.slotsSpent + person.slotCost;
       const ts = formatSlotTimestamp(caseDef.schedule, nextSlots);
       return {
         ...prev,
+        ...aftermath,
         slotsSpent: nextSlots,
         unlockedPersonIds: [...prev.unlockedPersonIds, person.id],
         timelineLog: [
@@ -396,7 +412,8 @@ export const App: React.FC = () => {
         decodeCaseSolution(caseDef.encodedSolution),
         state.findings,
         submission
-      )
+      ),
+      submission.verdict
     );
     markCaseCompleted(caseDef.id);
     setShowSealTheatre(true);
@@ -421,6 +438,9 @@ export const App: React.FC = () => {
   const openDocument = openDocumentId
     ? caseDef.documents.find((d) => d.id === openDocumentId) ?? null
     : null;
+  const aftermathCase = PLAYABLE_CASES.find((c) => c.id === state.aftermathCaseId);
+  const aftermathResult = aftermathCase && loadCaseResults()[aftermathCase.id];
+  const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
   // 0. Case Selection
@@ -833,6 +853,38 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      {aftermathCase && aftermathNews && !state.aftermathRead && !readingAftermath && (
+        <div className="aftermath-bar color-tile--coral" role="status">
+          <span>
+            <span className="mono-timestamp">EMAIL ABOUT AN EARLIER CASE</span>
+            <strong className="aftermath-bar__subject">{aftermathNews.subject}</strong>
+          </span>
+          <button
+            type="button"
+            className="btn-slate"
+            onClick={() => {
+              soundEngine.playSheetOpen();
+              setReadingAftermath(true);
+            }}
+          >
+            READ EMAIL
+          </button>
+        </div>
+      )}
+
+      {aftermathCase && aftermathNews && aftermathResult?.verdict && readingAftermath && (
+        <AftermathDialog
+          caseDef={aftermathCase}
+          verdict={aftermathResult.verdict}
+          news={aftermathNews}
+          onClose={() => {
+            soundEngine.playSheetClose();
+            setReadingAftermath(false);
+            setState((prev) => ({ ...prev, aftermathRead: true }));
+          }}
+        />
+      )}
 
       {openDocument && (
         <DocumentSheet

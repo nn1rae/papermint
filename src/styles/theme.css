@@ -859,6 +859,83 @@ a:hover,
   }
 }
 
+/* ---------- Aftermath Emails About Earlier Cases ---------- */
+.aftermath-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: min(560px, calc(100vw - 40px));
+  padding: 16px 20px;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.aftermath-bar__subject {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+.aftermath-bar .btn-slate {
+  flex-shrink: 0;
+}
+
+.aftermath-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.aftermath-dialog::backdrop {
+  background: rgba(7, 14, 12, 0.78);
+}
+
+.aftermath-dialog__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 28px;
+  font-size: 0.86rem;
+}
+
+.aftermath-email {
+  max-width: 640px;
+  padding: 28px;
+  border-radius: 16px;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+.aftermath-dialog .aftermath-email {
+  border-radius: 0;
+}
+
+.aftermath-email__subject {
+  margin: 8px 0 18px;
+  font-family: var(--font-sans);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.aftermath-email__record {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--sheet-rule);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+}
+
 /* ---------- Desk Layout & Tactile Stationery File Cards ---------- */
 .workspace-container {
   max-width: 1340px;
