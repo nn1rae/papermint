@@ -1,0 +1,216 @@
+export const MAX_MISTAKES = 3;
+const STARTING_RULES = 2;
+const FILES_PER_RULE = 4;
+/** By this many files, faults are as hard to see as they get. */
+const HARDEST_AT = 40;
+const BEST_KEY = 'papermint:intake-best:v1';
+
+type Rng = () => number;
+
+interface Draw {
+  rng: Rng;
+  today: Date;
+  supplier: string;
+  lookalike: string;
+  /** From 0 to 1. Faults get closer to the limit as this rises. */
+  difficulty: number;
+}
+
+interface IntakeRule {
+  id: string;
+  /** The line that this rule adds to each form. */
+  label: string;
+  text: string;
+  good: (draw: Draw) => string;
+  bad: (draw: Draw) => string;
+}
+
+export interface IntakeFile {
+  supplier: string;
+  service: string;
+  lines: { ruleId: string; label: string; value: string }[];
+  /** At most one line breaks a rule. */
+  brokenRuleId: string | null;
+}
+
+const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length)];
+
+export const formatDay = (day: Date) =>
+  day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+const dayFrom = (today: Date, offset: number) =>
+  formatDay(new Date(today.getTime() + offset * 86_400_000));
+
+/** Days between a date and its limit: anything up to `far` at first, close to `near` later. */
+const margin = ({ rng, difficulty }: Draw, near: number, far: number) =>
+  near + Math.floor(rng() * (far - near) * (1 - 0.9 * difficulty));
+
+const plainOrTricky = ({ rng, difficulty }: Draw, plain: string[], tricky: string[]) =>
+  pick(rng, rng() < difficulty ? tricky : plain);
+
+/** In the order in which they come into force. */
+export const INTAKE_RULES: readonly IntakeRule[] = [
+  {
+    id: 'certificate',
+    label: 'ISO 27001 certificate',
+    text: 'The certificate must still be valid today.',
+    good: (d) => `Valid until ${dayFrom(d.today, margin(d, 2, 500))}`,
+    bad: (d) => `Valid until ${dayFrom(d.today, -margin(d, 1, 300))}`,
+  },
+  {
+    id: 'holder',
+    label: 'Certificate issued to',
+    text: 'The certificate must name the supplier exactly.',
+    good: (d) => `${d.supplier} Ltd`,
+    bad: (d) =>
+      plainOrTricky(d, [`${d.supplier} Holdings Ltd`, `${d.supplier} Group Ltd`], [`${d.lookalike} Ltd`]),
+  },
+  {
+    id: 'pentest',
+    label: 'Last penetration test',
+    text: 'The last penetration test must be less than a year old.',
+    good: (d) => dayFrom(d.today, margin(d, 10, 330) - 365),
+    bad: (d) => dayFrom(d.today, -365 - margin(d, 8, 400)),
+  },
+  {
+    id: 'location',
+    label: 'Where the data is kept',
+    text: 'Personal data must stay in the UK or the EEA (the EU, Iceland, Liechtenstein and Norway).',
+    good: (d) =>
+      plainOrTricky(
+        d,
+        ['Leeds, UK', 'Cardiff, UK', 'Dublin, Ireland', 'Utrecht, Netherlands', 'Lyon, France'],
+        ['Boston, Lincolnshire, UK', 'Washington, Tyne and Wear, UK', 'Vaduz, Liechtenstein', 'Oslo, Norway']
+      ),
+    bad: (d) =>
+      plainOrTricky(
+        d,
+        ['Denver, USA', 'Singapore', 'São Paulo, Brazil', 'Osaka, Japan'],
+        ['London, Ontario, Canada', 'Dublin, Ohio, USA', 'Zurich, Switzerland', 'Cambridge, Massachusetts, USA']
+      ),
+  },
+  {
+    id: 'mfa',
+    label: 'Admins with two-step login',
+    text: 'Every admin must use two-step login.',
+    good: ({ rng }) => {
+      const admins = 3 + Math.floor(rng() * 40);
+      return `${admins} of ${admins}`;
+    },
+    bad: (d) => {
+      const admins = 12 + Math.floor(d.rng() * 31);
+      return `${admins - margin(d, 1, 10)} of ${admins}`;
+    },
+  },
+  {
+    id: 'breach',
+    label: 'Will report a breach within',
+    text: 'The client must hear about a breach within 72 hours.',
+    good: (d) => plainOrTricky(d, ['24 hours', '48 hours', '1 day'], ['72 hours', '3 days']),
+    bad: (d) => plainOrTricky(d, ['2 weeks', '10 days', '30 days'], ['4 days', '96 hours', '80 hours']),
+  },
+  {
+    id: 'restore',
+    label: 'Last backup restore test',
+    text: 'A backup must have been restored as a test in the last six months.',
+    good: (d) => dayFrom(d.today, margin(d, 10, 170) - 180),
+    bad: (d) => dayFrom(d.today, -184 - margin(d, 8, 300)),
+  },
+  {
+    id: 'subcontractors',
+    label: 'Subcontractors',
+    text: 'Every subcontractor must be named.',
+    good: ({ rng }) => {
+      const used = 1 + Math.floor(rng() * 9);
+      return `${used} used, ${used} named`;
+    },
+    bad: (d) => {
+      const used = 6 + Math.floor(d.rng() * 5);
+      return `${used} used, ${used - margin(d, 1, 6)} named`;
+    },
+  },
+  {
+    id: 'signed',
+    label: 'Form signed on',
+    text: 'A form cannot be signed on a day that has not happened yet.',
+    good: (d) => dayFrom(d.today, -margin(d, 1, 60)),
+    bad: (d) => dayFrom(d.today, margin(d, 1, 60)),
+  },
+];
+
+const SUPPLIERS = [
+  ['Tarnbrook', 'Tarnbrock'],
+  ['Pellworth', 'Pelworth'],
+  ['Osmerley', 'Osmerly'],
+  ['Quillfeather', 'Quillfether'],
+  ['Brindlecote', 'Brindlecoat'],
+  ['Hartsnape', 'Hartsnap'],
+  ['Mossingham', 'Mossinghan'],
+  ['Dunnocksby', 'Dunnockby'],
+  ['Fennimarsh', 'Fenimarsh'],
+  ['Wickersley Vane', 'Wickersley Vale'],
+  ['Copperthwaite', 'Copperthwaits'],
+  ['Larkrigg', 'Larkrig'],
+] as const;
+
+const SERVICES = [
+  'Payroll for a chain of garden centres',
+  'Ticket sales for a miniature railway',
+  'Door entry for a block of flats',
+  'Appointment reminders for a dentist',
+  'Online ordering for a pie shop',
+  'Staff rotas for a swimming pool',
+  'Membership records for a chess club',
+  'Meter readings for a caravan park',
+  'Visitor sign-in for a biscuit factory',
+  'Parcel tracking for a model shop',
+];
+
+/** The rules in force after sorting `done` files. */
+export const rulesAfter = (done: number) =>
+  INTAKE_RULES.slice(0, STARTING_RULES + Math.floor(done / FILES_PER_RULE));
+
+export const pickToday = (rng: Rng = Math.random) =>
+  new Date(Date.UTC(2027, 0, 1 + Math.floor(rng() * 365)));
+
+export function makeFile(done: number, today: Date, rng: Rng = Math.random): IntakeFile {
+  const rules = rulesAfter(done);
+  const [supplier, lookalike] = pick(rng, SUPPLIERS);
+  const draw = { rng, today, supplier, lookalike, difficulty: Math.min(1, done / HARDEST_AT) };
+  const broken = rng() < 0.6 ? pick(rng, rules) : null;
+  return {
+    supplier: `${supplier} Ltd`,
+    service: pick(rng, SERVICES),
+    lines: rules.map((rule) => ({
+      ruleId: rule.id,
+      label: rule.label,
+      value: rule === broken ? rule.bad(draw) : rule.good(draw),
+    })),
+    brokenRuleId: broken?.id ?? null,
+  };
+}
+
+/** Says why a choice was wrong, or returns null when it was right. A null choice passes the file. */
+export function explainMistake(file: IntakeFile, choice: string | null): string | null {
+  if (choice === file.brokenRuleId) return null;
+  const broken = INTAKE_RULES.find((rule) => rule.id === file.brokenRuleId);
+  if (!broken) return 'That line is fine, and so is the rest of the file. It should have passed.';
+  const start = choice ? 'That line is fine.' : 'This file should not have passed.';
+  return `${start} Look at “${broken.label}”. ${broken.text}`;
+}
+
+export function loadIntakeBest(): number {
+  try {
+    return Number(window.localStorage.getItem(BEST_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveIntakeBest(best: number): void {
+  try {
+    window.localStorage.setItem(BEST_KEY, String(best));
+  } catch {
+    // Ignore storage errors
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   BriefDocument,
   CertificateDocument,
@@ -21,6 +21,8 @@ interface DocumentSheetProps {
   document: EvidenceDocument;
   pinnedIds: Set<string>;
   highlightPinId?: string | null;
+  /** Other opened files to read beside this one. Missing until the player earns the tool. */
+  compareWith?: readonly EvidenceDocument[];
   onTogglePin: (pinId: string) => void;
   onClose: () => void;
   onOpenBoard: () => void;
@@ -30,11 +32,14 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   document,
   pinnedIds,
   highlightPinId,
+  compareWith = [],
   onTogglePin,
   onClose,
   onOpenBoard,
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const [besideId, setBesideId] = useState('');
+  const beside = compareWith.find((d) => d.id === besideId);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -64,7 +69,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   return (
     <div
-      className="sheet-backdrop"
+      className={beside ? 'sheet-backdrop sheet-backdrop--pair' : 'sheet-backdrop'}
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheet-doc-title"
@@ -95,6 +100,21 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
             >
               CLICK ANY LINE, CELL OR NODE TO PIN
             </span>
+            {compareWith.length > 0 && (
+              <select
+                aria-label="Open another file beside this one"
+                className="sheet-beside-select"
+                value={besideId}
+                onChange={(e) => setBesideId(e.target.value)}
+              >
+                <option value="">SIDE BY SIDE...</option>
+                {compareWith.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.code} · {d.title}
+                  </option>
+                ))}
+              </select>
+            )}
             <button type="button" className="btn-slate" onClick={onOpenBoard}>
               BOARD
             </button>
@@ -105,91 +125,119 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         </div>
 
         <div className="white-sheet__body">
-          {document.kind === 'brief' && (
-            <BriefRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'questionnaire' && (
-            <QuestionnaireRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'policy' && (
-            <PolicyRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'email' && (
-            <EmailRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'log' && (
-            <LogRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'diagram' && (
-            <DiagramRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'certificate' && (
-            <CertificateRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'orgchart' && (
-            <OrgChartRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'notes' && (
-            <NotesRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
-          {document.kind === 'register' && (
-            <RegisterRenderer
-              doc={document}
-              pinnedIds={pinnedIds}
-              highlightPinId={highlightPinId}
-              onTogglePin={onTogglePin}
-            />
-          )}
+          <DocumentBody
+            document={document}
+            pinnedIds={pinnedIds}
+            highlightPinId={highlightPinId}
+            onTogglePin={onTogglePin}
+          />
         </div>
       </div>
+      {beside && (
+        <div key={beside.id} className="white-sheet" data-testid="sheet-beside">
+          <div className="white-sheet__toolbar">
+            <span className="mono-kicker">
+              {beside.code} · {beside.categoryLabel}
+            </span>
+            <button type="button" className="btn-slate" onClick={() => setBesideId('')}>
+              PUT BACK
+            </button>
+          </div>
+          <div className="white-sheet__body">
+            <DocumentBody document={beside} pinnedIds={pinnedIds} onTogglePin={onTogglePin} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
+const DocumentBody: React.FC<
+  Pick<DocumentSheetProps, 'document' | 'pinnedIds' | 'highlightPinId' | 'onTogglePin'>
+> = ({ document, pinnedIds, highlightPinId, onTogglePin }) => (
+  <>
+    {document.kind === 'brief' && (
+      <BriefRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'questionnaire' && (
+      <QuestionnaireRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'policy' && (
+      <PolicyRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'email' && (
+      <EmailRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'log' && (
+      <LogRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'diagram' && (
+      <DiagramRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'certificate' && (
+      <CertificateRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'orgchart' && (
+      <OrgChartRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'notes' && (
+      <NotesRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+    {document.kind === 'register' && (
+      <RegisterRenderer
+        doc={document}
+        pinnedIds={pinnedIds}
+        highlightPinId={highlightPinId}
+        onTogglePin={onTogglePin}
+      />
+    )}
+  </>
+);
 
 interface SubRendererProps<T> {
   doc: T;

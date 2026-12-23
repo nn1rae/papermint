@@ -99,10 +99,13 @@ export function recordFirstResult(
 const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;
 export type FolderColour = (typeof FOLDER_COLOURS)[number];
 
+/** The cases of the same length, which share a drawer. */
+export const caseDrawer = (cases: readonly CaseDefinition[], caseDef: CaseDefinition) =>
+  cases.filter((c) => Boolean(c.isShort) === Boolean(caseDef.isShort));
+
 /** A case's folder has the same colour in its drawer and when its report is filed. */
 export function folderColour(cases: readonly CaseDefinition[], caseDef: CaseDefinition): FolderColour {
-  const drawer = cases.filter((c) => Boolean(c.isShort) === Boolean(caseDef.isShort));
-  return FOLDER_COLOURS[drawer.indexOf(caseDef) % FOLDER_COLOURS.length];
+  return FOLDER_COLOURS[caseDrawer(cases, caseDef).indexOf(caseDef) % FOLDER_COLOURS.length];
 }
 
 export function saveActiveCaseId(caseId: string): void {
@@ -145,6 +148,19 @@ export function pickRandomCase(
   const finalPool = candidates.length > 0 ? candidates : pool;
   const index = Math.min(finalPool.length - 1, Math.floor(rng() * finalPool.length));
   return finalPool[index];
+}
+
+/** The unfinished case to offer after `current`: the next one of the same length, if any is left. */
+export function pickNextCase(
+  pool: readonly CaseDefinition[],
+  current: CaseDefinition,
+  completedIds: readonly string[]
+): CaseDefinition | null {
+  const at = pool.indexOf(current);
+  const left = [...pool.slice(at + 1), ...pool.slice(0, at)].filter(
+    (c) => !completedIds.includes(c.id)
+  );
+  return left.find((c) => Boolean(c.isShort) === Boolean(current.isShort)) ?? left[0] ?? null;
 }
 
 /** The case to resume on page load, or null when the player should choose one. */

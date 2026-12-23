@@ -1,14 +1,23 @@
 import type { CaseResult } from './caseSelector';
 import type { CaseDefinition } from './types';
 
-const JOBS = [
+export type DeskTool = 'search' | 'compare' | 'timeline';
+
+/** Tools only sort what the player has already opened, so they save effort and never give hints. */
+export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
+  search: { name: 'File search', text: 'Search the text of every file you have opened.' },
+  compare: { name: 'Side by side', text: 'Read two opened files next to each other.' },
+  timeline: { name: 'Timeline', text: 'See every date in your opened files, in order.' },
+};
+
+const JOBS: readonly { cases: number; title: string; tool?: DeskTool }[] = [
   { cases: 0, title: 'Trainee Analyst' },
-  { cases: 2, title: 'Junior Analyst' },
-  { cases: 5, title: 'Risk Analyst' },
-  { cases: 10, title: 'Senior Analyst' },
+  { cases: 2, title: 'Junior Analyst', tool: 'search' },
+  { cases: 5, title: 'Risk Analyst', tool: 'compare' },
+  { cases: 10, title: 'Senior Analyst', tool: 'timeline' },
   { cases: 16, title: 'Principal Analyst' },
   { cases: 24, title: 'Partner' },
-] as const;
+];
 
 const STARTING_SALARY = 26_000;
 const PROMOTION_RAISE = 2_000;
@@ -24,7 +33,8 @@ export interface Career {
   title: string;
   salary: number;
   solved: number;
-  next?: { title: string; casesLeft: number };
+  tools: DeskTool[];
+  next?: { title: string; casesLeft: number; tool?: DeskTool };
 }
 
 /** The player's job after the first runs in `results`. Replays never change it. */
@@ -42,7 +52,12 @@ export function readCareer(
       level * PROMOTION_RAISE +
       solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
     solved: solved.length,
-    next: next && { title: next.title, casesLeft: next.cases - solved.length },
+    tools: JOBS.slice(0, level + 1).flatMap((job) => job.tool ?? []),
+    next: next && {
+      title: next.title,
+      casesLeft: next.cases - solved.length,
+      tool: next.tool,
+    },
   };
 }
 
@@ -51,7 +66,7 @@ export function readCareerStep(
   cases: readonly CaseDefinition[],
   results: Record<string, CaseResult>,
   caseId: string
-): { raise: number; promotedTo?: string; career: Career } | null {
+): { raise: number; promotedTo?: string; newTool?: DeskTool; career: Career } | null {
   // Results are stored in the order in which the cases were finished.
   const entries = Object.entries(results);
   const idx = entries.findIndex(([id]) => id === caseId);
@@ -61,6 +76,7 @@ export function readCareerStep(
   return {
     raise: career.salary - before.salary,
     promotedTo: career.title === before.title ? undefined : career.title,
+    newTool: career.tools[before.tools.length],
     career,
   };
 }

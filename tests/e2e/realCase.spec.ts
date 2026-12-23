@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { decodeCaseSolution } from '../../src/engine/codec';
+import { INTAKE_RULES } from '../../src/engine/intake';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import type { CaseDefinition } from '../../src/engine/types';
 
@@ -233,6 +234,9 @@ async function pinCaseInStorage(page: Page, caseId: string): Promise<void> {
 async function readDebriefNormalizedScore(page: Page): Promise<number> {
   await expect(page.getByRole('heading', { name: 'REPORT FILED' })).toBeVisible();
   await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i }).click();
+  const skip = page.getByRole('button', { name: 'SKIP TO THE SCORE' });
+  await expect(skip.or(page.getByTestId('debrief-screen'))).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
   const text = (await page.getByTestId('debrief-score').textContent()) ?? '';
   const match = text.match(/SCORE:\s*(\d+)\s*\/\s*100/);
@@ -1159,3 +1163,211 @@ for (const width of [360, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+/** Marks cases as finished before the game loads. */
+async function finishCases(page: Page, caseIds: string[]) {
+  await page.addInitScript((ids) => {
+    if (window.localStorage.getItem('papermint:case-results:v1')) return;
+    const none = { heldUp: 0, total: 0 };
+    const result = {
+      score: 50,
+      caught: 0,
+      totalFindings: 1,
+      wronglyAccused: 0,
+      confidence: { hunch: none, likely: none, certain: none },
+    };
+    window.localStorage.setItem(
+      'papermint:case-results:v1',
+      JSON.stringify(Object.fromEntries(ids.map((id) => [id, result])))
+    );
+    window.localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+  }, caseIds);
+}
+
+for (const width of [360, 1280]) {
+  const fits = async (page: Page) =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+  test(`${width}px wide: findings are judged one at a time, then the next case is offered`, async ({
+    page,
+  }) => {
+    const [first, second, third] = PLAYABLE_CASES.filter((c) => c.isShort);
+    const [sf] = decodeCaseSolution(second.encodedSolution).findings;
+    await page.setViewportSize({ width, height: 800 });
+    await finishCases(page, [first.id]);
+    await pinCaseInStorage(page, second.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await expect(page.getByLabel('File search')).toHaveCount(0);
+    await page.locator('[data-doc-id]').first().click();
+    const lines = page.locator('.white-sheet [data-pin-id]');
+    await lines.nth(0).click();
+    await lines.nth(1).click();
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    const wrongClaim = second.statementParts.claims.find((c) => c.id !== sf.claimPartId)!;
+    const wrongEvidence = second.statementParts.evidence.find((e) => e.id !== sf.evidencePartId)!;
+    for (const [claim, evidence] of [
+      [sf.claimPartId, sf.evidencePartId],
+      [wrongClaim.id, wrongEvidence.id],
+    ]) {
+      const free = page.locator('form button[aria-pressed="false"]', { hasText: '[' });
+      await free.first().click();
+      await free.first().click();
+      await page.locator('#claim-part-select').selectOption(claim);
+      await page.locator('#evidence-part-select').selectOption(evidence);
+      await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
+    }
+    await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i }).click();
+
+    const review = page.locator('.review');
+    await expect(review).toContainText('FINDING 1 OF 2');
+    await expect(review.locator('.review__stamp')).toHaveCount(0);
+    await expect(review).not.toContainText('/ 100');
+    await expect(review.locator('.review__stamp')).toHaveText('PARTLY RIGHT');
+    await fits(page);
+    await review.getByRole('button', { name: /NEXT FINDING/ }).click();
+    await expect(review).toContainText('FINDING 2 OF 2');
+    // A click during the pause stamps at once instead of moving on.
+    await review.getByRole('button', { name: 'STAMP IT' }).click();
+    await expect(review.locator('.review__stamp')).toHaveCount(1);
+    await review.getByRole('button', { name: /SEE YOUR SCORE/ }).click();
+
+    await expect(page.getByTestId('debrief-career')).toContainText('New on your desk: File search.');
+    const next = page.locator('#next-case');
+    await expect(next).toContainText(third.briefLeadText);
+    await fits(page);
+    await next.locator(`[data-case-id="${third.id}"]`).click();
+    await expect(page.locator('.case-opening')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await expect(page.getByLabel('File search')).toBeVisible();
+  });
+
+  test(`${width}px wide: earned tools cover opened files only, and jump to the line`, async ({ page }) => {
+    const caseDef = PLAYABLE_CASES[0];
+    const [docId, otherId] = caseDef.initialDocumentIds;
+    const other = caseDef.documents.find((d) => d.id === otherId)!;
+    const line = [...buildPinRegistry(caseDef).values()].find(
+      (p) => p.sourceId === docId && p.text.length > 40
+    )!;
+    await page.setViewportSize({ width, height: 800 });
+    await finishCases(page, PLAYABLE_CASES.slice(1, 11).map((c) => c.id));
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+
+    await page.getByLabel('File search').fill(line.text.slice(0, 40));
+    await expect(page.getByText('No line in your opened files says that.')).toBeVisible();
+    await expect(page.locator('.desk-tools summary')).toContainText('0 dates');
+
+    await page.locator(`[data-doc-id="${docId}"]`).click();
+    await expect(page.getByLabel('Open another file beside this one')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    const hit = page.locator('.desk-tools__lines button', { hasText: line.text.slice(0, 40) }).first();
+    await expect(hit).toBeVisible();
+    await page.locator('.desk-tools summary').click();
+    await expect(page.locator('.desk-tools summary')).not.toContainText(' 0 dates');
+    await fits(page);
+
+    await page.locator(`[data-doc-id="${otherId}"]`).click();
+    await page.keyboard.press('Escape');
+    await hit.click();
+    await expect(page.locator(`[data-pin-id="${line.pinId}"]`)).toBeFocused();
+    await page.getByLabel('Open another file beside this one').selectOption(otherId);
+    const beside = page.getByTestId('sheet-beside');
+    await expect(beside).toContainText(other.title);
+    await beside.locator('[data-pin-id]').first().click();
+    await expect(beside.locator('[aria-pressed="true"]')).toHaveCount(1);
+    await fits(page);
+    await beside.getByRole('button', { name: 'PUT BACK' }).click();
+    await expect(beside).toHaveCount(0);
+  });
+
+  test(`${width}px wide: the intake tray adds rules, ends after three mistakes and keeps the best`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'START A SHIFT' }).click();
+    const form = page.locator('.intake__form');
+    const value = (label: string) =>
+      form.locator('li button', { hasText: label }).locator('strong').textContent();
+    /** Works out the bad line from the form alone, while only the first two rules are in force. */
+    const badLine = async () => {
+      const today = (await form.getByText(/TODAY IS/).textContent())!.replace('TODAY IS ', '');
+      const until = (await value('ISO 27001 certificate'))!.replace('Valid until ', '');
+      if (Date.parse(until) < Date.parse(today)) return 'ISO 27001 certificate';
+      const supplier = await form.locator('h2').textContent();
+      return (await value('Certificate issued to')) === supplier ? null : 'Certificate issued to';
+    };
+    const answer = async (line: string | null) =>
+      line
+        ? form.locator('li button', { hasText: line }).click()
+        : form.getByRole('button', { name: 'PASS THIS FILE' }).click();
+
+    await expect(page.locator('.intake__rules li')).toHaveCount(2);
+    for (let sorted = 1; sorted <= 4; sorted++) {
+      await answer(await badLine());
+      await expect(page.getByText(`SORTED: ${sorted}`)).toBeVisible();
+      await expect(form.locator('[aria-disabled="true"]')).toHaveCount(0);
+    }
+    await expect(page.locator('.intake__rules li')).toHaveCount(3);
+    await expect(page.locator('.intake__rule--new')).toContainText(INTAKE_RULES[2].text);
+    await fits(page);
+
+    for (let mistakes = 0; mistakes < 3; ) {
+      const lines = form.locator('li button');
+      // At most one line is bad, so the first two lines cannot both be right.
+      await lines.nth(0).click();
+      await expect(form.locator('[aria-disabled="true"]').first()).toBeVisible();
+      if (await form.getByRole('alert').isVisible()) {
+        mistakes++;
+        await expect(page.getByText(`MISTAKES: ${mistakes} OF 3`)).toBeVisible();
+        await form.getByRole('alert').getByRole('button').click();
+      } else {
+        await expect(form.locator('[aria-disabled="true"]')).toHaveCount(0);
+      }
+    }
+    await expect(page.getByText('SHIFT OVER')).toBeVisible();
+    await fits(page);
+    const score = await page.locator('.intake__end .display-hero').textContent();
+    await page.getByRole('button', { name: /ALL CASES/i }).click();
+    await expect(page.getByText(`YOUR BEST: ${score}`)).toBeVisible();
+  });
+}
+
+test('the room goes quiet for a new statement, once, and not for a shrug', async ({ page }) => {
+  const caseDef = PLAYABLE_CASES.find((c) => c.isShort && c.people.some((p) => p.pinReactions.length))!;
+  const person = caseDef.people.find((p) => p.pinReactions.length)!;
+  const registry = buildPinRegistry(caseDef);
+  const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
+  const initial = [...registry.values()].filter((p) => caseDef.initialDocumentIds.includes(p.sourceId));
+  const dull = initial.find((p) => !triggers.has(p.pinId))!;
+  const telling = initial.find((p) => triggers.has(p.pinId))!;
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  for (const pin of [dull, telling]) {
+    await page.locator(`[data-doc-id="${pin.sourceId}"]`).click();
+    await page.locator(`[data-pin-id="${pin.pinId}"]`).click();
+    await page.keyboard.press('Escape');
+  }
+  await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+  await page.locator('.color-tile', { hasText: person.name }).first().click();
+  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+  const hush = page.locator('.room-hush');
+  const show = async (pinId: string) => {
+    await page.getByLabel('Choose a pinned item to present').selectOption(pinId);
+    await page.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
+  };
+  await show(dull.pinId);
+  await expect(page.getByText(person.defaultPinReaction)).toBeVisible();
+  await expect(hush).toHaveCount(0);
+  await show(telling.pinId);
+  await expect(hush).toHaveCount(1);
+  await expect(hush).toHaveCount(0);
+});

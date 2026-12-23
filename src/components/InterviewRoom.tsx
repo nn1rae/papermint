@@ -7,6 +7,9 @@ import { Pinnable } from './Pinnable';
 import { PixelMintLeaf } from './PixelMintIcons';
 import { TypedText } from './TypedText';
 
+/** The line starts as the room comes back. Must match room-hush in theme.css. */
+const HUSH_MS = 700;
+
 const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
 
 interface InterviewRoomProps {
@@ -69,8 +72,27 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
     selectedPerson && getDeparture(caseDef, state, selectedPerson.id) === 'left';
   const personTranscript = selectedPerson ? state.transcripts[selectedPerson.id] ?? [] : [];
 
+  // The room goes quiet for every statement that evidence brings out, whether or not it matters.
+  const [hushedId, setHushedId] = useState<string>();
+  const lastEntry = personTranscript.at(-1);
+  const hush =
+    lastEntry?.presentedPinId &&
+    lastEntry.responsePinId &&
+    !heardBefore.has(lastEntry.id) &&
+    lastEntry.id !== hushedId
+      ? lastEntry
+      : undefined;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+      {hush && (
+        <div
+          key={hush.id}
+          className="room-hush"
+          aria-hidden="true"
+          onAnimationEnd={() => setHushedId(hush.id)}
+        />
+      )}
       <section aria-labelledby="people-roster-heading">
         <div className="section-header-row">
           <div>
@@ -239,7 +261,9 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
           >
             {isPersonUnlocked && (
               <div key={selectedPerson.id} className="interview-portrait">
-                <PersonPortraitSvg variant={selectedPerson.portraitVariant} />
+                <div className={hush && 'portrait-shift'}>
+                  <PersonPortraitSvg variant={selectedPerson.portraitVariant} />
+                </div>
               </div>
             )}
             <div style={{ flex: '1 1 220px' }}>
@@ -476,7 +500,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           className="doc-serif-prose"
                         >
                           <strong>{selectedPerson.name}:</strong> “
-                          <TypedText text={entry.response} typed={!heardBefore.has(entry.id)} />”
+                          <TypedText
+                            text={entry.response}
+                            typed={!heardBefore.has(entry.id)}
+                            delayMs={entry.id === hush?.id ? HUSH_MS : 0}
+                          />
+                          ”
                         </Pinnable>
                       ) : (
                         <div className="doc-serif-prose" style={{ padding: '4px 2px' }}>

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
-import { formatPounds, noteAbout, readCareerStep } from '../engine/career';
-import { loadCaseResults } from '../engine/caseSelector';
+import { DESK_TOOLS, formatPounds, noteAbout, readCareerStep } from '../engine/career';
+import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
@@ -18,6 +18,7 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
+import { CaseFolder, readTile } from './CaseSelect';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { Glossed, Term } from './Glossary';
@@ -33,6 +34,8 @@ interface DebriefScreenProps {
   onShowTerms: () => void;
   onRestartCase: () => void;
   onShowCases: () => void;
+  onChooseCase: (caseDef: CaseDefinition) => void;
+  onOpenIntake: () => void;
 }
 
 const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
@@ -56,6 +59,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   onShowTerms,
   onRestartCase,
   onShowCases,
+  onChooseCase,
+  onOpenIntake,
 }) => {
   const submission = state.submission!;
 
@@ -68,6 +73,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   }, [caseDef, state.findings, submission]);
 
   const results = loadCaseResults();
+  const completedIds = loadCompletedCaseIds();
+  const nextCase = pickNextCase(cases, caseDef, completedIds);
   const firstResult = results[caseDef.id];
   const step = readCareerStep(cases, results, caseDef.id);
   const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
@@ -205,6 +212,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button type="button" className="btn-slate" onClick={onShowCases}>
               ALL CASES →
             </button>
+            <a href="#next-case" className="btn-slate">
+              WHAT’S NEXT ↓
+            </a>
           </div>
         </div>
       </header>
@@ -279,6 +289,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               {step.raise > 0 && ` (+${formatPounds(step.raise)})`}
             </span>
           </div>
+          {step.newTool && (
+            <p className="new-tool">
+              <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
+              {DESK_TOOLS[step.newTool].text}
+            </p>
+          )}
           <ColleagueQuote note={noteAbout(firstResult, step.career.solved - 1)} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <Souvenirs caseIds={[caseDef.id]} />
@@ -699,6 +715,37 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </div>
           ))}
         </div>
+      </section>
+
+      <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
+        {nextCase ? (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              Next on Your Desk
+            </h2>
+            <p className="next-case__hook">{nextCase.briefLeadText}</p>
+            <ul className="case-drawer">
+              <li>
+                <CaseFolder
+                  tile={readTile(cases, nextCase, completedIds, results)}
+                  onChooseCase={onChooseCase}
+                />
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              The Cabinet Is Empty
+            </h2>
+            <p className="next-case__hook">
+              You have finished every case. The intake tray, on the other hand, is never empty.
+            </p>
+            <button type="button" className="btn-mint" onClick={onOpenIntake}>
+              START A SHIFT AT THE TRAY
+            </button>
+          </>
+        )}
       </section>
     </main>
   );

@@ -3,12 +3,14 @@ import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseSelect } from './components/CaseSelect';
+import { CommitteeReview } from './components/CommitteeReview';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { GlossaryDialog, GlossaryTip } from './components/Glossary';
+import { IntakeTray } from './components/IntakeTray';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
@@ -32,6 +34,7 @@ import {
   readAftermath,
 } from './engine/aftermath';
 import { soundEngine } from './engine/audio';
+import { readCareer } from './engine/career';
 import {
   clearActiveCaseId,
   folderColour,
@@ -102,6 +105,8 @@ export const App: React.FC = () => {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
+  const [reviewing, setReviewing] = useState<boolean>(false);
+  const [sortingIntake, setSortingIntake] = useState<boolean>(false);
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
@@ -111,6 +116,13 @@ export const App: React.FC = () => {
     applySettings(initial);
     return initial;
   });
+
+  // Finishing a case can bring a promotion, and with it a tool.
+  const tools = useMemo(
+    () => readCareer(PLAYABLE_CASES, loadCaseResults()).tools,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [caseDef.id, choosingCase, state.submission]
+  );
 
   useEffect(() => {
     setSaveFailed(!saveGameState(state));
@@ -175,8 +187,19 @@ export const App: React.FC = () => {
     setActiveTab('desk');
     setReadingEmail(null);
     setShowSealTheatre(false);
+    setReviewing(false);
     setChoosingCase(false);
     window.scrollTo({ top: 0 });
+  };
+
+  const handleChooseCase = (next: CaseDefinition) => {
+    setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
+    openCase(next, loadGameState(next));
+  };
+
+  const handleOpenIntake = () => {
+    handleShowCases();
+    setSortingIntake(true);
   };
 
   const handleShowCases = () => {
@@ -432,7 +455,11 @@ export const App: React.FC = () => {
     const person = caseDef.people.find((p) => p.id === personId);
     if (!person) return;
 
-    soundEngine.playDialogueBlip(person.portraitVariant);
+    if (replyToPin(person, pin, state)?.responsePinId) {
+      soundEngine.playNewStatement(person.portraitVariant);
+    } else {
+      soundEngine.playDialogueBlip(person.portraitVariant);
+    }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev);
       if (!reply) return prev;
@@ -570,6 +597,21 @@ export const App: React.FC = () => {
     </>
   );
 
+  if (sortingIntake) {
+    return (
+      <>
+        {overlays}
+        <IntakeTray
+          onShowSettings={() => setShowSettings(true)}
+          onLeave={() => {
+            setSortingIntake(false);
+            handleShowCases();
+          }}
+        />
+      </>
+    );
+  }
+
   // 0. Case Selection
   if (choosingCase) {
     return (
@@ -578,10 +620,8 @@ export const App: React.FC = () => {
         <CaseSelect
           cases={PLAYABLE_CASES}
           onShowSettings={() => setShowSettings(true)}
-          onChooseCase={(next) => {
-            setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
-            openCase(next, loadGameState(next));
-          }}
+          onChooseCase={handleChooseCase}
+          onOpenIntake={handleOpenIntake}
         />
       </>
     );
@@ -616,6 +656,25 @@ export const App: React.FC = () => {
           onReveal={() => {
             soundEngine.playGlassTap();
             setShowSealTheatre(false);
+            setReviewing(state.findings.length > 0);
+          }}
+        />
+      </>
+    );
+  }
+
+  if (reviewing && state.submission) {
+    return (
+      <>
+        {overlays}
+        <CommitteeReview
+          caseDef={caseDef}
+          state={state}
+          submission={state.submission}
+          onDone={() => {
+            soundEngine.playGlassTap();
+            setReviewing(false);
+            window.scrollTo({ top: 0 });
           }}
         />
       </>
@@ -643,6 +702,8 @@ export const App: React.FC = () => {
             })
           }
           onShowCases={handleShowCases}
+          onChooseCase={handleChooseCase}
+          onOpenIntake={handleOpenIntake}
         />
       </>
     );
@@ -781,6 +842,7 @@ export const App: React.FC = () => {
           <InvestigationDesk
             caseDef={caseDef}
             state={state}
+            tools={tools}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
           />
@@ -1042,6 +1104,13 @@ export const App: React.FC = () => {
           document={openDocument}
           pinnedIds={pinnedIdSet}
           highlightPinId={highlightPinId}
+          compareWith={
+            tools.includes('compare')
+              ? caseDef.documents.filter(
+                  (d) => d.id !== openDocument.id && state.openedDocumentIds.includes(d.id)
+                )
+              : undefined
+          }
           onTogglePin={handleTogglePin}
           onClose={() => {
             soundEngine.playSheetClose();

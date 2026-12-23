@@ -307,6 +307,15 @@ class ProceduralSoundEngine {
     });
   }
 
+  /** One low note and a held breath before the person speaks again. */
+  public playNewStatement(voiceVariant = 1): void {
+    this.withAudio((ctx, out, now) => {
+      this.playTone(ctx, out, now, 0.6, 110, 82, 'sine', 0.42);
+      this.playFilteredNoise(ctx, out, now, 0.3, 300, 0.7, 0.1);
+    });
+    window.setTimeout(() => this.playDialogueBlip(voiceVariant), 700);
+  }
+
   /** Warm antique desk-clock chime + mechanical click when spending working slots. */
   public playSlotAdvance(): void {
     this.withAudio((ctx, out, now) => {

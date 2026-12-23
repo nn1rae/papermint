@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { markAftermathRead, readInbox } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
-import { formatPounds, latestNote, readCareer } from '../engine/career';
+import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
+  caseDrawer,
   folderColour,
   loadCaseResults,
   loadCompletedCaseIds,
@@ -11,6 +12,7 @@ import {
   type FolderColour,
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
+import { loadIntakeBest } from '../engine/intake';
 import { loadGameState } from '../engine/storage';
 import type { CaseDefinition } from '../engine/types';
 import { listWeakSpots } from '../engine/weakSpots';
@@ -25,13 +27,16 @@ interface CaseSelectProps {
   cases: readonly CaseDefinition[];
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseDefinition) => void;
+  onOpenIntake: () => void;
 }
 
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
   onShowSettings,
   onChooseCase,
+  onOpenIntake,
 }) => {
+  const [intakeBest] = useState(loadIntakeBest);
   const [inbox, setInbox] = useState(() => readInbox(cases));
   const [readingId, setReadingId] = useState<string | null>(null);
   const reading = inbox.find((email) => email.caseDef.id === readingId);
@@ -39,14 +44,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const { tiles, completedIds, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
     const results = loadCaseResults();
-    const caseTiles = cases.map((caseDef) => {
-      const saved = loadGameState(caseDef);
-      const started =
-        saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0;
-      const done = completed.includes(caseDef.id);
-      const inProgress = started && !saved.submission;
-      return { caseDef, done, inProgress, result: results[caseDef.id], folder: folderColour(cases, caseDef) };
-    });
+    const caseTiles = cases.map((caseDef) => readTile(cases, caseDef, completed, results));
 
     const played = caseTiles.flatMap((t) => (t.result ? [t.result] : []));
     const sum = (pick: (r: (typeof played)[number]) => number) =>
@@ -128,6 +126,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               <span className="pill-tag pill-tag--outline">
                 {career.next.casesLeft} MORE CASE{career.next.casesLeft === 1 ? '' : 'S'} TO{' '}
                 {career.next.title}
+                {career.next.tool && ` AND ${DESK_TOOLS[career.next.tool].name}`}
               </span>
             )}
           </div>
@@ -207,14 +206,31 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       )}
 
       <CaseDrawer
+        id="quick"
         heading="Five-Minute Cases"
-        tabLabel="QUICK"
         tiles={tiles.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
+      <section className="intake-door color-tile color-tile--slate" aria-labelledby="intake-door-title">
+        <div>
+          <h2 id="intake-door-title" className="section-title">
+            The Intake Tray
+          </h2>
+          <p>
+            A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
+            watch the house rules grow.
+          </p>
+        </div>
+        <div className="intake-door__go">
+          {intakeBest > 0 && <span className="pill-tag pill-tag--mint">YOUR BEST: {intakeBest}</span>}
+          <button type="button" className="btn-mint" onClick={onOpenIntake}>
+            START A SHIFT
+          </button>
+        </div>
+      </section>
       <CaseDrawer
+        id="case"
         heading="Full Cases"
-        tabLabel="CASE"
         tiles={tiles.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
@@ -224,19 +240,40 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
 interface CaseTile {
   caseDef: CaseDefinition;
+  /** Its place in its drawer, from 1. */
+  number: number;
   done: boolean;
   inProgress: boolean;
   result?: CaseResult;
   folder: FolderColour;
 }
 
+export function readTile(
+  cases: readonly CaseDefinition[],
+  caseDef: CaseDefinition,
+  completedIds: readonly string[],
+  results: Record<string, CaseResult>
+): CaseTile {
+  const saved = loadGameState(caseDef);
+  const started =
+    saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0;
+  return {
+    caseDef,
+    number: caseDrawer(cases, caseDef).indexOf(caseDef) + 1,
+    done: completedIds.includes(caseDef.id),
+    inProgress: started && !saved.submission,
+    result: results[caseDef.id],
+    folder: folderColour(cases, caseDef),
+  };
+}
+
 const CaseDrawer: React.FC<{
+  id: string;
   heading: string;
-  tabLabel: string;
   tiles: CaseTile[];
   onChooseCase: (caseDef: CaseDefinition) => void;
-}> = ({ heading, tabLabel, tiles, onChooseCase }) => {
-  const headingId = `drawer-${tabLabel.toLowerCase()}`;
+}> = ({ id, heading, tiles, onChooseCase }) => {
+  const headingId = `drawer-${id}`;
   return (
     <section
       aria-labelledby={headingId}
@@ -246,49 +283,56 @@ const CaseDrawer: React.FC<{
         {heading}
       </h2>
       <ul className="case-drawer">
-        {tiles.map(({ caseDef, done, inProgress, result, folder }, idx) => {
-          const colour = `color-tile--${folder}`;
-          return (
-            <li key={caseDef.id}>
-              <button
-                type="button"
-                className="case-folder"
-                data-case-id={caseDef.id}
-                onClick={() => onChooseCase(caseDef)}
-              >
-                <span
-                  className={`case-folder__tab mono-timestamp ${colour}`}
-                  style={{ '--tab-step': idx % 4 } as React.CSSProperties}
-                >
-                  {tabLabel} {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span className={`case-folder__body ${colour}`}>
-                  <span className="case-folder__label">
-                    <span className="case-folder__title">{caseDef.title}</span>
-                    <span className="case-folder__client">
-                      {caseDef.clientOrganisation}. {caseDef.clientSector}.
-                    </span>
-                  </span>
-                  <span className="case-folder__stamps">
-                    {caseDef.isFunny && (
-                      <span className="case-folder__funny">
-                        <small>CLASSIFIED</small> FUNNY
-                      </span>
-                    )}
-                    {done && (
-                      <span className="case-folder__stamp">
-                        {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
-                      </span>
-                    )}
-                    {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
-                    {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {tiles.map((tile) => (
+          <li key={tile.caseDef.id}>
+            <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+          </li>
+        ))}
       </ul>
     </section>
+  );
+};
+
+export const CaseFolder: React.FC<{
+  tile: CaseTile;
+  onChooseCase: (caseDef: CaseDefinition) => void;
+}> = ({ tile: { caseDef, number, done, inProgress, result, folder }, onChooseCase }) => {
+  const colour = `color-tile--${folder}`;
+  return (
+    <button
+      type="button"
+      className="case-folder"
+      data-case-id={caseDef.id}
+      onClick={() => onChooseCase(caseDef)}
+    >
+      <span
+        className={`case-folder__tab mono-timestamp ${colour}`}
+        style={{ '--tab-step': (number - 1) % 4 } as React.CSSProperties}
+      >
+        {caseDef.isShort ? 'QUICK' : 'CASE'} {String(number).padStart(2, '0')}
+      </span>
+      <span className={`case-folder__body ${colour}`}>
+        <span className="case-folder__label">
+          <span className="case-folder__title">{caseDef.title}</span>
+          <span className="case-folder__client">
+            {caseDef.clientOrganisation}. {caseDef.clientSector}.
+          </span>
+        </span>
+        <span className="case-folder__stamps">
+          {caseDef.isFunny && (
+            <span className="case-folder__funny">
+              <small>CLASSIFIED</small> FUNNY
+            </span>
+          )}
+          {done && (
+            <span className="case-folder__stamp">
+              {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
+            </span>
+          )}
+          {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
+          {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
+        </span>
+      </span>
+    </button>
   );
 };

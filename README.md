@@ -15,7 +15,7 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
 5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
-6. **Decide.** You submit your report once. The debrief then shows what you caught, missed and got wrong, why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
+6. **Decide.** You submit your report once. The committee stamps your findings one at a time. The debrief then shows what you caught, missed and got wrong, why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
 
 You can also give each finding a treatment, an owner, a date and a residual risk. They are not scored, but they fill the risk register in the report that you can print or save as a PDF.
 
@@ -26,6 +26,10 @@ Words with a dotted underline explain themselves when you point at them. **TERMS
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
 ![The evidence desk with ten unread documents](docs/desk.png)
+
+Promotions bring tools for your desk: a file search, then a side-by-side view, then a timeline of every date. They only cover files you have already opened, so they save effort without giving hints.
+
+Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and click the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 
 Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 

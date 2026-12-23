@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   CaseDefinition,
   DocumentRequestOption,
@@ -6,15 +6,18 @@ import type {
   GameState,
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
+import type { DeskTool } from '../engine/career';
 import { isRequestListed } from '../engine/midweek';
 import { prefersReducedMotion } from '../engine/motion';
 import { extractDocumentPins } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
+import { DeskTools } from './DeskTools';
 import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
   state: GameState;
+  tools: readonly DeskTool[];
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
   onRequestDocument: (requestId: string) => void;
 }
@@ -22,6 +25,7 @@ interface InvestigationDeskProps {
 export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
+  tools,
   onOpenDocument,
   onRequestDocument,
 }) => {
@@ -42,6 +46,10 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   const dataRoomRequests = pendingRequests.filter((r) => !r.isPublicSearch);
   const searches = pendingRequests.filter((r) => r.isPublicSearch);
 
+  const openedDocs = useMemo(
+    () => caseDef.documents.filter((d) => state.openedDocumentIds.includes(d.id)),
+    [caseDef, state.openedDocumentIds]
+  );
   const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
   const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);
 
@@ -131,6 +139,17 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   return (
     <div className="desk-grid">
       <div style={{ display: 'flex', flexDirection: 'column', gap: '52px' }}>
+        {tools.length > 0 && (
+          <DeskTools
+            tools={tools}
+            docs={openedDocs}
+            onOpenLine={(line) => {
+              const doc = openedDocs.find((d) => d.id === line.sourceId);
+              if (doc) onOpenDocument(doc, line.pinId);
+            }}
+          />
+        )}
+
         {/* Evidence Files on Desk */}
         <section aria-labelledby="desk-files-heading">
           <div className="section-header-row">
