@@ -295,6 +295,9 @@ for (const width of [360, 1280]) {
 
     for (const caseDef of PLAYABLE_CASES) {
       await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+      await expect(page.locator('.case-opening')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.case-opening')).toHaveCount(0, { timeout: 500 });
       await expect(page.locator('.opening-quote')).toContainText(caseDef.briefLeadText);
       await page.getByRole('button', { name: /ALL CASES/i }).click();
     }
