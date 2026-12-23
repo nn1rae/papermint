@@ -38,10 +38,17 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const [selectedPinToPresent, setSelectedPinToPresent] = useState<string>('');
 
   const roomRef = useRef<HTMLElement>(null);
-  // On phones the room sits below the whole roster. Wait a frame so the newly opened room has rendered.
-  const jumpToRoomOnPhone = () => {
-    if (!window.matchMedia('(max-width: 767px)').matches) return;
-    requestAnimationFrame(() => roomRef.current?.scrollIntoView({ block: 'start' }));
+  // The room sits below the whole roster. Wait a frame so the newly opened room has rendered.
+  const jumpToRoom = () => {
+    requestAnimationFrame(() => {
+      const room = roomRef.current;
+      if (!room) return;
+      room.scrollIntoView({ block: 'start' });
+      // Keep the room clear of the sticky header (on phones the header scrolls away, so this does nothing).
+      const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+      const covered = Math.max(0, headerBottom) - room.getBoundingClientRect().top;
+      if (covered > 0) window.scrollBy(0, -covered);
+    });
   };
 
   const isPersonUnlocked = selectedPerson ? unlockedPeople.has(selectedPerson.id) : false;
@@ -93,7 +100,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 }}
                 onClick={() => {
                   onSelectPerson(person.id);
-                  if (unlocked) jumpToRoomOnPhone();
+                  if (unlocked) jumpToRoom();
                 }}
               >
                 <div>
@@ -149,7 +156,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectPerson(person.id);
-                        jumpToRoomOnPhone();
+                        jumpToRoom();
                       }}
                     >
                       {isSelected ? 'ACTIVE ROOM ↓' : 'OPEN TRANSCRIPT'}
@@ -163,7 +170,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         e.stopPropagation();
                         onSelectPerson(person.id);
                         onBookInterview(person.id);
-                        jumpToRoomOnPhone();
+                        jumpToRoom();
                       }}
                     >
                       {remainingSlots >= person.slotCost

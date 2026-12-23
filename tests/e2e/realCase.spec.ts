@@ -235,25 +235,25 @@ test('phone layout: no view scrolls sideways and every tab is on screen', async 
   }
 });
 
-for (const { device, width, jumps } of [
-  { device: 'phone', width: 360, jumps: true },
-  { device: 'desktop', width: 1280, jumps: false },
-]) {
-  test(`${device} layout: opening a meeting room ${jumps ? 'jumps to it' : 'keeps the page still'}`, async ({ page }) => {
+for (const width of [360, 800, 1280]) {
+  test(`${width}px wide: opening a meeting room jumps to it, clear of the header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
-    const roomTop = () =>
-      page.locator('section[aria-labelledby="active-interview-heading"]').evaluate((el) => el.getBoundingClientRect().top);
     const cards = page.locator('section[aria-labelledby="people-roster-heading"] .color-tile');
+    // Distance from the header (or screen top) to the room; 0 too when the page cannot scroll any further.
+    const gap = () =>
+      page.evaluate(() => {
+        const room = document.querySelector('section[aria-labelledby="active-interview-heading"]')!;
+        const header = document.querySelector('.app-header')!.getBoundingClientRect().bottom;
+        const distance = room.getBoundingClientRect().top - Math.max(0, header);
+        const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        return window.scrollY > 0 && atEnd && distance > 0 ? 0 : Math.abs(distance);
+      });
     const expectRoom = async () => {
-      if (jumps) {
-        await expect.poll(async () => Math.abs(await roomTop())).toBeLessThan(5);
-      } else {
-        await page.waitForTimeout(200);
-        expect(await roomTop()).toBeGreaterThan(100);
-      }
+      await expect.poll(gap).toBeLessThan(5);
+      await expect(page.locator('#active-interview-heading')).toBeInViewport({ ratio: 1 });
     };
 
     await cards.first().getByRole('button', { name: /BOOK INTERVIEW/i }).click();
@@ -264,6 +264,24 @@ for (const { device, width, jumps } of [
     await page.evaluate(() => window.scrollTo(0, 0));
     await cards.first().getByRole('heading').click();
     await expectRoom();
+  });
+}
+
+for (const width of [360, 800, 1280]) {
+  test(`${width}px wide: shuffle button stays put for every case`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const button = page.getByRole('button', { name: /SHUFFLE RANDOM CASE/i });
+    const spots = new Set<string>();
+    const clients = new Set<string>();
+    for (let i = 0; i < 300 && clients.size < PLAYABLE_CASES.length; i++) {
+      clients.add(await page.locator('.whisper-eyebrow').innerText());
+      // Layout position, which ignores the page's fade-in and the button's press animation.
+      spots.add(await button.evaluate((el: HTMLElement) => `${el.offsetLeft},${el.offsetTop}`));
+      await button.click();
+    }
+    expect(clients.size).toBe(PLAYABLE_CASES.length);
+    expect(spots.size).toBe(1);
   });
 }
 

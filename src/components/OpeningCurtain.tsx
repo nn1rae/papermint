@@ -31,19 +31,11 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
   return (
     <main className="opening-curtain" aria-labelledby="opening-hero-title">
       <header className="opening-masthead">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="opening-topbar">
           <p className="whisper-eyebrow">
             Third-Party Risk Investigation · {caseDef.clientOrganisation}
           </p>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="opening-topbar__actions">
             {casePoolSize > 1 && (
               <button type="button" className="btn-outline-mint" onClick={onShuffleCase}>
                 SHUFFLE RANDOM CASE ({casePoolSize} LEVELS)
