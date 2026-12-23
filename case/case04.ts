@@ -29,6 +29,17 @@ export const CASE_04: CaseDefinition = {
       "17:00 LAST ORDERS"
     ]
   },
+  "midweek": {
+    "kind": "departure",
+    "personId": "person-04",
+    "email": {
+      "subject": "Folasade is away with the cider bus from Sunday",
+      "body": [
+        "A diary note. Folasade is taking the cider bus to a steam fair and leaves first thing on Sunday. She parks where there is no signal and will not be back until Tuesday.",
+        "She can still be booked until the end of Saturday. If you had not planned to see her, nothing changes. Somebody else will hold the ladder."
+      ]
+    }
+  },
   "places": [
     {
       "id": "place-01",
