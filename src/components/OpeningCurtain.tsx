@@ -11,19 +11,17 @@ import {
 
 interface OpeningCurtainProps {
   caseDef: CaseDefinition;
-  casePoolSize: number;
   soundOn: boolean;
   onToggleSound: () => void;
-  onShuffleCase: () => void;
+  onShowCases: () => void;
   onStartInvestigation: () => void;
 }
 
 export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
   caseDef,
-  casePoolSize,
   soundOn,
   onToggleSound,
-  onShuffleCase,
+  onShowCases,
   onStartInvestigation,
 }) => {
   const totalSlots = getTotalSlots(caseDef.schedule);
@@ -36,11 +34,9 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
             Third-Party Risk Investigation · {caseDef.clientOrganisation}
           </p>
           <div className="opening-topbar__actions">
-            {casePoolSize > 1 && (
-              <button type="button" className="btn-outline-mint" onClick={onShuffleCase}>
-                SHUFFLE RANDOM CASE ({casePoolSize} LEVELS)
-              </button>
-            )}
+            <button type="button" className="btn-outline-mint" onClick={onShowCases}>
+              ← ALL CASES
+            </button>
             <button
               type="button"
               className="btn-slate"

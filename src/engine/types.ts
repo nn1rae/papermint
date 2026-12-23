@@ -9,6 +9,8 @@ export type Nist1326Area =
 
 export type RiskLevel = 'low' | 'medium' | 'high';
 
+export type Confidence = 'hunch' | 'likely' | 'certain';
+
 export type VerdictChoice = 'approve' | 'approve_with_conditions' | 'reject';
 
 export type TileAccent = 'mint' | 'ultraviolet' | 'amber' | 'coral' | 'white' | 'slate';
@@ -487,6 +489,8 @@ export interface PlayerFinding {
   likelihood: RiskLevel;
   impact: RiskLevel;
   csfFunction: NistCsfFunction;
+  /** Missing on findings saved before confidence ratings existed. */
+  confidence?: Confidence;
 }
 
 export interface TimelineLogEntry {

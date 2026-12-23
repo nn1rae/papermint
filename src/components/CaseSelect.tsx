@@ -1,0 +1,171 @@
+import React, { useMemo } from 'react';
+import { loadCaseResults, loadCompletedCaseIds, pickRandomCase } from '../engine/caseSelector';
+import type { ConfidenceTally } from '../engine/evaluator';
+import { loadGameState } from '../engine/storage';
+import type { CaseDefinition } from '../engine/types';
+import { ConfidenceTallyTags } from './ConfidenceTallyTags';
+import { PixelMintLogo } from './PixelMintIcons';
+
+interface CaseSelectProps {
+  cases: readonly CaseDefinition[];
+  soundOn: boolean;
+  onToggleSound: () => void;
+  onChooseCase: (caseDef: CaseDefinition) => void;
+}
+
+const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;
+
+export const CaseSelect: React.FC<CaseSelectProps> = ({
+  cases,
+  soundOn,
+  onToggleSound,
+  onChooseCase,
+}) => {
+  const { tiles, completedIds, record } = useMemo(() => {
+    const completed = loadCompletedCaseIds();
+    const results = loadCaseResults();
+    const caseTiles = cases.map((caseDef) => {
+      const saved = loadGameState(caseDef);
+      const started =
+        saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0;
+      const done = completed.includes(caseDef.id);
+      const inProgress = started && !saved.submission;
+      return { caseDef, done, inProgress, result: results[caseDef.id] };
+    });
+
+    const played = caseTiles.flatMap((t) => (t.result ? [t.result] : []));
+    const sum = (pick: (r: (typeof played)[number]) => number) =>
+      played.reduce((total, r) => total + pick(r), 0);
+    const level = (key: keyof ConfidenceTally) => ({
+      heldUp: sum((r) => r.confidence[key].heldUp),
+      total: sum((r) => r.confidence[key].total),
+    });
+    return {
+      tiles: caseTiles,
+      completedIds: completed,
+      record:
+        played.length > 0
+          ? {
+              average: Math.round(sum((r) => r.score) / played.length),
+              caught: sum((r) => r.caught),
+              totalFindings: sum((r) => r.totalFindings),
+              wronglyAccused: sum((r) => r.wronglyAccused),
+              confidence: {
+                hunch: level('hunch'),
+                likely: level('likely'),
+                certain: level('certain'),
+              },
+            }
+          : null,
+    };
+  }, [cases]);
+
+  return (
+    <main
+      className="opening-curtain"
+      style={{ width: '100%' }}
+      aria-labelledby="case-select-title"
+    >
+      <header className="opening-masthead">
+        <div className="opening-topbar">
+          <p className="whisper-eyebrow">Third-Party Risk Investigations</p>
+          <div className="opening-topbar__actions">
+            <button
+              type="button"
+              className="btn-outline-mint"
+              onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+            >
+              PICK ONE FOR ME
+            </button>
+            <button
+              type="button"
+              className="btn-slate"
+              aria-pressed={soundOn}
+              onClick={onToggleSound}
+            >
+              SOUND: {soundOn ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+          <PixelMintLogo size={68} />
+          <h1 id="case-select-title" className="display-hero">
+            PAPERMINT
+          </h1>
+        </div>
+      </header>
+
+      {record && (
+        <section
+          aria-labelledby="track-record-heading"
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
+          <div>
+            <h2 id="track-record-heading" className="section-title">
+              Your Track Record
+            </h2>
+            <p className="section-subtitle">Only your first run of each case counts.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <span className="pill-tag pill-tag--mint">AVERAGE SCORE: {record.average} / 100</span>
+            <span className="pill-tag pill-tag--uv">
+              PROBLEMS CAUGHT: {record.caught} OF {record.totalFindings}
+            </span>
+            <span className="pill-tag pill-tag--coral">
+              FALSE ACCUSATIONS: {record.wronglyAccused}
+            </span>
+          </div>
+          <ConfidenceTallyTags tally={record.confidence} />
+        </section>
+      )}
+
+      <section
+        aria-labelledby="case-list-heading"
+        style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+      >
+        <h2 id="case-list-heading" className="section-title">
+          Choose a Case
+        </h2>
+        <ul className="case-drawer">
+          {tiles.map(({ caseDef, done, inProgress, result }, idx) => {
+            const colour = `color-tile--${FOLDER_COLOURS[idx % FOLDER_COLOURS.length]}`;
+            return (
+              <li key={caseDef.id}>
+                <button
+                  type="button"
+                  className="case-folder"
+                  data-case-id={caseDef.id}
+                  onClick={() => onChooseCase(caseDef)}
+                >
+                  <span
+                    className={`case-folder__tab mono-timestamp ${colour}`}
+                    style={{ '--tab-step': idx % 4 } as React.CSSProperties}
+                  >
+                    CASE {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className={`case-folder__body ${colour}`}>
+                    <span className="case-folder__label">
+                      <span className="case-folder__title">{caseDef.title}</span>
+                      <span className="case-folder__client">
+                        {caseDef.clientOrganisation}. {caseDef.clientSector}.
+                      </span>
+                    </span>
+                    <span className="case-folder__stamps">
+                      {done && (
+                        <span className="case-folder__stamp">
+                          {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
+                        </span>
+                      )}
+                      {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
+                      {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </main>
+  );
+};

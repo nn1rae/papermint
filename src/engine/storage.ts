@@ -86,14 +86,6 @@ export function saveGameState(state: GameState): void {
   }
 }
 
-export function clearGameState(caseId: string): void {
-  try {
-    window.localStorage.removeItem(`${STORAGE_PREFIX}${caseId}`);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export function loadSoundEnabled(): boolean {
   try {
     return window.localStorage.getItem(SOUND_PREF_KEY) === 'true';

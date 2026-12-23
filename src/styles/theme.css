@@ -731,6 +731,134 @@ a:hover,
   padding-top: 10px;
 }
 
+/* ---------- Case Selection: a Drawer of Overlapping Folders ---------- */
+.case-drawer {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each folder covers the empty bottom edge of the one behind it. */
+.case-drawer li + li {
+  margin-top: -44px;
+}
+
+/* Only the visible paper takes clicks, so the gap beside a tab still opens the folder behind it. */
+.case-drawer li {
+  pointer-events: none;
+}
+
+.case-folder {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  pointer-events: none;
+  transition: transform 180ms ease;
+}
+
+.case-folder > * {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.case-folder:hover,
+.case-folder:focus-visible {
+  transform: translateY(-12px);
+}
+
+.case-folder:focus-visible {
+  outline: none;
+}
+
+.case-folder:focus-visible .case-folder__title {
+  outline: 3px solid currentColor;
+  outline-offset: 5px;
+}
+
+.case-folder__tab {
+  display: block;
+  width: 118px;
+  height: 30px;
+  margin-left: calc(20px + var(--tab-step) * 22%);
+  padding-top: 10px;
+  border-radius: 12px 12px 0 0;
+  text-align: center;
+}
+
+.case-folder__body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 28px 64px;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -5px 16px rgba(0, 0, 0, 0.26);
+}
+
+.case-drawer li:last-child .case-folder__body {
+  padding-bottom: 28px;
+  border-radius: 16px;
+}
+
+.case-folder__label {
+  min-width: 0;
+}
+
+.case-folder__title {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 3.2vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.case-folder__client {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.case-folder__stamps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.case-folder__stamp {
+  padding: 5px 12px;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transform: rotate(-4deg);
+}
+
+@media (max-width: 600px) {
+  .case-folder__tab {
+    width: 88px;
+    margin-left: calc(12px + var(--tab-step) * 22%);
+  }
+  .case-folder__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px 64px;
+  }
+  .case-folder__stamps {
+    flex-direction: row;
+  }
+}
+
 /* ---------- Desk Layout & Tactile Stationery File Cards ---------- */
 .workspace-container {
   max-width: 1340px;

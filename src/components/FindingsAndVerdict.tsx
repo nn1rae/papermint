@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
   CaseDefinition,
+  Confidence,
   GameState,
   NistCsfFunction,
   PlayerFinding,
@@ -8,6 +9,7 @@ import type {
   StatementOption,
   VerdictChoice,
 } from '../engine/types';
+import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { PixelMintLeaf } from './PixelMintIcons';
 
 interface FindingsAndVerdictProps {
@@ -36,6 +38,12 @@ const CSF_FUNCTIONS: { code: NistCsfFunction; label: string }[] = [
 ];
 
 const RISK_LEVELS: RiskLevel[] = ['low', 'medium', 'high'];
+
+const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
+  { value: 'hunch', odds: 'Under 50% sure' },
+  { value: 'likely', odds: '50 to 80% sure' },
+  { value: 'certain', odds: 'Over 80% sure' },
+];
 
 // Cases list parts in matching topic order, so showing file order would hint at which parts belong together.
 const alphabetical = (options: StatementOption[]) =>
@@ -69,6 +77,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const [likelihood, setLikelihood] = useState<RiskLevel>('medium');
   const [impact, setImpact] = useState<RiskLevel>('high');
   const [csfFunction, setCsfFunction] = useState<NistCsfFunction>('PR');
+  const [confidence, setConfidence] = useState<Confidence>('likely');
   const [confirmingSubmit, setConfirmingSubmit] = useState<boolean>(false);
 
   useEffect(() => {
@@ -99,6 +108,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     setLikelihood('medium');
     setImpact('high');
     setCsfFunction('PR');
+    setConfidence('likely');
   };
 
   const handleLoadForEdit = (finding: PlayerFinding) => {
@@ -110,6 +120,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     setLikelihood(finding.likelihood);
     setImpact(finding.impact);
     setCsfFunction(finding.csfFunction);
+    setConfidence(finding.confidence ?? 'likely');
   };
 
   const canSaveFinding =
@@ -131,6 +142,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
       likelihood,
       impact,
       csfFunction,
+      confidence,
     });
     resetForm();
   };
@@ -195,6 +207,11 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     <span className="pill-tag pill-tag--outline">
                       LIKELIHOOD: {f.likelihood.toUpperCase()} · IMPACT: {f.impact.toUpperCase()}
                     </span>
+                    {f.confidence && (
+                      <span className="pill-tag pill-tag--outline">
+                        CONFIDENCE: {f.confidence.toUpperCase()}
+                      </span>
+                    )}
                   </div>
 
                   {!state.submission && (
@@ -517,6 +534,40 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            <div role="group" aria-labelledby="confidence-label">
+              <span
+                id="confidence-label"
+                className="mono-kicker"
+                style={{ display: 'block', marginBottom: '8px' }}
+              >
+                4. HOW SURE ARE YOU?
+              </span>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '10px',
+                }}
+              >
+                {CONFIDENCE_LEVELS.map(({ value, odds }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={confidence === value ? 'btn-mint' : 'btn-slate'}
+                    aria-pressed={confidence === value}
+                    onClick={() => setConfidence(value)}
+                    style={{ flexDirection: 'column', gap: '4px', padding: '10px' }}
+                  >
+                    <span>{value.toUpperCase()}</span>
+                    <span style={{ fontSize: '0.75rem', textTransform: 'none' }}>
+                      {odds} · right +{CONFIDENCE_STAKES[value].right}, wrong −
+                      {CONFIDENCE_STAKES[value].wrong}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
 

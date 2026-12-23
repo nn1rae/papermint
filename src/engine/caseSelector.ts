@@ -1,8 +1,17 @@
+import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import type { CaseDefinition } from './types';
 
 const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
 const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
-const LAST_CASE_STORAGE_KEY = 'papermint:last-case-id:v1';
+const CASE_RESULTS_STORAGE_KEY = 'papermint:case-results:v1';
+
+export interface CaseResult {
+  score: number;
+  caught: number;
+  totalFindings: number;
+  wronglyAccused: number;
+  confidence: ConfidenceTally;
+}
 
 export function loadCompletedCaseIds(): string[] {
   try {
@@ -24,7 +33,39 @@ export function markCaseCompleted(caseId: string): void {
         JSON.stringify([...existing, caseId])
       );
     }
-    window.localStorage.setItem(LAST_CASE_STORAGE_KEY, caseId);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadCaseResults(): Record<string, CaseResult> {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(CASE_RESULTS_STORAGE_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Stores the result of a first run. Replays are ignored, because the debrief has already
+ * given the answers away. Call before `markCaseCompleted`.
+ */
+export function recordFirstResult(caseId: string, evaluation: DebriefEvaluation): void {
+  if (loadCompletedCaseIds().includes(caseId)) return;
+  const result: CaseResult = {
+    score: evaluation.normalizedScore,
+    caught: evaluation.caught.length,
+    totalFindings:
+      evaluation.caught.length + evaluation.misjudged.length + evaluation.missed.length,
+    wronglyAccused: evaluation.wronglyAccused.length,
+    confidence: tallyConfidence(evaluation),
+  };
+  try {
+    window.localStorage.setItem(
+      CASE_RESULTS_STORAGE_KEY,
+      JSON.stringify({ ...loadCaseResults(), [caseId]: result })
+    );
   } catch {
     // Ignore storage errors
   }
@@ -72,30 +113,20 @@ export function pickRandomCase(
   return finalPool[index];
 }
 
-/**
- * Resolves the active case on page load:
- * - Resumes the saved in-progress case from localStorage so reloads never lose work.
- * - On a fresh visit (or if saved ID no longer exists), randomly selects from `pool`
- *   and persists the selection.
- */
-export function resolveInitialCase(pool: readonly CaseDefinition[]): CaseDefinition {
-  if (pool.length === 0) {
-    throw new Error('CASE_POOL must contain at least one CaseDefinition.');
-  }
+/** The case to resume on page load, or null when the player should choose one. */
+export function loadActiveCase(pool: readonly CaseDefinition[]): CaseDefinition | null {
   try {
     const savedId = window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY);
-    if (savedId) {
-      const match = pool.find((c) => c.id === savedId);
-      if (match) return match;
-    }
-    const lastId = window.localStorage.getItem(LAST_CASE_STORAGE_KEY);
-    const chosen = pickRandomCase(pool, {
-      excludeCaseId: lastId,
-      completedIds: loadCompletedCaseIds(),
-    });
-    saveActiveCaseId(chosen.id);
-    return chosen;
+    return pool.find((c) => c.id === savedId) ?? null;
   } catch {
-    return pool[0];
+    return null;
+  }
+}
+
+export function clearActiveCaseId(): void {
+  try {
+    window.localStorage.removeItem(ACTIVE_CASE_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
   }
 }

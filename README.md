@@ -14,14 +14,14 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 2. **Pin.** Any line, log row, table cell or diagram node can go on your evidence board.
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
-5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk and pick a NIST CSF 2.0 function.
+5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
 6. **Decide.** You submit your report once. The debrief then shows what you caught, missed and got wrong.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
 ![The evidence desk with ten unread documents](docs/desk.png)
 
-There are twelve cases, including a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the twelve cases from the opening screen, which also keeps your track record. Only your first run of a case counts. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.

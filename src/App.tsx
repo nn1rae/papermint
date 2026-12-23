@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
+import { CaseSelect } from './components/CaseSelect';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
@@ -20,16 +21,16 @@ import {
 } from './components/ReactiveWorldLayer';
 import { soundEngine } from './engine/audio';
 import {
-  loadCompletedCaseIds,
+  clearActiveCaseId,
+  loadActiveCase,
   markCaseCompleted,
-  pickRandomCase,
-  resolveInitialCase,
+  recordFirstResult,
   saveActiveCaseId,
 } from './engine/caseSelector';
-import { exportInvestigationMarkdown } from './engine/evaluator';
+import { decodeCaseSolution } from './engine/codec';
+import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
 import { buildPinRegistry } from './engine/pinRegistry';
 import {
-  clearGameState,
   createInitialGameState,
   formatSlotTimestamp,
   getTotalSlots,
@@ -45,14 +46,18 @@ import type {
   EvidenceDocument,
   GameState,
   PlayerFinding,
+  PlayerSubmission,
   VerdictChoice,
 } from './engine/types';
 
 type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
 
 export const App: React.FC = () => {
-  const [caseDef, setCaseDef] = useState<CaseDefinition>(() =>
-    resolveInitialCase(PLAYABLE_CASES)
+  const [caseDef, setCaseDef] = useState<CaseDefinition>(
+    () => loadActiveCase(PLAYABLE_CASES) ?? PLAYABLE_CASES[0]
+  );
+  const [choosingCase, setChoosingCase] = useState<boolean>(
+    () => loadActiveCase(PLAYABLE_CASES) === null
   );
   const pinRegistry = useMemo(() => buildPinRegistry(caseDef), [caseDef]);
   const totalSlots = getTotalSlots(caseDef.schedule);
@@ -127,41 +132,26 @@ export const App: React.FC = () => {
     URL.revokeObjectURL(url);
   }, [caseDef, state]);
 
-  const handleRestartCase = () => {
-    clearGameState(caseDef.id);
-    if (PLAYABLE_CASES.length > 1) {
-      const nextCase = pickRandomCase(PLAYABLE_CASES, {
-        excludeCaseId: caseDef.id,
-        completedIds: loadCompletedCaseIds(),
-      });
-      saveActiveCaseId(nextCase.id);
-      clearGameState(nextCase.id);
-      setCaseDef(nextCase);
-      setState(createInitialGameState(nextCase));
-      setActivePersonId(nextCase.people[0]?.id ?? null);
-    } else {
-      setState(createInitialGameState(caseDef));
-    }
+  const openCase = (nextCase: CaseDefinition, nextState: GameState) => {
+    soundEngine.playGlassTap();
+    saveActiveCaseId(nextCase.id);
+    setCaseDef(nextCase);
+    setState(nextState);
+    setActivePersonId(nextCase.people[0]?.id ?? null);
+    setPreselectedFindingPins(null);
     setOpenDocumentId(null);
     setHighlightPinId(null);
     setActiveTab('desk');
     setShowSealTheatre(false);
+    setChoosingCase(false);
+    window.scrollTo({ top: 0 });
   };
 
-  const handleShuffleCase = () => {
-    if (PLAYABLE_CASES.length <= 1) return;
+  const handleShowCases = () => {
     soundEngine.playGlassTap();
-    const nextCase = pickRandomCase(PLAYABLE_CASES, {
-      excludeCaseId: caseDef.id,
-      completedIds: loadCompletedCaseIds(),
-    });
-    saveActiveCaseId(nextCase.id);
-    setCaseDef(nextCase);
-    setState(loadGameState(nextCase));
-    setActivePersonId(nextCase.people[0]?.id ?? null);
-    setOpenDocumentId(null);
-    setHighlightPinId(null);
-    setActiveTab('desk');
+    clearActiveCaseId();
+    setChoosingCase(true);
+    window.scrollTo({ top: 0 });
   };
 
   const handleStartInvestigation = () => {
@@ -392,17 +382,28 @@ export const App: React.FC = () => {
   const handleSubmitFinalReport = () => {
     if (state.submission) return;
     soundEngine.playSealReport();
+    const submission: PlayerSubmission = {
+      verdict: state.draftVerdict,
+      conditions: state.draftConditions,
+      rationale: state.draftRationale,
+      submittedAtSlot: state.slotsSpent,
+    };
+    // The report is sealed from here on, so the solution may be decoded.
+    recordFirstResult(
+      caseDef.id,
+      evaluateCaseSubmission(
+        caseDef,
+        decodeCaseSolution(caseDef.encodedSolution),
+        state.findings,
+        submission
+      )
+    );
     markCaseCompleted(caseDef.id);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
       ...prev,
-      submission: {
-        verdict: prev.draftVerdict,
-        conditions: prev.draftConditions,
-        rationale: prev.draftRationale,
-        submittedAtSlot: prev.slotsSpent,
-      },
+      submission,
       timelineLog: [
         ...prev.timelineLog,
         {
@@ -410,7 +411,7 @@ export const App: React.FC = () => {
           slotIndex: prev.slotsSpent,
           timestampLabel: ts,
           kicker: 'REPORT FILED',
-          headline: `Submitted recommendation: ${prev.draftVerdict.replace(/_/g, ' ').toUpperCase()}`,
+          headline: `Submitted recommendation: ${submission.verdict.replace(/_/g, ' ').toUpperCase()}`,
           accent: 'mint',
         },
       ],
@@ -422,6 +423,21 @@ export const App: React.FC = () => {
     : null;
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
+  // 0. Case Selection
+  if (choosingCase) {
+    return (
+      <>
+        <ReactiveWorldLayer />
+        <CaseSelect
+          cases={PLAYABLE_CASES}
+          soundOn={soundOn}
+          onToggleSound={handleToggleSound}
+          onChooseCase={(next) => openCase(next, loadGameState(next))}
+        />
+      </>
+    );
+  }
+
   // 1. Opening Assignment Theatre
   if (!state.hasCompletedIntro && !state.submission) {
     return (
@@ -429,10 +445,9 @@ export const App: React.FC = () => {
         <ReactiveWorldLayer />
         <OpeningCurtain
           caseDef={caseDef}
-          casePoolSize={PLAYABLE_CASES.length}
           soundOn={soundOn}
           onToggleSound={handleToggleSound}
-          onShuffleCase={handleShuffleCase}
+          onShowCases={handleShowCases}
           onStartInvestigation={handleStartInvestigation}
         />
       </>
@@ -497,10 +512,10 @@ export const App: React.FC = () => {
         <ReactiveWorldLayer />
         <DebriefScreen
           caseDef={caseDef}
-          hasMultipleCases={PLAYABLE_CASES.length > 1}
           state={state}
           onExportMarkdown={handleExportMarkdown}
-          onRestartCase={handleRestartCase}
+          onRestartCase={() => openCase(caseDef, createInitialGameState(caseDef))}
+          onShowCases={handleShowCases}
         />
       </>
     );

@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo } from 'react';
 import { soundEngine } from '../engine/audio';
 import { decodeCaseSolution } from '../engine/codec';
-import { evaluateCaseSubmission } from '../engine/evaluator';
+import { evaluateCaseSubmission, tallyConfidence } from '../engine/evaluator';
 import { buildPinRegistry } from '../engine/pinRegistry';
-import type { CaseDefinition, GameState, VerdictChoice } from '../engine/types';
+import type { CaseDefinition, Confidence, GameState, VerdictChoice } from '../engine/types';
+import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
 
 interface DebriefScreenProps {
   caseDef: CaseDefinition;
-  hasMultipleCases?: boolean;
   state: GameState;
   onExportMarkdown: () => void;
   onRestartCase: () => void;
+  onShowCases: () => void;
 }
 
 const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
@@ -22,10 +23,10 @@ const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
 
 export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   caseDef,
-  hasMultipleCases = false,
   state,
   onExportMarkdown,
   onRestartCase,
+  onShowCases,
 }) => {
   const submission = state.submission!;
 
@@ -104,7 +105,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               EXPORT MY NOTES (.MD)
             </button>
             <button type="button" className="btn-slate" onClick={onRestartCase}>
-              {hasMultipleCases ? 'NEXT RANDOM CASE →' : 'NEW RUN / RESET'}
+              PLAY AGAIN
+            </button>
+            <button type="button" className="btn-slate" onClick={onShowCases}>
+              ALL CASES →
             </button>
           </div>
         </div>
@@ -159,6 +163,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </div>
         </div>
       </section>
+
+      <ConfidenceTallyTags tally={tallyConfidence(evaluation)} />
 
       {/* Arguable Verdict & Side-by-Side Rationale Comparison */}
       <section
@@ -306,22 +312,24 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           Findings &amp; Trail of Evidence
         </h2>
 
-        {evaluation.caught.map(({ solutionFinding: sf, notes }) => (
+        {evaluation.caught.map(({ solutionFinding: sf, playerFinding, notes }) => (
           <FindingDebriefCard
             key={sf.id}
             badgeLabel="CAUGHT"
             badgeClass="pill-tag--mint"
             finding={sf}
+            confidence={playerFinding.confidence}
             extraNotes={notes}
           />
         ))}
 
-        {evaluation.misjudged.map(({ solutionFinding: sf, issues }) => (
+        {evaluation.misjudged.map(({ solutionFinding: sf, playerFinding, issues }) => (
           <FindingDebriefCard
             key={sf.id}
             badgeLabel="MISJUDGED"
             badgeClass="pill-tag--amber"
             finding={sf}
+            confidence={playerFinding.confidence}
             extraNotes={issues}
           />
         ))}
@@ -358,6 +366,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             >
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
                 <span className="pill-tag pill-tag--coral">FALSE ACCUSATION #{idx + 1}</span>
+                <ConfidenceTag confidence={wa.playerFinding.confidence} />
                 <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
                   −{wa.penaltyPoints} PTS
                 </span>
@@ -438,12 +447,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
 };
 
+const ConfidenceTag: React.FC<{ confidence?: Confidence }> = ({ confidence }) =>
+  confidence ? (
+    <span className="pill-tag pill-tag--outline">YOU SAID: {confidence.toUpperCase()}</span>
+  ) : null;
+
 const FindingDebriefCard: React.FC<{
   badgeLabel: string;
   badgeClass: string;
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
+  confidence?: Confidence;
   extraNotes: string[];
-}> = ({ badgeLabel, badgeClass, finding, extraNotes }) => (
+}> = ({ badgeLabel, badgeClass, finding, confidence, extraNotes }) => (
   <article
     style={{
       border: '1px solid var(--border-hairline)',
@@ -458,6 +473,7 @@ const FindingDebriefCard: React.FC<{
     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
       <span className={`pill-tag ${badgeClass}`}>{badgeLabel}</span>
       <span className="pill-tag pill-tag--outline">{finding.id}</span>
+      <ConfidenceTag confidence={confidence} />
       <span className="pill-tag pill-tag--outline">
         RISK: {finding.likelihood.toUpperCase()} / {finding.impact.toUpperCase()}
       </span>

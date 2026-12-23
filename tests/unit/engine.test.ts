@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { pickRandomCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { evaluateCaseSubmission, exportInvestigationMarkdown } from '../../src/engine/evaluator';
+import {
+  evaluateCaseSubmission,
+  exportInvestigationMarkdown,
+  tallyConfidence,
+} from '../../src/engine/evaluator';
 import { createInitialGameState } from '../../src/engine/storage';
+import type { Confidence } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 
 describe('Case codec, validator, evaluator, and exporter', () => {
@@ -93,6 +98,51 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(carefulEval.wronglyAccused.length).toBe(0);
     expect(carefulEval.totalScore).toBeGreaterThan(lazyEval.totalScore + 30);
     expect(carefulEval.totalScore).toBeGreaterThan(accuseAllEval.totalScore + 25);
+  });
+
+  it('raises the stakes with confidence, and scores unrated findings from old saves as before', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const sf = solution.findings[0];
+    const run = (confidence?: Confidence) =>
+      evaluateCaseSubmission(
+        DEMO_CASE,
+        solution,
+        [
+          {
+            id: 'right',
+            pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
+            claimPartId: sf.claimPartId,
+            evidencePartId: sf.evidencePartId,
+            impactPartId: sf.impactPartId,
+            likelihood: sf.likelihood,
+            impact: sf.impact,
+            csfFunction: sf.csfFunction,
+            confidence,
+          },
+          {
+            id: 'wrong',
+            pinIds: [],
+            claimPartId: 'none',
+            evidencePartId: 'none',
+            impactPartId: 'none',
+            likelihood: 'low',
+            impact: 'low',
+            csfFunction: 'GV',
+            confidence,
+          },
+        ],
+        { verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0 }
+      );
+    const points = (confidence?: Confidence) => {
+      const ev = run(confidence);
+      return [ev.caught[0].pointsAwarded, ev.wronglyAccused[0].penaltyPoints];
+    };
+
+    expect(points('hunch')).toEqual([14, 10]);
+    expect(points('likely')).toEqual([18, 14]);
+    expect(points('certain')).toEqual([20, 22]);
+    expect(points(undefined)).toEqual([20, 14]);
+    expect(tallyConfidence(run('certain')).certain).toEqual({ heldUp: 1, total: 2 });
   });
 
   it('exports Markdown with training disclaimer at top and without model answers', () => {

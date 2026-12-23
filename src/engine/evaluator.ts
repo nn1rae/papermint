@@ -2,6 +2,7 @@ import { buildPinRegistry } from './pinRegistry';
 import type {
   CaseDefinition,
   CaseSolution,
+  Confidence,
   GameState,
   PlayerFinding,
   PlayerSubmission,
@@ -42,6 +43,42 @@ export interface DebriefEvaluation {
   misjudged: MisjudgedFindingResult[];
   missed: SolutionFinding[];
   wronglyAccused: WrongAccusationResult[];
+}
+
+/**
+ * Points for a clean catch and a false accusation. Break-even odds are 50% between hunch and
+ * likely, and 80% between likely and certain, so an honest rating is always the best one.
+ */
+export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: number }> = {
+  hunch: { right: 14, wrong: 10 },
+  likely: { right: 18, wrong: 14 },
+  certain: { right: 20, wrong: 22 },
+};
+
+/** Keeps the original scoring for findings saved before confidence ratings existed. */
+const UNRATED_STAKES = { right: 20, wrong: 14 };
+
+const stakesFor = (pf: PlayerFinding) =>
+  pf.confidence ? CONFIDENCE_STAKES[pf.confidence] : UNRATED_STAKES;
+
+export type ConfidenceTally = Record<Confidence, { heldUp: number; total: number }>;
+
+/** Counts how many findings at each confidence level were caught cleanly. */
+export function tallyConfidence(evaluation: DebriefEvaluation): ConfidenceTally {
+  const tally: ConfidenceTally = {
+    hunch: { heldUp: 0, total: 0 },
+    likely: { heldUp: 0, total: 0 },
+    certain: { heldUp: 0, total: 0 },
+  };
+  const count = (pf: PlayerFinding, heldUp: number) => {
+    if (!pf.confidence) return;
+    tally[pf.confidence].total += 1;
+    tally[pf.confidence].heldUp += heldUp;
+  };
+  evaluation.caught.forEach((c) => count(c.playerFinding, 1));
+  evaluation.misjudged.forEach((m) => count(m.playerFinding, 0));
+  evaluation.wronglyAccused.forEach((w) => count(w.playerFinding, 0));
+  return tally;
 }
 
 const RISK_ORDER: Record<RiskLevel, number> = {
@@ -164,7 +201,7 @@ export function evaluateCaseSubmission(
       iDist <= 1;
 
     if (isCaught) {
-      let pts = 20;
+      let pts = stakesFor(pf).right;
       const notes: string[] = [];
       if (!cand.impactPartMatch) {
         pts -= 2;
@@ -221,7 +258,7 @@ export function evaluateCaseSubmission(
 
     wronglyAccused.push({
       playerFinding: pf,
-      penaltyPoints: 14,
+      penaltyPoints: stakesFor(pf).wrong,
       reason,
       matchedFalseAlarmTitle: matchedAlarm?.title,
     });
@@ -345,6 +382,7 @@ export function exportInvestigationMarkdown(
       lines.push(
         `- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`
       );
+      if (f.confidence) lines.push(`- **Confidence:** ${f.confidence.toUpperCase()}`);
       lines.push(
         `- **What was claimed:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
       );

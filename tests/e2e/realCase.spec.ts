@@ -225,6 +225,7 @@ async function readDebriefNormalizedScore(page: Page): Promise<number> {
 
 test('phone layout: no view scrolls sideways and every tab is on screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   const tabs = page.locator('.nav-tab');
@@ -238,6 +239,7 @@ test('phone layout: no view scrolls sideways and every tab is on screen', async 
 for (const width of [360, 800, 1280]) {
   test(`${width}px wide: opening a meeting room jumps to it, clear of the header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
+    await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
     await page.goto('/');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
@@ -267,25 +269,74 @@ for (const width of [360, 800, 1280]) {
   });
 }
 
-for (const width of [360, 800, 1280]) {
-  test(`${width}px wide: shuffle button stays put for every case`, async ({ page }) => {
+for (const width of [360, 1280]) {
+  test(`${width}px wide: every case can be chosen, left and resumed`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    const button = page.getByRole('button', { name: /SHUFFLE RANDOM CASE/i });
-    const spots = new Set<string>();
-    const clients = new Set<string>();
-    for (let i = 0; i < 300 && clients.size < PLAYABLE_CASES.length; i++) {
-      clients.add(await page.locator('.whisper-eyebrow').innerText());
-      // Layout position, which ignores the page's fade-in and the button's press animation.
-      spots.add(await button.evaluate((el: HTMLElement) => `${el.offsetLeft},${el.offsetTop}`));
-      await button.click();
+    await expect(page.locator('[data-case-id]')).toHaveCount(PLAYABLE_CASES.length);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    for (const caseDef of PLAYABLE_CASES) {
+      await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+      await expect(page.locator('.opening-quote')).toContainText(caseDef.briefLeadText);
+      await page.getByRole('button', { name: /ALL CASES/i }).click();
     }
-    expect(clients.size).toBe(PLAYABLE_CASES.length);
-    expect(spots.size).toBe(1);
+
+    const tile = page.locator(`[data-case-id="${PLAYABLE_CASES[1].id}"]`);
+    await expect(tile).toContainText('NEW');
+    await tile.click();
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await page.locator('[data-doc-id]').first().click();
+    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+    await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
+    await page.getByRole('button', { name: /ALL CASES/i }).click();
+    await expect(tile).toContainText('IN PROGRESS');
+    await page.reload();
+    await expect(tile).toContainText('IN PROGRESS');
   });
 }
 
+test('the edge of a folder beside the next tab opens that folder, not the next one', async ({ page }) => {
+  await page.goto('/');
+  const next = page.locator(`[data-case-id="${PLAYABLE_CASES[1].id}"]`);
+  await next.scrollIntoViewIfNeeded();
+  const box = (await next.boundingBox())!;
+  await page.mouse.click(box.x + 10, box.y + 6);
+  await expect(page.locator('.opening-quote')).toContainText(PLAYABLE_CASES[0].briefLeadText);
+});
+
+test('the track record keeps the first run and ignores replays', async ({ page }) => {
+  const caseDef = PLAYABLE_CASES[0];
+  const { recommended } = decodeCaseSolution(caseDef.encodedSolution).verdict;
+  const optionIndex = { approve: 0, approve_with_conditions: 1, reject: 2 };
+  const file = async (verdictIndex: number) => {
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    await page.getByRole('radio').nth(verdictIndex).click();
+    await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    return readDebriefNormalizedScore(page);
+  };
+
+  await page.goto('/');
+  const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
+  await tile.click();
+  const first = await file(optionIndex[recommended]);
+  await page.getByRole('button', { name: 'PLAY AGAIN' }).click();
+  const second = await file((optionIndex[recommended] + 1) % 3);
+  expect(second).not.toBe(first);
+
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await expect(tile).toContainText(`FIRST RUN: ${first}`);
+  await expect(page.getByText(`AVERAGE SCORE: ${first} / 100`)).toBeVisible();
+  await tile.click();
+  await expect(page.getByTestId('debrief-screen')).toBeVisible();
+});
+
 test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
+  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
@@ -439,6 +490,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
         .click();
 
       await carefulPage.locator('#csf-function-select').selectOption(f.csfFunction);
+      await carefulPage.getByRole('button', { name: /^CERTAIN/ }).click();
       await carefulPage.getByRole('button', { name: /ADD FINDING TO REPORT/i }).click();
     }
 
