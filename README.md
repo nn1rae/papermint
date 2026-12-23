@@ -21,7 +21,7 @@ The game never hints that you missed something. Until the debrief, being observa
 
 ![The evidence desk with ten unread documents](docs/desk.png)
 
-There are eleven cases, including a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+There are twelve cases, including a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
