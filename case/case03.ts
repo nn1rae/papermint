@@ -3467,7 +3467,13 @@ export const CASE_03: CaseDefinition = {
           ],
           "reaction": "That is the view, yes. It fills from the live index every night for the dashboards, so it was sitting there. Eleven site codes, one for each trust we run. If Ellerwick joins it would make twelve.",
           "reactionPinId": "p04-rp01",
-          "reactionContextLabel": "Kellanby · Shown the training rows"
+          "reactionContextLabel": "Kellanby · Shown the training rows",
+          "early": {
+            "questionId": "p04-q01",
+            "reaction": "Oh, you have found my tables! It is rows and rows of counting, honestly, I could bore you for an hour. Nobody ever wants the tables. They want to know if it is AI.",
+            "reactionPinId": "p04-rp03",
+            "reactionContextLabel": "Kellanby · Shown the booking tables"
+          }
         },
         {
           "id": "p04-r02",
@@ -3602,7 +3608,13 @@ export const CASE_03: CaseDefinition = {
           ],
           "reaction": "Engineering sent me the job reports for Slough and Cardiff and I signed on those. For anything on paper I would have to ask Radek.",
           "reactionPinId": "p06-rp02",
-          "reactionContextLabel": "Cranswold · Shown the destruction certificate"
+          "reactionContextLabel": "Cranswold · Shown the destruction certificate",
+          "early": {
+            "questionId": "p06-q01",
+            "reaction": "That contract ended in the spring and the file is closed. I have not heard a word from them since. I would rather not go through somebody else’s paperwork with you, if you do not mind.",
+            "reactionPinId": "p06-rp03",
+            "reactionContextLabel": "Cranswold · Shown the Wexcombe Vale papers"
+          }
         }
       ]
     },

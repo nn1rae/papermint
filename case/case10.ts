@@ -4125,7 +4125,13 @@ export const CASE_10: CaseDefinition = {
           ],
           "reaction": "Give me that. The leaf went to the door. So what was under the window was . . . I raised Boadicea from a seed. I know her. I’d have said that I knew her. That’s Io’s plant in bud, isn’t it? And I’ve had my picture took with it.",
           "reactionPinId": "i01-p05",
-          "reactionContextLabel": "Hebblewick · Shown the move in March"
+          "reactionContextLabel": "Hebblewick · Shown the move in March",
+          "early": {
+            "questionId": "q01-2",
+            "reaction": "I was off with my knee. Other folk kept the books, and I dare say they did their best. I know what’s in my own house, thank you. I don’t need it reading out to me.",
+            "reactionPinId": "i01-p06",
+            "reactionContextLabel": "Hebblewick · Shown the winter papers"
+          }
         }
       ]
     },
@@ -4504,7 +4510,13 @@ export const CASE_10: CaseDefinition = {
           ],
           "reaction": "All right. The lamps went out. It was twelve minutes and the new batteries take six weeks, and you were all deciding in three. I thought that nobody would ever need them.",
           "reactionPinId": "i07-p04",
-          "reactionContextLabel": "Lonsborough · Shown the lamp test"
+          "reactionContextLabel": "Lonsborough · Shown the lamp test",
+          "early": {
+            "questionId": "q07-3",
+            "reaction": "Oh, that’s a lovely thing to have kept. We were over there half of August, I hardly saw my own bed. Now, have you seen her on the big screen? Stand here. No, here. You get the whole of the frill.",
+            "reactionPinId": "i07-p07",
+            "reactionContextLabel": "Lonsborough · Shown papers from August"
+          }
         },
         {
           "id": "x07-2",

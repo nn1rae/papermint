@@ -4394,7 +4394,13 @@ export const CASE_11: CaseDefinition = {
           ],
           "reaction": "It goes round whatever is open. And I have had her open every Thursday since the spring. Let me see the page. YES, and then YESTEREVE. I had not looked. I could not quite bring myself to look. So I kept her out of the book by sitting up with her.",
           "reactionPinId": "i01-p06",
-          "reactionContextLabel": "Barnaby · YESTERDAY"
+          "reactionContextLabel": "Barnaby · YESTERDAY",
+          "early": {
+            "questionId": "q-01-3",
+            "reaction": "That is about the machine, I think, and the machine and I keep different hours. I have never read a page of it with pleasure. Would you like a biscuit? You will have to eat it over there.",
+            "reactionPinId": "i01-p10",
+            "reactionContextLabel": "Barnaby · Shown Headword papers"
+          }
         },
         {
           "id": "x-01-4",
@@ -4909,7 +4915,13 @@ export const CASE_11: CaseDefinition = {
           ],
           "reaction": "I have known for thirteen months. I told myself that a picture of a slip is a slip. Then I had to sign it, and I looked for a word that was not quite a lie. Barnaby would have struck it out.",
           "reactionPinId": "i07-p06",
-          "reactionContextLabel": "Dorothea · The certificate"
+          "reactionContextLabel": "Dorothea · The certificate",
+          "early": {
+            "questionId": "q-07-2",
+            "reaction": "Paper. We make a great deal of it, for people who are supposed to have given it up. I expect that it says what it says. Is Kwame still putting a comma before “and”? I never could break him of it.",
+            "reactionPinId": "i07-p08",
+            "reactionContextLabel": "Dorothea · Shown papers about the slips"
+          }
         },
         {
           "id": "x-07-4",

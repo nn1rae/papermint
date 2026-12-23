@@ -4774,7 +4774,13 @@ export const CASE_07: CaseDefinition = {
           ],
           "reaction": "That time is right, that was me, fetching the bag. But it was the doctor’s door I opened. Mr Nuttersall’s is the other side of the club car. I never went near it.",
           "reactionPinId": "p01-rp03",
-          "reactionContextLabel": "Haskellan · Shown the entry for E4"
+          "reactionContextLabel": "Haskellan · Shown the entry for E4",
+          "early": {
+            "questionId": "p01-q02",
+            "reaction": "A steward’s card opens doors. That’s what it’s for. I was up and down the train all night and I’d not swear to every handle. Is somebody saying something about me?",
+            "reactionPinId": "p01-rp04",
+            "reactionContextLabel": "Haskellan · Shown the E4 papers"
+          }
         }
       ]
     },

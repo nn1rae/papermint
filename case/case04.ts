@@ -3997,7 +3997,13 @@ export const CASE_04: CaseDefinition = {
           ],
           "reaction": "Verena has a few companies. I did not know about a farm. I did not. Can I ring you back?",
           "reactionPinId": "p07-rp03",
-          "reactionContextLabel": "Kilvingham · Shown the farm email"
+          "reactionContextLabel": "Kilvingham · Shown the farm email",
+          "early": {
+            "questionId": "p07-q01",
+            "reaction": "Festivals are a small world. Everybody has looked at everybody’s fields, and everybody turns up on somebody’s paperwork. I would not build much on one page. Can we talk about the gate? I love the gate.",
+            "reactionPinId": "p07-rp04",
+            "reactionContextLabel": "Kilvingham · Shown farm and company papers"
+          }
         }
       ]
     },

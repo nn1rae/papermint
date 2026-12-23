@@ -3901,7 +3901,13 @@ export const CASE_12: CaseDefinition = {
           ],
           "reaction": "Two cables off when I anchored. Four and a half when she held. Yes. I can subtract.",
           "reactionPinId": "i01-p09",
-          "reactionContextLabel": "Torquil Haddesley · Reply 6"
+          "reactionContextLabel": "Torquil Haddesley · Reply 6",
+          "early": {
+            "questionId": "i01-q1",
+            "reaction": "I write things down so that I need not be asked about them. It is a poor anchorage and it was a poor night. Will you take tea? There is a bun, if you have not already been given one.",
+            "reactionPinId": "i01-p12",
+            "reactionContextLabel": "Torquil Haddesley · Reply 9"
+          }
         },
         {
           "id": "i01-r7",
@@ -3978,7 +3984,13 @@ export const CASE_12: CaseDefinition = {
           ],
           "reaction": "You can see that, can you? Well. You’re the first that’s looked. Six is mine. The rest aren’t my way round. My hands went the first week of December. They shake. I clip my card in at eight o’clock because the box won’t start without one, and hers has never been set up to open it. Then I hold the lamp.",
           "reactionPinId": "i02-p04",
-          "reactionContextLabel": "Wilf Cattermoss · Reply 1"
+          "reactionContextLabel": "Wilf Cattermoss · Reply 1",
+          "early": {
+            "questionId": "i02-q3",
+            "reaction": "Them’s joints. They’ve all been done and they all passed, every one. I’m not going through my old joints in my last week, thank you. Mind that lamp.",
+            "reactionPinId": "i02-p10",
+            "reactionContextLabel": "Wilf Cattermoss · Reply 7"
+          }
         },
         {
           "id": "i02-r2",

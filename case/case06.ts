@@ -5015,7 +5015,13 @@ export const CASE_06: CaseDefinition = {
           ],
           "reaction": "Oh. The letters. They are two inches tall, that is why. I could not see the cards any more. Bea has been reading me menus since October. If they are big enough for anybody else to read then that is my doing. Please do not put the menus in your report.",
           "reactionPinId": "p01-rp01",
-          "reactionContextLabel": "Tollerfield · Shown the glass"
+          "reactionContextLabel": "Tollerfield · Shown the glass",
+          "early": {
+            "questionId": "p01-q02",
+            "reaction": "It is television, darling. Everything in there shines, and on a warm night so do I. You want Florian for that sort of thing. He will give you an hour on it, and you will not get the hour back.",
+            "reactionPinId": "p01-rp03",
+            "reactionContextLabel": "Tollerfield · Shown the shine"
+          }
         },
         {
           "id": "p01-r02",
@@ -5431,7 +5437,13 @@ export const CASE_06: CaseDefinition = {
           ],
           "reaction": "Customer seven is Pennifold, yes. They lent us sixty thousand and they take the stream instead of interest. It is engagement. It says so in the terms. Why, what time is that?",
           "reactionPinId": "p07-rp01",
-          "reactionContextLabel": "Pikehurst · Shown the stream"
+          "reactionContextLabel": "Pikehurst · Shown the stream",
+          "early": {
+            "questionId": "p07-q01",
+            "reaction": "Oh, Saturday nights are all numbers. Everybody in television has somebody counting something. I would not lose any sleep over that. Is Perry sleeping?",
+            "reactionPinId": "p07-rp04",
+            "reactionContextLabel": "Pikehurst · Shown Saturday’s paperwork"
+          }
         },
         {
           "id": "p07-r02",

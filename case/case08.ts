@@ -5072,7 +5072,13 @@ export const CASE_08: CaseDefinition = {
           ],
           "reaction": "Sixty-four. I stood there on the sixteenth and watched her weigh it, and I never changed the line. That chalk was meant for me. I have been telling everybody that my ledger is right. You had better write down that it was not.",
           "reactionPinId": "p02-rp05",
-          "reactionContextLabel": "Wilma · ledger reaction"
+          "reactionContextLabel": "Wilma · ledger reaction",
+          "early": {
+            "questionId": "p02-q03",
+            "reaction": "My ledger is right. It was right before that machine came and it will be right when the machine has gone home. If two figures disagree, you may take it that one of them is not mine.",
+            "reactionPinId": "p02-rp06",
+            "reactionContextLabel": "Wilma · cask 26/09 papers"
+          }
         }
       ]
     },
@@ -5190,7 +5196,13 @@ export const CASE_08: CaseDefinition = {
           ],
           "reaction": "I had one day and one Dod. I would like to talk to Giles before I talk about March.",
           "reactionPinId": "p04-rp03",
-          "reactionContextLabel": "Tamsin · March reaction"
+          "reactionContextLabel": "Tamsin · March reaction",
+          "early": {
+            "questionId": "p04-q01",
+            "reaction": "The March figures are complete. That is what the report says, and Giles wrote the report. It is a good scale, you know. Would you like to hear about the scale?",
+            "reactionPinId": "p04-rp04",
+            "reactionContextLabel": "Tamsin · March papers"
+          }
         }
       ]
     },

@@ -4605,7 +4605,13 @@ export const CASE_09: CaseDefinition = {
           ],
           "reaction": "Ten forty-one, I was up the ladder with the cover off. Nothing flew in. That’s only me, testing. Whose number is it? No, don’t say. I know whose number it is. Has he had that against his name for three weeks and not told anybody? Oh, Dad.",
           "reactionPinId": "p04-rp01",
-          "reactionContextLabel": "Ackersley the younger · Shown the reading at 10:41"
+          "reactionContextLabel": "Ackersley the younger · Shown the reading at 10:41",
+          "early": {
+            "questionId": "p04-q01",
+            "reaction": "That’s a result. I don’t do results. I fit the pad, I go home, and somebody in the office presses a button. If it’s about who won, you want Nikhil, or you want somebody who’s speaking to him down there.",
+            "reactionPinId": "p04-rp03",
+            "reactionContextLabel": "Ackersley the younger · Race-day papers"
+          }
         },
         {
           "id": "p04-r02",

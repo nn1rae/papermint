@@ -4328,7 +4328,13 @@ export const CASE_05: CaseDefinition = {
           ],
           "reaction": "Three hundred and twelve every night? The bell went out for a week, two loans came in, and then the helmet left. Yusra put the labels along the shelf edges. I have never known a helmet to be a shelf edge.",
           "reactionPinId": "p04-rp01",
-          "reactionContextLabel": "Ebbersley · Shown the object count"
+          "reactionContextLabel": "Ebbersley · Shown the object count",
+          "early": {
+            "questionId": "p04-q03",
+            "reaction": "Three hundred and twelve is my own stocktake figure, so I was pleased to see it. It is not often that anything in this building agrees with me. I should be sorry to argue with it.",
+            "reactionPinId": "p04-rp03",
+            "reactionContextLabel": "Ebbersley · Shown the nightly count"
+          }
         },
         {
           "id": "p04-r02",
