@@ -20,6 +20,7 @@ import { AftermathEmail, EmailDialog } from './AftermathEmail';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo } from './PixelMintIcons';
+import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { Souvenirs } from './Souvenirs';
 import { Welcome } from './Welcome';
 
@@ -99,7 +100,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-          <PixelMintLogo size={68} />
+          <span className="logo-perch">
+            <PixelMintLogo size={68} />
+            <Ladybird />
+          </span>
           <h1 id="case-select-title" className="display-hero">
             PAPERMINT
           </h1>
@@ -234,6 +238,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={tiles.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
+      <SecretShelf />
+      <OfficeCat />
     </main>
   );
 };

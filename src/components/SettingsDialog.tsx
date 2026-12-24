@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Settings } from '../engine/storage';
+import { HiddenButton } from './Secrets';
 import { useCardDialog } from './useCardDialog';
 
 interface SettingsDialogProps {
@@ -20,7 +21,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   const toggle = (
     key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText',
     label: string,
-    hint: string,
+    hint: React.ReactNode,
     disabled = false
   ) => (
     <div className="settings-row">
@@ -69,7 +70,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         {toggle(
           'ambience',
           'Room atmosphere',
-          'A quiet office behind the game: a clock, a radiator and some rain.',
+          <>
+            A quiet office behind the game: a clock, a{' '}
+            <HiddenButton secret="radiator">radiator</HiddenButton> and some rain.
+          </>,
           !settings.soundOn
         )}
         {toggle(

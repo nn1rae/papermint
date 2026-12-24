@@ -7,6 +7,7 @@ import {
   PixelMintSparkle,
   PixelMintTea,
 } from './PixelMintIcons';
+import { HiddenButton } from './Secrets';
 
 interface OpeningCurtainProps {
   caseDef: CaseDefinition;
@@ -168,7 +169,9 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
               ))}
             </ul>
             {filesBeneath > 0 && (
-              <p className="mono-timestamp file-stack__more">+ {filesBeneath} MORE UNDERNEATH</p>
+              <p className="mono-timestamp file-stack__more">
+                + {filesBeneath} MORE <HiddenButton secret="crossword">UNDERNEATH</HiddenButton>
+              </p>
             )}
           </div>
 

@@ -1477,3 +1477,47 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
   await makesSound(() => page.getByRole('button', { name: 'TERMS' }).click());
   await makesSound(() => page.keyboard.press('Escape'));
 });
+
+test('hidden things can be found, stay found, and show above an open dialog', async ({ page }) => {
+  const note = page.locator('.secret-note');
+  const shelf = page.locator('.secret-shelf');
+  await page.goto('/');
+  await expect(shelf).toHaveCount(0);
+
+  await page.locator('.ladybird').click();
+  await expect(note).toContainText('1 OF 10');
+  await page.locator('.office-cat').click();
+  await expect(note).toContainText('2 OF 10');
+  await page.locator('.office-cat').click();
+  await expect(note).toContainText('STILL HERE · 2 OF 10');
+
+  await page.getByRole('button', { name: 'SETTINGS' }).click();
+  await page.getByRole('button', { name: 'radiator' }).click();
+  await expect(note).toContainText('Clank.');
+  const onTop = await note.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return el.matches(':popover-open') && width > 0 && top >= 0 && left >= 0 && height > 0;
+  });
+  expect(onTop).toBe(true);
+
+  await page.reload();
+  await expect(shelf.getByRole('listitem')).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'START A SHIFT' }).click();
+  await page.getByRole('button', { name: 'A folded corner' }).click();
+  await expect(note).toContainText('4 OF 10');
+  await expect(page.getByText('MISTAKES: 0 OF 3')).toBeVisible();
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+
+  // Finds that take several clicks on the way into a case.
+  const pile = PLAYABLE_CASES.find((c) => c.initialDocumentIds.length > 3)!;
+  await page.locator(`[data-case-id="${pile.id}"]`).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'UNDERNEATH' }).click();
+  await expect(note).toContainText('5 OF 10');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  for (let i = 0; i < 5; i++) await page.locator('.cozy-prop-btn').click();
+  await expect(note).toContainText('6 OF 10');
+  for (let i = 0; i < 3; i++) await page.locator('.day-strip .hidden-button').click();
+  await expect(note).toContainText('7 OF 10');
+});

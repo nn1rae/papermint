@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { soundEngine } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
 
 export type BurstKind = 'pin' | 'leaf' | 'tea' | 'spark';
@@ -77,6 +78,10 @@ interface AmbientLeaf {
 }
 
 const LEAF_COUNT = 8;
+/** How close a click must be to catch a leaf, in pixels. */
+const CATCH_REACH = 30;
+const GUST_KEYS =
+  'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
 
 /**
  * Stardew-inspired living desk layer:
@@ -128,6 +133,37 @@ export const ReactiveWorldLayer: React.FC = () => {
       mouseRef.current.active = false;
     };
 
+    // A leaf shies away from the pointer, so catching one takes a quick hand.
+    const onClick = (e: MouseEvent) => {
+      const leaf = leavesRef.current.find(
+        ({ x, y }) => Math.hypot(x + 6 - e.clientX, y + 6 - e.clientY) < CATCH_REACH
+      );
+      // A click from the keyboard has no detail and no real position.
+      if (!leaf || e.detail === 0) return;
+      leaf.y = -20;
+      leaf.x = Math.random() * window.innerWidth;
+      soundEngine.playLeafRustle();
+      emitMintBurst(e.clientX, e.clientY, 'leaf');
+      emitFloatingChip(e.clientX, e.clientY - 10, 'CAUGHT A LEAF', 'mint');
+    };
+
+    let keys: string[] = [];
+    const onKeyDown = (e: KeyboardEvent) => {
+      keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+      if (keys.join(' ') !== GUST_KEYS) return;
+      soundEngine.playSoundEnabledChime();
+      emitFloatingChip(window.innerWidth / 2, window.innerHeight / 2, 'IN MINT CONDITION', 'mint');
+      leavesRef.current.forEach((leaf) => {
+        emitMintBurst(leaf.x, leaf.y, 'leaf');
+        leaf.vx = 4.5;
+        leaf.vy = -3.5;
+        leaf.vrot = 40;
+      });
+    };
+
+    window.addEventListener('click', onClick);
+    // In the capture phase, because open dialogs keep their keys to themselves.
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
@@ -196,6 +232,8 @@ export const ReactiveWorldLayer: React.FC = () => {
 
     return () => {
       window.cancelAnimationFrame(frameId);
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
     };

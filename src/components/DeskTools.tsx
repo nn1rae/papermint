@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { DESK_TOOLS, type DeskTool } from '../engine/career';
 import { listDates, searchFiles } from '../engine/deskTools';
 import type { RegisteredPinMeta } from '../engine/pinRegistry';
+import { findSecret } from '../engine/secrets';
 import type { EvidenceDocument } from '../engine/types';
 
 const MAX_RESULTS = 40;
@@ -40,7 +41,10 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
             className="dd-input"
             placeholder="Search the files you have opened"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (e.target.value.trim().toLowerCase() === 'biscuit') findSecret('biscuit');
+            }}
           />
           {query.trim().length > 1 && (
             <>

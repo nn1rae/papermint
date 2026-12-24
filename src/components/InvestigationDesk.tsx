@@ -13,6 +13,7 @@ import { extractDocumentPins } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
 import { DeskTools } from './DeskTools';
 import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
+import { HiddenButton } from './Secrets';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
@@ -287,7 +288,13 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   .filter(Boolean)
                   .join(' ')}
               >
-                {day.slice(0, 3)}
+                {idx === caseDef.schedule.days.length - 1 ? (
+                  <HiddenButton secret="deadline" clicks={3}>
+                    {day.slice(0, 3)}
+                  </HiddenButton>
+                ) : (
+                  day.slice(0, 3)
+                )}
               </div>
             );
           })}

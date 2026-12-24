@@ -1,4 +1,5 @@
 import React from 'react';
+import { HiddenButton } from './Secrets';
 
 /** Something small from each client, drawn on a 24 by 24 grid that stands on its bottom edge. */
 const SOUVENIRS: Record<string, { name: string; art: React.ReactNode }> = {
@@ -109,10 +110,12 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
   >
     {caseIds.filter(souvenirName).map((id) => (
       <li key={id} title={souvenirName(id)}>
-        <svg viewBox="0 0 24 24" width={36} height={36} aria-hidden="true" style={{ display: 'block' }}>
-          {SOUVENIRS[id].art}
-        </svg>
-        <span className="visually-hidden">{souvenirName(id)}</span>
+        <HiddenButton secret="souvenir" clicks={5} className="souvenir">
+          <svg viewBox="0 0 24 24" width={36} height={36} aria-hidden="true" style={{ display: 'block' }}>
+            {SOUVENIRS[id].art}
+          </svg>
+          <span className="visually-hidden">{souvenirName(id)}</span>
+        </HiddenButton>
       </li>
     ))}
   </ul>

@@ -11,6 +11,7 @@ import {
   saveIntakeBest,
 } from '../engine/intake';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
+import { HiddenButton } from './Secrets';
 
 const NEXT_FILE_MS = 650;
 
@@ -210,6 +211,11 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                   </button>
                 </div>
               )}
+              <HiddenButton
+                secret="doodle"
+                label="A folded corner"
+                className="intake__corner"
+              />
             </article>
           </div>
         </>

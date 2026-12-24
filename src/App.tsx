@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
@@ -16,6 +16,7 @@ import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
 import { OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
+import { SecretNote } from './components/Secrets';
 import { SettingsDialog } from './components/SettingsDialog';
 import { StartupLeaf } from './components/StartupLeaf';
 import {
@@ -51,6 +52,7 @@ import { replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry } from './engine/pinRegistry';
+import { findSecret } from './engine/secrets';
 import {
   clearSavedData,
   createInitialGameState,
@@ -76,6 +78,9 @@ import type {
   TimelineLogEntry,
   VerdictChoice,
 } from './engine/types';
+
+/** How many sips empty the mug. */
+const SIPS_PER_MUG = 5;
 
 type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
 
@@ -171,6 +176,15 @@ export const App: React.FC = () => {
     return () => document.removeEventListener('input', scribble);
   }, []);
 
+  useEffect(() => {
+    const title = document.title;
+    const callBack = () => {
+      document.title = document.hidden ? 'Your tea is going cold' : title;
+    };
+    document.addEventListener('visibilitychange', callBack);
+    return () => document.removeEventListener('visibilitychange', callBack);
+  }, []);
+
   const handleChangeSettings = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -189,7 +203,10 @@ export const App: React.FC = () => {
     window.setTimeout(() => setLogoWiggling(false), 460);
   };
 
+  const sips = useRef(0);
   const handleSipTea = (e: React.MouseEvent<HTMLButtonElement>) => {
+    sips.current++;
+    if (sips.current % SIPS_PER_MUG === 0) findSecret('pound');
     const rect = e.currentTarget.getBoundingClientRect();
     emitMintBurst(rect.left + rect.width * 0.5, rect.top + 4, 'tea');
     soundEngine.playTeaClink();
@@ -609,6 +626,7 @@ export const App: React.FC = () => {
       <ReactiveWorldLayer key={String(settings.reduceMotion)} />
       {startingUp && <StartupLeaf onDone={endStartup} />}
       <GlossaryTip />
+      <SecretNote />
       {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
       {showSettings && (
         <SettingsDialog

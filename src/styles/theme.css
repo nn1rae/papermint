@@ -3805,6 +3805,8 @@ body:has(.aftermath-bar) {
 }
 
 .intake__form {
+  position: relative;
+  overflow: hidden;
   padding: 28px clamp(16px, 4vw, 36px);
   border-radius: var(--radius-card);
   box-shadow: 0 3px 0 #dfd9c8, 0 7px 0 #c8c0ab, 0 20px 44px rgba(0, 0, 0, 0.45);
@@ -3895,4 +3897,143 @@ body:has(.aftermath-bar) {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
+}
+
+/* Hidden things. Each one looks like part of the page until the pointer is over it. */
+.hidden-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.hidden-button:active {
+  transform: translateY(1px) rotate(-1.5deg);
+}
+
+.souvenir:active {
+  transform: translateY(-4px) rotate(-9deg);
+}
+
+.logo-perch {
+  position: relative;
+  display: inline-flex;
+}
+
+.ladybird {
+  position: absolute;
+  top: 24px;
+  left: 33px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.office-cat {
+  align-self: flex-end;
+  margin-right: 12%;
+}
+
+.office-cat svg {
+  display: block;
+}
+
+.office-cat__body {
+  fill: #171d1b;
+  transition: fill 400ms ease;
+}
+
+.office-cat__eyes {
+  fill: var(--accent-mint-border);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cat-blink 6s infinite;
+}
+
+.office-cat:hover .office-cat__body,
+.office-cat:focus-visible .office-cat__body {
+  fill: var(--bg-slate-hover);
+}
+
+@keyframes cat-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+.intake__corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(135deg, var(--sheet-rule) 50%, var(--bg-canvas) 50%);
+}
+
+.intake__corner:hover {
+  width: 34px;
+  height: 34px;
+}
+
+.secret-note {
+  position: fixed;
+  inset: 84px 16px auto;
+  z-index: 100;
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 16px 20px;
+  border: 0;
+  border-left: 5px solid var(--accent-mint-deep);
+  color: var(--sheet-ink);
+  line-height: 1.5;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  animation: secret-note-in 320ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.secret-note p {
+  margin: 0;
+}
+
+.secret-note strong {
+  display: block;
+  margin: 4px 0;
+  font-size: 1.15rem;
+}
+
+@keyframes secret-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-2deg);
+  }
+}
+
+.secret-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px 28px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.secret-shelf li p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.secret-shelf summary {
+  cursor: pointer;
 }

@@ -685,6 +685,29 @@ class ProceduralSoundEngine {
     });
   }
 
+  /** The office cat: four slow breaths of purring, louder on the way in. */
+  public playPurr(): void {
+    this.withAudio((ctx, out, now) => {
+      for (let i = 0; i < 52; i++) {
+        const breath = 0.35 + 0.65 * Math.abs(Math.sin((i / 13) * Math.PI));
+        this.playFilteredNoise(ctx, out, now + i * 0.042, 0.034, 190, 1.2, 0.5 * breath);
+        this.playTone(ctx, out, now + i * 0.042, 0.034, 92, 74, 'triangle', 0.16 * breath);
+      }
+    });
+  }
+
+  /** Hot water reaches an old pipe: two clanks, then a third that thinks about it first. */
+  public playRadiator(): void {
+    this.withAudio((ctx, out, now) => {
+      [0, 0.16, 0.72].forEach((at) => {
+        [523, 1387, 2210].forEach((freq, i) => {
+          this.playTone(ctx, out, now + at, 0.4 - i * 0.1, this.jitter(freq, 0.02), freq, 'sine', 0.2 / (i + 1));
+        });
+        this.playFilteredNoise(ctx, out, now + at, 0.02, 1800, 1, 0.5);
+      });
+    });
+  }
+
   /** Quiet brush of a sheet landing in the case folder. */
   public playFilingPaper(): void {
     this.withAudio((ctx, out, now) => {
