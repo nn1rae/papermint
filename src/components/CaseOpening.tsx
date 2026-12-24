@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { soundEngine } from '../engine/audio';
 
 export interface OpeningFolder {
   caseId: string;
@@ -37,6 +38,9 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
       className="case-opening"
       aria-hidden="true"
       onClick={onDone}
+      onAnimationStart={(e) => {
+        if (e.animationName === 'case-opening-cover') soundEngine.playEnvelopeOpen();
+      }}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) onDone();
       }}

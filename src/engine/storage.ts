@@ -3,6 +3,8 @@ import type { CaseDefinition, CaseSchedule, GameState } from './types';
 const STORAGE_PREFIX = 'due-diligence:state:v1:';
 const SOUND_PREF_KEY = 'due-diligence:sound:v1';
 const SETTINGS_KEY = 'papermint:settings:v1';
+const LAST_SEEN_KEY = 'papermint:last-seen:v1';
+const NEW_SESSION_AFTER_MS = 30 * 60 * 1000;
 
 export function getTotalSlots(schedule: CaseSchedule): number {
   return schedule.days.length * schedule.slotsPerDay;
@@ -115,6 +117,26 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings): void {
   try {
     window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** True on a first visit, or when the game has been closed for a while. A quick reload is neither. */
+export function isNewSession(): boolean {
+  // Opening the game with #intro always plays the startup, to see it again.
+  if (window.location.hash === '#intro') return true;
+  try {
+    const lastSeen = Number(window.localStorage.getItem(LAST_SEEN_KEY));
+    return Date.now() - lastSeen > NEW_SESSION_AFTER_MS;
+  } catch {
+    return true;
+  }
+}
+
+export function markSeen(): void {
+  try {
+    window.localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
   } catch {
     // Ignore storage errors
   }

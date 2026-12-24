@@ -2805,6 +2805,127 @@ body:has(.aftermath-bar) {
   }
 }
 
+/* ---------- Startup: the Mint Sprig Uncovers the Name, Wipes It Away and Flies Home ---------- */
+.startup {
+  --look-x: 0;
+  --look-y: 0;
+  --size: clamp(84px, 17vw, 200px);
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  touch-action: none;
+}
+
+/* The sprig in flight is the logo, so the page's own one waits for it to land. */
+.startup ~ * [data-mint-logo] {
+  visibility: hidden;
+}
+
+.startup__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--paper-grain-dark) var(--bg-canvas);
+}
+
+/* The pointer moves near leaves further than far ones. The drift does the same on touch screens. */
+.startup__loose {
+  position: absolute;
+  opacity: calc(0.12 + var(--depth) * 0.3);
+  filter: blur(calc((1 - var(--depth)) * 3px));
+  translate: calc(var(--look-x) * var(--depth) * -130px) calc(var(--look-y) * var(--depth) * -90px);
+  transition: translate 500ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: startup-drift 9000ms linear both;
+}
+
+.startup__stage {
+  position: relative;
+}
+
+/* The window that uncovers the word. Its soft right edge, wider than the word, follows the sprig. */
+.startup__clip {
+  --soft: calc(var(--size) * 0.3);
+  margin-right: calc(var(--soft) * -1);
+  padding-right: var(--soft);
+  overflow: hidden;
+  mask-image: linear-gradient(270deg, transparent, #000 var(--soft));
+  translate: calc(var(--look-x) * -28px) calc(var(--look-y) * -18px);
+  transition: translate 500ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  will-change: transform;
+}
+
+.startup__word {
+  padding: 0.12em 0.14em 0.2em;
+  color: var(--accent-mint);
+  font-family: var(--font-serif);
+  font-size: clamp(3.4rem, 13vw, 10rem);
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  will-change: transform;
+}
+
+.startup__trail {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent-mint);
+  stroke-width: calc(var(--size) * 0.012);
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.startup__trail path + path {
+  stroke-width: calc(var(--size) * 0.035);
+}
+
+.startup__sprig {
+  position: absolute;
+  top: calc(50% - var(--size) / 2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  will-change: transform;
+}
+
+.startup__turn {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.startup__turn span {
+  position: absolute;
+  inset: 0;
+}
+
+/* A dark copy a little behind the sprig. It slides out as the sprig tilts, which gives the depth. */
+.startup__turn .startup__shade {
+  transform: translateZ(calc(var(--size) / -9));
+  filter: brightness(0.45);
+}
+
+.startup__turn svg {
+  display: block !important;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes startup-drift {
+  from {
+    transform: translateX(calc(var(--depth) * 120px)) rotate(var(--turn));
+  }
+  to {
+    transform: translateX(calc(var(--depth) * -260px)) rotate(calc(var(--turn) + 110deg));
+  }
+}
+
 /* ---------- Debrief Score: Counts Up, Then Gets Stamped ---------- */
 .visually-hidden {
   position: absolute;

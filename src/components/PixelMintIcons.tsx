@@ -15,6 +15,7 @@ export const PixelMintLogo: React.FC<{ size?: number; className?: string }> = ({
     shapeRendering="crispEdges"
     role="img"
     aria-label="PaperMint pixel mint leaves logo"
+    data-mint-logo
     className={className}
     style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
   >

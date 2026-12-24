@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Procedural cozy + tactile Web Audio foley engine for PaperMint.
  * Inspired by Stardew Valley (randomized pitch variation & material foley)
@@ -49,6 +50,18 @@ class ProceduralSoundEngine {
     window.addEventListener('keydown', unlock, { passive: true });
   }
 
+  /** Tries to start the audio. False when sound is off, or when the browser wants a click first. */
+  public async wake(): Promise<boolean> {
+    const graph = this.getOrCreateGraph();
+    if (!graph) return false;
+    // Without a click, resume() can stay pending for ever.
+    await Promise.race([
+      graph.ctx.resume().catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, 120)),
+    ]);
+    return graph.ctx.state === 'running';
+  }
+
   private getOrCreateGraph(): { ctx: AudioContext; out: AudioNode } | null {
     if (!this.enabled || typeof window === 'undefined') return null;
     if (!this.ctx) {
@@ -81,7 +94,7 @@ class ProceduralSoundEngine {
    */
   private withAudio(fn: (ctx: AudioContext, out: AudioNode, now: number) => void): void {
     // Before the first gesture, resume() stays pending and hover sounds would all play at once later.
-    if (navigator.userActivation?.hasBeenActive === false) return;
+    if (this.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive === false) return;
     const graph = this.getOrCreateGraph();
     if (!graph) return;
     const { ctx, out } = graph;
@@ -112,7 +125,8 @@ class ProceduralSoundEngine {
     duration: number,
     centerFreq: number,
     q: number,
-    peakGain: number
+    peakGain: number,
+    endFreq = centerFreq
   ): void {
     const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -127,6 +141,7 @@ class ProceduralSoundEngine {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(centerFreq, startTime);
+    filter.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
     filter.Q.setValueAtTime(q, startTime);
 
     const gain = ctx.createGain();
@@ -286,6 +301,104 @@ class ProceduralSoundEngine {
     });
   }
 
+  /** Moves everything played into it from one ear to the other. -1 is left and 1 is right. */
+  private panAcross(
+    ctx: AudioContext,
+    out: AudioNode,
+    startTime: number,
+    duration: number,
+    from: number,
+    to: number
+  ): AudioNode {
+    const pan = ctx.createStereoPanner();
+    pan.pan.setValueAtTime(from, startTime);
+    pan.pan.linearRampToValueAtTime(to, startTime + duration);
+    pan.connect(out);
+    return pan;
+  }
+
+  /** Tiny dry snaps of paper fibre, scattered over a time. */
+  private playPaperCrackle(
+    ctx: AudioContext,
+    out: AudioNode,
+    startTime: number,
+    duration: number,
+    count: number,
+    peakGain: number
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const t = startTime + ((i + Math.random()) / count) * duration;
+      const gain = peakGain * (0.4 + Math.random() * 0.6);
+      this.playFilteredNoise(ctx, out, t, 0.014, this.jitter(4600, 0.4), 1.2, gain);
+    }
+  }
+
+  /** The startup sprig flutters up from below: cool air and a few turns of a leaf. */
+  public playStartupRise(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playFilteredNoise(ctx, out, now, 0.45, 1100, 0.8, 0.28, 3800);
+      [0.02, 0.09, 0.17, 0.27].forEach((at, i) =>
+        this.playFilteredNoise(ctx, out, now + at, 0.06, this.jitter(2300, 0.12), 1.3, 0.34 - i * 0.06)
+      );
+    });
+  }
+
+  /** A crisp sheet slides from left to right, with cold, bright drops on top. */
+  public playStartupReveal(): void {
+    this.withAudio((ctx, out, now) => {
+      const moving = this.panAcross(ctx, out, now, 0.6, -0.7, 0.7);
+      this.playFilteredNoise(ctx, moving, now, 0.6, 2400, 0.7, 0.26, 5600);
+      this.playPaperCrackle(ctx, moving, now + 0.05, 0.48, 14, 0.36);
+      [1318.5, 1568, 1975.5, 2349.3, 2637].forEach((freq, i) =>
+        this.playTone(ctx, moving, now + 0.12 + i * 0.07, 0.28, freq, freq * 1.004, 'sine', 0.075)
+      );
+    });
+  }
+
+  /** The same sheet pulled back, lower and drier. */
+  public playStartupWipe(): void {
+    this.withAudio((ctx, out, now) => {
+      const moving = this.panAcross(ctx, out, now, 0.45, 0.7, -0.7);
+      this.playFilteredNoise(ctx, moving, now, 0.45, 4800, 0.7, 0.32, 1900);
+      this.playPaperCrackle(ctx, moving, now + 0.05, 0.34, 8, 0.3);
+    });
+  }
+
+  /** A light rush of air as the sprig leaves for the heading. */
+  public playStartupFlight(): void {
+    this.withAudio((ctx, out, now) => {
+      const left = this.panAcross(ctx, out, now, 0.5, -0.2, -0.6);
+      this.playFilteredNoise(ctx, left, now, 0.5, 1500, 0.9, 0.36, 5200);
+    });
+  }
+
+  /** It lands: a paper tap, a glassy chord and a breath of menthol. */
+  public playStartupLand(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playFilteredNoise(ctx, out, now, 0.03, 3200, 1, 0.42);
+      this.playTone(ctx, out, now, 0.05, 520, 300, 'triangle', 0.14);
+      [1568, 2349.3, 3136].forEach((freq, i) =>
+        this.playTone(ctx, out, now + 0.02 + i * 0.045, 0.75, freq, freq, 'sine', 0.13 - i * 0.03)
+      );
+      this.playFilteredNoise(ctx, out, now + 0.04, 0.55, 6500, 0.6, 0.08, 9500);
+    });
+  }
+
+  /** A minty pop as a folder or envelope comes open: a cork, a crisp tear and two cold notes. */
+  public playEnvelopeOpen(delay = 0): void {
+    this.withAudio((ctx, out, now) => {
+      const t = now + delay;
+      this.playTone(ctx, out, t, 0.07, this.jitter(400, 0.05), 1250, 'sine', 0.34);
+      this.playFilteredNoise(ctx, out, t, 0.022, 3000, 1, 0.4);
+      this.playFilteredNoise(ctx, out, t + 0.02, 0.2, 2200, 0.8, 0.34, 6000);
+      this.playPaperCrackle(ctx, out, t + 0.03, 0.18, 6, 0.32);
+      [1568, 2349.3].forEach((freq, i) =>
+        this.playTone(ctx, out, t + 0.05 + i * 0.05, 0.45, freq, freq, 'sine', 0.11 - i * 0.03)
+      );
+      this.playFilteredNoise(ctx, out, t + 0.08, 0.4, 6500, 0.6, 0.07, 9500);
+    });
+  }
+
   /** Delicate porcelain mint-tea mug clink when tapping the desk tea sprite. */
   public playTeaClink(): void {
     this.withAudio((ctx, out, now) => {
@@ -364,3 +477,6 @@ class ProceduralSoundEngine {
 }
 
 export const soundEngine = new ProceduralSoundEngine();
+
+// In development, a live update would swap in a new engine that is switched off, so reload instead.
+import.meta.hot?.accept(() => window.location.reload());

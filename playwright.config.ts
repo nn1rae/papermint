@@ -7,6 +7,16 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     channel: 'chrome',
     headless: true,
+    // A recent visit, so the startup animation does not cover every test.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://127.0.0.1:4173',
+          localStorage: [{ name: 'papermint:last-seen:v1', value: String(Date.now()) }],
+        },
+      ],
+    },
   },
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173',

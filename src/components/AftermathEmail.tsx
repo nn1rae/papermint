@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { soundEngine } from '../engine/audio';
 import type { AftermathNews } from '../engine/aftermath';
 import type { CaseDefinition, VerdictChoice } from '../engine/types';
 
@@ -70,7 +71,8 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
     >
       {children}
       <div className="envelope" aria-hidden="true">
-        <span className="envelope__strip" />
+        {/* The strip starts to tear off about a third of the way through its animation. */}
+        <span className="envelope__strip" onAnimationStart={() => soundEngine.playEnvelopeOpen(0.16)} />
         <span className="envelope__body" />
       </div>
       <div className="aftermath-dialog__footer">

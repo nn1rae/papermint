@@ -17,6 +17,7 @@ import { MidweekEmail } from './components/MidweekEmail';
 import { OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
 import { SettingsDialog } from './components/SettingsDialog';
+import { StartupLeaf } from './components/StartupLeaf';
 import {
   PixelMintLeaf,
   PixelMintLogo,
@@ -55,8 +56,10 @@ import {
   createInitialGameState,
   formatSlotTimestamp,
   getTotalSlots,
+  isNewSession,
   loadGameState,
   loadSettings,
+  markSeen,
   saveGameState,
   saveSettings,
   type Settings,
@@ -116,6 +119,18 @@ export const App: React.FC = () => {
     applySettings(initial);
     return initial;
   });
+  // After the settings, which can ask for less motion.
+  const [startingUp, setStartingUp] = useState<boolean>(
+    () => isNewSession() && !prefersReducedMotion()
+  );
+  const endStartup = useCallback(() => setStartingUp(false), []);
+
+  useEffect(() => {
+    markSeen();
+    // Fires when the tab is left or closed, so the time away counts from then.
+    document.addEventListener('visibilitychange', markSeen);
+    return () => document.removeEventListener('visibilitychange', markSeen);
+  }, []);
 
   // Finishing a case can bring a promotion, and with it a tool.
   const tools = useMemo(
@@ -560,6 +575,7 @@ export const App: React.FC = () => {
     <>
       {/* The key restarts the drifting leaves when the motion setting changes. */}
       <ReactiveWorldLayer key={String(settings.reduceMotion)} />
+      {startingUp && <StartupLeaf onDone={endStartup} />}
       <GlossaryTip />
       {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
       {showSettings && (

@@ -1371,3 +1371,64 @@ test('the room goes quiet for a new statement, once, and not for a shrug', async
   await expect(hush).toHaveCount(1);
   await expect(hush).toHaveCount(0);
 });
+
+for (const width of [360, 1280]) {
+  test(`${width}px wide: the startup leaf lands on the logo, and plays again only after time away`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const startup = page.locator('.startup');
+    const heading = page.getByRole('heading', { name: 'PAPERMINT' });
+    await expect(heading).toBeVisible();
+    await expect(startup).toHaveCount(0);
+
+    // The page writes the time as it closes, so the old time has to go in as the next one opens.
+    await page.addInitScript(() => {
+      if (window.name === 'back-already') return;
+      window.name = 'back-already';
+      window.localStorage.setItem('papermint:last-seen:v1', String(Date.now() - 31 * 60 * 1000));
+    });
+    await page.reload();
+    await expect(startup).toBeVisible();
+    const miss = await page.evaluate(async () => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const logo = document.querySelector('.opening-masthead [data-mint-logo]')!;
+      while (!document.querySelector('.startup__sprig')) await new Promise(requestAnimationFrame);
+      const sprig = document.querySelector('.startup__sprig')!;
+      sprig.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = 2299.9;
+      });
+      const [a, b] = [box(sprig), box(logo)];
+      return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width));
+    });
+    expect(miss).toBeLessThan(1.5);
+    await page.keyboard.press('Escape');
+    await expect(startup).toHaveCount(0);
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await expect(startup).toHaveCount(0);
+    await page.goto('/#intro');
+    await page.reload();
+    await expect(startup).toBeVisible();
+  });
+}
+
+test('a press skips the startup leaf', async ({ page }) => {
+  await page.goto('/#intro');
+  await expect(page.locator('.startup__sprig')).toBeVisible();
+  await page.mouse.click(200, 200);
+  await expect(page.locator('.startup')).toHaveCount(0, { timeout: 500 });
+});
+
+test('the startup leaf leaves by itself, and never comes with less motion', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.removeItem('papermint:last-seen:v1'));
+  await page.goto('/');
+  await expect(page.locator('.startup')).toBeVisible();
+  await expect(page.locator('.startup')).toHaveCount(0, { timeout: 8000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'PAPERMINT' })).toBeVisible();
+  await expect(page.locator('.startup')).toHaveCount(0);
+});
