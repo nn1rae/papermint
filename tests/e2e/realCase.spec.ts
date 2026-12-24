@@ -1717,17 +1717,20 @@ for (const width of [360, 1280]) {
     };
     await expect(shelf).toContainText('FRIENDS FOUND: 0 OF 12');
 
-    await souvenir(/piggy bank/).click();
-    await expect(shelf.getByRole('status')).toContainText('one coin');
-    await souvenir(/church/).focus();
-    const before = await middle(/church/);
+    await souvenir(/reading glass/).click();
+    await expect(shelf.getByRole('status')).toContainText('pay her');
+    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'true');
+    await souvenir(/reading glass/).click();
+    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'false');
+    await souvenir(/Vicar/).focus();
+    const before = await middle(/Vicar/);
     await page.keyboard.press('ArrowUp');
-    await expect.poll(async () => (await middle(/church/)).y).toBeLessThan(before.y - 10);
+    await expect.poll(async () => (await middle(/Vicar/)).y).toBeLessThan(before.y - 10);
 
-    // Carried over the others and let go, the cat lands on its dish.
+    // Carried over the others and let go, the Alderman lands on Duchess.
     await shelf.scrollIntoViewIfNeeded();
-    const cat = await middle(/stuffed cat/);
-    const dish = await middle(/dish/);
+    const cat = await middle(/Alderman/);
+    const dish = await middle(/Marmalade/);
     const top = (await shelf.boundingBox())!.y + 20;
     await page.mouse.move(cat.x, cat.y);
     await page.mouse.down();
@@ -1735,7 +1738,7 @@ for (const width of [360, 1280]) {
     await page.mouse.move(dish.x, top, { steps: 10 });
     await page.waitForTimeout(500);
     await page.mouse.up();
-    await expect(shelf).toContainText('The dish is empty.');
+    await expect(shelf).toContainText('He is stuffed, thank you.');
     await expect(shelf).toContainText('FRIENDS FOUND: 1 OF 12');
 
     await page.reload();

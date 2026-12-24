@@ -4164,7 +4164,27 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
 .souvenir svg {
   display: block;
   overflow: visible;
-  transform-origin: 50% 100%;
+  /* What an open souvenir shows may lie over its neighbour, which must still take the click. */
+  pointer-events: none;
+}
+
+.souvenir__part {
+  transform: var(--shut);
+  transition: transform 0.38s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+.souvenir[aria-pressed='true'] .souvenir__part {
+  transform: var(--open);
+}
+
+.souvenir__shown,
+.souvenir__gone {
+  transition: opacity 0.2s ease-out;
+}
+
+.souvenir[aria-pressed='false'] .souvenir__shown,
+.souvenir[aria-pressed='true'] .souvenir__gone {
+  opacity: 0;
 }
 
 .souvenir-shelf ul {

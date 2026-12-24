@@ -2,18 +2,18 @@ const MET_KEY = 'papermint:friends:v1';
 
 /** Every souvenir gets on with exactly one other. They react when the player brings them together. */
 export const FRIENDS = [
-  { id: 'savings', pair: ['varnwick-claimflow-2026', 'kevin-thrupling-it-2027'], text: 'The golf ball goes straight in the slot. A hole in one, and it is not coming out.' },
-  { id: 'watering', pair: ['keldmoor-weirpulse-2026', 'haverthwick-bellglass-2027'], text: 'The tap drips. The seedling stands up a little straighter.' },
-  { id: 'light', pair: ['merrowby-lanternpost-2026', 'long-patience-leadsman-2028'], text: 'The cable just reaches the lantern. It has always been a candle, but it is polite about it.' },
-  { id: 'access', pair: ['clatterfield-thrum-2026', 'latchmoor-gates-2027'], text: 'The llama puts the wristband on. It now has access to all areas, and it knows.' },
-  { id: 'time', pair: ['skarrow-nightfold-2026', 'fettlemere-2027'], text: 'The church asks the clock for the time. The clock is right, twice a day.' },
-  { id: 'dinner', pair: ['tansy-row-limebox-2027', 'whiskerlight-suites-2027'], text: 'The cat looks into the dish. The cat looks at you. The dish is empty.' },
-  { id: 'departure', pair: ['whimbrel-eiderdown-2027', 'kindlewick-2027'], text: 'The bell rings. The badger straightens his hat and waves off a train that is not there.' },
-  { id: 'tasting', pair: ['kilnavrach-gauger-2027', 'duskwarden-2027'], text: 'The cheese leans on the cask. A tasting committee has been formed. It has no minutes.' },
-  { id: 'delivery', pair: ['weathervane-alight-2027', 'heftmoor-clearance-2027'], text: 'The pigeon takes the key. It will be back by Thursday, wind permitting.' },
-  { id: 'loan', pair: ['ropewalk-headword-2027', 'tetherby-2027'], text: 'The gnome looks up “loan”. He closes the dictionary again, rather quickly.' },
-  { id: 'juggling', pair: ['sawdust-ledger-2027', 'hoppertide-feeders-2027'], text: 'The club goes up, and the mango goes up. Only one of them should come down hard.' },
-  { id: 'seaside', pair: ['tidemark-tills-2027', 'hollerby-bookings-2027'], text: 'The bauble hangs itself on the stick of rock. Christmas has come to the pier.' },
+  { id: 'savings', pair: ['varnwick-claimflow-2026', 'kevin-thrupling-it-2027'], text: 'The glass takes a good look at Kevin. It counts three of him, and asks Kevin to sign for all three.' },
+  { id: 'watering', pair: ['keldmoor-weirpulse-2026', 'haverthwick-bellglass-2027'], text: 'The box takes the flower’s measurements. It says nothing about the blocks. It is learning tact.' },
+  { id: 'light', pair: ['merrowby-lanternpost-2026', 'long-patience-leadsman-2028'], text: 'The letter waits. The tin waits with it. Neither of them has ever hurried a hard conversation.' },
+  { id: 'access', pair: ['clatterfield-thrum-2026', 'latchmoor-gates-2027'], text: 'Gerald, this is Gerald. They look at each other for some time. Neither of them is a fire door.' },
+  { id: 'time', pair: ['skarrow-nightfold-2026', 'fettlemere-2027'], text: 'The Vicar does not read the label. He walks up and looks at the helmet. It is there. He recommends the method.' },
+  { id: 'dinner', pair: ['tansy-row-limebox-2027', 'whiskerlight-suites-2027'], text: 'Duchess offers the Alderman some sausage. He is stuffed, thank you.' },
+  { id: 'departure', pair: ['whimbrel-eiderdown-2027', 'kindlewick-2027'], text: 'The fog lifts, and the train goes over the viaduct. The door plate says B. For once, nobody gets off at the wrong one.' },
+  { id: 'tasting', pair: ['kilnavrach-gauger-2027', 'duskwarden-2027'], text: 'The cheese says hello to the whisky. A tasting committee has been formed. It has no minutes.' },
+  { id: 'delivery', pair: ['weathervane-alight-2027', 'heftmoor-clearance-2027'], text: 'The wardrobe rustles. The thimble offers to mend something. It has waited years for somebody to ask.' },
+  { id: 'loan', pair: ['ropewalk-headword-2027', 'tetherby-2027'], text: 'Mrs Dibble reads the slip. Then she turns it over and reads the back. More people should.' },
+  { id: 'juggling', pair: ['sawdust-ledger-2027', 'hoppertide-feeders-2027'], text: 'The Colonel reads the safety book out loud, in Winnie’s voice. All five tests pass.' },
+  { id: 'seaside', pair: ['tidemark-tills-2027', 'hollerby-bookings-2027'], text: 'The telephone rings for Wilf. He lets it ring. He has retired.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];
