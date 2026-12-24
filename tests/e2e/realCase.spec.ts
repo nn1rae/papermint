@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { decodeCaseSolution } from '../../src/engine/codec';
+import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
 import type { CaseDefinition } from '../../src/engine/types';
@@ -1715,7 +1716,7 @@ for (const width of [360, 1280]) {
       const box = (await souvenir(name).boundingBox())!;
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
-    await expect(shelf).toContainText('FRIENDS FOUND: 0 OF 12');
+    await expect(shelf).toContainText(`FRIENDS FOUND: 0 OF ${FRIENDS.length}`);
 
     await souvenir(/reading glass/).click();
     await expect(shelf.getByRole('status')).toContainText('pay her');
@@ -1739,10 +1740,10 @@ for (const width of [360, 1280]) {
     await page.waitForTimeout(500);
     await page.mouse.up();
     await expect(shelf).toContainText('He is stuffed, thank you.');
-    await expect(shelf).toContainText('FRIENDS FOUND: 1 OF 12');
+    await expect(shelf).toContainText(`FRIENDS FOUND: 1 OF ${FRIENDS.length}`);
 
     await page.reload();
-    await expect(shelf).toContainText('FRIENDS FOUND: 1 OF 12');
+    await expect(shelf).toContainText(`FRIENDS FOUND: 1 OF ${FRIENDS.length}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

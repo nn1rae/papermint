@@ -99,6 +99,10 @@ export const CSF_GUIDE: Record<string, { why: string; iso: string[] }> = {
     why: 'Protect, because stored data was changed or lost.',
     iso: ['A.5.33 Protection of records', 'A.8.3 Information access restriction'],
   },
+  'PR.DS-02': {
+    why: 'Protect, because a message has to arrive whole, and mean the same at the far end.',
+    iso: ['A.5.14 Information transfer', 'A.8.24 Use of cryptography', 'A.8.26 Application security requirements'],
+  },
   'PR.DS-10': {
     why: 'Protect, because the data was exposed or lost while it was being used.',
     iso: ['A.8.12 Data leakage prevention', 'A.5.33 Protection of records'],
@@ -146,6 +150,10 @@ export const CSF_GUIDE: Record<string, { why: string; iso: string[] }> = {
   'DE.AE-03': {
     why: 'Detect, because the answer was in two sources that nobody put together.',
     iso: ['A.5.25 Assessment and decision on information security events', 'A.8.15 Logging'],
+  },
+  'DE.AE-06': {
+    why: 'Detect, because the system noticed something and did not tell the people who needed to know.',
+    iso: ['A.8.16 Monitoring activities', 'A.6.8 Information security event reporting'],
   },
   'RS.CO-02': {
     why: 'Respond, because the people affected by an incident have to be told about it.',

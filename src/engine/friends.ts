@@ -14,6 +14,11 @@ export const FRIENDS = [
   { id: 'loan', pair: ['ropewalk-headword-2027', 'tetherby-2027'], text: 'Mrs Dibble reads the slip. Then she turns it over and reads the back. More people should.' },
   { id: 'juggling', pair: ['sawdust-ledger-2027', 'hoppertide-feeders-2027'], text: 'The Colonel reads the safety book out loud, in Winnie’s voice. All five tests pass.' },
   { id: 'seaside', pair: ['tidemark-tills-2027', 'hollerby-bookings-2027'], text: 'The telephone rings for Wilf. He lets it ring. He has retired.' },
+  { id: 'staff', pair: ['whoseley-gorilla-2028', 'wickersedge-2028'], text: 'Nobody remembers hiring George. Nobody remembers hiring the Keeper. Each of them thought that the other one was in charge.' },
+  { id: 'soil', pair: ['tithewright-rowkeeper-2028', 'tuftally-2028'], text: 'The worm would like a word about the soil. The marrow is mostly newspaper. It has no comment.' },
+  { id: 'lamp', pair: ['dapplemere-beckon-2028', 'osierworks-paperfleet-2028'], text: 'The House of Shades likes the dark. Boat nineteen has brought a light. The lady in the green anorak goes home by boat.' },
+  { id: 'signal', pair: ['wrackholm-ebbward-2028', 'vesperline-skystave-2028'], text: 'The hut says it with a lamp, all night. The shell says it once, in red. They both mean that it is time to come home.' },
+  { id: 'lullaby', pair: ['featherfrank-2028', 'tuttiwell-standlight-2028'], text: 'The bass plays the only lullaby low enough for Agatha. She is asleep before the second note. The first one was very long.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

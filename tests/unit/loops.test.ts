@@ -30,9 +30,9 @@ describe('Next case and desk tools', () => {
 
   it('gives every tool once, with the promotion that brings it', () => {
     expect(readCareer(PLAYABLE_CASES, finished(1)).tools).toEqual([]);
-    expect(readCareer(PLAYABLE_CASES, finished(24)).tools).toEqual(Object.keys(DESK_TOOLS));
+    expect(readCareer(PLAYABLE_CASES, finished(PLAYABLE_CASES.length)).tools).toEqual(Object.keys(DESK_TOOLS));
     const gained = PLAYABLE_CASES.map(
-      (c) => readCareerStep(PLAYABLE_CASES, finished(24), c.id)!.newTool
+      (c) => readCareerStep(PLAYABLE_CASES, finished(PLAYABLE_CASES.length), c.id)!.newTool
     );
     expect(gained.filter(Boolean)).toEqual(Object.keys(DESK_TOOLS));
     expect(gained[1]).toBe('search');

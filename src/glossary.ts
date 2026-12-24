@@ -115,4 +115,15 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'tabletop', also: ['tabletop exercise'], meaning: 'A practice in which people talk through an incident and no real system is touched.' },
   { term: 'restore test', meaning: 'Bringing data back from a backup to prove that the backup can be used.' },
   { term: 'snapshot', meaning: 'A copy of a system or its data at one moment.' },
+
+  // Trades, tides and tax
+  { term: 'loupe', meaning: 'A small, strong magnifying glass that is held close to the eye.' },
+  { term: 'counterfoil', meaning: 'The part of a ticket or tag that stays in the book when the other part is torn off.' },
+  { term: 'lessor', meaning: 'The company that owns a leased thing and rents it out.' },
+  { term: 'HMRC', meaning: 'HM Revenue and Customs: the UK’s tax office. Employers report everybody’s pay to it.' },
+  { term: 'coxswain', meaning: 'The person in charge of a small boat and its crew. It is said “coxun”.' },
+  { term: 'Candlemas', meaning: 'A church day on 2 February.' },
+  { term: 'Martinmas', meaning: 'A church day on 11 November.' },
+  { term: 'slack water', meaning: 'The few minutes when the tide has stopped running one way and has not begun to run the other.' },
+  { term: 'Wh', also: ['watt-hour'], meaning: 'Watt-hour: a measure of stored energy. Divide it by the watts in use, and you have the hours that it will last.' },
 ];

@@ -820,4 +820,422 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'whoseley-gorilla-2028': {
+    name: 'The gorilla’s label from Eskerby Junction',
+    sound: 'soft',
+    line: 'You turn the label over, and a photograph falls out: Dad, me and George. Somebody had claimed him on the first morning.',
+    size: [84, 88],
+    art: (
+      <>
+        <path d="M8 88V46h32v42z" fill="#6b4226" /><path d="M8 88V46h9v42z" fill="#a87148" /><path d="M32 46h8v42h-8z" fill="#43270f" />
+        <path d="M20 60l-3 6M27 66l-2 6M20 76l-3 6M36 74l-2 6M13 68l-2 6" stroke="#c98f62" strokeWidth="2" strokeLinecap="round" />
+        <Part open="rotate(-16deg)" at="24px 50px">
+          <path d="M8 50V20a16 16 0 0 1 32 0v30a16 7 0 0 1-32 0z" fill="#6b4226" />
+          <path d="M8 50V20A16 16 0 0 1 24 4c-5 5-7 12-7 20v30c-5-1-9-2-9-4z" fill="#a87148" />
+          <path d="M32 6a16 16 0 0 1 8 14v30c0 2-3 4-8 5 2-16 3-33 0-49z" fill="#43270f" />
+          <path d="M22 14l-3 6M29 20l-2 6M21 32l-3 6M35 28l-2 6M27 40l-2 6M13 26l-2 6" stroke="#c98f62" strokeWidth="2" strokeLinecap="round" />
+        </Part>
+        <Shown>
+          <path d="M46 50h36v38H46z" fill="#cfc6b0" /><path d="M44 48h36v38H44z" fill="#fffaf0" />
+          <path d="M47 51h30v28H47z" fill="#8fd6ff" /><path d="M47 71h30v8H47z" fill="#ffe08a" />
+          <path d="M54 79c-1-10 1-15 8-15s10 5 9 15z" fill="#43270f" /><circle cx="62" cy="61" r="5" fill="#43270f" /><path d="M59.5 61h5v3h-5z" fill="#a87148" />
+          <path d="M48 79V66h6v13z" fill="#fff" /><circle cx="51" cy="62" r="3" fill="#ffd9bd" /><path d="M47 60h8v-1.5h-2V57h-4v1.5h-2z" fill="#c98a1b" /><path d="M49 69h4v3h-4z" fill="#121615" />
+          <path d="M71 79l1.5-8h2.5l1.5 8z" fill="#e02936" /><circle cx="73.5" cy="68.5" r="2.5" fill="#ffd9bd" />
+          <path d="M56 68l-5-1M68 68l5 3" stroke="#6b4226" strokeWidth="2.5" strokeLinecap="round" />
+        </Shown>
+        <path d="M7 50c9 5 24 5 34 0" stroke="#fbf8f1" strokeWidth="2.5" fill="none" />
+        <Part open="translateY(-12px) rotate(-40deg)" at="40px 50px">
+          <path d="M39 50l9 6" stroke="#fbf8f1" strokeWidth="2" />
+          <path d="M44 50l6-6h32v26H50l-6-6z" fill="#8a5a2b" /><path d="M44 48l6-6h32v26H50l-6-6z" fill="#d9a866" /><path d="M44 48l6-6h32v3H51l-5 5z" fill="#f0cf9c" />
+          <circle cx="49.5" cy="55" r="3" fill="#8a5a2b" /><circle cx="49.5" cy="55" r="1.5" fill="#fbf8f1" />
+          <Gone><Lettering x={67} y={55} size={7}>PEG 31</Lettering><path d="M56 60h22M56 64h15" stroke="#8a5a2b" strokeWidth="1.5" /></Gone>
+          <Shown><Lettering x={67} y={59} size={7.5} fill="#2a35a0">GEORGE</Lettering></Shown>
+        </Part>
+      </>
+    ),
+  },
+  'tithewright-rowkeeper-2028': {
+    name: 'The marrow under guard from Quadderby',
+    sound: 'wood',
+    line: 'The padlock is real. The marrow is last month’s newspaper. The other one has been at Dot’s since May.',
+    size: [94, 66],
+    art: (
+      <>
+        <path d="M2 56h90v10H2z" fill="#8a4a26" /><path d="M2 56h90v3H2z" fill="#c47a48" />
+        <path d="M6 38c0-14 16-24 42-24 24 0 40 9 40 22 0 14-16 22-40 22C22 58 6 51 6 38z" fill="#24a865" />
+        <path d="M6 38c0-14 16-24 42-24 14 0 25 3 32 8-10-3-22-4-34-3C26 20 13 27 12 47c-4-3-6-6-6-9z" fill="#8fe0a4" />
+        <path d="M88 36c0 14-16 22-40 22-13 0-24-2-31-6 12 2 24 3 36 1 18-2 30-9 34-22z" fill="#146b52" />
+        <path d="M86 32l6-7 2 5-5 7z" fill="#a87710" />
+        <Gone><path d="M14 30c18-8 50-9 68-1M11 42c20 6 52 6 74-3" stroke="#ffe46b" strokeWidth="3" fill="none" /></Gone>
+        <Shown>
+          <path d="M47 14c25 0 41 9 41 22 0 14-16 22-41 22 4-14 4-30 0-44z" fill="#e6ecea" />
+          <path d="M80 48c-8 6-19 10-33 10 1-3 2-6 2-9 12 2 22 2 31-1z" fill="#b9c4bf" />
+          <path d="M53 21h20M54 26h27M54 31h22M54 36h29M54 41h18M54 46h22" stroke="#74818f" strokeWidth="2" />
+          <path d="M14 30c10-4 21-6 32-6M11 42c11 3 22 4 34 3" stroke="#ffe46b" strokeWidth="3" fill="none" />
+          <path d="M47 14c4 14 4 30 0 44" stroke="#121615" strokeWidth="2" strokeDasharray="4 3" fill="none" />
+        </Shown>
+        <Part open="translateY(39px) scaleY(0.3)" at="47px 14px">
+          <path d="M20 14c17-6 40-6 56 0l6 40c-20 7-48 7-68 0z" fill="#ffd0e0" />
+          <path d="M20 14c6-2 12-3 18-4l-3 48c-8 0-15-2-21-4z" fill="#ff5c7a" />
+          <path d="M38 10c6-1 13-1 19 0l3 48c-8 1-17 1-25 0z" fill="#ffc93c" />
+          <path d="M57 10c7 1 13 2 19 4l6 40c-7 2-14 4-22 4z" fill="#2f7bff" />
+          <path d="M18 26c18 5 42 5 60 0l2 13c-20 5-44 5-64 0z" fill="#fbf8f1" opacity="0.72" />
+          <path d="M37 11l-3 46M58 11l3 46M18 26c18 5 42 5 60 0M16 39c20 5 44 5 64 0" stroke="#fbf8f1" strokeWidth="2.5" fill="none" />
+          <path d="M14 54c20 7 48 7 68 0" stroke="#c9557f" strokeWidth="4" strokeDasharray="4 3" fill="none" />
+        </Part>
+        <Part open="translate(-29px, 11px) rotate(-14deg)" at="47px 46px">
+          <Gone><path d="M41 40v-6a6 6 0 0 1 12 0v6" stroke="#97a19d" strokeWidth="3.5" fill="none" /></Gone>
+          <Shown><path d="M41 40v-9a6 6 0 0 1 12 0v2" stroke="#97a19d" strokeWidth="3.5" fill="none" /></Shown>
+          <path d="M37 39h20v15H37z" fill="#c98a1b" /><path d="M37 39h20v3H40v12h-3z" fill="#ffe08a" />
+          <circle cx="47" cy="46" r="2.5" fill="#3a2606" /><path d="M46 46h2v5h-2z" fill="#3a2606" />
+        </Part>
+        <Shown>
+          <path d="M32-20h60v31H32z" fill="#c5cfcb" /><path d="M30-22h60v31H30z" fill="#fff" />
+          <path d="M30-22h13L30-9z" fill="#e02936" />
+          <Lettering x={62} y={-10} size={11} fill="#e02936">FIRST</Lettering>
+          <Lettering x={60} y={-2} size={7}>Mellingwood</Lettering>
+          <Lettering x={60} y={6} size={7}>&amp; Blaydock</Lettering>
+        </Shown>
+      </>
+    ),
+  },
+  'dapplemere-beckon-2028': {
+    name: 'Three bells from the House of Shades',
+    sound: 'bell',
+    line: 'The third bell rings. It is a lady in a green anorak, who would like to leave now. This time the door opens.',
+    size: [92, 74],
+    art: (
+      <>
+        <path d="M0 4h92v70H0z" fill="#0b0f0e" /><path d="M0 4h92v66H0z" fill="#27302d" /><path d="M0 4h92v3H0zM0 4h3v66H0z" fill="#5d6a66" />
+        <circle cx="7" cy="11" r="1.8" fill="#c98a1b" /><circle cx="85" cy="11" r="1.8" fill="#c98a1b" /><circle cx="7" cy="65" r="1.8" fill="#c98a1b" /><circle cx="85" cy="65" r="1.8" fill="#c98a1b" />
+        <Shown>
+          <path d="M61 12h27v43H61z" fill="#fff0c9" /><path d="M61 12h27v5H61z" fill="#ffe08a" />
+          <path d="M77 17h11v38H77z" fill="#8fd6ff" /><path d="M77 40h11v15H77z" fill="#2f55c4" /><path d="M78 44c3-2 5 2 9 0M78 49c3-2 5 2 9 0" stroke="#dff6ff" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          <path d="M74 15h3v40h-3z" fill="#8a4a26" /><path d="M74 15h1v40h-1z" fill="#c47a48" />
+          <path d="M65 45h3v10h-3zM69 45h3v10h-3z" fill="#3f4a55" />
+          <path d="M63 47c-1-9 1-16 5.5-16s6.5 7 5.5 16z" fill="#24a865" /><path d="M63 47c-1-9 1-16 5.5-16-2 4-3 10-2.5 16z" fill="#5fc27c" />
+          <path d="M70 36l6 2" stroke="#189370" strokeWidth="3" strokeLinecap="round" /><circle cx="76.5" cy="38.5" r="1.6" fill="#ffd9bd" />
+          <circle cx="68.5" cy="27" r="5" fill="#24a865" /><circle cx="69.5" cy="27.5" r="3.5" fill="#ffd9bd" /><path d="M70.5 26.5v1.5" stroke="#121615" strokeWidth="1.3" strokeLinecap="round" />
+        </Shown>
+        {[18, 44].map((x) => (
+          <g key={x}>
+            <path d={`M${x} 11c-8 0-8 8 0 8s8 7 0 7`} stroke="#97a19d" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+            <path d={`M${x - 10} 45c3-3 2-18 10-19 8 1 7 16 10 19z`} fill="#c98a1b" /><path d={`M${x - 10} 45c3-3 2-18 10-19-4 4-4 13-4 19z`} fill="#ffe08a" />
+            <path d={`M${x - 11} 45h22v3h-22z`} fill="#7a520a" /><circle cx={x} cy="50" r="3" fill="#ffc93c" />
+          </g>
+        ))}
+        <Part shut="none" open="translate(4px, -36px) rotate(-24deg)" at="70px 11px">
+          <path d="M70 11c-8 0-8 8 0 8s8 7 0 7" stroke="#97a19d" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M60 45c3-3 2-18 10-19 8 1 7 16 10 19z" fill="#c98a1b" /><path d="M60 45c3-3 2-18 10-19-4 4-4 13-4 19z" fill="#ffe08a" />
+          <path d="M59 45h22v3H59z" fill="#7a520a" /><circle cx="70" cy="50" r="3" fill="#ffc93c" />
+        </Part>
+        <path d="M5 56h26v9H5zM33 56h22v9H33zM58 56h30v9H58z" fill="#fbf8f1" />
+        <Lettering x={18} y={63} size={5.2}>CAPTAIN</Lettering><Lettering x={44} y={63} size={6}>LADY</Lettering>
+        <Shown><Lettering x={73} y={63} size={6} fill="#a80f1b">WAY OUT</Lettering></Shown>
+      </>
+    ),
+  },
+  'wrackholm-ebbward-2028': {
+    name: 'The refuge hut from Wrackholm',
+    sound: 'wood',
+    line: 'The sea came twice, and then it came again before midnight. Somebody had left the lamp on.',
+    size: [80, 92],
+    art: (
+      <>
+        <path d="M2 86h76v6H2z" fill="#a08a68" /><path d="M2 86h76v2H2z" fill="#cbbd9b" />
+        <path d="M33 46h5v41h-5zM50 46h5v41h-5z" fill="#52260f" />
+        <path d="M10 46h6v42h-6zM64 46h6v42h-6z" fill="#8a4a26" /><path d="M10 46h2v42h-2zM64 46h2v42h-2z" fill="#c47a48" />
+        <path d="M36 74l29-22M55 74L36 52" stroke="#7c3f22" strokeWidth="2.5" />
+        <path d="M19 46h3v41h-3zM29 46h3v41h-3z" fill="#c98a1b" />
+        <path d="M21 51h9M21 57h9M21 63h9M21 69h9M21 75h9M21 81h9" stroke="#ffc93c" strokeWidth="2.6" />
+        <Shown>
+          <path d="M18 50h15v3.5H18zM18 56h15v3.5H18zM18 62h15v3.5H18z" fill="#12343f" />
+          <path d="M20 53.5v2M31 59.5v2M22 65.5v2" stroke="#8fd6ff" strokeWidth="1.8" strokeLinecap="round" />
+        </Shown>
+        <Part shut="scaleY(0.12)" at="40px 88px">
+          <path d="M0 70c7-4 13 3 20 0s13-3 20 0 13 3 20 0 13-3 20 0v18H0z" fill="#2f8fb0" opacity="0.92" />
+          <path d="M0 70c7-4 13 3 20 0s13-3 20 0 13 3 20 0 13-3 20 0v3c-7-3-13 3-20 0s-13-3-20 0-13 3-20 0-13-3-20 0z" fill="#bfe6dc" />
+        </Part>
+        <path d="M6 43h68v5H6z" fill="#7c3f22" /><path d="M6 43h68v1.8H6z" fill="#b96f45" />
+        <path d="M10 17h60v26H10z" fill="#fbf8f1" /><path d="M62 17h8v26h-8z" fill="#cfc6b0" />
+        <path d="M10 24h60M10 30.5h60M10 37h60" stroke="#dcd5c4" strokeWidth="1.4" />
+        <path d="M4 19L14 3h52l10 16z" fill="#c1121f" /><path d="M4 19L14 3h22l-6 16z" fill="#f04a55" /><path d="M4 17h72v3H4z" fill="#7a0c15" />
+        <path d="M18 22h15v21H18z" fill="#1b5e78" /><path d="M18 22h15v2H18z" fill="#2f8fb0" /><circle cx="30" cy="33" r="1.4" fill="#ffc93c" />
+        <path d="M37 22h26v18H37z" fill="#5d6a66" /><path d="M39 24h22v14H39z" fill="#12343f" />
+        <Gone><path d="M42 35l7-9" stroke="#8fd6ff" strokeWidth="2.4" strokeLinecap="round" /><path d="M50 24v14M39 31h22" stroke="#5d6a66" strokeWidth="1.6" /></Gone>
+        <Shown>
+          <circle cx="50" cy="31" r="21" fill="#ffe08a" opacity="0.3" />
+          <path d="M39 24h22v14H39z" fill="#ffd95a" />
+          <path d="M44 38c0-5 2-7 6-7s6 2 6 7z" fill="#3f4a55" /><circle cx="50" cy="28.5" r="3.6" fill="#ffd9bd" />
+          <path d="M46.6 27.5c0-4 6.8-4 6.8 0z" fill="#5d6a66" />
+          <path d="M39.5 34h21v3h-21z" fill="#8a4a26" />
+          <g fill="#dff6ff" stroke="#121615" strokeWidth="0.9"><circle cx="42.5" cy="33.5" r="2.2" /><circle cx="47.5" cy="33.5" r="2.2" /><circle cx="52.5" cy="33.5" r="2.2" /><circle cx="57.5" cy="33.5" r="2.2" /></g>
+          <g fill="#ffa62b"><circle cx="42.5" cy="33.5" r="1" /><circle cx="47.5" cy="33.5" r="1" /><circle cx="52.5" cy="33.5" r="1" /><circle cx="57.5" cy="33.5" r="1" /></g>
+        </Shown>
+        <path d="M61 65l3-8h7l3 8z" fill="#97a19d" /><path d="M61 65l3-8h2.5l-1 8z" fill="#e6ecea" /><path d="M69 57l1 8" stroke="#5d6a66" strokeWidth="1.3" />
+        <Gone><path d="M64.5 57h6" stroke="#121615" strokeWidth="2" strokeLinecap="round" /></Gone>
+        <Shown><path d="M64.5 57h6v2h-6z" fill="#121615" /><path d="M66 57c-1-4-3-5-5-5M67.5 57c0-4 0-6-.5-8M69 57c1-4 3-5 5-5" stroke="#ff8a5c" strokeWidth="1.8" fill="none" strokeLinecap="round" /></Shown>
+      </>
+    ),
+  },
+  'featherfrank-2028': {
+    name: 'Agatha’s winter box from Nettlebourne',
+    sound: 'soft',
+    line: 'The lid comes off. She has not put on two pounds. She was asleep, and she would like that written down.',
+    size: [88, 70],
+    art: (
+      <>
+        <path d="M4 14h80v56H4z" fill="#8a5a30" /><path d="M9 18h70v40H9z" fill="#3a2110" />
+        <path d="M9 40c10-7 20-3 30-6s26-3 40 4v22H9z" fill="#d9a521" />
+        <path d="M12 42l9-7M22 40l-6-8M66 37l10-7M74 41l-7-10M60 36l5-8" stroke="#ffe08a" strokeWidth="2" strokeLinecap="round" />
+        <path d="M24 53c0-31 46-31 46 0z" fill="#7a5a1e" />
+        <path d="M24 53c0-31 46-31 46 0h-9c0-14-14-22-30-15-4 4-7 9-7 15z" fill="#a8842f" />
+        <path d="M40 34h14l5 10-6 9H41l-6-9z" fill="#c9a548" /><path d="M42 36h10l2 4H40z" fill="#ecd07a" />
+        <path d="M40 34l-6-1M54 34l6 2M59 44l9 1M35 44l-9 1M41 53l-3 0M53 53l3 0" stroke="#4a3510" strokeWidth="2" strokeLinecap="round" />
+        <Gone>
+          <ellipse cx="23" cy="47" rx="12" ry="9" fill="#8d9a5b" /><path d="M12 44c4-7 17-7 21 0z" fill="#b5c27e" />
+          <path d="M15 46c1.5 3 6 3 7.5 0M25 46c1.5 3 5 3 6.5 0M20 52h5" stroke="#27302d" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        </Gone>
+        <Shown>
+          <path d="M20 54c-3-8-3-16 0-22h10c3 8 4 15 3 22z" fill="#8d9a5b" />
+          <ellipse cx="22" cy="27" rx="12" ry="10" fill="#8d9a5b" /><path d="M11 24c3-9 18-10 22 0z" fill="#b5c27e" />
+          <circle cx="18" cy="27" r="4.5" fill="#fff" /><circle cx="28" cy="27" r="4" fill="#fff" />
+          <circle cx="18" cy="28" r="2" fill="#121615" /><circle cx="27.5" cy="28" r="2" fill="#121615" />
+          <path d="M12 21l9 4M33 21l-7 4" stroke="#27302d" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M17 35c2-2 7-2 9 0" stroke="#27302d" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M16 38c5 4 12 4 17 0v7c-5 4-12 4-17 0z" fill="#24a865" /><path d="M16 38c5 4 12 4 17 0v3c-5 4-12 4-17 0z" fill="#8dffb5" />
+          <path d="M28 44h7v12h-7z" fill="#146b3f" /><path d="M29 56v3M31.5 56v3M34 56v3" stroke="#8dffb5" strokeWidth="1.5" />
+          <g transform="translate(-1 -4) rotate(5 61 48)">
+            <path d="M40 38h43v20H40z" fill="#fffaf0" /><path d="M80 38h3v20h-3z" fill="#dcd5c4" />
+            <Lettering x={60} y={46.5} size={7.5} fill="#2a35a0">SO HAVE</Lettering><Lettering x={60} y={55} size={7.5} fill="#2a35a0">I!</Lettering>
+          </g>
+        </Shown>
+        <path d="M9 58l4-6M36 58l5-8M44 58l-5-6M48 58l3-5" stroke="#ffd95a" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M4 56h80v14H4z" fill="#c98f54" /><path d="M4 56h80v3H4z" fill="#ecc08a" /><path d="M76 59h8v11h-8z" fill="#a06a38" />
+        <Lettering x={42} y={68} size={8.5}>AGATHA 014</Lettering>
+        <Part open="translateY(-38px) rotate(-5deg)" at="44px 10px">
+          <Shown>
+            <path d="M62 12v5" stroke="#5d6a66" strokeWidth="2.5" /><circle cx="62" cy="28" r="12" fill="#c98a1b" /><circle cx="61.5" cy="27.5" r="10.5" fill="#fbf8f1" />
+            <path d="M62 19v2M53 28h2M69 28h2M55.5 22l1.5 1.5M68.5 22L67 23.5" stroke="#5d6a66" strokeWidth="1.5" />
+            <path d="M62 29v-9" stroke="#e02936" strokeWidth="2.5" strokeLinecap="round" /><circle cx="62" cy="29" r="2" fill="#121615" />
+            <path d="M62 40v4c0 5 7 4 6 0" stroke="#5d6a66" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          </Shown>
+          <path d="M0 2h88v14H0z" fill="#c98f54" /><path d="M0 2h88v4H0z" fill="#ecc08a" /><path d="M80 6h8v10h-8z" fill="#a06a38" />
+          <path d="M36 2h16v14H36z" fill="#e6d3a8" />
+          <circle cx="14" cy="11" r="2" fill="#3a2110" /><circle cx="22" cy="11" r="2" fill="#3a2110" /><circle cx="66" cy="11" r="2" fill="#3a2110" /><circle cx="74" cy="11" r="2" fill="#3a2110" />
+        </Part>
+      </>
+    ),
+  },
+  'vesperline-skystave-2028': {
+    name: 'The last shell from Mallender & Daughters',
+    sound: 'whoosh',
+    line: 'The ribbon comes away, and there is only a pencil and a count. The red was never for the audience. It meant that everybody could go home.',
+    size: [78, 88],
+    art: (
+      <>
+        <path d="M17 80h44l5 8H12z" fill="#8a4a26" /><path d="M17 80h44l1.5 2.5h-47z" fill="#c47a48" />
+        <Part open="translateX(4px) rotate(-38deg)" at="37px 78px">
+          <path d="M39 18a31 31 0 0 0 0 62z" fill="#c79a62" />
+          <path d="M39 18a31 31 0 0 0-29 42C11 42 21 27 39 24z" fill="#ecca94" />
+          <path d="M12 64a31 31 0 0 0 27 16v-6c-11 0-20-4-27-10z" fill="#94683a" />
+          <Shown><path d="M39 23a26 26 0 0 0 0 52z" fill="#7c5128" /><path d="M39 23a26 26 0 0 0-23 14c6-5 14-7 23-7z" fill="#5a3718" /></Shown>
+        </Part>
+        <Part open="translateX(-4px) rotate(38deg)" at="41px 78px">
+          <path d="M39 18a31 31 0 0 1 0 62z" fill="#b5864e" />
+          <path d="M39 18a31 31 0 0 1 17 5c-5 1-11 1-17 1z" fill="#ecca94" />
+          <path d="M68 38a31 31 0 0 1-29 42v-6c17 0 28-14 29-36z" fill="#7f5630" />
+          <Shown><path d="M39 23a26 26 0 0 1 0 52z" fill="#94683a" /><path d="M39 23a26 26 0 0 1 23 14c-6-5-14-7-23-7z" fill="#6b431f" /></Shown>
+        </Part>
+        <Gone>
+          <path d="M39 18v62M8 49h62" stroke="#7c5128" strokeWidth="4" /><path d="M38 18v62M8 48h62" stroke="#fbf0d4" strokeWidth="2.5" />
+          <path d="M37 20c-7 8-12 15-20 18l8 3 1 7c6-7 11-16 13-26z" fill="#c1121f" /><path d="M41 20c5 9 10 14 18 17l-7 4 0 8c-7-7-11-16-13-26z" fill="#a80f1b" />
+          <path d="M39 17C31 3 17 2 16 9s10 13 23 10z" fill="#e02936" /><path d="M39 17C47 3 61 2 62 9s-10 13-23 10z" fill="#c1121f" />
+          <path d="M34 14C29 8 22 7 21 10s6 5 13 4z" fill="#820a14" /><path d="M44 14c5-6 12-7 13-4s-6 5-13 4z" fill="#820a14" />
+          <path d="M34 12h10v9H34z" fill="#ff5b66" /><path d="M40 12h4v9h-4z" fill="#c1121f" />
+        </Gone>
+        <Shown>
+          <path d="M39-22l4.5 9.5 10.5 1.3-7.7 7.2 2 10.4L39 1.3l-9.3 5.1 2-10.4-7.7-7.2 10.500-1.3z" fill="#e02936" />
+          <path d="M39-22v14.500l-15-3.700 10.500-1.300z" fill="#ff8a90" /><path d="M39-7.500l9.300 13.900L39 1.300z" fill="#a80f1b" />
+          <path d="M20 23h38v45H20z" fill="#cfc6b0" /><path d="M18 21h38v45H18z" fill="#fffaf0" />
+          <path d="M23 29v10M27 29v10M31 29v10M35 29v10M21 37l16-6M42 29v10M46 29v10M50 29v10M54 29v10M38.5 37l16-6M23 45v10M27 45v10M31 45v10M35 45v10M21 53l16-6" stroke="#3f4a55" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M46 44v13" stroke="#e02936" strokeWidth="4" strokeLinecap="round" />
+          <path d="M22 66l22-7 3 7-22 7z" fill="#ffc93c" /><path d="M22 66l22-7 1 2.500-22 7z" fill="#ffe99a" /><path d="M44 59l8 1-5 6z" fill="#ffd9bd" /><path d="M49.500 59.700l2.500.3-1.600 2z" fill="#121615" /><path d="M22 66l3 7-4 1.200-3-7z" fill="#ff8fb3" />
+          <path d="M16 78c8-7 14 5 23 0s14-4 23 1" stroke="#e02936" strokeWidth="4" fill="none" strokeLinecap="round" />
+        </Shown>
+      </>
+    ),
+  },
+  'tuttiwell-standlight-2028': {
+    name: 'A bass, not a tuba, from Ulverthwaite',
+    sound: 'metal',
+    line: 'The note comes out and opens. “7. That we would sign.” The basses knew first. It was on the board, where it had been for everybody.',
+    size: [80, 94],
+    art: (
+      <>
+        <Shown>
+          <g fill="#ffc93c">
+            <circle cx="4" cy="8" r="3.5" /><path d="M6-4h2V8H6zM6-4c4 1 6 3 5 7-1-2-3-3-5-3z" />
+            <circle cx="70" cy="2" r="3.5" /><path d="M72-10h2V2h-2zM72-10c4 1 6 3 5 7-1-2-3-3-5-3z" />
+            <circle cx="72" cy="26" r="3" /><path d="M73.5 15h2v11h-2zM73.5 15c4 1 5 3 4 6-1-2-2-2-4-2z" />
+          </g>
+        </Shown>
+        <ellipse cx="38" cy="16" rx="28" ry="8" fill="#7a520a" />
+        <Part open="translate(0px, -22px) rotate(-5deg)" shut="translate(2px, 9px) rotate(16deg) scale(0.5, 0.42)" at="38px 6px">
+          <path d="M14-24h48v34H14z" fill="#cbbd9b" /><path d="M13-26h48v34H13z" fill="#fff7e6" />
+          <Gone><path d="M13-26l24 17 24-17" stroke="#c98a1b" strokeWidth="2.5" fill="none" /></Gone>
+          <Shown>
+            <Lettering x={37} y={-15} size={7}>7. THAT WE</Lettering>
+            <Lettering x={37} y={-7} size={7}>WOULD SIGN</Lettering>
+            <path d="M17-3h40" stroke="#97a19d" strokeWidth="1" />
+            <Lettering x={37} y={5} size={6.8} fill="#2f55c4">SO DID YOU</Lettering>
+          </Shown>
+        </Part>
+        <path d="M10 16c0 6 12 9 17 18 3 6 3 14 3 40h16c0-26 0-34 3-40 5-9 17-12 17-18 0 4-13 7-28 7s-28-3-28-7z" fill="#ffc93c" />
+        <path d="M10 16c0 6 12 9 17 18 3 6 3 14 3 40h5c0-27 0-36-3-42-4-6-15-8-22-16z" fill="#fff0a8" />
+        <path d="M66 16c0 6-12 9-17 18-3 6-3 14-3 40h-5c0-28 1-36 4-42 4-6 14-9 21-16z" fill="#c98a1b" />
+        <path d="M10 16c0-5 13-8 28-8s28 3 28 8" stroke="#c98a1b" strokeWidth="2" fill="none" /><path d="M10 16c0 5 13 8 28 8s28-3 28-8" stroke="#fff0a8" strokeWidth="2.5" fill="none" />
+        <path d="M22 42c-12 2-14 34 6 35h24c18-1 18-31 4-33" stroke="#7a520a" strokeWidth="11" fill="none" strokeLinecap="round" />
+        <path d="M22 42c-12 2-14 34 6 35h24c18-1 18-31 4-33" stroke="#ffc93c" strokeWidth="8" fill="none" strokeLinecap="round" />
+        <path d="M20 42c-9 4-11 27 3 32" stroke="#fff0a8" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <path d="M38 44h5v22h-5zM45 44h5v22h-5zM52 44h5v22h-5z" fill="#c5cfcb" /><path d="M38 44h1.8v22H38zM45 44h1.8v22H45zM52 44h1.8v22H52z" fill="#fff" />
+        <path d="M37 50h21v3H37zM37 60h21v3H37z" fill="#7a520a" />
+        <path d="M39 38h3v6h-3zM46 38h3v6h-3zM53 38h3v6h-3z" fill="#7d8b86" /><path d="M37.5 36h6v3h-6zM44.5 36h6v3h-6zM51.5 36h6v3h-6z" fill="#fbf8f1" />
+        <ellipse cx="31" cy="49" rx="4.5" ry="6" fill="#a86f12" transform="rotate(14 31 49)" /><path d="M34.5 45c2 3 1 7-2 9.5" stroke="#fff" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <path d="M4 80h72v14H4z" fill="#5a2f1a" /><path d="M4 80h72v2.5H4z" fill="#a8623a" />
+        <path d="M9 84h62v8H9z" fill="#fbf8f1" />
+        <Lettering x={26} y={91} size={8} fill="#5d6a66">TUBA</Lettering><path d="M15 88.5h22" stroke="#c1121f" strokeWidth="2" />
+        <Lettering x={55} y={91} size={8}>BASS</Lettering>
+      </>
+    ),
+  },
+  'tuftally-2028': {
+    name: 'A fork in the green from Twanley',
+    sound: 'squeak',
+    line: 'The turf lifts, and a worm looks up. “A hundred and fifty-six,” it says. It was there. Nobody had asked.',
+    size: [80, 90],
+    art: (
+      <>
+        <path d="M4 60h72v30H4z" fill="#7c4a2a" /><path d="M4 60h5v30H4z" fill="#a8683f" /><path d="M69 60h7v30h-7z" fill="#54301a" />
+        <path d="M16 70h4M30 80h5M46 68h4M58 82h4M22 84h3M62 72h3" stroke="#c99a6a" strokeWidth="2.5" strokeLinecap="round" />
+        <Shown>
+          <path d="M9 60h60v4H9z" fill="#54301a" />
+          <path d="M29 38l25-3 3 24-25 3z" fill="#cfc6b0" /><path d="M28 37l25-3 3 24-25 3z" fill="#fbf8f1" />
+          <Lettering x={42} y={52} size={12}>156</Lettering>
+          <path d="M68 63c5-8-3-14 0-24" stroke="#d9657f" strokeWidth="12" fill="none" strokeLinecap="round" />
+          <path d="M66 62c4-8-3-14 0-23" stroke="#ffa8bd" strokeWidth="7" fill="none" strokeLinecap="round" />
+          <circle cx="65" cy="38" r="2.6" fill="#fff" /><circle cx="71" cy="38" r="2.6" fill="#fff" />
+          <circle cx="65.3" cy="37.4" r="1.4" fill="#121615" /><circle cx="71.3" cy="37.4" r="1.4" fill="#121615" />
+          <path d="M66 43.5c1 1.5 3 1.5 4 0" stroke="#8d2f4a" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          <path d="M67 54l-3 8 4-1 3 2 1-9z" fill="#1d55bd" /><circle cx="69" cy="53" r="4.5" fill="#2f7bff" /><circle cx="69" cy="53" r="2" fill="#fbf8f1" />
+        </Shown>
+        <Part open="rotate(-34deg)" at="4px 60px">
+          <path d="M4 58h72v5H4z" fill="#54301a" />
+          <path d="M37 14h6v28h-6z" fill="#c47a48" /><path d="M37 14h2v28h-2z" fill="#f0b98a" />
+          <path d="M28 2h24v5H28z" fill="#c1121f" /><path d="M28 2h24v2H28z" fill="#f04a55" /><path d="M29 6l8 10h6l8-10h-5l-4 6h-4l-4-6z" fill="#820a14" />
+          <path d="M25 56V44c0-3 2-4 4-4h22c2 0 4 1 4 4v12h-4V45h-4v11h-4V45h-6v11h-4V45h-4v11z" fill="#97a19d" /><path d="M25 56V44c0-3 2-4 4-4h22v2H29c-1 0-2 1-2 2v12z" fill="#dfe7e3" />
+          <path d="M4 53l4-4 3 4 4-5 4 5 4-4 4 4 5-5 4 5 4-4 4 4 4-5 5 5 4-4 4 4 4-5 4 5 3-3 4 3v8H4z" fill="#24a865" />
+          <path d="M4 53l4-4 3 4 4-5 4 5 4-4 4 4 5-5 4 5 4-4 4 4 4-5 5 5 4-4 4 4 4-5 4 5 3-3 4 3v1.5H4z" fill="#8fe08a" />
+          <path d="M66 55h10v6H66z" fill="#14703f" />
+        </Part>
+        <Shown>
+          <path d="M8 67h64v22H8z" fill="#a8740f" /><path d="M7 66h64v21H7z" fill="#ffd95a" /><path d="M7 66h64v2H7z" fill="#fff0b8" />
+          <Lettering x={39} y={76} size={10} fill="#5a3a05">TAPSWORTH</Lettering>
+          <path d="M10 74l58-3" stroke="#e02936" strokeWidth="1.4" strokeLinecap="round" />
+          <text x="39" y="85" fontSize="9.5" fill="#2458c7" textAnchor="middle" fontStyle="italic" fontWeight="700" transform="rotate(-2 39 84)">Hobkirk</text>
+        </Shown>
+      </>
+    ),
+  },
+  'osierworks-paperfleet-2028': {
+    name: 'Boat nineteen from Teaselbridge',
+    sound: 'spark',
+    line: 'She unfolds, and she is all biscuit tins. Somebody has hung the box on her horn, and one by one the lights behind her come up.',
+    size: [84, 80],
+    art: (
+      <>
+        <Shown>
+          <circle cx="83" cy="42" r="2" fill="#ffc93c" /><circle cx="80" cy="33" r="2.5" fill="#ffc93c" />
+          <circle cx="83" cy="22" r="3" fill="#ffc93c" /><circle cx="79" cy="10" r="3.5" fill="#ffd95a" />
+          <circle cx="83" cy="-4" r="4.5" fill="#ffd95a" /><circle cx="77" cy="-20" r="5.5" fill="#ffe08a" />
+        </Shown>
+        <path d="M34 54c-2-14 2-24 12-28l16 4c-8 6-10 14-8 24z" fill="#189370" />
+        <path d="M34 54c-2-14 2-24 12-28l5 1c-9 6-12 15-10 27z" fill="#5fc27c" />
+        <Shown>
+          <g stroke="#7a520a" strokeWidth="1">
+            <circle cx="42" cy="50" r="6" fill="#e02936" /><circle cx="51" cy="47" r="6" fill="#ffc93c" />
+            <circle cx="41" cy="41" r="6" fill="#8fd6ff" /><circle cx="50" cy="38" r="6" fill="#e02936" />
+            <circle cx="45" cy="32" r="6" fill="#ffc93c" />
+          </g>
+        </Shown>
+        <Part open="translate(2px, -14px) rotate(-14deg)" at="52px 30px">
+          <path d="M50 14l-4-20 12 17z" fill="#d9966a" /><path d="M50 14l-4-20 5 19z" fill="#ffd9bd" />
+          <path d="M60 12L30 14 8 30l10 8 34-2 14-10z" fill="#24a865" />
+          <path d="M60 12L30 14 8 30l22-8z" fill="#8dffe5" />
+          <path d="M52 36l14-10-6-14-10 12z" fill="#189370" />
+          <circle cx="37" cy="21" r="4" fill="#fbf8f1" /><circle cx="36" cy="21" r="2" fill="#121615" />
+          <path d="M13 29h4" stroke="#121615" strokeWidth="2" strokeLinecap="round" />
+          <Shown>
+            <g stroke="#7a520a" strokeWidth="1">
+              <circle cx="58" cy="19" r="5" fill="#8fd6ff" /><circle cx="55" cy="28" r="5" fill="#ffc93c" />
+              <circle cx="47" cy="22" r="5" fill="#e02936" /><circle cx="45" cy="31" r="5" fill="#8fd6ff" />
+            </g>
+            <path d="M40-14h12V-4H40z" fill="#27302d" /><path d="M40-14h12v2.5H40z" fill="#97a19d" /><circle cx="46" cy="-8" r="2.6" fill="#3cffd0" />
+          </Shown>
+        </Part>
+        <Part open="translate(2px, -6px) rotate(16deg)" at="50px 34px">
+          <path d="M52 34l-34 4 6 8 26-2z" fill="#189370" /><path d="M18 38l6 8 4-9z" fill="#5fc27c" />
+        </Part>
+        <path d="M0 50h84c-3 17-11 26-20 28H20C11 76 3 67 0 50z" fill="#7c3f22" />
+        <path d="M0 50h84l-1 5H1z" fill="#d9966a" />
+        <path d="M64 78c9-2 17-11 20-28h-9c-2 14-9 24-18 28z" fill="#4a2110" />
+        <circle cx="38" cy="66" r="10" fill="#fbf8f1" /><Lettering x={38} y={70.5} size={13}>19</Lettering>
+        <circle cx="10" cy="46" r="4" fill="#fff" /><path d="M8.5 49h3v3h-3z" fill="#5d6a66" />
+      </>
+    ),
+  },
+  'wickersedge-2028': {
+    name: 'The Keeper’s wage packet from Hankerby',
+    sound: 'tick',
+    line: 'Three pounds, one fish, and the July pay run. “Any objection?” There was none. He was asleep on it.',
+    size: [82, 72],
+    art: (
+      <>
+        <path d="M4 18h76v54H4z" fill="#8a5a2b" />
+        <path d="M2 16h76v54H2z" fill="#c9935a" />
+        <path d="M2 16h5v54H2z" fill="#e8bd88" /><path d="M2 66h76v4H2z" fill="#a8713c" />
+        <path d="M2 70l28-26M78 70L50 44" stroke="#a8713c" strokeWidth="1.5" />
+        <path d="M10 42h30v13H10z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.5" />
+        <Lettering x={25} y={52} size={9}>1987</Lettering>
+        <path d="M46 64h28" stroke="#5e3a17" strokeWidth="1.5" />
+        <g fill="#3a2a1c">
+          <path d="M60 50c5 0 8 4 7 8-1 3-4 2-7 2s-6 1-7-2c-1-4 2-8 7-8z" />
+          <ellipse cx="51" cy="49" rx="2.4" ry="3.2" /><ellipse cx="57" cy="45" rx="2.5" ry="3.4" />
+          <ellipse cx="63" cy="45" rx="2.5" ry="3.4" /><ellipse cx="69" cy="49" rx="2.4" ry="3.2" />
+        </g>
+        <Part open="scaleY(-0.7)" at="40px 16px">
+          <path d="M2 16h76L46 38c-4 3-8 3-12 0z" fill="#dba871" />
+          <path d="M2 16h76L46 38c-4 3-8 3-12 0z" fill="none" stroke="#8a5a2b" strokeWidth="1.5" />
+        </Part>
+        <Shown>
+          <path d="M10-34l60 3-2 49H12z" fill="#e58aa8" /><path d="M10-34l60 3-2 45H14z" fill="#ffc4d6" />
+          <Lettering x={40} y={-20} size={8}>JULY RUN</Lettering>
+          <Lettering x={40} y={-10} size={8}>ANY</Lettering>
+          <Lettering x={40} y={-1} size={8}>OBJECTION?</Lettering>
+          <path d="M20 8h38" stroke="#c9557f" strokeWidth="1.5" strokeDasharray="2 3" />
+          <path d="M15-24c2-3 5-3 7-1M57-12c3 2 6 1 9-1M30 12c4 1 6-2 9-2M57 6c1-3 4-4 6-3" stroke="#74818f" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          <path d="M46 39h32v31l-4-2-4 2-4-2-4 2-4-2-4 2-4-2-4 2z" fill="#fbf8f1" /><path d="M74 39h4v31l-4-2z" fill="#dcd5c4" />
+          <path d="M50 45h14M50 49h9" stroke="#97a19d" strokeWidth="1.5" />
+          <path d="M49 58c5-7 14-7 19 0l5-4v9l-5-4c-5 6-14 6-19-1z" fill="#97a9b5" /><path d="M49 58c5-7 14-7 19 0-6-3-13-3-19 0z" fill="#dfe7ee" />
+          <circle cx="54" cy="57" r="1.2" fill="#121615" />
+          {[9, 23, 37].map((x) => (
+            <g key={x}>
+              <circle cx={x + 1} cy="64" r="7" fill="#7a520a" /><circle cx={x} cy="63" r="7" fill="#c98a1b" /><circle cx={x} cy="63" r="5.5" fill="#dfe7e3" />
+              <Lettering x={x} y={66} size={8}>£1</Lettering>
+            </g>
+          ))}
+        </Shown>
+      </>
+    ),
+  },
 };
