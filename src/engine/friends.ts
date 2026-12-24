@@ -1,4 +1,4 @@
-const MET_KEY = 'papermint:friends:v1';
+export const FRIENDS_KEY = 'papermint:friends:v1';
 
 /** Every souvenir gets on with exactly one other. They react when the player brings them together. */
 export const FRIENDS = [
@@ -29,7 +29,7 @@ export const findFriends = (a: string, b: string): Friends | undefined =>
 
 export function loadMet(): FriendsId[] {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(MET_KEY) ?? '[]');
+    const saved: unknown = JSON.parse(window.localStorage.getItem(FRIENDS_KEY) ?? '[]');
     return Array.isArray(saved) ? FRIENDS.map((f) => f.id).filter((id) => saved.includes(id)) : [];
   } catch {
     return [];
@@ -38,7 +38,7 @@ export function loadMet(): FriendsId[] {
 
 export function saveMet(met: readonly FriendsId[]): void {
   try {
-    window.localStorage.setItem(MET_KEY, JSON.stringify(met));
+    window.localStorage.setItem(FRIENDS_KEY, JSON.stringify(met));
   } catch {
     // Ignore storage errors
   }

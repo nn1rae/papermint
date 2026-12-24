@@ -2,9 +2,9 @@ import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from '.
 import type { CaseDefinition, Confidence, PlayerSubmission, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
 
-const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
-const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
-const CASE_RESULTS_STORAGE_KEY = 'papermint:case-results:v1';
+export const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
+export const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
+export const CASE_RESULTS_STORAGE_KEY = 'papermint:case-results:v1';
 
 export interface CaseResult {
   score: number;

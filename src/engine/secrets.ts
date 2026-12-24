@@ -1,4 +1,4 @@
-const FOUND_KEY = 'papermint:secrets:v1';
+export const SECRETS_KEY = 'papermint:secrets:v1';
 export const SECRET_EVENT = 'papermint:secret';
 
 /**
@@ -78,7 +78,7 @@ export interface SecretFound {
 
 export function loadFoundSecrets(): SecretId[] {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(FOUND_KEY) ?? '[]');
+    const saved: unknown = JSON.parse(window.localStorage.getItem(SECRETS_KEY) ?? '[]');
     return Array.isArray(saved) ? SECRETS.map((s) => s.id).filter((id) => saved.includes(id)) : [];
   } catch {
     return [];
@@ -91,7 +91,7 @@ export function findSecret(id: SecretId): void {
   const isNew = !found.includes(id);
   if (isNew) {
     try {
-      window.localStorage.setItem(FOUND_KEY, JSON.stringify([...found, id]));
+      window.localStorage.setItem(SECRETS_KEY, JSON.stringify([...found, id]));
     } catch {
       // Ignore storage errors
     }

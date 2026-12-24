@@ -47,7 +47,7 @@ npm install
 npm run dev
 ```
 
-Progress is saved in your browser's `localStorage`. The game has no backend, analytics or external requests.
+Progress is saved in your browser's `localStorage`. Settings can save it to a file and restore it. The game has no backend, analytics or external requests.
 
 ## Checks
 

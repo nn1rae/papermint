@@ -3524,6 +3524,21 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   flex-shrink: 0;
 }
 
+.settings-backup {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.settings-backup > div,
+.settings-backup > p {
+  flex-basis: 100%;
+}
+
+.settings-row .settings-backup__failed {
+  color: var(--accent-amber);
+}
+
 /* ---------- Glossary ---------- */
 .glossary-term {
   text-decoration: underline dotted;

@@ -47,6 +47,7 @@ import {
   saveActiveCaseId,
 } from './engine/caseSelector';
 import { decodeCaseSolution } from './engine/codec';
+import { downloadFile } from './engine/download';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
 import { replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
@@ -237,15 +238,7 @@ export const App: React.FC = () => {
 
   const handleExportMarkdown = useCallback(() => {
     const md = exportInvestigationMarkdown(caseDef, state);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${caseDef.id}-assessment-notes.md`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    downloadFile(`${caseDef.id}-assessment-notes.md`, md, 'text/markdown');
   }, [caseDef, state]);
 
   const openCase = (nextCase: CaseDefinition, nextState: GameState) => {
@@ -649,6 +642,8 @@ export const App: React.FC = () => {
         <SettingsDialog
           settings={settings}
           onChange={handleChangeSettings}
+          saveFailed={saveFailed}
+          onAskFirst={setConfirmRequest}
           onClearData={() =>
             setConfirmRequest({
               title: 'Clear all your data?',

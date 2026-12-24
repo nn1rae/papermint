@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PLAYABLE_CASES } from '../../src/activeCase';
+import { createBackup } from '../../src/engine/backup';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
@@ -1138,6 +1139,9 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     await carefulPage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
     await carefulPage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
     const carefulScore = await readDebriefNormalizedScore(carefulPage);
+    // A backup refuses what it cannot read, so it must be able to read a real playthrough.
+    const played = await carefulPage.evaluate(() => ({ ...window.localStorage }));
+    expect(createBackup(played).complete).toBe(true);
     await carefulCtx.close();
 
     // --- RUN 2: Lazy Run ---
@@ -1241,6 +1245,76 @@ test('settings are kept, and clearing the data removes only what the game saved'
   expect(left).not.toHaveProperty('papermint:completed-case-ids:v1');
   expect(left).not.toHaveProperty('papermint:settings:v1');
   expect(left).not.toHaveProperty('due-diligence:sound:v1');
+});
+
+test('a backup is saved and restored by keyboard on a phone, and bad files change nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  const read = () =>
+    page.evaluate(() => {
+      const saved: Record<string, string> = { ...window.localStorage };
+      delete saved['papermint:last-seen:v1'];
+      return saved;
+    });
+  const openSettings = () => page.getByRole('button', { name: 'SETTINGS' }).click();
+  const restore = page.getByRole('button', { name: 'RESTORE A BACKUP' });
+  const pick = async (file: string | { name: string; mimeType: string; buffer: Buffer }) => {
+    const chooser = page.waitForEvent('filechooser');
+    await restore.press('Enter');
+    await (await chooser).setFiles(file);
+  };
+
+  await page.evaluate(() => window.localStorage.setItem('papermint:intake-best:v1', '12'));
+  await openSettings();
+  await page.getByLabel('Larger text').check();
+  const saved = await read();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'SAVE A BACKUP' }).press('Enter');
+  const path = await (await download).path();
+  await expect(page.getByText('Your backup is in your downloads.')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+
+  await page.evaluate(() => window.localStorage.setItem('papermint:intake-best:v1', '3'));
+  await page.getByLabel('Larger text').uncheck();
+  const current = await read();
+
+  await pick({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"app":') });
+  await expect(page.getByRole('alert')).toContainText('This file is damaged');
+  const mixed = { app: 'papermint', version: 1, data: { ...saved, 'another-site': 'x' } };
+  await pick({
+    name: 'mixed.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(mixed)),
+  });
+  await expect(page.getByRole('alert')).toContainText('not from PaperMint');
+  expect(await read()).toEqual(current);
+
+  await pick(path);
+  await expect(page.getByRole('button', { name: 'KEEP IT' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(await read()).toEqual(current);
+
+  // The storage fails once, on the second write.
+  await page.evaluate(() => {
+    const real = Storage.prototype.setItem;
+    let writes = 0;
+    Storage.prototype.setItem = function (key, value) {
+      if (++writes === 2) throw new DOMException('full', 'QuotaExceededError');
+      real.call(this, key, value);
+    };
+  });
+  await pick(path);
+  await page.getByRole('button', { name: 'REPLACE EVERYTHING' }).press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Your progress has not changed.');
+  expect(await read()).toEqual(current);
+
+  await pick(path);
+  await page.getByRole('button', { name: 'REPLACE EVERYTHING' }).press('Enter');
+  await expect(page.locator('html')).toHaveClass(/large-text/);
+  expect(await read()).toEqual(saved);
 });
 
 test('terms explain themselves on hover, and a plan reaches the debrief and the printed report', async ({

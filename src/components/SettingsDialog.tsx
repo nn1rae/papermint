@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { downloadBackup, readBackupFile, restoreBackup } from '../engine/backup';
 import type { Settings } from '../engine/storage';
+import type { ConfirmRequest } from './ConfirmDialog';
 import { HiddenButton } from './Secrets';
 import { useCardDialog } from './useCardDialog';
 
 interface SettingsDialogProps {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
+  /** True while the browser refuses to store the game. */
+  saveFailed: boolean;
+  onAskFirst: (request: ConfirmRequest) => void;
   onClearData: () => void;
   onClose: () => void;
 }
@@ -13,10 +18,58 @@ interface SettingsDialogProps {
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   settings,
   onChange,
+  saveFailed,
+  onAskFirst,
   onClearData,
   onClose,
 }) => {
   const ref = useCardDialog();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [backupNote, setBackupNote] = useState<{ text: string; failed: boolean } | null>(null);
+  const showFailure = (text: string) => setBackupNote({ text, failed: true });
+
+  const handleSaveBackup = () => {
+    try {
+      const complete = downloadBackup();
+      if (saveFailed) {
+        showFailure('Your backup misses your newest work, because this browser could not store it.');
+      } else if (!complete) {
+        showFailure('Your backup misses some saved data that is damaged and cannot be read.');
+      } else {
+        setBackupNote({ text: 'Your backup is in your downloads.', failed: false });
+      }
+    } catch {
+      showFailure('This browser is blocking the game’s storage, so there is nothing to back up.');
+    }
+  };
+
+  const handlePickBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setBackupNote(null);
+    try {
+      const data = await readBackupFile(file);
+      onAskFirst({
+        title: 'Replace your progress?',
+        detail: `This replaces every case in progress, your scores, your track record and your settings with the ones in “${file.name}”. You cannot undo it.`,
+        action: 'REPLACE EVERYTHING',
+        onConfirm: () => {
+          try {
+            restoreBackup(data);
+            window.location.reload();
+          } catch (error) {
+            showFailure((error as Error).message);
+          }
+        },
+      });
+    } catch (error) {
+      showFailure(`${(error as Error).message} Your progress has not changed.`);
+    } finally {
+      // Otherwise picking the same file again would do nothing.
+      input.value = '';
+    }
+  };
 
   const toggle = (
     key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText',
@@ -82,6 +135,34 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           'Turns off the animations. They are always off if your device asks for less motion.'
         )}
         {toggle('largeText', 'Larger text', 'Makes all the text in the game bigger.')}
+        <div className="settings-row settings-backup">
+          <div>
+            <strong>Backup</strong>
+            <p>Keep all your progress in one file, or bring it back from one.</p>
+          </div>
+          <button type="button" className="btn-slate" onClick={handleSaveBackup}>
+            SAVE A BACKUP
+          </button>
+          <button type="button" className="btn-slate" onClick={() => fileRef.current?.click()}>
+            RESTORE A BACKUP
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Backup file"
+            hidden
+            onChange={handlePickBackup}
+          />
+          {backupNote && (
+            <p
+              role={backupNote.failed ? 'alert' : 'status'}
+              className={backupNote.failed ? 'settings-backup__failed' : undefined}
+            >
+              {backupNote.text}
+            </p>
+          )}
+        </div>
         <div className="settings-row">
           <div>
             <strong>Your data</strong>

@@ -1,0 +1,299 @@
+import {
+  ACTIVE_CASE_STORAGE_KEY,
+  CASE_RESULTS_STORAGE_KEY,
+  COMPLETED_CASES_STORAGE_KEY,
+} from './caseSelector';
+import { downloadFile } from './download';
+import { CSF_FUNCTION_NAMES } from './frameworks';
+import { FRIENDS_KEY } from './friends';
+import { INTAKE_BEST_KEY } from './intake';
+import { SECRETS_KEY } from './secrets';
+import { LAST_SEEN_KEY, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
+
+const APP = 'papermint';
+const VERSION = 1;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+type Check = (value: unknown) => boolean;
+/** The game's saved data, key by key, exactly as the browser stores it. */
+export type SavedData = Record<string, string>;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const text: Check = (v) => typeof v === 'string';
+const num: Check = (v) => Number.isFinite(v);
+const flag: Check = (v) => typeof v === 'boolean';
+const oneOf = (...allowed: unknown[]): Check => (v) => allowed.includes(v);
+const list = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);
+const mapOf = (item: Check): Check => (v) => isObject(v) && Object.values(v).every(item);
+/** Fields in `optional` can be missing, because older versions of the game did not save them. */
+const shape =
+  (required: Record<string, Check>, optional: Record<string, Check> = {}): Check =>
+  (v) =>
+    isObject(v) &&
+    Object.entries(required).every(([key, check]) => check(v[key])) &&
+    Object.entries(optional).every(([key, check]) => v[key] === undefined || check(v[key]));
+
+const level = oneOf('low', 'medium', 'high');
+const confidence = oneOf('hunch', 'likely', 'certain');
+const verdict = oneOf('approve', 'approve_with_conditions', 'reject');
+const csf = oneOf(...Object.keys(CSF_FUNCTION_NAMES));
+const place = { x: num, y: num };
+
+const finding = {
+  id: text,
+  pinIds: list(text),
+  claimPartId: text,
+  evidencePartId: text,
+  impactPartId: text,
+  likelihood: level,
+  impact: level,
+  csfFunction: csf,
+};
+const findingExtras = {
+  confidence,
+  treatment: oneOf(...Object.keys(TREATMENTS)),
+  owner: oneOf(...Object.keys(RISK_OWNERS)),
+  due: oneOf(...Object.keys(DUE_DATES)),
+  residual: level,
+};
+
+const gameState = shape(
+  {
+    caseId: text,
+    hasCompletedIntro: flag,
+    slotsSpent: num,
+    unlockedDocumentIds: list(text),
+    openedDocumentIds: list(text),
+    completedRequestIds: list(text),
+    unlockedPersonIds: list(text),
+    askedQuestionIds: list(text),
+    triggeredReactionKeys: list(text),
+    transcripts: mapOf(
+      list(
+        shape(
+          { id: text, personId: text, speakerPrompt: text, response: text, slotIndex: num },
+          {
+            presentedPinId: text,
+            presentedPinExcerpt: text,
+            responsePinId: text,
+            responseContextLabel: text,
+          }
+        )
+      )
+    ),
+    pins: list(
+      shape({
+        ...place,
+        pinId: text,
+        sourceId: text,
+        sourceCode: text,
+        sourceTitle: text,
+        contextLabel: text,
+        text,
+        groupId: (v) => v === null || text(v),
+        note: text,
+        pinnedAtSlot: num,
+      })
+    ),
+    groups: list(shape({ ...place, id: text, title: text, accent: text, width: num, height: num })),
+    connections: list(shape({ id: text, fromPinId: text, toPinId: text, label: text })),
+    findings: list(shape(finding, findingExtras)),
+    timelineLog: list(
+      shape(
+        { id: text, slotIndex: num, timestampLabel: text, kicker: text, headline: text },
+        { detail: text, accent: text }
+      )
+    ),
+    draftConditions: text,
+    draftRationale: text,
+    submission: (v) =>
+      v === null ||
+      shape(
+        { verdict, conditions: text, rationale: text, submittedAtSlot: num },
+        { clauseIds: list(text), scoringVersion: num }
+      )(v),
+  },
+  {
+    draftFinding: shape({}, { ...finding, ...findingExtras }),
+    draftVerdict: verdict,
+    draftClauseIds: list(text),
+    aftermathCaseId: text,
+    aftermathRead: flag,
+    midweek: oneOf('pending', 'unread', 'read'),
+  }
+);
+
+const tally = shape({ heldUp: num, total: num });
+const caseResult = shape(
+  {
+    score: num,
+    caught: num,
+    totalFindings: num,
+    wronglyAccused: num,
+    confidence: shape({ hunch: tally, likely: tally, certain: tally }),
+  },
+  {
+    verdict,
+    raised: list(shape({ findingId: text }, { confidence })),
+    clauseIds: list(text),
+    aftermathTold: flag,
+    aftermathRead: flag,
+    judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
+  }
+);
+
+const json =
+  (check: Check): ((raw: string) => boolean) =>
+  (raw) => {
+    try {
+      return check(JSON.parse(raw));
+    } catch {
+      return false;
+    }
+  };
+const wholeNumber = (raw: string) => /^\d+$/.test(raw);
+
+/** Every key that the game saves, apart from the cases in progress, which have one key each. */
+const KEYS = new Map<string, (raw: string) => boolean>([
+  [CASE_RESULTS_STORAGE_KEY, json(mapOf(caseResult))],
+  [COMPLETED_CASES_STORAGE_KEY, json(list(text))],
+  [ACTIVE_CASE_STORAGE_KEY, () => true],
+  [FRIENDS_KEY, json(list(text))],
+  [SECRETS_KEY, json(list(text))],
+  [INTAKE_BEST_KEY, wholeNumber],
+  [LAST_SEEN_KEY, wholeNumber],
+  [SOUND_PREF_KEY, (raw) => raw === 'true' || raw === 'false'],
+  [
+    SETTINGS_KEY,
+    json(
+      shape(
+        {},
+        {
+          soundOn: flag,
+          volume: (v) => typeof v === 'number' && v >= 0 && v <= 1,
+          ambience: flag,
+          reduceMotion: flag,
+          largeText: flag,
+        }
+      )
+    ),
+  ],
+]);
+
+const isCaseKey = (key: string) =>
+  key.startsWith(STORAGE_PREFIX) && key.length > STORAGE_PREFIX.length;
+export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key);
+
+function isReadable(key: string, raw: string): boolean {
+  if (!isCaseKey(key)) return KEYS.get(key)!(raw);
+  const belongsHere: Check = (v) => isObject(v) && v.caseId === key.slice(STORAGE_PREFIX.length);
+  return json((v) => gameState(v) && belongsHere(v))(raw);
+}
+
+function readSaved(): SavedData {
+  const storage = window.localStorage;
+  return Object.fromEntries(
+    Array.from({ length: storage.length }, (_, i) => storage.key(i)!)
+      .filter(isGameKey)
+      .map((key) => [key, storage.getItem(key)!])
+  );
+}
+
+/**
+ * Leaves out anything that `parseBackup` would refuse, so that a backup can always be restored.
+ * `complete` is false when something was left out.
+ */
+export function createBackup(saved: SavedData = readSaved()): { file: string; complete: boolean } {
+  const all = Object.entries(saved);
+  const readable = all.filter(([key, raw]) => isReadable(key, raw));
+  return {
+    file: JSON.stringify({ app: APP, version: VERSION, data: Object.fromEntries(readable) }, null, 2),
+    complete: readable.length === all.length,
+  };
+}
+
+/** Returns false when a damaged part of the saved data was left out. */
+export function downloadBackup(saved?: SavedData): boolean {
+  const { file, complete } = createBackup(saved);
+  const day = new Date().toLocaleDateString('sv-SE');
+  downloadFile(`papermint-backup-${day}.json`, file, 'application/json');
+  return complete;
+}
+
+/** Checks the whole file and stores nothing. Throws an error with a message for the player. */
+export function parseBackup(file: string): SavedData {
+  let backup: unknown;
+  try {
+    backup = JSON.parse(file);
+  } catch {
+    throw new Error('This file is damaged, or it is not a PaperMint backup.');
+  }
+  if (!isObject(backup) || backup.app !== APP || !isObject(backup.data)) {
+    throw new Error('This file is not a PaperMint backup.');
+  }
+  if (backup.version !== VERSION) {
+    throw new Error('This backup comes from a different version of the game.');
+  }
+  const entries = Object.entries(backup.data);
+  if (!entries.every(([key]) => isGameKey(key))) {
+    throw new Error('This file has data in it that is not from PaperMint.');
+  }
+  if (
+    entries.length === 0 ||
+    !entries.every(([key, raw]) => typeof raw === 'string' && isReadable(key, raw))
+  ) {
+    throw new Error('This backup is damaged. Part of it is missing or cannot be read.');
+  }
+  return backup.data as SavedData;
+}
+
+export async function readBackupFile(file: File): Promise<SavedData> {
+  if (file.size > MAX_FILE_BYTES) throw new Error('This file is too big to be a PaperMint backup.');
+  let content: string;
+  try {
+    content = await file.text();
+  } catch {
+    throw new Error('Your device could not open this file.');
+  }
+  return parseBackup(content);
+}
+
+/** Replaces the saved data, or puts it all back and throws an error with a message for the player. */
+export function restoreBackup(data: SavedData): void {
+  let before: SavedData;
+  try {
+    before = readSaved();
+  } catch {
+    throw new Error('This browser is blocking the game’s storage. Your progress has not changed.');
+  }
+  const written: string[] = [];
+  try {
+    for (const [key, raw] of Object.entries(data)) {
+      window.localStorage.setItem(key, raw);
+      written.push(key);
+    }
+    // Last, so that a failed write has not deleted anything.
+    for (const key of Object.keys(before)) {
+      if (!(key in data)) window.localStorage.removeItem(key);
+    }
+  } catch {
+    try {
+      // Newest first: each step returns to a state that fitted in the storage a moment ago.
+      for (const key of written.reverse()) {
+        if (key in before) window.localStorage.setItem(key, before[key]);
+        else window.localStorage.removeItem(key);
+      }
+    } catch {
+      downloadBackup(before);
+      throw new Error(
+        'This browser’s storage stopped working halfway, and some of your progress here was replaced. Your earlier progress has been downloaded as a backup. Restore that file to get it back.'
+      );
+    }
+    throw new Error(
+      'The backup does not fit in this browser’s storage, or the storage is blocked. Your progress has not changed.'
+    );
+  }
+}

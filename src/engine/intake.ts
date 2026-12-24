@@ -3,7 +3,7 @@ const STARTING_RULES = 2;
 const FILES_PER_RULE = 4;
 /** By this many files, faults are as hard to see as they get. */
 const HARDEST_AT = 40;
-const BEST_KEY = 'papermint:intake-best:v1';
+export const INTAKE_BEST_KEY = 'papermint:intake-best:v1';
 
 type Rng = () => number;
 
@@ -201,7 +201,7 @@ export function explainMistake(file: IntakeFile, choice: string | null): string 
 
 export function loadIntakeBest(): number {
   try {
-    return Number(window.localStorage.getItem(BEST_KEY)) || 0;
+    return Number(window.localStorage.getItem(INTAKE_BEST_KEY)) || 0;
   } catch {
     return 0;
   }
@@ -209,7 +209,7 @@ export function loadIntakeBest(): number {
 
 export function saveIntakeBest(best: number): void {
   try {
-    window.localStorage.setItem(BEST_KEY, String(best));
+    window.localStorage.setItem(INTAKE_BEST_KEY, String(best));
   } catch {
     // Ignore storage errors
   }

@@ -1,9 +1,9 @@
 import type { CaseDefinition, CaseSchedule, GameState } from './types';
 
-const STORAGE_PREFIX = 'due-diligence:state:v1:';
-const SOUND_PREF_KEY = 'due-diligence:sound:v1';
-const SETTINGS_KEY = 'papermint:settings:v1';
-const LAST_SEEN_KEY = 'papermint:last-seen:v1';
+export const STORAGE_PREFIX = 'due-diligence:state:v1:';
+export const SOUND_PREF_KEY = 'due-diligence:sound:v1';
+export const SETTINGS_KEY = 'papermint:settings:v1';
+export const LAST_SEEN_KEY = 'papermint:last-seen:v1';
 const NEW_SESSION_AFTER_MS = 30 * 60 * 1000;
 
 export function getTotalSlots(schedule: CaseSchedule): number {
