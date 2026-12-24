@@ -6,8 +6,3 @@ import type { CaseDefinition } from './engine/types';
  * automatically listed on the case selection screen and included in automated validation.
  */
 export const PLAYABLE_CASES: readonly CaseDefinition[] = CASE_POOL;
-
-/**
- * Default primary case reference (used by single-case helpers and tests).
- */
-export const ACTIVE_CASE: CaseDefinition = CASE_POOL[0];
