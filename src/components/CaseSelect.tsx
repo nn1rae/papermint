@@ -323,6 +323,9 @@ export const CaseFolder: React.FC<{
           <span className="case-folder__client">
             {caseDef.clientOrganisation}. {caseDef.clientSector}.
           </span>
+          <span className="case-folder__topic">
+            <strong>To check:</strong> {caseDef.proposedService}
+          </span>
         </span>
         <span className="case-folder__stamps">
           {caseDef.isFunny && (

@@ -225,6 +225,32 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   };
 }
 
+/** Opens the second half of the report and picks a verdict: 0 approve, 1 with conditions, 2 reject. */
+async function chooseVerdict(page: Page, index = 0) {
+  await page.getByRole('button', { name: '2. VERDICT' }).click();
+  await page.getByRole('radio').nth(index).click();
+}
+
+/** Fills everything the builder asks for besides the pins, claim and evidence. */
+async function rateFinding(page: Page) {
+  await page.locator('#impact-part-select').selectOption({ index: 1 });
+  for (const kicker of ['3A. LIKELIHOOD', '3B. IMPACT']) {
+    await page
+      .locator('span.mono-kicker', { hasText: kicker })
+      .locator('..')
+      .getByRole('button', { name: 'HIGH' })
+      .click();
+  }
+  await page.locator('#csf-function-select').selectOption('PR');
+  await page.getByRole('button', { name: /^LIKELY/ }).click();
+}
+
+/** On phones these buttons are inside the menu. */
+async function openMenu(page: Page) {
+  const menu = page.getByRole('button', { name: 'MENU', exact: true });
+  if (await menu.isVisible()) await menu.click();
+}
+
 async function pinCaseInStorage(page: Page, caseId: string): Promise<void> {
   await page.addInitScript((id) => {
     window.localStorage.setItem('papermint:active-case-id:v1', id);
@@ -311,9 +337,10 @@ for (const width of [360, 1280]) {
     await tile.click();
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await page.locator('[data-doc-id]').first().click();
-    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    await page.getByRole('button', { name: /^CLOSE/i }).click();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+    await openMenu(page);
     await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
     await page.getByRole('button', { name: /ALL CASES/i }).click();
     await expect(tile).toContainText('IN PROGRESS');
@@ -331,11 +358,41 @@ test('the edge of a folder beside the next tab opens that folder, not the next o
   await expect(page.locator('.opening-quote')).toContainText(PLAYABLE_CASES[0].briefLeadText);
 });
 
+test('phone tables fit the screen, and the brief opens over the desk', async ({ page }) => {
+  const caseDef = PLAYABLE_CASES.find(
+    (c) => c.isShort && c.documents.some((d) => d.kind === 'questionnaire')
+  )!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await expect(page.getByText('YOUR FIRST CASE, IN THREE STEPS')).toBeVisible();
+  for (const docId of caseDef.initialDocumentIds) {
+    await page.locator(`[data-doc-id="${docId}"]`).click();
+    const hidden = await page
+      .locator('.saq-table-wrap, .log-table-wrap, .register')
+      .evaluateAll((tables) => tables.filter((t) => t.scrollWidth > t.clientWidth + 1).length);
+    expect(hidden).toBe(0);
+    await page.keyboard.press('Escape');
+  }
+  await page.evaluate(() => window.scrollTo(0, 600));
+  const header = await page.locator('.app-header').boundingBox();
+  expect(header).toMatchObject({ y: 0 });
+  expect(header!.height).toBeLessThan(60);
+  await openMenu(page);
+  await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(caseDef.briefLeadText);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+});
+
 test('any key skips the filing animation', async ({ page }) => {
   await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await chooseVerdict(page);
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
   await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
   const reveal = page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i });
@@ -351,7 +408,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   const file = async (verdictIndex: number) => {
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
-    await page.getByRole('radio').nth(verdictIndex).click();
+    await chooseVerdict(page, verdictIndex);
     await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
     await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
     return readDebriefNormalizedScore(page);
@@ -409,11 +466,16 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await openTab(/FINDINGS/);
   await expect(page.locator('#claim-part-select')).toHaveValue(claim);
   await expect(attached).toHaveCount(2);
+  await page.getByRole('button', { name: '2. VERDICT' }).click();
   await expect(page.getByText('THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.')).toBeVisible();
+  await page.getByRole('button', { name: /1\. FINDINGS/ }).click();
 
+  await expect(page.getByRole('button', { name: 'ADD FINDING TO REPORT' })).toBeDisabled();
+  await page.locator('#evidence-part-select').selectOption({ index: 1 });
+  await rateFinding(page);
   await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
   await expect(attached).toHaveCount(0);
-  await expect(page.getByText('THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.')).toHaveCount(0);
+  await expect(page.getByText('Finding 1 saved.')).toBeInViewport();
   await free.first().click();
   await page.getByRole('button', { name: 'EDIT', exact: true }).click();
   await expect(dialog).toContainText('Replace your unfinished finding?');
@@ -470,7 +532,7 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await page.locator(`[data-case-id="${first.id}"]`).click();
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
-  await page.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
+  await chooseVerdict(page);
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
   await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
   await readDebriefNormalizedScore(page);
@@ -491,12 +553,14 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await expect(email).toHaveCount(0);
   await expect(bar).toHaveCount(0);
 
+  await openMenu(page);
   await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
   await page.getByRole('button', { name: /ALL CASES/i }).click();
   await page.locator(`[data-case-id="${later[1].id}"]`).click();
   await spendSlots();
   await expect(bar).toHaveCount(0);
 
+  await openMenu(page);
   await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
   await page.getByRole('button', { name: /ALL CASES/i }).click();
   await page.locator(`[data-case-id="${first.id}"]`).click();
@@ -633,7 +697,7 @@ for (const width of [360, 1280]) {
     const { [searches.length - 1]: search } = searches;
     const doc = caseDef.documents.find((d) => d.id === search.documentId)!;
     if (doc.kind !== 'register') throw new Error('unreachable');
-    const pin = doc.rows[0].cells[1];
+    const pin = doc.rows[0].cells[0];
     const section = page.locator('section[aria-labelledby="public-search-heading"]');
     const noSidewaysScroll = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -663,7 +727,7 @@ for (const width of [360, 1280]) {
     );
     await noSidewaysScroll();
     await page.locator(`[data-pin-id="${pin.pinId}"]`).click();
-    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    await page.getByRole('button', { name: /^CLOSE/i }).click();
 
     await page.reload();
     await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
@@ -691,7 +755,13 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('button', { name: '2. VERDICT' }).click();
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /SUBMIT FINAL REPORT/i })).toBeDisabled();
   await page.getByRole('radio', { name: /APPROVE WITH CONDITIONS/i }).click();
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await expect(page.getByRole('alert')).toContainText('YOU PICKED NO CONDITIONS');
+  await page.getByRole('button', { name: 'BACK', exact: true }).click();
 
   const list = page.getByRole('group', { name: /BINDING CONDITIONS/ });
   const shown = await list.getByRole('button').allTextContents();
@@ -704,6 +774,7 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
 
   await page.reload();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await page.getByRole('button', { name: '2. VERDICT' }).click();
   await expect(list.locator('[aria-pressed="true"]')).toHaveCount(3);
 
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
@@ -730,8 +801,8 @@ test('evidence shown too early gets a different reply, and another document reco
   const initial = reaction.triggerPinIds.filter((id) =>
     caseDef.initialDocumentIds.includes(sourceOf(id))
   );
-  const firstPin = initial[0];
-  const secondPin = initial.find((id) => sourceOf(id) !== sourceOf(firstPin))!;
+  const firstPin = registry.get(initial[0])!.pinId;
+  const secondPin = registry.get(initial.find((id) => sourceOf(id) !== sourceOf(firstPin))!)!.pinId;
 
   await page.setViewportSize({ width: 360, height: 800 });
   await pinCaseInStorage(page, caseDef.id);
@@ -740,7 +811,7 @@ test('evidence shown too early gets a different reply, and another document reco
   for (const id of [firstPin, secondPin]) {
     await page.locator(`[data-doc-id="${sourceOf(id)}"]`).click();
     await page.locator(`[data-pin-id="${id}"]`).click();
-    await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+    await page.getByRole('button', { name: /^CLOSE/i }).click();
   }
   await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
   await page.getByRole('button', { name: /START INTERVIEW/i }).click();
@@ -765,6 +836,7 @@ test('evidence shown too early gets a different reply, and another document reco
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await chooseVerdict(page);
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
   await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
   await readDebriefNormalizedScore(page);
@@ -780,7 +852,9 @@ test('statement menus are alphabetical, so position never links matching parts',
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
   for (const id of ['#claim-part-select', '#evidence-part-select', '#impact-part-select']) {
-    const texts = await page.locator(`${id} option`).allTextContents();
+    const [empty, ...texts] = await page.locator(`${id} option`).allTextContents();
+    expect(empty).toBe('Choose…');
+    await expect(page.locator(id)).toHaveValue('');
     expect(texts.length).toBeGreaterThan(1);
     expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'en')));
   }
@@ -831,7 +905,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
         return mismatches;
       });
       expect(mismatchCount).toBe(0);
-      await page.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+      await page.getByRole('button', { name: /^CLOSE/i }).click();
     }
   });
 
@@ -839,6 +913,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     browser,
   }) => {
     const plan = planCarefulPlaythrough(caseDef);
+    const pinRegistry = buildPinRegistry(caseDef);
 
     // --- RUN 1: Careful Run ---
     const carefulCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -864,10 +939,11 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
 
     for (const [docId, pinIds] of docPinsByDoc.entries()) {
       await carefulPage.locator(`[data-doc-id="${docId}"]`).click();
-      for (const pid of pinIds) {
+      // Two cells of one register row are one pin.
+      for (const pid of new Set(pinIds.map((id) => pinRegistry.get(id)!.pinId))) {
         await carefulPage.locator(`[data-pin-id="${pid}"]`).click();
       }
-      await carefulPage.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+      await carefulPage.getByRole('button', { name: /^CLOSE/i }).click();
     }
 
     if (plan.personIds.length > 0) {
@@ -885,7 +961,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
         for (const r of plan.reactionsToTrigger.filter((x) => x.personId === personId)) {
           await carefulPage
             .getByLabel('Choose a pinned item to present')
-            .selectOption(r.triggerPinId);
+            .selectOption(pinRegistry.get(r.triggerPinId)!.pinId);
           await carefulPage.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
         }
 
@@ -898,7 +974,6 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     }
 
     await carefulPage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
-    const pinRegistry = buildPinRegistry(caseDef);
 
     for (const f of plan.findingsToSubmit) {
       for (const pid of f.pinIds) {
@@ -933,6 +1008,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
       await carefulPage.getByRole('button', { name: /ADD FINDING TO REPORT/i }).click();
     }
 
+    await carefulPage.getByRole('button', { name: '2. VERDICT' }).click();
     if (plan.verdict === 'approve') {
       await carefulPage.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
     } else if (plan.verdict === 'approve_with_conditions') {
@@ -942,6 +1018,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     }
 
     if (plan.verdict === 'approve_with_conditions') {
+      await carefulPage.getByText('NOTE ON CONDITIONS').click();
       await carefulPage
         .locator('#conditions-textarea')
         .fill('Binding remediation conditions gated prior to production go-live.');
@@ -969,7 +1046,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     await lazyPage.goto('/');
     await lazyPage.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await lazyPage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
-    await lazyPage.getByRole('radio', { name: /Controls meet risk appetite/i }).click();
+    await chooseVerdict(lazyPage);
     await lazyPage.locator('#rationale-textarea').fill('Paperwork looks clean; approving as-is.');
     await lazyPage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
     await lazyPage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
@@ -986,7 +1063,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     for (const docId of caseDef.initialDocumentIds.slice(0, 2)) {
       await accusePage.locator(`[data-doc-id="${docId}"]`).click();
       await accusePage.locator('.white-sheet [data-pin-id]').first().click();
-      await accusePage.getByRole('button', { name: /CLOSE \[ESC\]/i }).click();
+      await accusePage.getByRole('button', { name: /^CLOSE/i }).click();
     }
 
     await accusePage.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
@@ -1003,11 +1080,12 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
 
       await accusePage.locator('#claim-part-select').selectOption(claim.id);
       await accusePage.locator('#evidence-part-select').selectOption(ev.id);
+      await rateFinding(accusePage);
       await accusePage.locator('#impact-part-select').selectOption(imp.id);
       await accusePage.getByRole('button', { name: /ADD FINDING TO REPORT/i }).click();
     }
 
-    await accusePage.getByRole('radio', { name: /REJECT/i }).click();
+    await chooseVerdict(accusePage, 2);
     await accusePage.locator('#rationale-textarea').fill('Accusing supplier of every possible issue.');
     await accusePage.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
     await accusePage.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
@@ -1092,9 +1170,12 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
   await free.first().click();
   await page.locator('#claim-part-select').selectOption(sf.claimPartId);
   await page.locator('#evidence-part-select').selectOption(sf.evidencePartId);
+  await rateFinding(page);
+  await page.getByText('5. WHAT SHOULD HAPPEN NEXT?').click();
   await page.locator('#treatment-select').selectOption('mitigate');
   await page.locator('#owner-select').selectOption('supplier');
   await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
+  await chooseVerdict(page);
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
   await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
   await readDebriefNormalizedScore(page);
@@ -1129,6 +1210,7 @@ for (const width of [360, 1280]) {
       await page.locator(`[data-case-id="${caseId}"]`).click();
       await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
       await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+      await chooseVerdict(page);
       await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
       await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
       const filed = await page
@@ -1219,8 +1301,10 @@ for (const width of [360, 1280]) {
       await free.first().click();
       await page.locator('#claim-part-select').selectOption(claim);
       await page.locator('#evidence-part-select').selectOption(evidence);
+      await rateFinding(page);
       await page.getByRole('button', { name: 'ADD FINDING TO REPORT' }).click();
     }
+    await chooseVerdict(page);
     await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
     await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
     await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i }).click();
@@ -1348,8 +1432,10 @@ test('the room goes quiet for a new statement, once, and not for a shrug', async
   const registry = buildPinRegistry(caseDef);
   const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
   const initial = [...registry.values()].filter((p) => caseDef.initialDocumentIds.includes(p.sourceId));
-  const dull = initial.find((p) => !triggers.has(p.pinId))!;
-  const telling = initial.find((p) => triggers.has(p.pinId))!;
+  const isTrigger = (p: (typeof initial)[number]) =>
+    (p.cellIds ?? [p.pinId]).some((id) => triggers.has(id));
+  const dull = initial.find((p) => !isTrigger(p))!;
+  const telling = initial.find(isTrigger)!;
   await pinCaseInStorage(page, caseDef.id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
@@ -1472,6 +1558,7 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
   for (const tab of [/BOARD/, /^INTERVIEWS/, /FINDINGS & VERDICT/]) {
     await makesSound(() => page.locator('.nav-tab', { hasText: tab }).click());
   }
+  await page.getByRole('button', { name: '2. VERDICT' }).click();
   await makesSound(() => page.getByRole('radio', { name: /REJECT/i }).click());
   await makesSound(() => page.locator('#rationale-textarea').pressSequentially('a'));
   await makesSound(() => page.getByRole('button', { name: 'TERMS' }).click());

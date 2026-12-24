@@ -167,7 +167,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       csfFunction: sf.csfFunction,
       confidence,
     });
-    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2) =>
+    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2 | 3) =>
       evaluateCaseSubmission(DEMO_CASE, solution, findings, {
         verdict: 'reject',
         conditions: '',
@@ -197,6 +197,41 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(partial('hunch', 2)).toBe(full);
     expect(partial('likely', 2)).toBe(full - 4);
     expect(partial('certain', 2)).toBe(0);
+  });
+
+  it('counts any cell of a pinned register row, and starts a report without a verdict', () => {
+    const caseDef = structuredClone(DEMO_CASE);
+    const solution = decodeCaseSolution(caseDef.encodedSolution);
+    const [sf] = solution.findings;
+    const cell = (pinId: string, text: string) => ({ pinId, contextLabel: 'x', text });
+    caseDef.documents.push({
+      kind: 'register', id: 'doc-row', code: 'REG-01', title: 'x', subtitle: 'x',
+      categoryLabel: 'x', date: 'x', author: 'x', headerNotePin: cell('row-head', 'x'),
+      columns: ['Item', 'Place'],
+      rows: [{ rowId: 'r1', cells: [cell('row-a', 'Key'), cell('row-b', 'Drawer')] }],
+    });
+    sf.evidenceGroups = [
+      { sourceId: 'doc-row', pinIds: ['row-b'], explanation: '' },
+      sf.evidenceGroups[1],
+    ];
+    const registry = buildPinRegistry(caseDef);
+    expect(registry.get('row-b')).toBe(registry.get('row-a'));
+    expect(registry.get('row-a')!.text).toBe('Item: Key | Place: Drawer');
+
+    const caught = (scoringVersion: 2 | 3) =>
+      evaluateCaseSubmission(
+        caseDef,
+        solution,
+        [{ ...sf, id: 'a', pinIds: ['row-a', sf.evidenceGroups[1].pinIds[0]] }],
+        { verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion }
+      ).caught.length;
+    expect(caught(3)).toBe(1);
+    // A report from before rows were pinned whole keeps its score.
+    expect(caught(2)).toBe(0);
+
+    const state = createInitialGameState(DEMO_CASE);
+    expect(state.draftVerdict).toBeUndefined();
+    expect(exportInvestigationMarkdown(DEMO_CASE, state)).toContain('Not chosen yet');
   });
 
   it('scores clauses only on conditional approvals that chose from a list', () => {
@@ -307,17 +342,26 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       const other = pins.find((p) => p.sourceId !== first.sourceId)!;
       const { questionId } = reaction.early!;
       const reply = (pin: typeof first, asked: string[], used: string[]) =>
-        replyToPin(person, pin, { askedQuestionIds: asked, triggeredReactionKeys: used });
+        replyToPin(
+          person,
+          pin,
+          { askedQuestionIds: asked, triggeredReactionKeys: used },
+          pin.cellIds
+        );
 
       // Asked first, including in saves from before timing existed.
       expect(reply(first, [questionId], [])?.response).toBe(reaction.reaction);
       // Reactions already received in an old save stay received.
-      expect(reply(first, [], [`${person.id}:${reaction.id}`])).toBeNull();
+      // (A row can hold the cue for another reaction too, so the reply is not always empty.)
+      const again = reply(first, [], [`${person.id}:${reaction.id}`]);
+      expect([reaction.reaction, reaction.early!.reaction]).not.toContain(again?.response);
 
       const early = reply(first, [], [])!;
       expect(early.response).toBe(reaction.early!.reaction);
       const sameDocument = pins.filter((p) => p.sourceId === first.sourceId);
-      for (const pin of sameDocument) expect(reply(pin, [questionId], [early.key])).toBeNull();
+      for (const pin of sameDocument) {
+        expect(reply(pin, [questionId], [early.key])?.response).not.toBe(reaction.reaction);
+      }
       const full = reply(other, [questionId], [early.key])!;
       expect(full.response).toBe(reaction.reaction);
 

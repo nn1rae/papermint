@@ -4,7 +4,12 @@ import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, formatPounds, noteAbout, readCareerStep } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import { decodeCaseSolution } from '../engine/codec';
-import { evaluateCaseSubmission, MAX_CLAUSES, tallyConfidence } from '../engine/evaluator';
+import {
+  evaluateCaseSubmission,
+  MAX_CLAUSES,
+  MAX_FINDING_POINTS,
+  tallyConfidence,
+} from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { prefersReducedMotion } from '../engine/motion';
@@ -112,6 +117,45 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
 
+  const sourceNames = new Map([
+    ...caseDef.documents.map((d) => [d.id, `${d.code} · ${d.title}`] as const),
+    ...caseDef.people.map((p) => [`interview:${p.id}`, `Interview with ${p.name}`] as const),
+  ]);
+
+  const outOf = (points: number, most: number) => `${points} of ${most}`;
+  const pointLines = [
+    ...evaluation.caught.map((f) => ({
+      key: f.playerFinding.id,
+      text: `Caught: ${f.solutionFinding.title}`,
+      points: outOf(f.pointsAwarded, MAX_FINDING_POINTS),
+      notes: f.notes,
+    })),
+    ...evaluation.misjudged.map((f) => ({
+      key: f.playerFinding.id,
+      text: `Partly right: ${f.solutionFinding.title}`,
+      points: outOf(f.pointsAwarded, MAX_FINDING_POINTS),
+      notes: f.issues,
+    })),
+    ...evaluation.missed.map((f) => ({
+      key: f.id,
+      text: `Missed: ${f.title}`,
+      points: outOf(0, MAX_FINDING_POINTS),
+      notes: [],
+    })),
+    ...evaluation.wronglyAccused.map((f) => ({
+      key: f.playerFinding.id,
+      text: `False alarm: ${evidenceMap.get(f.playerFinding.evidencePartId)}`,
+      points: `−${f.penaltyPoints}`,
+      notes: [],
+    })),
+    {
+      key: 'verdict',
+      text: submission.clauseIds ? 'Verdict and conditions' : 'Verdict',
+      points: outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints),
+      notes: [],
+    },
+  ];
+
   const [shownScore, setShownScore] = useState(() =>
     prefersReducedMotion() ? evaluation.normalizedScore : 0
   );
@@ -212,19 +256,78 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button type="button" className="btn-slate" onClick={onShowCases}>
               ALL CASES →
             </button>
-            <a href="#next-case" className="btn-slate">
-              WHAT’S NEXT ↓
-            </a>
           </div>
         </div>
       </header>
+
+      <section aria-labelledby="points-heading" data-testid="debrief-points">
+        <h2 id="points-heading" className="section-title" style={{ marginBottom: '14px' }}>
+          Where Your Points Went
+        </h2>
+        <ul className="points-list">
+          {pointLines.map(({ key, text, points, notes }) => (
+            <li key={key}>
+              <span>
+                {text}
+                {notes.map((note) => (
+                  <small key={note}>{note}</small>
+                ))}
+              </span>
+              <strong>{points}</strong>
+            </li>
+          ))}
+          <li className="points-list__total">
+            <span>
+              Total
+              <small>
+                Shown as a score out of 100.
+                {evaluation.totalScore === 0 && ' A total never goes below 0.'}
+              </small>
+            </span>
+            <strong>
+              {evaluation.totalScore} of {evaluation.maxPossibleScore}
+            </strong>
+          </li>
+        </ul>
+      </section>
+
+      <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
+        {nextCase ? (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              Next on Your Desk
+            </h2>
+            <p className="next-case__hook">{nextCase.briefLeadText}</p>
+            <ul className="case-drawer">
+              <li>
+                <CaseFolder
+                  tile={readTile(cases, nextCase, completedIds, results)}
+                  onChooseCase={onChooseCase}
+                />
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              The Cabinet Is Empty
+            </h2>
+            <p className="next-case__hook">
+              You have finished every case. The intake tray, on the other hand, is never empty.
+            </p>
+            <button type="button" className="btn-mint" onClick={onOpenIntake}>
+              START A SHIFT AT THE TRAY
+            </button>
+          </>
+        )}
+      </section>
 
       {/* Summary Colour Tile Strip */}
       <section
         aria-label="Outcome counts"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
           gap: '16px',
         }}
       >
@@ -416,133 +519,136 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <h2 id="rationale-comparison-heading" className="section-title">
           Verdict Debate &amp; Rationale Comparison
         </h2>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-            gap: '18px',
-          }}
-        >
-          <div
-            style={{
-              border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--radius-card)',
-              padding: '24px',
-              backgroundColor: 'var(--bg-surface)',
-            }}
-          >
-            <div className="mono-kicker" style={{ color: 'var(--accent-mint)', marginBottom: '8px' }}>
-              STRONGEST CASE FOR {VERDICT_DISPLAY[solution.verdict.recommended]}
-            </div>
-            <p style={{ margin: '0 0 16px', lineHeight: 1.55 }}>
-              {solution.verdict.caseForRecommended}
-            </p>
-            {solution.verdict.expectedConditions.length > 0 && (
-              <>
-                <div
-                  className="mono-timestamp"
-                  style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
-                >
-                  KEY REMEDIATION CONDITIONS
-                </div>
-                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                  {solution.verdict.expectedConditions.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
+        <details className="fold">
+          <summary>COMPARE YOUR REASONS WITH THE MODEL ANSWER</summary>
 
           <div
             style={{
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-card)',
-              padding: '24px',
-              backgroundColor: 'var(--bg-surface)',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+              gap: '18px',
             }}
           >
-            <div className="mono-kicker" style={{ color: 'var(--accent-amber)', marginBottom: '8px' }}>
-              COUNTER-CASE FOR {VERDICT_DISPLAY[solution.verdict.arguableAlternative]}
-            </div>
-            <p style={{ margin: 0, lineHeight: 1.55 }}>{solution.verdict.caseAgainstRecommended}</p>
-          </div>
-        </div>
-
-        {/* Side-by-side Your Rationale vs Model Rationale */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-            gap: '18px',
-          }}
-        >
-          <div
-            style={{
-              border: '1px solid var(--border-hairline)',
-              borderRadius: 'var(--radius-card)',
-              padding: '24px',
-              backgroundColor: 'var(--bg-canvas)',
-            }}
-          >
-            <div className="mono-kicker" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
-              YOUR WRITTEN RATIONALE (SELF-COMPARISON — NOT AUTO-MARKED)
-            </div>
-            <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '10px' }}>
-              VERDICT FILED: {VERDICT_DISPLAY[submission.verdict]}
-            </div>
-            {submission.conditions.trim() && (
-              <p style={{ margin: '0 0 12px', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-                <strong>{submission.clauseIds ? 'Your Note' : 'Your Conditions'}:</strong> {submission.conditions}
+            <div
+              style={{
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-card)',
+                padding: '24px',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
+              <div className="mono-kicker" style={{ color: 'var(--accent-mint)', marginBottom: '8px' }}>
+                STRONGEST CASE FOR {VERDICT_DISPLAY[solution.verdict.recommended]}
+              </div>
+              <p style={{ margin: '0 0 16px', lineHeight: 1.55 }}>
+                {solution.verdict.caseForRecommended}
               </p>
-            )}
-            <p
+              {solution.verdict.expectedConditions.length > 0 && (
+                <>
+                  <div
+                    className="mono-timestamp"
+                    style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
+                  >
+                    KEY REMEDIATION CONDITIONS
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                    {solution.verdict.expectedConditions.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+
+            <div
               style={{
-                margin: 0,
-                fontFamily: 'var(--font-serif)',
-                fontSize: '1.04rem',
-                lineHeight: 1.6,
-                whiteSpace: 'pre-wrap',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-card)',
+                padding: '24px',
+                backgroundColor: 'var(--bg-surface)',
               }}
             >
-              {submission.rationale.trim() || 'No written rationale entered.'}
-            </p>
+              <div className="mono-kicker" style={{ color: 'var(--accent-amber)', marginBottom: '8px' }}>
+                COUNTER-CASE FOR {VERDICT_DISPLAY[solution.verdict.arguableAlternative]}
+              </div>
+              <p style={{ margin: 0, lineHeight: 1.55 }}>{solution.verdict.caseAgainstRecommended}</p>
+            </div>
           </div>
 
+          {/* Side-by-side Your Rationale vs Model Rationale */}
           <div
-            className="paper-surface"
             style={{
-              border: '1px solid #cfc8b6',
-              boxShadow: '0 3px 0 #dfd9c8, 0 6px 0 #c8c0ab',
-              borderRadius: 'var(--radius-card)',
-              padding: '24px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+              gap: '18px',
             }}
           >
             <div
-              className="mono-kicker"
-              style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '8px' }}
-            >
-              MODEL ANALYST RATIONALE
-            </div>
-            <div
-              className="mono-timestamp"
-              style={{ color: 'var(--sheet-ink-muted)', marginBottom: '10px' }}
-            >
-              REFERENCE CALL: {VERDICT_DISPLAY[solution.verdict.recommended]}
-            </div>
-            <p
               style={{
-                margin: 0,
-                fontFamily: 'var(--font-serif)',
-                fontSize: '1.04rem',
-                lineHeight: 1.6,
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 'var(--radius-card)',
+                padding: '24px',
+                backgroundColor: 'var(--bg-canvas)',
               }}
             >
-              {solution.verdict.modelRationale}
-            </p>
+              <div className="mono-kicker" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                YOUR WRITTEN RATIONALE (SELF-COMPARISON — NOT AUTO-MARKED)
+              </div>
+              <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '10px' }}>
+                VERDICT FILED: {VERDICT_DISPLAY[submission.verdict]}
+              </div>
+              {submission.conditions.trim() && (
+                <p style={{ margin: '0 0 12px', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
+                  <strong>{submission.clauseIds ? 'Your Note' : 'Your Conditions'}:</strong> {submission.conditions}
+                </p>
+              )}
+              <p
+                style={{
+                  margin: 0,
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '1.04rem',
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {submission.rationale.trim() || 'No written rationale entered.'}
+              </p>
+            </div>
+
+            <div
+              className="paper-surface"
+              style={{
+                border: '1px solid #cfc8b6',
+                boxShadow: '0 3px 0 #dfd9c8, 0 6px 0 #c8c0ab',
+                borderRadius: 'var(--radius-card)',
+                padding: '24px',
+              }}
+            >
+              <div
+                className="mono-kicker"
+                style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '8px' }}
+              >
+                MODEL ANALYST RATIONALE
+              </div>
+              <div
+                className="mono-timestamp"
+                style={{ color: 'var(--sheet-ink-muted)', marginBottom: '10px' }}
+              >
+                REFERENCE CALL: {VERDICT_DISPLAY[solution.verdict.recommended]}
+              </div>
+              <p
+                style={{
+                  margin: 0,
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '1.04rem',
+                  lineHeight: 1.6,
+                }}
+              >
+                {solution.verdict.modelRationale}
+              </p>
+            </div>
           </div>
-        </div>
+        </details>
       </section>
 
       {/* Detailed Findings Trail: Caught, Misjudged, Missed */}
@@ -562,6 +668,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             finding={sf}
             playerFinding={playerFinding}
             verdict={submission.verdict}
+            sourceNames={sourceNames}
             extraNotes={notes}
           />
         ))}
@@ -574,6 +681,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             finding={sf}
             playerFinding={playerFinding}
             verdict={submission.verdict}
+            sourceNames={sourceNames}
             extraNotes={issues}
           />
         ))}
@@ -585,6 +693,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             badgeClass="pill-tag--uv"
             finding={sf}
             verdict={submission.verdict}
+            sourceNames={sourceNames}
             extraNotes={[]}
           />
         ))}
@@ -672,80 +781,54 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <h2 id="controls-herrings-heading" className="section-title">
           What Turned Out Fine &amp; Controls That Work
         </h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '16px',
-          }}
-        >
-          {solution.falseAlarms.map((fa) => (
-            <div
-              key={fa.id}
-              style={{
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-card)',
-                padding: '20px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <span className="pill-tag pill-tag--amber">LOOKED BAD · TURNED OUT FINE</span>
-              <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{fa.title}</h3>
-              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {fa.explanation}
-              </p>
-            </div>
-          ))}
+        <details className="fold">
+          <summary>
+            SHOW ALL {solution.falseAlarms.length + solution.workingControls.length}
+          </summary>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+              gap: '16px',
+            }}
+          >
+            {solution.falseAlarms.map((fa) => (
+              <div
+                key={fa.id}
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-card)',
+                  padding: '20px',
+                  backgroundColor: 'var(--bg-surface)',
+                }}
+              >
+                <span className="pill-tag pill-tag--amber">LOOKED BAD · TURNED OUT FINE</span>
+                <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{fa.title}</h3>
+                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                  {fa.explanation}
+                </p>
+              </div>
+            ))}
 
-          {solution.workingControls.map((wc) => (
-            <div
-              key={wc.id}
-              style={{
-                border: '1px solid var(--accent-mint)',
-                borderRadius: 'var(--radius-card)',
-                padding: '20px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <span className="pill-tag pill-tag--mint">VERIFIED WORKING CONTROL</span>
-              <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{wc.title}</h3>
-              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                {wc.explanation}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
-        {nextCase ? (
-          <>
-            <h2 id="next-case-heading" className="section-title">
-              Next on Your Desk
-            </h2>
-            <p className="next-case__hook">{nextCase.briefLeadText}</p>
-            <ul className="case-drawer">
-              <li>
-                <CaseFolder
-                  tile={readTile(cases, nextCase, completedIds, results)}
-                  onChooseCase={onChooseCase}
-                />
-              </li>
-            </ul>
-          </>
-        ) : (
-          <>
-            <h2 id="next-case-heading" className="section-title">
-              The Cabinet Is Empty
-            </h2>
-            <p className="next-case__hook">
-              You have finished every case. The intake tray, on the other hand, is never empty.
-            </p>
-            <button type="button" className="btn-mint" onClick={onOpenIntake}>
-              START A SHIFT AT THE TRAY
-            </button>
-          </>
-        )}
+            {solution.workingControls.map((wc) => (
+              <div
+                key={wc.id}
+                style={{
+                  border: '1px solid var(--accent-mint)',
+                  borderRadius: 'var(--radius-card)',
+                  padding: '20px',
+                  backgroundColor: 'var(--bg-surface)',
+                }}
+              >
+                <span className="pill-tag pill-tag--mint">VERIFIED WORKING CONTROL</span>
+                <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{wc.title}</h3>
+                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                  {wc.explanation}
+                </p>
+              </div>
+            ))}
+          </div>
+        </details>
       </section>
     </main>
   );
@@ -762,8 +845,17 @@ const FindingDebriefCard: React.FC<{
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
   playerFinding?: PlayerFinding;
   verdict: VerdictChoice;
+  sourceNames: ReadonlyMap<string, string>;
   extraNotes: string[];
-}> = ({ badgeLabel, badgeClass, finding, playerFinding, verdict, extraNotes }) => {
+}> = ({
+  badgeLabel,
+  badgeClass,
+  finding,
+  playerFinding,
+  verdict,
+  sourceNames,
+  extraNotes,
+}) => {
   const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
   return (
   <article
@@ -779,7 +871,6 @@ const FindingDebriefCard: React.FC<{
   >
     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
       <span className={`pill-tag ${badgeClass}`}>{badgeLabel}</span>
-      <span className="pill-tag pill-tag--outline">{finding.id}</span>
       <ConfidenceTag confidence={playerFinding?.confidence} />
       <span className="pill-tag pill-tag--outline">
         RISK: {finding.likelihood.toUpperCase()} / {finding.impact.toUpperCase()}
@@ -792,65 +883,6 @@ const FindingDebriefCard: React.FC<{
     <h3 style={{ margin: 0, fontSize: '1.35rem' }}>{finding.title}</h3>
 
     <p style={{ margin: 0, lineHeight: 1.55 }}><Glossed text={finding.debriefNarrative} /></p>
-
-    <div
-      style={{
-        padding: '12px 16px',
-        backgroundColor: 'var(--bg-canvas)',
-        borderLeft: '3px solid var(--accent-mint)',
-        fontSize: '0.9rem',
-      }}
-    >
-      <strong>{finding.csfSubcategoryId}:</strong> {finding.csfSubcategoryText}
-    </div>
-
-    <dl className="debrief-reasons">
-      <div>
-        <dt>
-          <Term name="likelihood">LIKELIHOOD</Term>
-        </dt>
-        <dd>
-          <Glossed text={finding.likelihoodReason} />
-        </dd>
-      </div>
-      <div>
-        <dt>
-          <Term name="impact">IMPACT</Term>
-        </dt>
-        <dd>
-          <Glossed text={finding.impactReason} />
-        </dd>
-      </div>
-      <div>
-        <dt>WHY {CSF_FUNCTION_NAMES[finding.csfFunction].toUpperCase()}</dt>
-        <dd>{CSF_GUIDE[finding.csfSubcategoryId].why}</dd>
-      </div>
-      <div>
-        <dt>
-          CLOSEST <Term name="ISO 27001">ISO 27001:2022</Term> CONTROLS
-        </dt>
-        <dd>{CSF_GUIDE[finding.csfSubcategoryId].iso.join('; ')}</dd>
-      </div>
-      {finding.ukGdpr && (
-        <div>
-          <dt>
-            <Term name="UK GDPR">UK GDPR</Term>
-          </dt>
-          <dd>{finding.ukGdpr}</dd>
-        </div>
-      )}
-      {playerFinding && treatmentNotes.length > 0 && (
-        <div>
-          <dt>
-            YOUR <Term name="risk treatment">PLAN</Term>
-          </dt>
-          <dd>
-            {playerFinding.treatment && `${TREATMENTS[playerFinding.treatment]}. `}
-            {treatmentNotes.join(' ')}
-          </dd>
-        </div>
-      )}
-    </dl>
 
     {extraNotes.length > 0 && (
       <ul
@@ -867,37 +899,99 @@ const FindingDebriefCard: React.FC<{
       </ul>
     )}
 
-    <div>
-      <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
-        INDEPENDENT EVIDENCE TRAIL
-      </div>
+    <details className="fold">
+      <summary>THE EVIDENCE, THE RATING AND THE CONTROLS</summary>
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '10px',
+          padding: '12px 16px',
+          backgroundColor: 'var(--bg-canvas)',
+          borderLeft: '3px solid var(--accent-mint)',
+          fontSize: '0.9rem',
         }}
       >
-        {finding.evidenceGroups.map((grp) => (
-          <div
-            key={grp.sourceId}
-            style={{
-              padding: '12px',
-              borderRadius: '12px',
-              border: '1px solid var(--border-quiet)',
-              backgroundColor: 'var(--bg-canvas)',
-              fontSize: '0.86rem',
-              lineHeight: 1.45,
-            }}
-          >
-            <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '4px' }}>
-              SOURCE: {grp.sourceId.toUpperCase()}
-            </div>
-            {grp.explanation}
-          </div>
-        ))}
+        <strong>{finding.csfSubcategoryId}:</strong> {finding.csfSubcategoryText}
       </div>
-    </div>
+
+      <dl className="debrief-reasons">
+        <div>
+          <dt>
+            <Term name="likelihood">LIKELIHOOD</Term>
+          </dt>
+          <dd>
+            <Glossed text={finding.likelihoodReason} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <Term name="impact">IMPACT</Term>
+          </dt>
+          <dd>
+            <Glossed text={finding.impactReason} />
+          </dd>
+        </div>
+        <div>
+          <dt>WHY {CSF_FUNCTION_NAMES[finding.csfFunction].toUpperCase()}</dt>
+          <dd>{CSF_GUIDE[finding.csfSubcategoryId].why}</dd>
+        </div>
+        <div>
+          <dt>
+            CLOSEST <Term name="ISO 27001">ISO 27001:2022</Term> CONTROLS
+          </dt>
+          <dd>{CSF_GUIDE[finding.csfSubcategoryId].iso.join('; ')}</dd>
+        </div>
+        {finding.ukGdpr && (
+          <div>
+            <dt>
+              <Term name="UK GDPR">UK GDPR</Term>
+            </dt>
+            <dd>{finding.ukGdpr}</dd>
+          </div>
+        )}
+        {playerFinding && treatmentNotes.length > 0 && (
+          <div>
+            <dt>
+              YOUR <Term name="risk treatment">PLAN</Term>
+            </dt>
+            <dd>
+              {playerFinding.treatment && `${TREATMENTS[playerFinding.treatment]}. `}
+              {treatmentNotes.join(' ')}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <div>
+        <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
+          INDEPENDENT EVIDENCE TRAIL
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: '10px',
+          }}
+        >
+          {finding.evidenceGroups.map((grp) => (
+            <div
+              key={grp.sourceId}
+              style={{
+                padding: '12px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-quiet)',
+                backgroundColor: 'var(--bg-canvas)',
+                fontSize: '0.86rem',
+                lineHeight: 1.45,
+              }}
+            >
+              <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '4px' }}>
+                {sourceNames.get(grp.sourceId) ?? grp.sourceId}
+              </div>
+              {grp.explanation}
+            </div>
+          ))}
+        </div>
+      </div>
+    </details>
   </article>
   );
 };

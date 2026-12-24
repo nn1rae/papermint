@@ -60,7 +60,6 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
         accent: 'mint',
       },
     ],
-    draftVerdict: 'approve_with_conditions',
     draftConditions: '',
     draftRationale: '',
     submission: null,

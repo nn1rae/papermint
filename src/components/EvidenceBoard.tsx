@@ -177,7 +177,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     if (isReadOnly) return;
     if (!connectSourcePinId) {
       setConnectSourcePinId(pinId);
-      setLiveAnnouncement('Connection started. Focus or click another pin to connect.');
+      setLiveAnnouncement('Connection started. Select another pin to connect.');
       return;
     }
     if (connectSourcePinId === pinId) {
@@ -331,8 +331,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             BOARD IS CLEAR
           </div>
           <p style={{ maxWidth: '520px', margin: '0 auto', color: 'var(--text-muted)' }}>
-            Open any document on the Evidence Desk or conduct an Interview, then click (or press
-            Enter on) any clause, cell, log row, or diagram element to pin a paper note card here.
+            Open any document on the Evidence Desk or conduct an Interview, then select any
+            clause, row or diagram element to pin a paper note card here.
           </p>
         </div>
       ) : viewMode === 'canvas' ? (

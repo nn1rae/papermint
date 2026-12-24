@@ -8,6 +8,8 @@ export interface RegisteredPinMeta {
   contextLabel: string;
   text: string;
   isInterview: boolean;
+  /** On a register row: every cell in it. The row is one pin, and any of these ids stands for it. */
+  cellIds?: string[];
 }
 
 export function extractDocumentPins(doc: EvidenceDocument): RegisteredPinMeta[] {
@@ -171,10 +173,12 @@ export function extractDocumentPins(doc: EvidenceDocument): RegisteredPinMeta[] 
     case 'register': {
       pushUnit(doc.headerNotePin.pinId, doc.headerNotePin.contextLabel, doc.headerNotePin.text);
       for (const row of doc.rows) {
-        row.cells.forEach((cell, idx) => {
-          const colName = doc.columns[idx] ?? `Column ${idx + 1}`;
-          pushUnit(cell.pinId, cell.contextLabel, `${colName}: ${cell.text}`);
-        });
+        const [first] = row.cells;
+        const text = row.cells
+          .map((cell, idx) => `${doc.columns[idx] ?? `Column ${idx + 1}`}: ${cell.text}`)
+          .join(' | ');
+        pushUnit(first.pinId, `${doc.code} · ${first.text}`, text);
+        out[out.length - 1].cellIds = row.cells.map((cell) => cell.pinId);
       }
       break;
     }
@@ -183,11 +187,17 @@ export function extractDocumentPins(doc: EvidenceDocument): RegisteredPinMeta[] 
   return out;
 }
 
+/** How many pins on the board come from this file. */
+export const countPinned = (doc: EvidenceDocument, pinnedIds: ReadonlySet<string>): number =>
+  extractDocumentPins(doc).filter((pin) =>
+    (pin.cellIds ?? [pin.pinId]).some((id) => pinnedIds.has(id))
+  ).length;
+
 export function buildPinRegistry(caseDef: CaseDefinition): Map<string, RegisteredPinMeta> {
   const map = new Map<string, RegisteredPinMeta>();
   for (const doc of caseDef.documents) {
     for (const pin of extractDocumentPins(doc)) {
-      map.set(pin.pinId, pin);
+      for (const id of pin.cellIds ?? [pin.pinId]) map.set(id, pin);
     }
   }
   for (const person of caseDef.people) {

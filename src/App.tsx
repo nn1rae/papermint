@@ -14,7 +14,7 @@ import { IntakeTray } from './components/IntakeTray';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
-import { OpeningCurtain } from './components/OpeningCurtain';
+import { BriefDialog, OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
 import { SecretNote } from './components/Secrets';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -121,6 +121,8 @@ export const App: React.FC = () => {
   );
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [showTerms, setShowTerms] = useState<boolean>(false);
+  const [showBrief, setShowBrief] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
@@ -519,13 +521,14 @@ export const App: React.FC = () => {
     const person = caseDef.people.find((p) => p.id === personId);
     if (!person) return;
 
-    if (replyToPin(person, pin, state)?.responsePinId) {
+    const cellIds = pinRegistry.get(pin.pinId)?.cellIds;
+    if (replyToPin(person, pin, state, cellIds)?.responsePinId) {
       soundEngine.playNewStatement();
     } else {
       soundEngine.playNoteTaking();
     }
     setState((prev) => {
-      const reply = replyToPin(person, pin, prev);
+      const reply = replyToPin(person, pin, prev, cellIds);
       if (!reply) return prev;
       const existing = prev.transcripts[personId] ?? [];
       return {
@@ -567,17 +570,18 @@ export const App: React.FC = () => {
   };
 
   const handleSubmitFinalReport = () => {
-    if (state.submission) return;
+    const verdict = state.draftVerdict;
+    if (state.submission || !verdict) return;
     const submission: PlayerSubmission = {
-      verdict: state.draftVerdict,
+      verdict,
       conditions: state.draftConditions,
       clauseIds:
-        caseDef.clauses && state.draftVerdict === 'approve_with_conditions'
+        caseDef.clauses && verdict === 'approve_with_conditions'
           ? state.draftClauseIds ?? []
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 2,
+      scoringVersion: 3,
     };
     // The report is sealed from here on, so the solution may be decoded.
     recordFirstResult(
@@ -628,6 +632,13 @@ export const App: React.FC = () => {
       <GlossaryTip />
       <SecretNote />
       {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
+      {showBrief && (
+        <BriefDialog
+          caseDef={caseDef}
+          onShowCases={handleShowCases}
+          onClose={() => setShowBrief(false)}
+        />
+      )}
       {showSettings && (
         <SettingsDialog
           settings={settings}
@@ -801,7 +812,7 @@ export const App: React.FC = () => {
                 className={`nav-tab ${activeTab === 'desk' ? 'nav-tab--active' : ''}`}
                 onClick={() => switchTab('desk')}
               >
-                EVIDENCE DESK
+                <span className="nav-tab__rest">EVIDENCE </span>DESK
                 <span key={`desk-${state.unlockedDocumentIds.length}`} className="nav-count counter-balloon-pop">
                   {state.unlockedDocumentIds.length}
                 </span>
@@ -812,7 +823,7 @@ export const App: React.FC = () => {
                 onClick={() => switchTab('board')}
               >
                 <PixelMintLeaf size={12} />
-                EVIDENCE BOARD
+                <span className="nav-tab__rest">EVIDENCE </span>BOARD
                 <span key={`board-${state.pins.length}`} className="nav-count counter-balloon-pop">
                   {state.pins.length}
                 </span>
@@ -832,7 +843,7 @@ export const App: React.FC = () => {
                 className={`nav-tab ${activeTab === 'findings' ? 'nav-tab--active' : ''}`}
                 onClick={() => switchTab('findings')}
               >
-                FINDINGS &amp; VERDICT
+                FINDINGS<span className="nav-tab__rest"> &amp; VERDICT</span>
                 <span key={`find-${state.findings.length}`} className="nav-count counter-balloon-pop">
                   {state.findings.length}
                 </span>
@@ -865,40 +876,58 @@ export const App: React.FC = () => {
                 className="mono-timestamp counter-balloon-pop"
                 style={{ color: 'var(--accent-mint)' }}
               >
-                {remainingSlots}/{totalSlots} LEFT
+                {remainingSlots}/{totalSlots}
+                <span className="nav-tab__rest"> LEFT</span>
               </span>
             </div>
 
             <button
               type="button"
-              className="quiet-header-btn"
-              onClick={() => setShowSettings(true)}
+              className="quiet-header-btn header-menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="header-menu"
+              onClick={() => setMenuOpen(!menuOpen)}
             >
-              SETTINGS
+              MENU
             </button>
 
-            <button
-              type="button"
-              className="quiet-header-btn"
-              onClick={handleExportMarkdown}
+            {/* On phones these fold into the menu. Choosing one closes it. */}
+            <div
+              id="header-menu"
+              className={`header-menu${menuOpen ? ' header-menu--open' : ''}`}
+              onClick={() => setMenuOpen(false)}
             >
-              EXPORT
-            </button>
+              <button
+                type="button"
+                className="quiet-header-btn"
+                onClick={() => setShowSettings(true)}
+              >
+                SETTINGS
+              </button>
 
-            <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
-              TERMS
-            </button>
+              <button
+                type="button"
+                className="quiet-header-btn"
+                onClick={handleExportMarkdown}
+              >
+                EXPORT
+              </button>
 
-            <button
-              type="button"
-              className="quiet-header-btn"
-              onClick={() => {
-                soundEngine.playGlassTap();
-                setState((prev) => ({ ...prev, hasCompletedIntro: false }));
-              }}
-            >
-              BRIEF
-            </button>
+              <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
+                TERMS
+              </button>
+
+              <button
+                type="button"
+                className="quiet-header-btn"
+                onClick={() => {
+                  soundEngine.playGlassTap();
+                  setShowBrief(true);
+                }}
+              >
+                BRIEF
+              </button>
+            </div>
           </div>
         </div>
       </header>

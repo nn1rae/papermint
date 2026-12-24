@@ -60,7 +60,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       const room = roomRef.current;
       if (!room) return;
       room.scrollIntoView({ block: 'start' });
-      // Keep the room clear of the sticky header (on phones the header scrolls away, so this does nothing).
+      // Keep the room clear of the sticky header.
       const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
       const covered = Math.max(0, headerBottom) - room.getBoundingClientRect().top;
       if (covered > 0) window.scrollBy(0, -covered);
@@ -225,7 +225,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                       {departure === 'left'
                         ? 'NOT AVAILABLE'
                         : remainingSlots >= person.slotCost
-                          ? `BOOK INTERVIEW (-${person.slotCost} SLOTS)`
+                          ? `BOOK INTERVIEW (-${person.slotCost} SLOT${person.slotCost === 1 ? '' : 'S'})`
                           : 'INSUFFICIENT SLOTS'}
                     </button>
                   )}
@@ -283,7 +283,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 onClick={() => onBookInterview(selectedPerson.id)}
               >
                 {remainingSlots >= selectedPerson.slotCost
-                  ? `START INTERVIEW (-${selectedPerson.slotCost} SLOTS)`
+                  ? `START INTERVIEW (-${selectedPerson.slotCost} SLOT${selectedPerson.slotCost === 1 ? '' : 'S'})`
                   : 'INSUFFICIENT SLOTS'}
               </button>
             )}
@@ -298,7 +298,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 </>
               ) : (
                 <>
-                  Schedule an interview session ({selectedPerson.slotCost} slots) with{' '}
+                  Schedule an interview session ({selectedPerson.slotCost} slot
+                  {selectedPerson.slotCost === 1 ? '' : 's'}) with{' '}
                   <strong>{selectedPerson.name}</strong> to ask questions or put pinned evidence in
                   front of them.
                 </>
@@ -437,7 +438,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     marginBottom: '16px',
                   }}
                 >
-                  <PixelMintLeaf size={12} /> VERBATIM INTERVIEW RECORD · CLICK ANY STATEMENT TO PIN
+                  <PixelMintLeaf size={12} /> VERBATIM INTERVIEW RECORD · SELECT ANY STATEMENT TO PIN IT
                 </div>
 
                 <div

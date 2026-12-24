@@ -158,7 +158,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 ))}
               </ol>
               <p>
-                If a line breaks a rule, click that line. If nothing does, pass the file. A file never
+                If a line breaks a rule, select that line. If nothing does, pass the file. A file never
                 has more than one bad line. {MAX_MISTAKES} mistakes end the shift.
               </p>
               <span className="visually-hidden" role="status">

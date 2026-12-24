@@ -575,10 +575,10 @@ export interface PlayerSubmission {
   rationale: string;
   submittedAtSlot: number;
   /**
-   * 2 forgives duplicates and lets confidence lower partial credit. Missing on earlier reports,
-   * which keep their scores.
+   * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
+   * as all of its cells. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2;
+  scoringVersion?: 2 | 3;
 }
 
 export interface GameState {
@@ -599,7 +599,8 @@ export interface GameState {
   /** Missing while the builder is untouched. */
   draftFinding?: FindingDraft;
   timelineLog: TimelineLogEntry[];
-  draftVerdict: VerdictChoice;
+  /** Missing until the player picks one. */
+  draftVerdict?: VerdictChoice;
   draftConditions: string;
   draftClauseIds?: string[];
   draftRationale: string;

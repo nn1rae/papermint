@@ -140,6 +140,8 @@ export const ReactiveWorldLayer: React.FC = () => {
       );
       // A click from the keyboard has no detail and no real position.
       if (!leaf || e.detail === 0) return;
+      // The leaves are hidden while something is open to read.
+      if (!leafRefs.current[0]?.offsetWidth) return;
       leaf.y = -20;
       leaf.x = Math.random() * window.innerWidth;
       soundEngine.playLeafRustle();

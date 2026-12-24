@@ -16,10 +16,18 @@ export interface PinReply {
 export function replyToPin(
   person: CasePerson,
   pin: Pick<BoardPin, 'pinId' | 'sourceId'>,
-  state: Pick<GameState, 'askedQuestionIds' | 'triggeredReactionKeys'>
+  state: Pick<GameState, 'askedQuestionIds' | 'triggeredReactionKeys'>,
+  /** Every cell of the row, when the pin is a register row. */
+  cellIds: readonly string[] = [pin.pinId]
 ): PinReply | null {
   const used = state.triggeredReactionKeys;
-  const match = person.pinReactions.find((r) => r.triggerPinIds.includes(pin.pinId));
+  const matches = person.pinReactions.filter((r) =>
+    r.triggerPinIds.some((id) => cellIds.includes(id))
+  );
+  // A row can prompt a reaction per cell, so go on to the next once one is used.
+  const isUsed = (id: string) =>
+    used.includes(reactionKey(person.id, id)) || used.includes(earlyKey(person.id, id, pin.sourceId));
+  const match = (cellIds.length > 1 && matches.find((r) => !isUsed(r.id))) || matches[0];
   if (!match) {
     const key = `${person.id}:default:${pin.pinId}`;
     return used.includes(key) ? null : { key, response: person.defaultPinReaction };

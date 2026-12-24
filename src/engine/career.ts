@@ -127,7 +127,7 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
     { from: NOOR, text: 'The client rang to ask how you spell your name. That is usually a good sign. I spelled it slowly.' },
   ],
   gaps: [
-    { from: SELWYN, text: 'You were looking in the right place. Next time, bring a second document that says the same thing.' },
+    { from: SELWYN, text: 'You were looking in the right place. Before the next folder, read where the points went. It is a short list, and I kept my first one.' },
     { from: NOOR, text: 'Selwyn made the face, but not the bad face. Your folder is back in the cabinet, and nobody has cried on it.' },
   ],
 };

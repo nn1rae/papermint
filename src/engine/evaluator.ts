@@ -64,6 +64,7 @@ export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: numbe
 };
 
 /** Clauses a player may pick, and the verdict points lost for each pick that is weak or unused. */
+export const MAX_FINDING_POINTS = 20;
 export const MAX_CLAUSES = 3;
 export const CLAUSE_STAKE = 2;
 
@@ -108,7 +109,7 @@ function riskDistance(a: RiskLevel, b: RiskLevel): number {
 }
 
 export function evaluateCaseSubmission(
-  _caseDef: CaseDefinition,
+  caseDef: CaseDefinition,
   solution: CaseSolution,
   playerFindings: PlayerFinding[],
   submission: PlayerSubmission
@@ -132,6 +133,12 @@ export function evaluateCaseSubmission(
     matchedGroupCount: number;
   }
 
+  const pinRegistry = buildPinRegistry(caseDef);
+  const pinIdsOf = (pf: PlayerFinding) =>
+    submission.scoringVersion === 3
+      ? pf.pinIds.flatMap((id) => pinRegistry.get(id)?.cellIds ?? [id])
+      : pf.pinIds;
+
   const candidates: CandidateMatch[] = [];
 
   playerFindings.forEach((pf, pIdx) => {
@@ -148,7 +155,7 @@ export function evaluateCaseSubmission(
 
       let matchedGroupCount = 0;
       for (const grp of sf.evidenceGroups) {
-        if (pf.pinIds.some((pid) => grp.pinIds.includes(pid))) {
+        if (pinIdsOf(pf).some((pid) => grp.pinIds.includes(pid))) {
           matchedGroupCount++;
         }
       }
@@ -220,17 +227,22 @@ export function evaluateCaseSubmission(
     if (isCaught) {
       let pts = stakesFor(pf).right;
       const notes: string[] = [];
+      if (pts < MAX_FINDING_POINTS) {
+        notes.push(`−${MAX_FINDING_POINTS - pts}: you said ${pf.confidence}. Only “certain” pays in full.`);
+      }
       if (!cand.impactPartMatch) {
         pts -= 2;
-        notes.push('Core contradiction proven; risk-consequence framing differed slightly.');
+        notes.push('−2: “Why it matters” was not the best match for this problem.');
       }
       if (!csfExact) {
         pts -= 2;
-        notes.push(`Mapped to NIST CSF ${pf.csfFunction} rather than primary function ${sf.csfFunction}.`);
+        notes.push(`−2: you chose NIST CSF ${pf.csfFunction}, and ${sf.csfFunction} fits better.`);
       }
       if (lDist === 1 || iDist === 1) {
         pts -= 1;
-        notes.push('Risk rating within one step of reference calibration.');
+        notes.push(
+          `−1: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}.`
+        );
       }
       caught.push({
         solutionFinding: sf,
@@ -244,7 +256,7 @@ export function evaluateCaseSubmission(
       }
       const credit = Math.max(4, Math.min(11, cand.affinity));
       const pts =
-        submission.scoringVersion === 2 ? Math.max(0, credit - partialCreditCut(pf)) : credit;
+        submission.scoringVersion ? Math.max(0, credit - partialCreditCut(pf)) : credit;
       if (pts < credit) {
         issues.push(
           `You were ${pf.confidence}, so this partly right finding earned ${pts} instead of ${credit} points.`
@@ -265,7 +277,7 @@ export function evaluateCaseSubmission(
     if (usedPlayerIds.has(pf.id)) continue;
     // Only a fully correct statement counts, or guessing at variations would be free.
     const repeated =
-      submission.scoringVersion === 2 &&
+      submission.scoringVersion &&
       candidates.find(
         (c) => playerFindings[c.pIdx] === pf && c.claimMatch && c.evidencePartMatch
       );
@@ -276,10 +288,10 @@ export function evaluateCaseSubmission(
     const matchedAlarm = solution.falseAlarms.find(
       (fa) =>
         fa.relatedClaimPartIds.includes(pf.claimPartId) ||
-        pf.pinIds.some((pid) => fa.relatedPinIds.includes(pid))
+        pinIdsOf(pf).some((pid) => fa.relatedPinIds.includes(pid))
     );
     const matchedControl = solution.workingControls.find((wc) =>
-      pf.pinIds.some((pid) => wc.relatedPinIds.includes(pid))
+      pinIdsOf(pf).some((pid) => wc.relatedPinIds.includes(pid))
     );
 
     let reason =
@@ -336,7 +348,7 @@ export function evaluateCaseSubmission(
     verdictPoints -
     wronglyAccused.reduce((sum, w) => sum + w.penaltyPoints, 0);
 
-  const maxPossibleScore = solution.findings.length * 20 + maxVerdictPoints;
+  const maxPossibleScore = solution.findings.length * MAX_FINDING_POINTS + maxVerdictPoints;
   const totalScore = Math.max(0, rawPoints);
   const normalizedScore =
     maxPossibleScore > 0
@@ -394,7 +406,7 @@ export function exportInvestigationMarkdown(
     `- **Client Organisation:** ${caseDef.clientOrganisation}`,
     `- **Proposed Service:** ${caseDef.proposedService}`,
     `- **Data in Scope:** ${caseDef.dataHeldSummary}`,
-    `- **Selected Verdict:** ${VERDICT_LABELS[activeVerdict]}`,
+    `- **Selected Verdict:** ${activeVerdict ? VERDICT_LABELS[activeVerdict] : 'Not chosen yet'}`,
     '',
   ];
 

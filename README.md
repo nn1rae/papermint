@@ -11,7 +11,7 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 ## How it plays
 
 1. **Read.** Questionnaires, policies, emails, logs, network diagrams and certificates. Reading is free.
-2. **Pin.** Any line, log row, table cell or diagram node can go on your evidence board.
+2. **Pin.** Any line, table row or diagram node can go on your evidence board.
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
 5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
@@ -29,7 +29,7 @@ The game never hints that you missed something. Until the debrief, being observa
 
 Promotions bring tools for your desk: a file search, then a side-by-side view, then a timeline of every date. They only cover files you have already opened, so they save effort without giving hints.
 
-Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and click the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
+Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and select the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 
 Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 

@@ -12,7 +12,7 @@ import type {
   QuestionnaireDocument,
   RegisterDocument,
 } from '../engine/types';
-import { extractDocumentPins } from '../engine/pinRegistry';
+import { countPinned } from '../engine/pinRegistry';
 import { CertificateSealSvg } from './Artwork';
 import { Glossed } from './Glossary';
 import { Pinnable } from './Pinnable';
@@ -63,9 +63,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
     }
   }, [highlightPinId, document.id]);
 
-  const docPinCount = extractDocumentPins(document).filter((p) =>
-    pinnedIds.has(p.pinId)
-  ).length;
+  const docPinCount = countPinned(document, pinnedIds);
 
   return (
     <div
@@ -98,7 +96,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               className="mono-timestamp"
               style={{ color: 'var(--sheet-ink-secondary)', marginRight: '4px' }}
             >
-              CLICK ANY LINE, CELL OR NODE TO PIN
+              SELECT ANY LINE TO PIN IT
             </span>
             {compareWith.length > 0 && (
               <select
@@ -119,7 +117,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               BOARD
             </button>
             <button type="button" className="btn-mint" onClick={onClose}>
-              CLOSE [ESC]
+              CLOSE<span className="key-hint"> [ESC]</span>
             </button>
           </div>
         </div>
@@ -414,7 +412,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   {row.domain}
                 </div>
               </td>
-              <td>
+              <td data-label="Control question">
                 <Pinnable
                   pinId={row.questionPin.pinId}
                   isPinned={pinnedIds.has(row.questionPin.pinId)}
@@ -424,7 +422,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   <Glossed text={row.questionPin.text} />
                 </Pinnable>
               </td>
-              <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+              <td data-label="Response" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                 <Pinnable
                   pinId={row.answerPin.pinId}
                   isPinned={pinnedIds.has(row.answerPin.pinId)}
@@ -434,7 +432,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
                   <Glossed text={row.answerPin.text} />
                 </Pinnable>
               </td>
-              <td>
+              <td data-label="Supplier commentary">
                 <Pinnable
                   pinId={row.commentaryPin.pinId}
                   isPinned={pinnedIds.has(row.commentaryPin.pinId)}
@@ -711,11 +709,11 @@ const LogRenderer: React.FC<SubRendererProps<LogDocument>> = ({
           className="log-row"
         >
           <div className="log-row__primary">
-            <span>{entry.timestamp}</span>
-            <span style={{ wordBreak: 'break-all' }}>{entry.actor}</span>
-            <span>{entry.sourceIp}</span>
-            <span>{entry.action}</span>
-            <span>
+            <span data-label="Time">{entry.timestamp}</span>
+            <span data-label="Actor" style={{ wordBreak: 'break-all' }}>{entry.actor}</span>
+            <span data-label="Source IP">{entry.sourceIp}</span>
+            <span data-label="Action">{entry.action}</span>
+            <span data-label="Target">
               {entry.target} · <strong>[{entry.outcome}]</strong>
             </span>
           </div>
@@ -755,7 +753,7 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
       >
         <div>
           <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-            ARCHITECTURE SCHEMATIC · CLICK ANY ZONE, HOST OR FLOW TO PIN
+            ARCHITECTURE SCHEMATIC · SELECT ANY ZONE, HOST OR FLOW TO PIN IT
           </div>
           <h2 id="sheet-doc-title" style={{ margin: '4px 0 0', fontSize: '1.65rem' }}>
             {doc.title}
@@ -1342,34 +1340,39 @@ const RegisterRenderer: React.FC<SubRendererProps<RegisterDocument>> = ({
       </Pinnable>
     </div>
 
-    <div className="saq-table-wrap">
-      <table className="saq-table">
-        <thead>
-          <tr>
-            {doc.columns.map((col) => (
-              <th key={col}>{col}</th>
+    {/* A row is one pin, as in the logs. A pin from an older save can be any cell of its row. */}
+    <div
+      className="register"
+      style={{ '--columns': doc.columns.length } as React.CSSProperties}
+    >
+      <div className="register__row register__row--header" aria-hidden="true">
+        {doc.columns.map((col) => (
+          <span key={col}>{col}</span>
+        ))}
+      </div>
+      {doc.rows.map((row) => {
+        const { pinId } =
+          row.cells.find((cell) => cell.pinId === highlightPinId) ??
+          row.cells.find((cell) => pinnedIds.has(cell.pinId)) ??
+          row.cells[0];
+        return (
+          <Pinnable
+            key={row.rowId}
+            pinId={pinId}
+            isPinned={pinnedIds.has(pinId)}
+            isJumpTarget={highlightPinId === pinId}
+            onTogglePin={onTogglePin}
+            className="register__row"
+          >
+            {row.cells.map((cell, idx) => (
+              <span key={cell.pinId}>
+                <span className="cell-label">{doc.columns[idx]}: </span>
+                <Glossed text={cell.text} />
+              </span>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {doc.rows.map((row) => (
-            <tr key={row.rowId}>
-              {row.cells.map((cell) => (
-                <td key={cell.pinId}>
-                  <Pinnable
-                    pinId={cell.pinId}
-                    isPinned={pinnedIds.has(cell.pinId)}
-                    isJumpTarget={highlightPinId === cell.pinId}
-                    onTogglePin={onTogglePin}
-                  >
-                    <Glossed text={cell.text} />
-                  </Pinnable>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </Pinnable>
+        );
+      })}
     </div>
   </div>
 );

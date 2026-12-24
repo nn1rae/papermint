@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CaseDefinition,
   Confidence,
@@ -53,6 +53,29 @@ const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
 ];
 
 const RESIDUAL_LEVELS = { low: 'Low', medium: 'Medium', high: 'High' } as const;
+
+/** One part of the statement. It starts empty, so an untouched menu never answers for the player. */
+const StatementSelect: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  options: StatementOption[];
+  onChange: (value: string) => void;
+}> = ({ id, label, value, options, onChange }) => (
+  <div>
+    <label htmlFor={id} className="mono-kicker" style={{ display: 'block', marginBottom: '6px' }}>
+      {label}
+    </label>
+    <select id={id} className="dd-select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Choose…</option>
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {option.text}
+        </option>
+      ))}
+    </select>
+  </div>
+);
 
 /** One optional choice in the treatment plan. */
 function PlanSelect<Key extends string>({
@@ -132,13 +155,13 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const {
     id: editingId,
     pinIds: selectedPins = [],
-    claimPartId = claimOptions[0]?.id ?? '',
-    evidencePartId = evidenceOptions[0]?.id ?? '',
-    impactPartId = impactOptions[0]?.id ?? '',
-    likelihood = 'medium',
-    impact = 'high',
-    csfFunction = 'PR',
-    confidence = 'likely',
+    claimPartId = '',
+    evidencePartId = '',
+    impactPartId = '',
+    likelihood,
+    impact,
+    csfFunction,
+    confidence,
     treatment,
     owner,
     due,
@@ -148,6 +171,25 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     onUpdateDraft({ draftFinding: { ...draft, ...patch } });
   const resetForm = () => onUpdateDraft({ draftFinding: undefined });
   const [confirmingSubmit, setConfirmingSubmit] = useState<boolean>(false);
+  const [step, setStep] = useState<'findings' | 'verdict'>('findings');
+  const goToStep = (next: typeof step) => {
+    setStep(next);
+    setConfirmingSubmit(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  // An object, so that saving the same finding twice shows the notice again.
+  const [saved, setSaved] = useState<{ id: string } | null>(null);
+  const savedRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    savedRef.current?.scrollIntoView({ block: 'center' });
+    savedRef.current?.focus({ preventScroll: true });
+  }, [saved]);
+
+  const noConditions =
+    state.draftVerdict === 'approve_with_conditions' &&
+    clauseOptions.length > 0 &&
+    chosenClauseIds.length === 0;
 
   const claimMap = new Map(claimOptions.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(evidenceOptions.map((e) => [e.id, e.text]));
@@ -177,18 +219,25 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     });
   };
 
-  const canSaveFinding =
-    selectedPins.length >= 2 &&
-    Boolean(claimPartId) &&
-    Boolean(evidencePartId) &&
-    Boolean(impactPartId) &&
-    !state.submission;
+  const pinsNeeded = 2 - selectedPins.length;
+  const stillNeeded = [
+    pinsNeeded > 0 && `${pinsNeeded} MORE PIN${pinsNeeded === 1 ? '' : 'S'}`,
+    !claimPartId && '2A',
+    !evidencePartId && '2B',
+    !impactPartId && '2C',
+    !likelihood && '3A',
+    !impact && '3B',
+    !csfFunction && '3C',
+    !confidence && '4',
+  ].filter(Boolean);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSaveFinding) return;
+    if (stillNeeded.length > 0 || !likelihood || !impact || !csfFunction || !confidence) return;
+    const id = editingId ?? `finding-${Date.now()}`;
+    setSaved({ id });
     onSaveFinding({
-      id: editingId ?? `finding-${Date.now()}`,
+      id,
       pinIds: selectedPins,
       claimPartId,
       evidencePartId,
@@ -206,768 +255,771 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '36px' }}>
-      {/* Recorded Findings List */}
-      <section aria-labelledby="recorded-findings-heading">
-        <div className="section-header-row">
-          <div>
-            <h2 id="recorded-findings-heading" className="section-title">
-              Recorded Findings ({state.findings.length})
-            </h2>
-            <p className="section-subtitle">
-              Each finding joins at least two supporting pins to a structured statement, risk
-              rating, and NIST CSF 2.0 function.
-            </p>
-          </div>
-        </div>
-
-        {state.findings.length === 0 ? (
-          <div
-            style={{
-              border: '1px solid var(--border-quiet)',
-              borderRadius: 'var(--radius-card)',
-              padding: '24px',
-              backgroundColor: 'var(--bg-surface)',
-              color: 'var(--text-secondary)',
-            }}
+      <nav className="report-steps" aria-label="Parts of your report">
+        {(
+          [
+            ['findings', `1. FINDINGS (${state.findings.length})`],
+            ['verdict', '2. VERDICT'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={step === key ? 'btn-mint' : 'btn-slate'}
+            aria-current={step === key ? 'step' : undefined}
+            onClick={() => goToStep(key)}
           >
-            No findings recorded yet. Use the builder below to join two or more pins to an
-            assembled risk statement, or submit zero findings if you believe the supplier’s
-            paperwork is completely accurate.
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {state.findings.map((f, idx) => (
-              <article
-                key={f.id}
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {step === 'findings' && (
+        <>
+          {/* Recorded Findings List */}
+          <section aria-labelledby="recorded-findings-heading">
+            <div className="section-header-row">
+              <div>
+                <h2 id="recorded-findings-heading" className="section-title">
+                  Recorded Findings ({state.findings.length})
+                </h2>
+                <p className="section-subtitle">
+                  Each finding joins at least two supporting pins to a structured statement, risk
+                  rating, and NIST CSF 2.0 function.
+                </p>
+              </div>
+            </div>
+
+            {state.findings.length === 0 ? (
+              <div
                 style={{
-                  border: '1px solid var(--border-hairline)',
+                  border: '1px solid var(--border-quiet)',
                   borderRadius: 'var(--radius-card)',
-                  padding: '20px 24px',
+                  padding: '24px',
                   backgroundColor: 'var(--bg-surface)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span className="pill-tag pill-tag--mint">FINDING #{idx + 1}</span>
-                    <span className="pill-tag pill-tag--uv">NIST CSF 2.0 · {f.csfFunction}</span>
-                    <span className="pill-tag pill-tag--outline">
-                      LIKELIHOOD: {f.likelihood.toUpperCase()} · IMPACT: {f.impact.toUpperCase()}
-                    </span>
-                    {f.confidence && (
-                      <span className="pill-tag pill-tag--outline">
-                        CONFIDENCE: {f.confidence.toUpperCase()}
-                      </span>
+                No findings recorded yet. Use the builder below to join two or more pins to an
+                assembled risk statement, or submit zero findings if you believe the supplier’s
+                paperwork is completely accurate.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {state.findings.map((f, idx) => (
+                  <article
+                    key={f.id}
+                    ref={saved?.id === f.id ? savedRef : undefined}
+                    tabIndex={-1}
+                    style={{
+                      border: '1px solid var(--border-hairline)',
+                      borderRadius: 'var(--radius-card)',
+                      padding: '20px 24px',
+                      backgroundColor: 'var(--bg-surface)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                    }}
+                  >
+                    {saved?.id === f.id && (
+                      <p role="status" className="saved-note">
+                        <strong>Finding {idx + 1} saved.</strong> Add another below, or go on to the
+                        verdict.
+                      </p>
                     )}
-                    {f.treatment && (
-                      <span className="pill-tag pill-tag--outline">
-                        TREATMENT: {f.treatment.toUpperCase()}
-                      </span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span className="pill-tag pill-tag--mint">FINDING #{idx + 1}</span>
+                        <span className="pill-tag pill-tag--uv">NIST CSF 2.0 · {f.csfFunction}</span>
+                        <span className="pill-tag pill-tag--outline">
+                          LIKELIHOOD: {f.likelihood.toUpperCase()} · IMPACT: {f.impact.toUpperCase()}
+                        </span>
+                        {f.confidence && (
+                          <span className="pill-tag pill-tag--outline">
+                            CONFIDENCE: {f.confidence.toUpperCase()}
+                          </span>
+                        )}
+                        {f.treatment && (
+                          <span className="pill-tag pill-tag--outline">
+                            TREATMENT: {f.treatment.toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+
+                      {!state.submission && (
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button
+                            type="button"
+                            className="btn-slate"
+                            onClick={() => handleLoadForEdit(f)}
+                          >
+                            EDIT
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-slate"
+                            onClick={() =>
+                              onAskFirst({
+                                title: `Remove finding #${idx + 1}?`,
+                                detail:
+                                  'Its statement and ratings will be deleted. The pins stay on your board.',
+                                action: 'REMOVE',
+                                onConfirm: () => onDeleteFinding(f.id),
+                              })
+                            }
+                          >
+                            REMOVE
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ fontSize: '0.95rem', lineHeight: 1.55 }}>
+                      <p style={{ margin: '0 0 6px' }}>
+                        <strong>Claimed:</strong> {claimMap.get(f.claimPartId)}
+                      </p>
+                      <p style={{ margin: '0 0 6px' }}>
+                        <strong>Evidence shows:</strong> {evidenceMap.get(f.evidencePartId)}
+                      </p>
+                      <p style={{ margin: 0 }}>
+                        <strong>Why it matters:</strong> {impactMap.get(f.impactPartId)}
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                        paddingTop: '10px',
+                        borderTop: '1px solid var(--border-quiet)',
+                      }}
+                    >
+                      {f.pinIds.map((pid) => {
+                        const p = pinRegistry.get(pid);
+                        return (
+                          <span key={pid} className="pill-tag pill-tag--outline">
+                            {p ? `${p.sourceCode} · ${p.contextLabel}` : pid}
+                          </span>
+                        );
+                      })}
+                      {f.pinIds.length < 2 && (
+                        <span className="mono-timestamp" style={{ color: 'var(--accent-amber)' }}>
+                          NEEDS AT LEAST 2 PINS
+                        </span>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Finding Assembly Form */}
+          {!state.submission && (
+            <section
+              aria-labelledby="finding-builder-heading"
+              className="liquid-glass"
+              style={{
+                borderRadius: 'var(--radius-feature)',
+                padding: '28px',
+              }}
+            >
+              <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
+                <PixelMintLeaf size={12} />{' '}
+                {editingId ? 'EDITING EXISTING FINDING' : 'ASSEMBLE NEW FINDING'}
+              </div>
+              <h2 id="finding-builder-heading" className="section-title" style={{ margin: '4px 0 20px' }}>
+                Finding Statement Builder
+              </h2>
+
+              <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                {/* Step 1: Select >= 2 Pins */}
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      marginBottom: '10px',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <label className="mono-kicker">
+                      1. ATTACH SUPPORTING PINS ({selectedPins.length} SELECTED — MINIMUM 2)
+                    </label>
+                    {state.pins.length < 2 && (
+                      <button type="button" className="btn-slate" onClick={onGoToBoard}>
+                        NEED MORE PINS? OPEN EVIDENCE →
+                      </button>
                     )}
                   </div>
 
-                  {!state.submission && (
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        type="button"
-                        className="btn-slate"
-                        onClick={() => handleLoadForEdit(f)}
-                      >
-                        EDIT
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-slate"
-                        onClick={() =>
-                          onAskFirst({
-                            title: `Remove finding #${idx + 1}?`,
-                            detail:
-                              'Its statement and ratings will be deleted. The pins stay on your board.',
-                            action: 'REMOVE',
-                            onConfirm: () => onDeleteFinding(f.id),
-                          })
-                        }
-                      >
-                        REMOVE
-                      </button>
+                  {state.pins.length === 0 ? (
+                    <div
+                      style={{
+                        padding: '16px',
+                        border: '1px dashed var(--border-subtle)',
+                        borderRadius: 'var(--radius-input)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      You have no pins on your Evidence Board yet. Pin at least two items from
+                      documents or interviews to assemble a finding.
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                        gap: '10px',
+                        maxHeight: '240px',
+                        overflowY: 'auto',
+                        padding: '4px',
+                      }}
+                    >
+                      {state.pins.map((pin) => {
+                        const checked = selectedPins.includes(pin.pinId);
+                        return (
+                          <button
+                            key={pin.pinId}
+                            type="button"
+                            aria-pressed={checked}
+                            onClick={() => togglePinForFinding(pin.pinId)}
+                            style={{
+                              textAlign: 'left',
+                              padding: '12px',
+                              borderRadius: '12px',
+                              border: checked
+                                ? '2px solid var(--accent-mint)'
+                                : '1px solid var(--border-quiet)',
+                              backgroundColor: checked ? 'var(--bg-slate)' : 'var(--bg-canvas)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
+                              {checked ? '✓ ATTACHED · ' : '+ '}
+                              [{pin.sourceCode}] {pin.contextLabel}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: '0.82rem',
+                                color: 'var(--text-muted)',
+                                marginTop: '4px',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              {pin.text}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
 
-                <div style={{ fontSize: '0.95rem', lineHeight: 1.55 }}>
-                  <p style={{ margin: '0 0 6px' }}>
-                    <strong>Claimed:</strong> {claimMap.get(f.claimPartId)}
-                  </p>
-                  <p style={{ margin: '0 0 6px' }}>
-                    <strong>Evidence shows:</strong> {evidenceMap.get(f.evidencePartId)}
-                  </p>
-                  <p style={{ margin: 0 }}>
-                    <strong>Why it matters:</strong> {impactMap.get(f.impactPartId)}
-                  </p>
+                {/* Step 2: 3 Statement Parts */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <StatementSelect
+                    id="claim-part-select"
+                    label="2A. WHAT WAS CLAIMED"
+                    value={claimPartId}
+                    options={claimOptions}
+                    onChange={(value) => updateDraft({ claimPartId: value })}
+                  />
+                  <StatementSelect
+                    id="evidence-part-select"
+                    label="2B. WHAT THE EVIDENCE SHOWS"
+                    value={evidencePartId}
+                    options={evidenceOptions}
+                    onChange={(value) => updateDraft({ evidencePartId: value })}
+                  />
+                  <StatementSelect
+                    id="impact-part-select"
+                    label="2C. WHY IT MATTERS"
+                    value={impactPartId}
+                    options={impactOptions}
+                    onChange={(value) => updateDraft({ impactPartId: value })}
+                  />
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                    paddingTop: '10px',
-                    borderTop: '1px solid var(--border-quiet)',
-                  }}
-                >
-                  {f.pinIds.map((pid) => {
-                    const p = pinRegistry.get(pid);
-                    return (
-                      <span key={pid} className="pill-tag pill-tag--outline">
-                        {p ? `${p.sourceCode} · ${p.contextLabel}` : pid}
-                      </span>
-                    );
-                  })}
-                  {f.pinIds.length < 2 && (
-                    <span className="mono-timestamp" style={{ color: 'var(--accent-amber)' }}>
-                      NEEDS AT LEAST 2 PINS
-                    </span>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Finding Assembly Form */}
-      {!state.submission && (
-        <section
-          aria-labelledby="finding-builder-heading"
-          className="liquid-glass"
-          style={{
-            borderRadius: 'var(--radius-feature)',
-            padding: '28px',
-          }}
-        >
-          <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
-            <PixelMintLeaf size={12} />{' '}
-            {editingId ? 'EDITING EXISTING FINDING' : 'ASSEMBLE NEW FINDING'}
-          </div>
-          <h2 id="finding-builder-heading" className="section-title" style={{ margin: '4px 0 20px' }}>
-            Finding Statement Builder
-          </h2>
-
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-            {/* Step 1: Select >= 2 Pins */}
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'baseline',
-                  marginBottom: '10px',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <label className="mono-kicker">
-                  1. ATTACH SUPPORTING PINS ({selectedPins.length} SELECTED — MINIMUM 2)
-                </label>
-                {state.pins.length < 2 && (
-                  <button type="button" className="btn-slate" onClick={onGoToBoard}>
-                    NEED MORE PINS? OPEN EVIDENCE →
-                  </button>
+                {/* Live Statement Preview */}
+                {(claimPartId || evidencePartId || impactPartId) && (
+                  <div
+                    style={{
+                      padding: '16px 20px',
+                      backgroundColor: 'var(--bg-canvas)',
+                      borderLeft: '3px solid var(--accent-mint)',
+                      fontFamily: 'var(--font-serif)',
+                      fontSize: '1.02rem',
+                      lineHeight: 1.55,
+                    }}
+                  >
+                    <div
+                      className="mono-timestamp"
+                      style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
+                    >
+                      ASSEMBLED STATEMENT PREVIEW
+                    </div>
+                    {claimMap.get(claimPartId)} {evidenceMap.get(evidencePartId)}{' '}
+                    {impactMap.get(impactPartId)}
+                  </div>
                 )}
-              </div>
 
-              {state.pins.length === 0 ? (
-                <div
-                  style={{
-                    padding: '16px',
-                    border: '1px dashed var(--border-subtle)',
-                    borderRadius: 'var(--radius-input)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  You have no pins on your Evidence Board yet. Pin at least two items from
-                  documents or interviews to assemble a finding.
-                </div>
-              ) : (
+                {/* Step 3: Risk Rating & NIST CSF 2.0 Function */}
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                    gap: '10px',
-                    maxHeight: '240px',
-                    overflowY: 'auto',
-                    padding: '4px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                    gap: '16px',
                   }}
                 >
-                  {state.pins.map((pin) => {
-                    const checked = selectedPins.includes(pin.pinId);
-                    return (
-                      <button
-                        key={pin.pinId}
-                        type="button"
-                        aria-pressed={checked}
-                        onClick={() => togglePinForFinding(pin.pinId)}
-                        style={{
-                          textAlign: 'left',
-                          padding: '12px',
-                          borderRadius: '12px',
-                          border: checked
-                            ? '2px solid var(--accent-mint)'
-                            : '1px solid var(--border-quiet)',
-                          backgroundColor: checked ? 'var(--bg-slate)' : 'var(--bg-canvas)',
-                          color: 'var(--text-primary)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
-                          {checked ? '✓ ATTACHED · ' : '+ '}
-                          [{pin.sourceCode}] {pin.contextLabel}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '0.82rem',
-                            color: 'var(--text-muted)',
-                            marginTop: '4px',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {pin.text}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Step 2: 3 Statement Parts */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label
-                  htmlFor="claim-part-select"
-                  className="mono-kicker"
-                  style={{ display: 'block', marginBottom: '6px' }}
-                >
-                  2A. WHAT WAS CLAIMED
-                </label>
-                <select
-                  id="claim-part-select"
-                  className="dd-select"
-                  value={claimPartId}
-                  onChange={(e) => updateDraft({ claimPartId: e.target.value })}
-                >
-                  {claimOptions.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.text}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="evidence-part-select"
-                  className="mono-kicker"
-                  style={{ display: 'block', marginBottom: '6px' }}
-                >
-                  2B. WHAT THE EVIDENCE SHOWS
-                </label>
-                <select
-                  id="evidence-part-select"
-                  className="dd-select"
-                  value={evidencePartId}
-                  onChange={(e) => updateDraft({ evidencePartId: e.target.value })}
-                >
-                  {evidenceOptions.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.text}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="impact-part-select"
-                  className="mono-kicker"
-                  style={{ display: 'block', marginBottom: '6px' }}
-                >
-                  2C. WHY IT MATTERS
-                </label>
-                <select
-                  id="impact-part-select"
-                  className="dd-select"
-                  value={impactPartId}
-                  onChange={(e) => updateDraft({ impactPartId: e.target.value })}
-                >
-                  {impactOptions.map((im) => (
-                    <option key={im.id} value={im.id}>
-                      {im.text}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Live Statement Preview */}
-            <div
-              style={{
-                padding: '16px 20px',
-                backgroundColor: 'var(--bg-canvas)',
-                borderLeft: '3px solid var(--accent-mint)',
-                fontFamily: 'var(--font-serif)',
-                fontSize: '1.02rem',
-                lineHeight: 1.55,
-              }}
-            >
-              <div
-                className="mono-timestamp"
-                style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
-              >
-                ASSEMBLED STATEMENT PREVIEW
-              </div>
-              {claimMap.get(claimPartId)} {evidenceMap.get(evidencePartId)}{' '}
-              {impactMap.get(impactPartId)}
-            </div>
-
-            {/* Step 3: Risk Rating & NIST CSF 2.0 Function */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: '16px',
-              }}
-            >
-              <div>
-                <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
-                  3A. <Term name="likelihood">LIKELIHOOD</Term>
-                </span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  {RISK_LEVELS.map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      className={likelihood === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => {
-                        soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
-                        updateDraft({ likelihood: lvl });
-                      }}
-                      style={{ flex: 1, padding: '8px 10px' }}
-                    >
-                      {lvl.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
-                  3B. <Term name="impact">IMPACT</Term>
-                </span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  {RISK_LEVELS.map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      className={impact === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => {
-                        soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
-                        updateDraft({ impact: lvl });
-                      }}
-                      style={{ flex: 1, padding: '8px 10px' }}
-                    >
-                      {lvl.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="csf-function-select"
-                  className="mono-kicker"
-                  style={{ display: 'block', marginBottom: '8px' }}
-                >
-                  3C. <Term name="NIST CSF">NIST CSF 2.0</Term> FUNCTION
-                </label>
-                <select
-                  id="csf-function-select"
-                  className="dd-select"
-                  value={csfFunction}
-                  onChange={(e) => updateDraft({ csfFunction: e.target.value as NistCsfFunction })}
-                >
-                  {CSF_FUNCTIONS.map((fn) => (
-                    <option key={fn.code} value={fn.code}>
-                      {fn.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div role="group" aria-labelledby="confidence-label">
-              <span
-                id="confidence-label"
-                className="mono-kicker"
-                style={{ display: 'block', marginBottom: '8px' }}
-              >
-                4. HOW SURE ARE YOU?
-              </span>
-              <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                A partly right finding earns a few points, and fewer the surer you were.
-              </p>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                  gap: '10px',
-                }}
-              >
-                {CONFIDENCE_LEVELS.map(({ value, odds }, idx) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={confidence === value ? 'btn-mint' : 'btn-slate'}
-                    aria-pressed={confidence === value}
-                    onClick={() => {
-                      soundEngine.playPencil(idx + 1);
-                      updateDraft({ confidence: value });
-                    }}
-                    style={{ flexDirection: 'column', gap: '4px', padding: '10px' }}
-                  >
-                    <span>{value.toUpperCase()}</span>
-                    <span style={{ fontSize: '0.75rem', textTransform: 'none' }}>
-                      {odds} · right +{CONFIDENCE_STAKES[value].right}, wrong −
-                      {CONFIDENCE_STAKES[value].wrong}
+                  <div>
+                    <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
+                      3A. <Term name="likelihood">LIKELIHOOD</Term>
                     </span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {RISK_LEVELS.map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          className={likelihood === lvl ? 'btn-mint' : 'btn-slate'}
+                          aria-pressed={likelihood === lvl}
+                          onClick={() => {
+                            soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
+                            updateDraft({ likelihood: lvl });
+                          }}
+                          style={{ flex: 1, padding: '8px 10px' }}
+                        >
+                          {lvl.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
+                      3B. <Term name="impact">IMPACT</Term>
+                    </span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {RISK_LEVELS.map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          className={impact === lvl ? 'btn-mint' : 'btn-slate'}
+                          aria-pressed={impact === lvl}
+                          onClick={() => {
+                            soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
+                            updateDraft({ impact: lvl });
+                          }}
+                          style={{ flex: 1, padding: '8px 10px' }}
+                        >
+                          {lvl.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="csf-function-select"
+                      className="mono-kicker"
+                      style={{ display: 'block', marginBottom: '8px' }}
+                    >
+                      3C. <Term name="NIST CSF">NIST CSF 2.0</Term> FUNCTION
+                    </label>
+                    <select
+                      id="csf-function-select"
+                      className="dd-select"
+                      value={csfFunction ?? ''}
+                      onChange={(e) =>
+                        updateDraft({
+                          csfFunction: (e.target.value || undefined) as NistCsfFunction | undefined,
+                        })
+                      }
+                    >
+                      <option value="">Choose…</option>
+                      {CSF_FUNCTIONS.map((fn) => (
+                        <option key={fn.code} value={fn.code}>
+                          {fn.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div role="group" aria-labelledby="confidence-label">
+                  <span
+                    id="confidence-label"
+                    className="mono-kicker"
+                    style={{ display: 'block', marginBottom: '8px' }}
+                  >
+                    4. HOW SURE ARE YOU?
+                  </span>
+                  <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                    A partly right finding earns a few points, and fewer the surer you were.
+                  </p>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                      gap: '10px',
+                    }}
+                  >
+                    {CONFIDENCE_LEVELS.map(({ value, odds }, idx) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={confidence === value ? 'btn-mint' : 'btn-slate'}
+                        aria-pressed={confidence === value}
+                        onClick={() => {
+                          soundEngine.playPencil(idx + 1);
+                          updateDraft({ confidence: value });
+                        }}
+                        style={{ flexDirection: 'column', gap: '4px', padding: '10px' }}
+                      >
+                        <span>{value.toUpperCase()}</span>
+                        <span style={{ fontSize: '0.75rem', textTransform: 'none' }}>
+                          {odds} · right +{CONFIDENCE_STAKES[value].right}, wrong −
+                          {CONFIDENCE_STAKES[value].wrong}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <details className="fold" open={Boolean(treatment || owner || due || residual)}>
+                  <summary>5. WHAT SHOULD HAPPEN NEXT? (OPTIONAL, NOT SCORED)</summary>
+                  <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                    Your plan goes into the risk register in your report. The debrief comments on it.
+                  </p>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                      gap: '16px',
+                    }}
+                  >
+                    <PlanSelect
+                      id="treatment-select"
+                      term="risk treatment"
+                      label="TREATMENT"
+                      value={treatment}
+                      options={TREATMENTS}
+                      onChange={(value) => updateDraft({ treatment: value })}
+                    />
+                    <PlanSelect
+                      id="owner-select"
+                      term="risk owner"
+                      label="RISK OWNER"
+                      value={owner}
+                      options={RISK_OWNERS}
+                      onChange={(value) => updateDraft({ owner: value })}
+                    />
+                    <PlanSelect
+                      id="due-select"
+                      label="DONE BY"
+                      value={due}
+                      options={DUE_DATES}
+                      onChange={(value) => updateDraft({ due: value })}
+                    />
+                    <PlanSelect
+                      id="residual-select"
+                      term="residual risk"
+                      label="RESIDUAL RISK"
+                      value={residual}
+                      options={RESIDUAL_LEVELS}
+                      onChange={(value) => updateDraft({ residual: value })}
+                    />
+                  </div>
+                </details>
+
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button type="submit" className="btn-mint" disabled={stillNeeded.length > 0}>
+                    {editingId ? 'UPDATE FINDING' : 'ADD FINDING TO REPORT'}
                   </button>
-                ))}
-              </div>
-            </div>
+                  {draft && (
+                    <button type="button" className="btn-slate" onClick={resetForm}>
+                      {editingId ? 'CANCEL EDIT' : 'CLEAR FORM'}
+                    </button>
+                  )}
+                  {stillNeeded.length > 0 && (
+                    <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                      STILL NEEDED: {stillNeeded.join(', ')}
+                    </span>
+                  )}
+                </div>
+              </form>
+            </section>
+          )}
 
-            <div role="group" aria-labelledby="treatment-label">
-              <span
-                id="treatment-label"
-                className="mono-kicker"
-                style={{ display: 'block', marginBottom: '8px' }}
-              >
-                5. WHAT SHOULD HAPPEN NEXT? (OPTIONAL, NOT SCORED)
-              </span>
-              <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                Your plan goes into the risk register in your report. The debrief comments on it.
-              </p>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                  gap: '16px',
-                }}
-              >
-                <PlanSelect
-                  id="treatment-select"
-                  term="risk treatment"
-                  label="TREATMENT"
-                  value={treatment}
-                  options={TREATMENTS}
-                  onChange={(value) => updateDraft({ treatment: value })}
-                />
-                <PlanSelect
-                  id="owner-select"
-                  term="risk owner"
-                  label="RISK OWNER"
-                  value={owner}
-                  options={RISK_OWNERS}
-                  onChange={(value) => updateDraft({ owner: value })}
-                />
-                <PlanSelect
-                  id="due-select"
-                  label="DONE BY"
-                  value={due}
-                  options={DUE_DATES}
-                  onChange={(value) => updateDraft({ due: value })}
-                />
-                <PlanSelect
-                  id="residual-select"
-                  term="residual risk"
-                  label="RESIDUAL RISK"
-                  value={residual}
-                  options={RESIDUAL_LEVELS}
-                  onChange={(value) => updateDraft({ residual: value })}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <button type="submit" className="btn-mint" disabled={!canSaveFinding}>
-                {editingId ? 'UPDATE FINDING' : 'ADD FINDING TO REPORT'}
-              </button>
-              {draft && (
-                <button type="button" className="btn-slate" onClick={resetForm}>
-                  {editingId ? 'CANCEL EDIT' : 'CLEAR FORM'}
-                </button>
-              )}
-              {selectedPins.length < 2 && (
-                <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  SELECT AT LEAST {2 - selectedPins.length} MORE PIN
-                  {2 - selectedPins.length === 1 ? '' : 'S'} TO ENABLE SAVE
-                </span>
-              )}
-            </div>
-          </form>
-        </section>
+          <button
+            type="button"
+            className="btn-outline-mint"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() => goToStep('verdict')}
+          >
+            GO ON TO THE VERDICT →
+          </button>
+        </>
       )}
 
       {/* Final Decision & Submission Section */}
-      <section
-        aria-labelledby="final-decision-heading"
-        style={{
-          border: '2px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-feature)',
-          padding: '32px',
-          backgroundColor: 'var(--bg-canvas)',
-        }}
-      >
-        <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
-          FINAL COMMITTEE RECOMMENDATION · SUBMITTED ONCE
-        </div>
-        <h2 id="final-decision-heading" className="section-title" style={{ margin: '6px 0 20px' }}>
-          Supplier Verdict &amp; Executive Rationale
-        </h2>
-
-        <div
-          role="radiogroup"
-          aria-label="Supplier risk verdict"
+      {step === 'verdict' && (
+        <section
+          aria-labelledby="final-decision-heading"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '14px',
-            marginBottom: '22px',
+            border: '2px solid var(--border-hairline)',
+            borderRadius: 'var(--radius-feature)',
+            padding: '32px',
+            backgroundColor: 'var(--bg-canvas)',
           }}
         >
-          {(
-            [
-              {
-                value: 'approve',
-                title: 'APPROVE',
-                desc: 'Controls meet risk appetite without blocking pre-conditions.',
-              },
-              {
-                value: 'approve_with_conditions',
-                title: 'APPROVE WITH CONDITIONS',
-                desc: 'Proceed only subject to binding remediation milestones.',
-              },
-              {
-                value: 'reject',
-                title: 'REJECT',
-                desc: 'Unacceptable risk exposure or material misrepresentation.',
-              },
-            ] as const
-          ).map((opt) => {
-            const active = state.draftVerdict === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                disabled={Boolean(state.submission)}
-                onClick={() => {
-                  if (!active) soundEngine.playStampPickup();
-                  onUpdateDraft({ draftVerdict: opt.value });
-                }}
-                style={{
-                  textAlign: 'left',
-                  padding: '20px',
-                  borderRadius: 'var(--radius-card)',
-                  border: active
-                    ? '2px solid var(--accent-mint)'
-                    : '1px solid var(--border-subtle)',
-                  backgroundColor: active ? 'var(--accent-mint)' : 'var(--bg-surface)',
-                  color: active ? 'var(--text-black)' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                }}
-              >
-                <div className="mono-kicker" style={{ marginBottom: '6px' }}>
-                  {active ? '● SELECTED VERDICT' : '○ SELECT'}
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '1.15rem', marginBottom: '6px' }}>
-                  {opt.title}
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.85rem',
-                    color: active ? 'var(--text-inverted)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {opt.desc}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+          <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
+            FINAL COMMITTEE RECOMMENDATION · SUBMITTED ONCE
+          </div>
+          <h2 id="final-decision-heading" className="section-title" style={{ margin: '6px 0 20px' }}>
+            Supplier Verdict &amp; Executive Rationale
+          </h2>
 
-        {state.draftVerdict === 'approve_with_conditions' && (
-          <div style={{ marginBottom: '20px' }}>
-            {clauseOptions.length > 0 && (
-              <div role="group" aria-labelledby="clauses-label" style={{ marginBottom: '20px' }}>
-                <span
-                  id="clauses-label"
-                  className="mono-kicker"
-                  style={{ display: 'block', color: 'var(--accent-mint)' }}
-                >
-                  BINDING CONDITIONS · {chosenClauseIds.length} OF {MAX_CLAUSES} PICKED
-                </span>
-                <p
+          <div
+            role="radiogroup"
+            aria-label="Supplier risk verdict"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '14px',
+              marginBottom: '22px',
+            }}
+          >
+            {(
+              [
+                {
+                  value: 'approve',
+                  title: 'APPROVE',
+                  desc: 'Controls meet risk appetite without blocking pre-conditions.',
+                },
+                {
+                  value: 'approve_with_conditions',
+                  title: 'APPROVE WITH CONDITIONS',
+                  desc: 'Proceed only subject to binding remediation milestones.',
+                },
+                {
+                  value: 'reject',
+                  title: 'REJECT',
+                  desc: 'Unacceptable risk exposure or material misrepresentation.',
+                },
+              ] as const
+            ).map((opt) => {
+              const active = state.draftVerdict === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={Boolean(state.submission)}
+                  onClick={() => {
+                    if (!active) soundEngine.playStampPickup();
+                    onUpdateDraft({ draftVerdict: opt.value });
+                  }}
                   style={{
-                    margin: '8px 0 12px',
-                    fontSize: '0.9rem',
-                    color: 'var(--text-secondary)',
+                    textAlign: 'left',
+                    padding: '20px',
+                    borderRadius: 'var(--radius-card)',
+                    border: active
+                      ? '2px solid var(--accent-mint)'
+                      : '1px solid var(--border-subtle)',
+                    backgroundColor: active ? 'var(--accent-mint)' : 'var(--bg-surface)',
+                    color: active ? 'var(--text-black)' : 'var(--text-primary)',
+                    cursor: 'pointer',
                   }}
                 >
-                  The supplier will accept up to {MAX_CLAUSES} clauses. A strong one fixes a real
-                  problem in a way you can check. Each pick that is weak or left empty costs{' '}
-                  {CLAUSE_STAKE} points.
-                </p>
-                <div style={{ display: 'grid', gap: '8px' }}>
-                  {clauseOptions.map((clause) => {
-                    const chosen = chosenClauseIds.includes(clause.id);
-                    return (
-                      <button
-                        key={clause.id}
-                        type="button"
-                        className={chosen ? 'btn-mint' : 'btn-slate'}
-                        aria-pressed={chosen}
-                        disabled={
-                          Boolean(state.submission) ||
-                          (!chosen && chosenClauseIds.length >= MAX_CLAUSES)
-                        }
-                        onClick={() =>
-                          onUpdateDraft({
-                            draftClauseIds: chosen
-                              ? chosenClauseIds.filter((id) => id !== clause.id)
-                              : [...chosenClauseIds, clause.id],
-                          })
-                        }
-                        style={CLAUSE_BUTTON_STYLE}
-                      >
-                        {clause.text}
-                      </button>
-                    );
-                  })}
+                  <div className="mono-kicker" style={{ marginBottom: '6px' }}>
+                    {active ? '● SELECTED VERDICT' : '○ SELECT'}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '1.15rem', marginBottom: '6px' }}>
+                    {opt.title}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.85rem',
+                      color: active ? 'var(--text-inverted)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {opt.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {state.draftVerdict === 'approve_with_conditions' && (
+            <div style={{ marginBottom: '20px' }}>
+              {clauseOptions.length > 0 && (
+                <div role="group" aria-labelledby="clauses-label" style={{ marginBottom: '20px' }}>
+                  <span
+                    id="clauses-label"
+                    className="mono-kicker"
+                    style={{ display: 'block', color: 'var(--accent-mint)' }}
+                  >
+                    BINDING CONDITIONS · {chosenClauseIds.length} OF {MAX_CLAUSES} PICKED
+                  </span>
+                  <p
+                    style={{
+                      margin: '8px 0 12px',
+                      fontSize: '0.9rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    The supplier will accept up to {MAX_CLAUSES} clauses. A strong one fixes a real
+                    problem in a way you can check. Each pick that is weak or left empty costs{' '}
+                    {CLAUSE_STAKE} points.
+                  </p>
+                  <div style={{ display: 'grid', gap: '8px' }}>
+                    {clauseOptions.map((clause) => {
+                      const chosen = chosenClauseIds.includes(clause.id);
+                      return (
+                        <button
+                          key={clause.id}
+                          type="button"
+                          className={chosen ? 'btn-mint' : 'btn-slate'}
+                          aria-pressed={chosen}
+                          disabled={
+                            Boolean(state.submission) ||
+                            (!chosen && chosenClauseIds.length >= MAX_CLAUSES)
+                          }
+                          onClick={() =>
+                            onUpdateDraft({
+                              draftClauseIds: chosen
+                                ? chosenClauseIds.filter((id) => id !== clause.id)
+                                : [...chosenClauseIds, clause.id],
+                            })
+                          }
+                          style={CLAUSE_BUTTON_STYLE}
+                        >
+                          {clause.text}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+              <details className="fold" open={Boolean(state.draftConditions)}>
+                <summary>NOTE ON CONDITIONS (OPTIONAL, NOT SCORED)</summary>
+                <textarea
+                  id="conditions-textarea"
+                  aria-label="Note on conditions"
+                  className="dd-textarea"
+                  rows={3}
+                  disabled={Boolean(state.submission)}
+                  placeholder="Anything else the contract should say..."
+                  value={state.draftConditions}
+                  onChange={(e) => onUpdateDraft({ draftConditions: e.target.value })}
+                />
+              </details>
+            </div>
+          )}
+
+          <div style={{ marginBottom: '24px' }}>
             <label
-              htmlFor="conditions-textarea"
+              htmlFor="rationale-textarea"
               className="mono-kicker"
               style={{ display: 'block', marginBottom: '8px' }}
             >
-              NOTE ON CONDITIONS (OPTIONAL, NOT SCORED)
+              WRITTEN EXECUTIVE RATIONALE (COMPARED BESIDE MODEL ANSWER IN DEBRIEF)
             </label>
             <textarea
-              id="conditions-textarea"
+              id="rationale-textarea"
               className="dd-textarea"
-              rows={3}
+              rows={5}
               disabled={Boolean(state.submission)}
-              placeholder="Anything else the contract should say..."
-              value={state.draftConditions}
-              onChange={(e) => onUpdateDraft({ draftConditions: e.target.value })}
+              placeholder="Summarise the key risks, verified controls, and why your verdict is proportionate..."
+              value={state.draftRationale}
+              onChange={(e) => onUpdateDraft({ draftRationale: e.target.value })}
             />
           </div>
-        )}
 
-        <div style={{ marginBottom: '24px' }}>
-          <label
-            htmlFor="rationale-textarea"
-            className="mono-kicker"
-            style={{ display: 'block', marginBottom: '8px' }}
-          >
-            WRITTEN EXECUTIVE RATIONALE (COMPARED BESIDE MODEL ANSWER IN DEBRIEF)
-          </label>
-          <textarea
-            id="rationale-textarea"
-            className="dd-textarea"
-            rows={5}
-            disabled={Boolean(state.submission)}
-            placeholder="Summarise the key risks, verified controls, and why your verdict is proportionate..."
-            value={state.draftRationale}
-            onChange={(e) => onUpdateDraft({ draftRationale: e.target.value })}
-          />
-        </div>
+          {!state.submission && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '16px',
+                paddingTop: '18px',
+                borderTop: '1px solid var(--border-quiet)',
+              }}
+            >
+              <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+                {state.findings.length} FINDING{state.findings.length === 1 ? '' : 'S'} ATTACHED ·
+                VERDICT: {state.draftVerdict?.replace(/_/g, ' ').toUpperCase() ?? 'NOT CHOSEN YET'}
+                {draft && (
+                  <span style={{ display: 'block', color: 'var(--accent-amber)' }}>
+                    THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.
+                  </span>
+                )}
+              </span>
 
-        {!state.submission && (
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '16px',
-              paddingTop: '18px',
-              borderTop: '1px solid var(--border-quiet)',
-            }}
-          >
-            <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-              {state.findings.length} FINDING{state.findings.length === 1 ? '' : 'S'} ATTACHED ·
-              VERDICT: {state.draftVerdict.replace(/_/g, ' ').toUpperCase()}
-              {draft && (
-                <span style={{ display: 'block', color: 'var(--accent-amber)' }}>
-                  THE UNSAVED FINDING IN THE BUILDER WILL NOT BE SENT.
-                </span>
-              )}
-            </span>
-
-            {!confirmingSubmit ? (
-              <button
-                type="button"
-                className="btn-mint"
-                onClick={() => setConfirmingSubmit(true)}
-              >
-                SUBMIT FINAL REPORT →
-              </button>
-            ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  flexWrap: 'wrap',
-                  padding: '10px 14px',
-                  border: '1px solid var(--accent-mint)',
-                  borderRadius: 'var(--radius-card)',
-                }}
-              >
-                <span className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
-                  LOCK &amp; FILE REPORT? CANNOT BE UNDONE.
-                </span>
-                <button type="button" className="btn-mint" onClick={onSubmitFinalReport}>
-                  CONFIRM &amp; SEAL REPORT
-                </button>
+              {!confirmingSubmit ? (
                 <button
                   type="button"
-                  className="btn-slate"
-                  onClick={() => setConfirmingSubmit(false)}
+                  className="btn-mint"
+                  disabled={!state.draftVerdict}
+                  onClick={() => setConfirmingSubmit(true)}
                 >
-                  BACK
+                  SUBMIT FINAL REPORT →
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+              ) : (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                    padding: '10px 14px',
+                    border: '1px solid var(--accent-mint)',
+                    borderRadius: 'var(--radius-card)',
+                  }}
+                >
+                  <span className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
+                    {noConditions && (
+                      <strong role="alert" style={{ display: 'block', color: 'var(--accent-amber)' }}>
+                        YOU PICKED NO CONDITIONS. EACH EMPTY PICK COSTS {CLAUSE_STAKE} POINTS.
+                      </strong>
+                    )}
+                    LOCK &amp; FILE REPORT? CANNOT BE UNDONE.
+                  </span>
+                  <button type="button" className="btn-mint" onClick={onSubmitFinalReport}>
+                    CONFIRM &amp; SEAL REPORT
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-slate"
+                    onClick={() => setConfirmingSubmit(false)}
+                  >
+                    BACK
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

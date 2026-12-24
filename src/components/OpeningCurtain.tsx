@@ -8,6 +8,7 @@ import {
   PixelMintTea,
 } from './PixelMintIcons';
 import { HiddenButton } from './Secrets';
+import { useCardDialog } from './useCardDialog';
 
 interface OpeningCurtainProps {
   caseDef: CaseDefinition;
@@ -15,6 +16,87 @@ interface OpeningCurtainProps {
   onShowCases: () => void;
   onStartInvestigation: () => void;
 }
+
+/** The manager's words and the facts of the deal. */
+const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
+  <>
+    <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
+      ASSIGNMENT FROM {caseDef.managerName.toUpperCase()} ({caseDef.managerRole.toUpperCase()})
+    </div>
+    <blockquote className="opening-quote">“{caseDef.briefLeadText}”</blockquote>
+
+    <dl className="opening-meta-list">
+      <div className="opening-meta-item">
+        <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+          YOUR CLIENT
+        </dt>
+        <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
+          {caseDef.clientOrganisation} ({caseDef.clientSector})
+        </dd>
+      </div>
+      <div className="opening-meta-item">
+        <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+          PROPOSED SUPPLIER &amp; SERVICE
+        </dt>
+        <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
+          {caseDef.supplierName} — {caseDef.proposedService}
+        </dd>
+      </div>
+      <div className="opening-meta-item">
+        <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+          DATA THEY WOULD HOLD
+        </dt>
+        <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>{caseDef.dataHeldSummary}</dd>
+      </div>
+      <div className="opening-meta-item">
+        <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
+          DECISION DEADLINE
+        </dt>
+        <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
+          {caseDef.decisionDeadlineSummary} · {caseDef.contractValueSummary}
+        </dd>
+      </div>
+    </dl>
+  </>
+);
+
+/** The brief again, over the case in progress. */
+export const BriefDialog: React.FC<{
+  caseDef: CaseDefinition;
+  onShowCases: () => void;
+  onClose: () => void;
+}> = ({ caseDef, onShowCases, onClose }) => {
+  const ref = useCardDialog();
+  return (
+    <dialog
+      ref={ref}
+      className="aftermath-dialog"
+      aria-label="Your brief"
+      onClose={onClose}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <div className="brief-dialog__body">
+        <BriefDetails caseDef={caseDef} />
+      </div>
+      <div className="aftermath-dialog__footer">
+        <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
+          BACK TO THE CASE
+        </button>
+        <button
+          type="button"
+          className="btn-slate"
+          onClick={() => {
+            ref.current?.close();
+            onClose();
+            onShowCases();
+          }}
+        >
+          ← ALL CASES
+        </button>
+      </div>
+    </dialog>
+  );
+};
 
 export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
   caseDef,
@@ -76,43 +158,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
       <div className="opening-grid">
         <section className="opening-brief-card" aria-label="Manager assignment brief">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
-              ASSIGNMENT FROM {caseDef.managerName.toUpperCase()} ({caseDef.managerRole.toUpperCase()})
-            </div>
-            <blockquote className="opening-quote">“{caseDef.briefLeadText}”</blockquote>
-
-            <dl className="opening-meta-list">
-              <div className="opening-meta-item">
-                <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  YOUR CLIENT
-                </dt>
-                <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
-                  {caseDef.clientOrganisation} ({caseDef.clientSector})
-                </dd>
-              </div>
-              <div className="opening-meta-item">
-                <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  PROPOSED SUPPLIER &amp; SERVICE
-                </dt>
-                <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
-                  {caseDef.supplierName} — {caseDef.proposedService}
-                </dd>
-              </div>
-              <div className="opening-meta-item">
-                <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  DATA THEY WOULD HOLD
-                </dt>
-                <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>{caseDef.dataHeldSummary}</dd>
-              </div>
-              <div className="opening-meta-item">
-                <dt className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  DECISION DEADLINE
-                </dt>
-                <dd style={{ margin: '4px 0 0', fontWeight: 500 }}>
-                  {caseDef.decisionDeadlineSummary} · {caseDef.contractValueSummary}
-                </dd>
-              </div>
-            </dl>
+            <BriefDetails caseDef={caseDef} />
           </div>
 
           <div

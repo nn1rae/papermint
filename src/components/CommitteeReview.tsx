@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { soundEngine } from '../engine/audio';
 import { decodeCaseSolution } from '../engine/codec';
-import { evaluateCaseSubmission } from '../engine/evaluator';
+import { evaluateCaseSubmission, MAX_FINDING_POINTS } from '../engine/evaluator';
 import { prefersReducedMotion } from '../engine/motion';
 import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
 
@@ -39,16 +39,16 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       state.findings,
       submission
     );
-    return new Map<string, { kind: keyof typeof OUTCOMES; points: number }>([
-      ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded }] as const),
-      ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded }] as const),
-      ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints }] as const),
-      ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0 }] as const),
+    return new Map<string, { kind: keyof typeof OUTCOMES; points: number; notes: readonly string[] }>([
+      ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded, notes: f.notes }] as const),
+      ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded, notes: f.issues }] as const),
+      ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [] }] as const),
+      ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0, notes: [] }] as const),
     ]);
   }, [caseDef, state.findings, submission]);
 
   const finding = state.findings[idx];
-  const { kind, points } = outcomes.get(finding.id)!;
+  const { kind, points, notes } = outcomes.get(finding.id)!;
   const isLast = idx === state.findings.length - 1;
   const partText = (parts: { id: string; text: string }[], id: string) =>
     parts.find((p) => p.id === id)?.text;
@@ -109,8 +109,16 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
                 {OUTCOMES[kind].text}{' '}
                 <strong>
                   {points < 0 ? `−${-points}` : `+${points}`} point{Math.abs(points) === 1 ? '' : 's'}
+                  {(kind === 'caught' || kind === 'misjudged') && ` of ${MAX_FINDING_POINTS}`}
                 </strong>
               </span>
+              {notes.length > 0 && (
+                <ul className="review__notes">
+                  {notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              )}
             </>
           )}
         </div>

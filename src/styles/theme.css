@@ -451,19 +451,6 @@ a:hover,
 }
 
 @media (max-width: 767px) {
-  .app-header {
-    position: static;
-  }
-  .app-header__inner {
-    padding: 10px 14px;
-    gap: 10px;
-  }
-  .nav-tabs {
-    flex-wrap: wrap;
-  }
-  .nav-tabs .nav-tab {
-    padding: 8px 6px;
-  }
   .workspace-container {
     padding: 16px 14px;
   }
@@ -493,6 +480,14 @@ a:hover,
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.header-menu {
+  display: contents;
+}
+
+.header-menu-btn {
+  display: none;
 }
 
 .quiet-header-btn {
@@ -634,6 +629,86 @@ a:hover,
 .nav-tab--active .nav-count {
   background-color: var(--accent-mint);
   color: var(--text-black);
+}
+
+/* On phones: the four views, the slots and a menu, in one row that stays in view. */
+@media (max-width: 767px) {
+  .app-header__inner,
+  .brand-cluster,
+  .header-utilities {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .app-header__inner {
+    padding: 2px 6px;
+  }
+  .app-header {
+    background: #131d1a;
+  }
+  .brand-cluster {
+    flex: 1;
+  }
+  .app-header .brand-mark,
+  .slot-bar-track {
+    display: none;
+  }
+  /* Hidden from view only, so a screen reader still says the full name. */
+  .nav-tab__rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .nav-tabs {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .nav-tab {
+    position: relative;
+    min-height: 46px;
+    padding: 10px 4px 2px;
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
+  .nav-count {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    padding: 0 4px;
+    font-size: 0.58rem;
+  }
+  .slot-meter {
+    gap: 2px;
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .header-menu-btn {
+    display: block;
+    min-height: 44px;
+    padding: 6px 4px;
+    letter-spacing: 0;
+  }
+  .header-menu {
+    display: none;
+  }
+  .header-menu--open {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    display: grid;
+    min-width: 180px;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0 0 0 14px;
+    background: #131d1a;
+  }
+  .header-menu .quiet-header-btn {
+    min-height: 46px;
+    text-align: left;
+  }
 }
 
 /* ---------- Opening Theatre Curtain ---------- */
@@ -885,6 +960,17 @@ a:hover,
   line-height: 1.4;
 }
 
+.case-folder__topic {
+  display: -webkit-box;
+  margin-top: 6px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
 .case-folder__stamps {
   display: flex;
   align-items: center;
@@ -991,6 +1077,13 @@ body:has(.aftermath-bar) {
 
 .aftermath-dialog::backdrop {
   background: rgba(7, 14, 12, 0.78);
+}
+
+.brief-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 28px 8px;
 }
 
 .aftermath-dialog__footer {
@@ -1655,6 +1748,10 @@ body:has(.aftermath-bar) {
   .white-sheet__body {
     padding: 20px 16px 32px;
   }
+  .white-sheet__toolbar {
+    gap: 6px;
+    padding: 8px 12px;
+  }
 }
 
 /* Neutral Pinnable Element inside Paper Sheets */
@@ -1895,6 +1992,111 @@ body:has(.aftermath-bar) {
   text-transform: uppercase;
 }
 
+/* Register: one pin per row, with a column for each fact */
+.register {
+  border: 1px solid var(--sheet-ink);
+}
+
+.register__row {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--sheet-rule);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+
+.register__row--header {
+  background-color: var(--sheet-ink);
+  color: var(--sheet-bg);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+/* In the corner, because in the grid the badge would add an empty line to the row. */
+.register__row .pin-badge-affordance {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+}
+
+/* Heard by screen readers on wide screens, and seen on phones, where the header row is gone. */
+.register__row .cell-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* On phones every table row is a card, so no column is off the screen. */
+@media (max-width: 680px) {
+  .register__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 14px 12px 22px;
+  }
+  .register__row--header,
+  .log-row--header,
+  .saq-table thead {
+    display: none;
+  }
+  .register__row .cell-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .register__row .cell-label,
+  .saq-table td[data-label]::before,
+  .log-row [data-label]::before {
+    color: var(--sheet-ink-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .saq-table {
+    min-width: 0;
+  }
+  .saq-table,
+  .saq-table tbody,
+  .saq-table tr,
+  .saq-table td {
+    display: block;
+  }
+  .saq-table tr + tr {
+    border-top: 2px solid var(--sheet-ink);
+  }
+  .saq-table td {
+    border: 0;
+    padding: 8px 12px;
+    overflow-wrap: anywhere;
+  }
+  .saq-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .log-row {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .log-row__primary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .log-row [data-label]::before {
+    content: attr(data-label) ': ';
+  }
+}
+
 /* Certificate Frame Styling */
 .certificate-frame {
   border: 4px double var(--sheet-ink);
@@ -2127,6 +2329,11 @@ body:has(.aftermath-bar) {
   opacity: 0.28;
   will-change: transform;
   pointer-events: none;
+}
+
+/* Nothing drifts over the text of a file, a dialog, the review or the debrief. */
+body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-leaf {
+  display: none;
 }
 
 .reactive-burst-pixel {
@@ -3574,7 +3781,14 @@ body:has(.aftermath-bar) {
   color: var(--sheet-ink-muted);
 }
 
-/* ---------- The next folder, at the end of the debrief ---------- */
+.review__notes {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+/* ---------- The next folder, near the score ---------- */
 .next-case {
   display: flex;
   flex-direction: column;
@@ -4036,4 +4250,90 @@ body:has(.aftermath-bar) {
 
 .secret-shelf summary {
   cursor: pointer;
+}
+
+/* ---------- Parts that open when asked for ---------- */
+.fold > summary {
+  padding: 12px 0;
+  color: var(--accent-mint);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+}
+
+.fold > :not(summary) + * {
+  margin-top: 14px;
+}
+
+.report-steps {
+  display: flex;
+  gap: 10px;
+}
+
+.report-steps button {
+  flex: 1;
+}
+
+.saved-note {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--accent-mint);
+  background: var(--bg-canvas);
+}
+
+.first-steps {
+  padding: 20px 24px;
+  border: 1px solid var(--accent-mint);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  line-height: 1.5;
+}
+
+.first-steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+/* ---------- Where the points went ---------- */
+.points-list {
+  max-width: 860px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-quiet);
+  line-height: 1.45;
+}
+
+.points-list strong {
+  flex-shrink: 0;
+}
+
+.points-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.points-list__total {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* A touch screen has no Escape key to hint at. */
+@media (hover: none), (max-width: 767px) {
+  .key-hint {
+    display: none;
+  }
 }

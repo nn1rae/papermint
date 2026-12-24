@@ -75,12 +75,12 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     if (docPins.length === 0) {
       errors.push(`EMPTY_DOCUMENT_PINS:${doc.id}`);
     }
-    for (const p of docPins) {
-      if (seenPins.has(p.pinId)) {
-        errors.push(`DUPLICATE_PIN_ID:${p.pinId}`);
+    for (const pinId of docPins.flatMap((p) => p.cellIds ?? [p.pinId])) {
+      if (seenPins.has(pinId)) {
+        errors.push(`DUPLICATE_PIN_ID:${pinId}`);
       }
-      seenPins.add(p.pinId);
-      allPublicIds.push(p.pinId);
+      seenPins.add(pinId);
+      allPublicIds.push(pinId);
     }
   }
 

@@ -8,8 +8,9 @@ import type {
 import { soundEngine } from '../engine/audio';
 import type { DeskTool } from '../engine/career';
 import { isRequestListed } from '../engine/midweek';
+import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
-import { extractDocumentPins } from '../engine/pinRegistry';
+import { countPinned } from '../engine/pinRegistry';
 import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
 import { DeskTools } from './DeskTools';
 import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
@@ -31,6 +32,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   onRequestDocument,
 }) => {
   const [logExpanded, setLogExpanded] = useState<boolean>(false);
+  const [isFirstCase] = useState(() => loadCompletedCaseIds().length === 0);
 
   const totalSlots = getTotalSlots(caseDef.schedule);
   const remainingSlots = Math.max(0, totalSlots - state.slotsSpent);
@@ -151,6 +153,28 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           />
         )}
 
+        {isFirstCase && state.findings.length === 0 && (
+          <section className="first-steps" aria-labelledby="first-steps-heading">
+            <h2 id="first-steps-heading" className="mono-kicker">
+              YOUR FIRST CASE, IN THREE STEPS
+            </h2>
+            <ol>
+              <li>
+                <strong>Read and pin.</strong> Open the files below. Select a line to pin it to your
+                board.
+              </li>
+              <li>
+                <strong>Spend your slots.</strong> Extra files and interviews cost time slots, and
+                you cannot afford them all. You do not have to use every slot.
+              </li>
+              <li>
+                <strong>Write your report.</strong> Under Findings &amp; Verdict, join two or more
+                pins from different sources into a finding. Then choose a verdict. You file once.
+              </li>
+            </ol>
+          </section>
+        )}
+
         {/* Evidence Files on Desk */}
         <section aria-labelledby="desk-files-heading">
           <div className="section-header-row">
@@ -159,7 +183,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                 Evidence on Your Desk
               </h2>
               <p className="section-subtitle">
-                Reading is free. Open any dossier to inspect and pin lines, cells, or nodes.
+                Reading is free. Open any file, and select a line to pin it.
               </p>
             </div>
             <span className="quiet-meta-pill">
@@ -170,9 +194,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           <div className="evidence-cards-grid">
             {unlockedDocs.map((doc) => {
               const isOpened = openedSet.has(doc.id);
-              const pinCountInDoc = extractDocumentPins(doc).filter((p) =>
-                pinnedIds.has(p.pinId)
-              ).length;
+              const pinCountInDoc = countPinned(doc, pinnedIds);
 
               return (
                 <InteractiveEvidenceCard key={doc.id} variant="folder">
