@@ -879,11 +879,13 @@ a:hover,
 
 /* Each folder covers the empty bottom edge of the one behind it. */
 .case-drawer li + li {
-  margin-top: -44px;
+  margin-top: -76px;
 }
 
 /* Only the visible paper takes clicks, so the gap beside a tab still opens the folder behind it. */
 .case-drawer li {
+  /* Keeps a lifted folder behind the next one. */
+  isolation: isolate;
   pointer-events: none;
 }
 
@@ -938,7 +940,7 @@ a:hover,
   justify-content: space-between;
   align-items: center;
   gap: 24px;
-  padding: 20px 28px 64px;
+  padding: 20px 28px 96px;
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -5px 16px rgba(0, 0, 0, 0.26);
 }
@@ -1031,7 +1033,7 @@ a:hover,
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
-    padding: 18px 20px 64px;
+    padding: 18px 20px 96px;
   }
 }
 
