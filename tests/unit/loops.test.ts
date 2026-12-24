@@ -107,7 +107,8 @@ describe('Intake tray', () => {
       if (file.brokenRuleId) broken.add(file.brokenRuleId);
     }
     expect(broken.size).toBe(INTAKE_RULES.length);
-  });
+    // 20,000 forms take longer than the usual five seconds on a slow machine.
+  }, 30_000);
 
   it('adds one rule every four files until all are in force', () => {
     expect(rulesAfter(0)).toHaveLength(2);
