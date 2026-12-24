@@ -96,12 +96,14 @@ export interface Settings {
   soundOn: boolean;
   /** From 0 to 1. */
   volume: number;
+  /** The quiet office in the background. */
+  ambience: boolean;
   reduceMotion: boolean;
   largeText: boolean;
 }
 
 export function loadSettings(): Settings {
-  const defaults = { soundOn: true, volume: 1, reduceMotion: false, largeText: false };
+  const defaults = { soundOn: true, volume: 1, ambience: true, reduceMotion: false, largeText: false };
   try {
     return {
       ...defaults,

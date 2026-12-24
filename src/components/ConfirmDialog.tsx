@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
+import { useCardDialog } from './useCardDialog';
 
 export interface ConfirmRequest {
   title: string;
@@ -14,8 +15,7 @@ interface ConfirmDialogProps {
 
 /** Asks before the player's own work is lost. The safe choice comes first, so it has the focus. */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ request, onClose }) => {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  const ref = useCardDialog();
 
   return (
     <dialog

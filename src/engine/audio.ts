@@ -1,9 +1,13 @@
 /// <reference types="vite/client" />
+import rainUrl from '../assets/sounds/rain-on-window.m4a';
+/** What a file feels like in the hand. */
+export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
+
 /**
  * Procedural cozy + tactile Web Audio foley engine for PaperMint.
  * Inspired by Stardew Valley (randomized pitch variation & material foley)
  * and Balatro (snappy card-shuffle ticks, spring snaps & pitch-escalating chimes).
- * On by default (choice persisted in localStorage); zero external audio assets.
+ * On by default (choice persisted in localStorage). The rain is the only recording.
  */
 class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
@@ -14,12 +18,115 @@ class ProceduralSoundEngine {
   private pinComboCount = 0;
   private lastPinAt = 0;
   private unlockBound = false;
+  private lastScribbleAt = 0;
+  private ambience = false;
+  private urgency = 0;
+  private stopRoom: (() => void) | null = null;
+  private rainLoop: Promise<AudioBuffer> | null = null;
 
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (enabled) {
       this.bindGestureUnlock();
     }
+    this.updateRoom();
+  }
+
+  /** The quiet office behind the game. */
+  public setAmbience(on: boolean): void {
+    this.ambience = on;
+    this.updateRoom();
+  }
+
+  /** From 0 to 1. The clock grows clearer as the deadline comes closer. */
+  public setUrgency(urgency: number): void {
+    this.urgency = urgency;
+  }
+
+  /** The room is only heard while sound is on, the browser allows it and the tab is in front. */
+  private updateRoom(): void {
+    const wanted =
+      this.enabled && this.ambience && this.ctx?.state === 'running' && !document.hidden;
+    if (wanted && !this.stopRoom) {
+      this.stopRoom = this.startRoom(this.ctx!, this.masterGain!);
+    } else if (!wanted && this.stopRoom) {
+      this.stopRoom();
+      this.stopRoom = null;
+    }
+  }
+
+  private startRoom(ctx: AudioContext, out: AudioNode): () => void {
+    const room = ctx.createGain();
+    room.gain.setValueAtTime(0, ctx.currentTime);
+    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
+    room.connect(out);
+
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+    const layer = (type: BiquadFilterType, freq: number, level: number) => {
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(room);
+      return gain;
+    };
+    layer('lowpass', 170, 0.07);
+    noise.start();
+
+    let second = 0;
+    const clock = window.setInterval(() => {
+      second++;
+      const now = ctx.currentTime + 0.01;
+      const level = 0.02 + this.urgency * 0.07;
+      this.playFilteredNoise(ctx, room, now, 0.012, second % 2 ? 2600 : 2100, 3, level * 2);
+      this.playTone(ctx, room, now, 0.03, second % 2 ? 1250 : 1050, 900, 'sine', level * 0.5);
+      // Every five minutes or so, a shower may pass the window.
+      if (second % 300 === 120 && Math.random() < 0.6) {
+        void this.playShower(ctx, room);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(clock);
+      const now = ctx.currentTime;
+      room.gain.cancelScheduledValues(now);
+      room.gain.setTargetAtTime(0, now, 0.15);
+      noise.stop(now + 1);
+      noise.onended = () => room.disconnect();
+    };
+  }
+
+  /** One shower passes: it fades in, stays a while and fades out. The recording loads when first needed. */
+  private async playShower(ctx: AudioContext, out: AudioNode): Promise<void> {
+    this.rainLoop ??= fetch(rainUrl)
+      .then((response) => response.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data));
+    const rain = ctx.createBufferSource();
+    try {
+      rain.buffer = await this.rainLoop;
+    } catch {
+      // The game works without rain. The next shower tries again.
+      this.rainLoop = null;
+      return;
+    }
+    rain.loop = true;
+    const shower = ctx.createGain();
+    const now = ctx.currentTime;
+    shower.gain.setValueAtTime(0, now);
+    shower.gain.linearRampToValueAtTime(0.06, now + 7);
+    shower.gain.setValueAtTime(0.06, now + 26);
+    shower.gain.linearRampToValueAtTime(0, now + 38);
+    rain.connect(shower).connect(out);
+    rain.start(now);
+    rain.stop(now + 38);
   }
 
   /** Takes a volume from 0 to 1. */
@@ -48,6 +155,7 @@ class ProceduralSoundEngine {
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
+    document.addEventListener('visibilitychange', () => this.updateRoom());
   }
 
   /** Tries to start the audio. False when sound is off, or when the browser wants a click first. */
@@ -84,6 +192,7 @@ class ProceduralSoundEngine {
 
       this.ctx = ctx;
       this.masterGain = master;
+      ctx.onstatechange = () => this.updateRoom();
     }
     return { ctx: this.ctx, out: this.masterGain! };
   }
@@ -241,12 +350,108 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Warm two-stage paper unfold rustle when opening an evidence sheet. */
-  public playSheetOpen(): void {
+  /** A fresh sheet flicked open: a dry snap, a bright slide, loose fibres and a touch of cool air. */
+  public playSheetOpen(paper: Paper = 'sheet'): void {
+    // Stiff card is lower and has few loose fibres. Thin printer paper is the opposite.
+    const { pitch, length, fibres } = {
+      sheet: { pitch: 1, length: 1, fibres: 6 },
+      card: { pitch: 0.62, length: 0.8, fibres: 1 },
+      thin: { pitch: 1.3, length: 1.15, fibres: 11 },
+      stack: { pitch: 0.75, length: 1.2, fibres: 5 },
+    }[paper];
     this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.11, this.jitter(1150, 0.1), 1.1, 0.26);
-      this.playFilteredNoise(ctx, out, now + 0.055, 0.09, this.jitter(2000, 0.1), 1.4, 0.18);
-      this.playTone(ctx, out, now + 0.02, 0.07, 260, 390, 'sine', 0.1);
+      const freq = (base: number) => this.jitter(base * pitch, 0.1);
+      this.playFilteredNoise(ctx, out, now, 0.02, freq(3400), 1, 0.42);
+      this.playFilteredNoise(ctx, out, now + 0.015, 0.17 * length, freq(2300), 0.8, 0.4, 6200 * pitch);
+      this.playPaperCrackle(ctx, out, now + 0.04, 0.16 * length, fibres, 0.32);
+      this.playFilteredNoise(ctx, out, now + 0.13, 0.05, freq(2900), 1.2, 0.26);
+      if (paper === 'card') this.playTone(ctx, out, now, 0.05, 330, 210, 'triangle', 0.16);
+      if (paper === 'stack') {
+        this.playTone(ctx, out, now + 0.02, 0.08, 170, 95, 'sine', 0.24);
+        this.playFilteredNoise(ctx, out, now + 0.19, 0.08, freq(2000), 1, 0.26);
+      }
+      this.playTone(ctx, out, now + 0.05, 0.22, this.jitter(2349.3, 0.02), 2360, 'sine', 0.045);
+      this.playFilteredNoise(ctx, out, now + 0.08, 0.28, 6500, 0.6, 0.06, 9000);
+    });
+  }
+
+  /** Pencil on paper, from one light tick to a firm underline. Takes a weight from 1 to 3. */
+  public playPencil(weight: number): void {
+    this.withAudio((ctx, out, now) => {
+      const length = 0.035 + weight * 0.035;
+      this.playFilteredNoise(ctx, out, now, length, this.jitter(3300, 0.08), 1.6, 0.14 + weight * 0.08, 4300);
+      this.playTone(ctx, out, now, 0.025, 900 - weight * 130, 600, 'triangle', 0.03 + weight * 0.025);
+      if (weight >= 3) {
+        this.playFilteredNoise(ctx, out, now + 0.17, 0.16, this.jitter(3000, 0.08), 1.6, 0.36, 4600);
+      }
+    });
+  }
+
+  /** A quiet scribble while the player writes, limited so that fast typing does not chatter. */
+  public playScribble(): void {
+    const nowMs = performance.now();
+    if (nowMs - this.lastScribbleAt < 110) return;
+    this.lastScribbleAt = nowMs;
+    this.withAudio((ctx, out, now) => {
+      const freq = this.jitter(3500, 0.2);
+      this.playFilteredNoise(ctx, out, now, 0.045 + Math.random() * 0.04, freq, 1.8, 0.22, freq * 1.25);
+    });
+  }
+
+  /** A small card slides in over the desk, or back out. */
+  public playCardSlide(opening: boolean): void {
+    this.withAudio((ctx, out, now) => {
+      const [from, to] = opening ? [1500, 3400] : [3000, 1300];
+      this.playFilteredNoise(ctx, out, now, 0.13, this.jitter(from, 0.08), 1, 0.26, to);
+      this.playTone(ctx, out, now + 0.1, 0.045, opening ? 420 : 300, opening ? 340 : 200, 'triangle', 0.1);
+    });
+  }
+
+  /** Every section of the desk has its own object: wood, cork, a door latch and a turned page. */
+  public playSection(section: 'desk' | 'board' | 'interviews' | 'findings'): void {
+    this.withAudio((ctx, out, now) => {
+      if (section === 'desk') {
+        this.playTone(ctx, out, now, 0.09, this.jitter(230, 0.05), 150, 'triangle', 0.26);
+        this.playFilteredNoise(ctx, out, now, 0.03, 1300, 1, 0.24);
+      } else if (section === 'board') {
+        this.playTone(ctx, out, now, 0.06, this.jitter(410, 0.05), 250, 'sine', 0.3);
+        this.playFilteredNoise(ctx, out, now, 0.025, 850, 0.8, 0.34);
+      } else if (section === 'interviews') {
+        [0, 0.085].forEach((at, i) => {
+          this.playFilteredNoise(ctx, out, now + at, 0.016, 2300 - i * 700, 2, 0.42);
+          this.playTone(ctx, out, now + at, 0.05, 520 - i * 220, 260 - i * 80, 'triangle', 0.15);
+        });
+      } else {
+        this.playFilteredNoise(ctx, out, now, 0.2, this.jitter(1700, 0.08), 0.9, 0.34, 4800);
+        this.playFilteredNoise(ctx, out, now + 0.19, 0.04, 2400, 1, 0.26);
+      }
+    });
+  }
+
+  /** The verdict stamp comes off its pad: a wooden lift and a wet touch of ink. */
+  public playStampPickup(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playTone(ctx, out, now, 0.05, 260, 380, 'triangle', 0.2);
+      this.playFilteredNoise(ctx, out, now + 0.09, 0.1, 620, 2, 0.32, 1500);
+      this.playTone(ctx, out, now + 0.1, 0.09, 180, 130, 'sine', 0.18);
+    });
+  }
+
+  /** A wrong accusation: a dull thud, then the page is crumpled up. */
+  public playFindingRejected(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playTone(ctx, out, now, 0.24, 84, 48, 'sine', 0.6);
+      this.playFilteredNoise(ctx, out, now, 0.05, 420, 0.8, 0.4);
+      this.playFilteredNoise(ctx, out, now + 0.22, 0.5, 1900, 0.7, 0.2, 1200);
+      this.playPaperCrackle(ctx, out, now + 0.2, 0.5, 26, 0.5);
+    });
+  }
+
+  /** A finding the committee has already heard: a limp page dropped on the pile. */
+  public playFindingRepeated(): void {
+    this.withAudio((ctx, out, now) => {
+      this.playFilteredNoise(ctx, out, now, 0.15, 1500, 0.8, 0.3, 700);
+      this.playTone(ctx, out, now + 0.12, 0.09, 165, 100, 'sine', 0.26);
     });
   }
 
@@ -282,13 +487,16 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Plucked twine harmonic interval when linking two pins on the Evidence Board. */
+  /** Twine pulled across the board and wound tight round a pin. */
   public playConnect(): void {
     this.withAudio((ctx, out, now) => {
-      [440, 659.25].forEach((base, idx) => {
-        const f = this.jitter(base, 0.03);
-        this.playTone(ctx, out, now + idx * 0.045, 0.18, f, f * 1.01, 'triangle', 0.22);
-      });
+      this.playFilteredNoise(ctx, out, now, 0.17, this.jitter(1500, 0.08), 1.6, 0.34, 3300);
+      // The twist of the fibres, felt as a fast run of tiny catches.
+      for (let i = 0; i < 9; i++) {
+        this.playFilteredNoise(ctx, out, now + 0.02 + i * 0.016, 0.008, this.jitter(2600, 0.15), 1.2, 0.2);
+      }
+      this.playFilteredNoise(ctx, out, now + 0.19, 0.016, 1500, 1, 0.8);
+      this.playFilteredNoise(ctx, out, now + 0.2, 0.05, 750, 1, 0.3);
     });
   }
 
@@ -384,49 +592,69 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** A minty pop as a folder or envelope comes open: a cork, a crisp tear and two cold notes. */
-  public playEnvelopeOpen(delay = 0): void {
+  /** The case folder: its seal cracks, the cover brushes open and the pages inside slide out. */
+  public playFolderOpen(): void {
     this.withAudio((ctx, out, now) => {
-      const t = now + delay;
-      this.playTone(ctx, out, t, 0.07, this.jitter(400, 0.05), 1250, 'sine', 0.34);
-      this.playFilteredNoise(ctx, out, t, 0.022, 3000, 1, 0.4);
-      this.playFilteredNoise(ctx, out, t + 0.02, 0.2, 2200, 0.8, 0.34, 6000);
-      this.playPaperCrackle(ctx, out, t + 0.03, 0.18, 6, 0.32);
-      [1568, 2349.3].forEach((freq, i) =>
-        this.playTone(ctx, out, t + 0.05 + i * 0.05, 0.45, freq, freq, 'sine', 0.11 - i * 0.03)
+      // The crack is two snaps almost at once, then crumbs. A low note here sounds like a knock on wood.
+      this.playFilteredNoise(ctx, out, now, 0.007, this.jitter(2600, 0.06), 0.7, 2.4);
+      this.playFilteredNoise(ctx, out, now + 0.013, 0.012, this.jitter(1700, 0.06), 0.9, 2.8);
+      this.playFilteredNoise(ctx, out, now + 0.014, 0.035, 3800, 0.8, 0.7, 2200);
+      [0.034, 0.05, 0.071, 0.1].forEach((at, i) =>
+        this.playFilteredNoise(ctx, out, now + at, 0.006, this.jitter(3200, 0.25), 1, 0.7 - i * 0.14)
       );
-      this.playFilteredNoise(ctx, out, t + 0.08, 0.4, 6500, 0.6, 0.07, 9500);
+      this.playFilteredNoise(ctx, out, now + 0.05, 0.3, this.jitter(1200, 0.08), 0.7, 0.24, 3000);
+      this.playPaperCrackle(ctx, out, now + 0.11, 0.2, 5, 0.12);
+      this.playFilteredNoise(ctx, out, now + 0.21, 0.24, this.jitter(2000, 0.08), 0.8, 0.22, 3800);
+      this.playFilteredNoise(ctx, out, now + 0.32, 0.22, this.jitter(2300, 0.08), 0.8, 0.16, 1500);
     });
   }
 
-  /** Delicate porcelain mint-tea mug clink when tapping the desk tea sprite. */
+  /** An envelope: a quick rip along the flap, then the letter slides out. */
+  public playEnvelopeOpen(delay = 0): void {
+    this.withAudio((ctx, out, now) => {
+      const t = now + delay;
+      this.playFilteredNoise(ctx, out, t, 0.17, this.jitter(1300, 0.08), 0.8, 0.26, 2900);
+      // A rip is fibres giving way one after another, faster and faster.
+      for (let i = 0; i < 18; i++) {
+        const at = 0.17 * Math.sqrt(i / 18);
+        this.playFilteredNoise(ctx, out, t + at, 0.012, this.jitter(2300, 0.3), 1, 0.14 + Math.random() * 0.2);
+      }
+      this.playFilteredNoise(ctx, out, t + 0.22, 0.2, this.jitter(1700, 0.08), 0.8, 0.22, 1000);
+    });
+  }
+
+  /** The tea mug: a porcelain clink, a small sip, and the cup set down again. */
   public playTeaClink(): void {
     this.withAudio((ctx, out, now) => {
       this.playTone(ctx, out, now, 0.24, this.jitter(1760, 0.03), 1750, 'sine', 0.2);
       this.playTone(ctx, out, now + 0.015, 0.22, this.jitter(2637, 0.03), 2620, 'sine', 0.12);
+      this.playFilteredNoise(ctx, out, now + 0.32, 0.26, 1300, 2.2, 0.2, 3100);
+      this.playTone(ctx, out, now + 0.85, 0.07, 300, 190, 'triangle', 0.16);
+      this.playTone(ctx, out, now + 0.85, 0.16, this.jitter(1480, 0.03), 1470, 'sine', 0.08);
     });
   }
 
-  /** Characterful Stardew-style dialogue blip cadence when an interviewee speaks. */
-  public playDialogueBlip(voiceVariant = 1): void {
+  /** The answer goes into your notebook: a few pen strokes of uneven length, then a full stop. */
+  public playNoteTaking(): void {
     this.withAudio((ctx, out, now) => {
-      const registers = [250, 355, 290, 410, 270, 330];
-      const baseFreq = registers[(voiceVariant - 1) % registers.length];
-      for (let i = 0; i < 4; i++) {
-        const t = now + i * 0.062;
-        const f = this.jitter(baseFreq * (i === 3 ? 1.12 : 1), 0.1);
-        this.playTone(ctx, out, t, 0.055, f, f * 0.9, 'triangle', 0.2);
-      }
+      let at = 0.03;
+      [0.09, 0.05, 0.12, 0.07].forEach((length) => {
+        const stroke = this.jitter(length, 0.25);
+        const freq = this.jitter(2300, 0.12);
+        this.playFilteredNoise(ctx, out, now + at, stroke, freq, 1.3, 0.24, freq * 1.3);
+        at += stroke + 0.025 + Math.random() * 0.03;
+      });
+      this.playFilteredNoise(ctx, out, now + at + 0.04, 0.014, 1900, 1.2, 0.36);
     });
   }
 
   /** One low note and a held breath before the person speaks again. */
-  public playNewStatement(voiceVariant = 1): void {
+  public playNewStatement(): void {
     this.withAudio((ctx, out, now) => {
       this.playTone(ctx, out, now, 0.6, 110, 82, 'sine', 0.42);
       this.playFilteredNoise(ctx, out, now, 0.3, 300, 0.7, 0.1);
     });
-    window.setTimeout(() => this.playDialogueBlip(voiceVariant), 700);
+    window.setTimeout(() => this.playNoteTaking(), 700);
   }
 
   /** Warm antique desk-clock chime + mechanical click when spending working slots. */
@@ -438,22 +666,22 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Balatro-style pitch-escalating chip/counter tick for Debrief score tallying. */
+  /** One wheel of an old adding machine clicks round. It grows a little brighter as the total climbs. */
   public playScoreEscalationTick(step: number): void {
-    const semitones = Math.min(14, step);
-    const freq = 392 * Math.pow(2, semitones / 12);
+    const climb = 1 + Math.min(14, step) * 0.03;
     this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.11, freq, freq * 1.06, 'triangle', 0.22);
-      this.playTone(ctx, out, now + 0.01, 0.09, freq * 2, freq * 2.02, 'sine', 0.1);
+      this.playFilteredNoise(ctx, out, now, 0.007, this.jitter(2100 * climb, 0.04), 1.2, 2);
+      this.playFilteredNoise(ctx, out, now + 0.016, 0.018, this.jitter(1100 * climb, 0.04), 1.4, 1.4);
     });
   }
 
-  /** Cozy ascending marimba arpeggio when adding a Finding to the report. */
+  /** A finding goes on file: the sheet slides in, and a bulldog clip snaps shut on it. */
   public playFindingSaved(): void {
     this.withAudio((ctx, out, now) => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        this.playTone(ctx, out, now + idx * 0.065, 0.25, this.jitter(freq, 0.02), freq, 'triangle', 0.24);
-      });
+      this.playFilteredNoise(ctx, out, now, 0.18, this.jitter(1600, 0.08), 0.8, 0.32, 3200);
+      this.playFilteredNoise(ctx, out, now + 0.22, 0.008, 3300, 1, 0.8);
+      this.playFilteredNoise(ctx, out, now + 0.233, 0.02, 1500, 1, 0.65);
+      this.playFilteredNoise(ctx, out, now + 0.25, 0.05, 2700, 2.5, 0.22);
     });
   }
 

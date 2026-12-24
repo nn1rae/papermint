@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import type { Settings } from '../engine/storage';
+import { useCardDialog } from './useCardDialog';
 
 interface SettingsDialogProps {
   settings: Settings;
@@ -14,10 +15,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   onClearData,
   onClose,
 }) => {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  const ref = useCardDialog();
 
-  const toggle = (key: 'soundOn' | 'reduceMotion' | 'largeText', label: string, hint: string) => (
+  const toggle = (
+    key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText',
+    label: string,
+    hint: string,
+    disabled = false
+  ) => (
     <div className="settings-row">
       <div>
         <label htmlFor={`setting-${key}`}>{label}</label>
@@ -27,6 +32,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         id={`setting-${key}`}
         type="checkbox"
         aria-describedby={`setting-${key}-hint`}
+        disabled={disabled}
         checked={settings[key]}
         onChange={(e) => onChange({ [key]: e.target.checked })}
       />
@@ -45,7 +51,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         <h2 id="settings-title" className="section-title" style={{ marginBottom: '16px' }}>
           Settings
         </h2>
-        {toggle('soundOn', 'Sound', 'Paper, stamps and voices.')}
+        {toggle('soundOn', 'Sound', 'Paper, pens and stamps.')}
         <div className="settings-row">
           <label htmlFor="setting-volume">Volume</label>
           <input
@@ -60,6 +66,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
           />
         </div>
+        {toggle(
+          'ambience',
+          'Room atmosphere',
+          'A quiet office behind the game: a clock, a radiator and some rain.',
+          !settings.soundOn
+        )}
         {toggle(
           'reduceMotion',
           'Reduce motion',

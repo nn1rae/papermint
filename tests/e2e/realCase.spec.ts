@@ -1039,6 +1039,7 @@ test('settings are kept, and clearing the data removes only what the game saved'
   await expect(page.getByLabel('Volume')).toBeDisabled();
   await page.getByLabel('Sound').check();
   await page.getByLabel('Volume').fill('40');
+  await page.getByLabel('Room atmosphere').uncheck();
   await page.getByLabel('Reduce motion').check();
   await page.getByLabel('Larger text').check();
 
@@ -1046,6 +1047,7 @@ test('settings are kept, and clearing the data removes only what the game saved'
   await expect(page.locator('html')).toHaveClass('reduce-motion large-text');
   await settings.click();
   await expect(page.getByLabel('Sound')).toBeChecked();
+  await expect(page.getByLabel('Room atmosphere')).not.toBeChecked();
   await expect(page.getByLabel('Volume')).toHaveValue('40');
 
   await page.getByRole('button', { name: 'CLEAR DATA' }).click();
@@ -1431,4 +1433,47 @@ test('the startup leaf leaves by itself, and never comes with less motion', asyn
   await page.reload();
   await expect(page.getByRole('heading', { name: 'PAPERMINT' })).toBeVisible();
   await expect(page.locator('.startup')).toHaveCount(0);
+});
+
+test('choices, writing, sections and dialogs make a sound, and the room can be switched off', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { started: number };
+    w.started = 0;
+    // Every sound begins with one of these, whether it is a tone or a noise.
+    const createGain = AudioContext.prototype.createGain;
+    AudioContext.prototype.createGain = function () {
+      w.started++;
+      return createGain.call(this);
+    };
+  });
+  const started = () => page.evaluate(() => (window as unknown as { started: number }).started);
+  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+
+  // The clock ticks with nobody touching anything, until the room is switched off.
+  const before = await started();
+  await expect.poll(started, { timeout: 5000 }).toBeGreaterThan(before + 3);
+  await page.getByRole('button', { name: 'SETTINGS' }).click();
+  await page.getByLabel('Room atmosphere').uncheck();
+  await page.getByRole('button', { name: 'CLOSE', exact: true }).click();
+  await page.waitForTimeout(300);
+  const quiet = await started();
+  await page.waitForTimeout(1500);
+  expect(await started()).toBe(quiet);
+
+  const makesSound = async (act: () => Promise<unknown>) => {
+    const count = await started();
+    await act();
+    await expect.poll(started, { timeout: 1000 }).toBeGreaterThan(count);
+  };
+  for (const tab of [/BOARD/, /^INTERVIEWS/, /FINDINGS & VERDICT/]) {
+    await makesSound(() => page.locator('.nav-tab', { hasText: tab }).click());
+  }
+  await makesSound(() => page.getByRole('radio', { name: /REJECT/i }).click());
+  await makesSound(() => page.locator('#rationale-textarea').pressSequentially('a'));
+  await makesSound(() => page.getByRole('button', { name: 'TERMS' }).click());
+  await makesSound(() => page.keyboard.press('Escape'));
 });

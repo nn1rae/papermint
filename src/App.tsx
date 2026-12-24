@@ -34,7 +34,7 @@ import {
   markAftermathRead,
   readAftermath,
 } from './engine/aftermath';
-import { soundEngine } from './engine/audio';
+import { soundEngine, type Paper } from './engine/audio';
 import { readCareer } from './engine/career';
 import {
   clearActiveCaseId,
@@ -79,9 +79,20 @@ import type {
 
 type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
 
+/** Goes by the type of a file only, so that the sound says nothing about its contents. */
+const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
+  certificate: 'card',
+  log: 'thin',
+  email: 'thin',
+  policy: 'stack',
+  questionnaire: 'stack',
+  register: 'stack',
+};
+
 function applySettings(settings: Settings): void {
   soundEngine.setEnabled(settings.soundOn);
   soundEngine.setVolume(settings.volume);
+  soundEngine.setAmbience(settings.ambience);
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
   document.documentElement.classList.toggle('large-text', settings.largeText);
 }
@@ -143,6 +154,23 @@ export const App: React.FC = () => {
     setSaveFailed(!saveGameState(state));
   }, [state]);
 
+  // The clock grows clearer over the last third of the week.
+  const timeLeft = 1 - state.slotsSpent / totalSlots;
+  const working = !choosingCase && !state.submission;
+  useEffect(() => {
+    soundEngine.setUrgency(working ? Math.max(0, 1 - timeLeft * 3) : 0);
+  }, [working, timeLeft]);
+
+  useEffect(() => {
+    const scribble = (e: Event) => {
+      if (e.target instanceof HTMLElement && e.target.matches('textarea, input[type="text"]')) {
+        soundEngine.playScribble();
+      }
+    };
+    document.addEventListener('input', scribble);
+    return () => document.removeEventListener('input', scribble);
+  }, []);
+
   const handleChangeSettings = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -170,10 +198,14 @@ export const App: React.FC = () => {
     window.setTimeout(() => setTeaWiggling(false), 460);
   };
 
+  const goToTab = (tab: WorkspaceTab) => {
+    soundEngine.playSection(tab);
+    setActiveTab(tab);
+  };
+
   const switchTab = (tab: WorkspaceTab) => {
     if (tab !== activeTab) {
-      soundEngine.playGlassTap();
-      setActiveTab(tab);
+      goToTab(tab);
       window.scrollTo({ top: 0 });
     }
   };
@@ -232,7 +264,7 @@ export const App: React.FC = () => {
   };
 
   const handleOpenDocument = (doc: EvidenceDocument, targetPinId?: string | null) => {
-    soundEngine.playSheetOpen();
+    soundEngine.playSheetOpen(PAPER_BY_KIND[doc.kind]);
     setOpenDocumentId(doc.id);
     setHighlightPinId(targetPinId ?? null);
     setState((prev) => {
@@ -439,7 +471,7 @@ export const App: React.FC = () => {
     const q = person?.questions.find((item) => item.id === questionId);
     if (!person || !q) return;
 
-    soundEngine.playDialogueBlip(person.portraitVariant);
+    soundEngine.playNoteTaking();
     setState((prev) => {
       if (prev.askedQuestionIds.includes(questionId)) return prev;
       const existing = prev.transcripts[personId] ?? [];
@@ -471,9 +503,9 @@ export const App: React.FC = () => {
     if (!person) return;
 
     if (replyToPin(person, pin, state)?.responsePinId) {
-      soundEngine.playNewStatement(person.portraitVariant);
+      soundEngine.playNewStatement();
     } else {
-      soundEngine.playDialogueBlip(person.portraitVariant);
+      soundEngine.playNoteTaking();
     }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev);
@@ -508,7 +540,7 @@ export const App: React.FC = () => {
       const pid = pin.sourceId.replace('interview:', '');
       setActivePersonId(pid);
       setOpenDocumentId(null);
-      setActiveTab('interviews');
+      goToTab('interviews');
       return;
     }
     const doc = caseDef.documents.find((d) => d.id === pin.sourceId);
@@ -996,7 +1028,7 @@ export const App: React.FC = () => {
                   pinIds: [...new Set([...(prev.draftFinding?.pinIds ?? []), ...pinIds])],
                 },
               }));
-              setActiveTab('findings');
+              goToTab('findings');
             }}
           />
         )}
@@ -1050,7 +1082,7 @@ export const App: React.FC = () => {
               draftRationale?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
-            onGoToBoard={() => setActiveTab('desk')}
+            onGoToBoard={() => goToTab('desk')}
           />
         )}
       </main>
@@ -1134,10 +1166,9 @@ export const App: React.FC = () => {
             setHighlightPinId(null);
           }}
           onOpenBoard={() => {
-            soundEngine.playGlassTap();
             setOpenDocumentId(null);
             setHighlightPinId(null);
-            setActiveTab('board');
+            goToTab('board');
           }}
         />
       )}

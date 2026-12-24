@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GLOSSARY, type GlossaryEntry } from '../glossary';
+import { useCardDialog } from './useCardDialog';
 
 const ENTRIES = new Map(GLOSSARY.map((entry) => [entry.term, entry]));
 const TERM_BY_SPELLING = new Map(
@@ -110,8 +111,7 @@ export const GlossaryTip: React.FC = () => {
 
 /** Every definition in one list, for players who use a keyboard, a phone or a screen reader. */
 export const GlossaryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  const ref = useCardDialog();
 
   return (
     <dialog

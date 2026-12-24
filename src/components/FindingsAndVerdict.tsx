@@ -10,6 +10,7 @@ import type {
   StatementOption,
   VerdictChoice,
 } from '../engine/types';
+import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
@@ -560,7 +561,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       key={lvl}
                       type="button"
                       className={likelihood === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => updateDraft({ likelihood: lvl })}
+                      onClick={() => {
+                        soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
+                        updateDraft({ likelihood: lvl });
+                      }}
                       style={{ flex: 1, padding: '8px 10px' }}
                     >
                       {lvl.toUpperCase()}
@@ -579,7 +583,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       key={lvl}
                       type="button"
                       className={impact === lvl ? 'btn-mint' : 'btn-slate'}
-                      onClick={() => updateDraft({ impact: lvl })}
+                      onClick={() => {
+                        soundEngine.playPencil(RISK_LEVELS.indexOf(lvl) + 1);
+                        updateDraft({ impact: lvl });
+                      }}
                       style={{ flex: 1, padding: '8px 10px' }}
                     >
                       {lvl.toUpperCase()}
@@ -629,13 +636,16 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   gap: '10px',
                 }}
               >
-                {CONFIDENCE_LEVELS.map(({ value, odds }) => (
+                {CONFIDENCE_LEVELS.map(({ value, odds }, idx) => (
                   <button
                     key={value}
                     type="button"
                     className={confidence === value ? 'btn-mint' : 'btn-slate'}
                     aria-pressed={confidence === value}
-                    onClick={() => updateDraft({ confidence: value })}
+                    onClick={() => {
+                      soundEngine.playPencil(idx + 1);
+                      updateDraft({ confidence: value });
+                    }}
                     style={{ flexDirection: 'column', gap: '4px', padding: '10px' }}
                   >
                     <span>{value.toUpperCase()}</span>
@@ -774,7 +784,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                 role="radio"
                 aria-checked={active}
                 disabled={Boolean(state.submission)}
-                onClick={() => onUpdateDraft({ draftVerdict: opt.value })}
+                onClick={() => {
+                  if (!active) soundEngine.playStampPickup();
+                  onUpdateDraft({ draftVerdict: opt.value });
+                }}
                 style={{
                   textAlign: 'left',
                   padding: '20px',

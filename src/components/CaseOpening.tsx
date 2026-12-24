@@ -39,7 +39,7 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
       aria-hidden="true"
       onClick={onDone}
       onAnimationStart={(e) => {
-        if (e.animationName === 'case-opening-cover') soundEngine.playEnvelopeOpen();
+        if (e.animationName === 'case-opening-cover') soundEngine.playFolderOpen();
       }}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) onDone();

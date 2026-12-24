@@ -21,7 +21,7 @@ You can also give each finding a treatment, an owner, a date and a residual risk
 
 Words with a dotted underline explain themselves when you point at them. **TERMS** lists them all.
 
-**SETTINGS** has the sound, the volume, less motion, larger text and a button that clears your saved data.
+**SETTINGS** has the sound, the volume, the room atmosphere, less motion, larger text and a button that clears your saved data.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
@@ -91,6 +91,6 @@ Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.ym
 
 ## Credits and licence
 
-The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Newsreader, Space Grotesk and Space Mono) are under the [SIL Open Font License](public/fonts-OFL.txt).
+The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Newsreader, Space Grotesk and Space Mono) are under the [SIL Open Font License](public/fonts-OFL.txt). The rain is [Rain on Window Loop](https://opengameart.org/content/rain-on-window-loop) by alxl, under CC0.
 
 The visual style started from the Verge-inspired reference in [awesome-design-md](https://github.com/VoltAgent/awesome-design-md).
