@@ -3930,11 +3930,7 @@ export const CASE_12: CaseDefinition = {
         },
         {
           "id": "i01-r8",
-          "triggerPinIds": [
-            "d22-p02",
-            "d22-p06",
-            "d05-p15"
-          ],
+          "triggerPinIds": ["d22-p02", "d22-p06"],
           "reaction": "I had to hear about Wilf’s hands from my former wife, by email, with a doctor’s appointment attached. He has not mentioned it to me. I have not mentioned it to him. We had a long talk about shackles.",
           "reactionPinId": "i01-p11",
           "reactionContextLabel": "Torquil Haddesley · Reply 8"

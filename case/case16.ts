@@ -4999,11 +4999,7 @@ export const CASE_16: CaseDefinition = {
         },
         {
           "id": "i01-r7",
-          "triggerPinIds": [
-            "d19-p04",
-            "d10-p20",
-            "d10-p21"
-          ],
+          "triggerPinIds": ["d19-p04"],
           "reaction": "Aldous would have laughed until he had to be thumped. That does not excuse it.",
           "reactionPinId": "i01-p11",
           "reactionContextLabel": "INT · Reply 07"
@@ -5337,13 +5333,7 @@ export const CASE_16: CaseDefinition = {
         },
         {
           "id": "i03-r5",
-          "triggerPinIds": [
-            "d08-p06",
-            "d10-p02",
-            "d10-p03",
-            "d10-p12",
-            "d11-p08"
-          ],
+          "triggerPinIds": ["d10-p02", "d10-p03", "d10-p12", "d11-p08"],
           "reaction": "By hand? He never said. He would not, to me. I am afraid that I should have replied.",
           "reactionPinId": "i03-p09",
           "reactionContextLabel": "INT · Reply 05"

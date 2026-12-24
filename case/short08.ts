@@ -714,14 +714,7 @@ export const SHORT_08: CaseDefinition = {
       "pinReactions": [
         {
           "id": "p01-r01",
-          "triggerPinIds": [
-            "d03-w01-c3",
-            "d03-w03-c3",
-            "d03-w05-c3",
-            "d03-w06-c3",
-            "d01-m01-p02",
-            "d01-m01-p01"
-          ],
+          "triggerPinIds": ["d03-w01-c3", "d03-w03-c3", "d03-w05-c3", "d03-w06-c3", "d01-m01-p02", "d01-m01-p01", "d02-p14", "d02-p15"],
           "reaction": "The fire lady did say. But the trays still have to get through, and I thought that the door would text if it mattered. It never did. I would have asked for something better than Gerald.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Digby Sallowfield shown the Barn Door"

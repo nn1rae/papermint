@@ -3775,7 +3775,7 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 2,
       "bio": "Runs the bars at Clatterfield and a cider bus everywhere else. Has never once been wrong about stock, and mentions it.",
       "openingLine": "You are the one asking questions. Good. Hold this bracket.",
-      "defaultPinReaction": "I sell drinks, my love. Show me something with a price on it.",
+      "defaultPinReaction": "I sell drinks, my love. I have nothing to say about that one.",
       "ownWork": {
         "sourceOrPinIds": [
           "d24-p01",

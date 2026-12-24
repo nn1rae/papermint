@@ -4964,11 +4964,7 @@ export const CASE_08: CaseDefinition = {
         },
         {
           "id": "p01-r02",
-          "triggerPinIds": [
-            "d16-p05",
-            "d16-p07",
-            "d16-p04"
-          ],
+          "triggerPinIds": ["d16-p05"],
           "reaction": "0410 for the big butt, aye, that is right. But I had 0410 the week before as well, for the Tillycairney cask. I thought the machine was just fond of the number.",
           "reactionPinId": "p01-rp02",
           "reactionContextLabel": "Dod · screen number reaction"
@@ -5435,10 +5431,7 @@ export const CASE_08: CaseDefinition = {
         },
         {
           "id": "p07-r02",
-          "triggerPinIds": [
-            "d10-p98",
-            "d20-p13"
-          ],
+          "triggerPinIds": ["d10-p98"],
           "reaction": "That one has gone. I waved it off. How is it still evaporating?",
           "reactionPinId": "p07-rp02",
           "reactionContextLabel": "Fingal · cask 103 reaction"

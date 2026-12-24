@@ -3161,13 +3161,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p02-r02",
-          "triggerPinIds": [
-            "d02-r02-c",
-            "d10-r04-c04",
-            "d10-r05-c04",
-            "d16-a01-e02",
-            "d16-a02-e01"
-          ],
+          "triggerPinIds": ["d02-r02-c", "d10-r04-c04", "d10-r05-c04", "d16-a02-e01"],
           "reaction": "That is the whole of the security: a charge over assets and a promise to send accounts. In September Mr Ostervik asked for our service metrics out of curiosity, and the directors said no. That was the end of it.",
           "reactionPinId": "p02-r02-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Ostervik Charge / Minutes Pin"
@@ -3238,12 +3232,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p03-r02",
-          "triggerPinIds": [
-            "d02-r02-c",
-            "d12-e03",
-            "d12-e07",
-            "d16-a02-e01"
-          ],
+          "triggerPinIds": ["d02-r02-c", "d12-e07", "d16-a02-e01"],
           "reaction": "203.0.113.208/29 is Ostervik’s office. That role opens one folder of minutes. He asked for our metrics in September and the directors said no, which saved me saying it.",
           "reactionPinId": "p03-r02-pin",
           "reactionContextLabel": "INT · Rohan Pendlebury shown Ostervik Log Pin"

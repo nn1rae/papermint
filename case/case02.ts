@@ -2800,7 +2800,7 @@ export const CASE_02: CaseDefinition = {
             "d18-p05",
             "d18-p06"
           ],
-          "reaction": "Wait—let me read that timestamp again. ext-p.kett left at the end of July and we revoked his Entra ID account that afternoon! If York’s shared root SSH key is still baked into field gateways without ephemeral certificates, our corporate offboarding has zero effect on deployed utility boxes. That is a serious gap.",
+          "reaction": "Wait—let me think this through. ext-p.kett left at the end of July and we revoked his Entra ID account that afternoon! If York’s shared root SSH key is still baked into field gateways without ephemeral certificates, our corporate offboarding has zero effect on deployed utility boxes. That is a serious gap.",
           "reactionPinId": "p01-rp02",
           "reactionContextLabel": "Interview (Samira) · Offboarding Bypass Admitted"
         },
@@ -2899,7 +2899,7 @@ export const CASE_02: CaseDefinition = {
             "d18-p05",
             "d18-p07"
           ],
-          "reaction": "Rowan spotted that at Bungay, didn’t he? Four-second root shell, no MFA, same ed25519 key across the whole fleet. And seeing ext-p.kett still jumping across eighteen gateways on that log—honestly, I warned management two years ago that a shared unrotated NAS key was going to bite us.",
+          "reaction": "Rowan spotted that at Bungay, didn’t he? Four-second root shell, no MFA, same ed25519 key across the whole fleet. And ext-p.kett is still jumping across eighteen gateways in the logs—honestly, I warned management two years ago that a shared unrotated NAS key was going to bite us.",
           "reactionPinId": "p02-rp02",
           "reactionContextLabel": "Interview (Fergus) · Fleet Key Exposure Confirmed"
         },
@@ -3146,11 +3146,7 @@ export const CASE_02: CaseDefinition = {
       "pinReactions": [
         {
           "id": "p05-r01",
-          "triggerPinIds": [
-            "d12-p04",
-            "d12-p05",
-            "d15-p03"
-          ],
+          "triggerPinIds": ["d15-p03"],
           "reaction": "Hold on—their investor has 51.4% voting control and wants quarterly copies of Fenmere’s reservoir topology sent to Singapore for an overseas state-linked utility group? Bloody hell. I can sell the Board a late project. I can’t sell them that. If Kalmor won’t sign that right away, there’s nothing for me to sign either.",
           "reactionPinId": "p05-rp01",
           "reactionContextLabel": "Interview (Malcolm) · Alarmed by Clause 7.3 Export"

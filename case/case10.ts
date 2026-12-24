@@ -4367,13 +4367,7 @@ export const CASE_10: CaseDefinition = {
         },
         {
           "id": "x04-2",
-          "triggerPinIds": [
-            "d15-p18",
-            "d15-p19",
-            "d15-p15",
-            "d15-p16",
-            "d15-p03"
-          ],
+          "triggerPinIds": ["d15-p18", "d15-p19", "d15-p15", "d15-p16"],
           "reaction": "It says that a leaf died and another one came up in a week. I drew that leaf in January and I drew it in May, and it is one leaf with a notch in it. We only walked it across the room.",
           "reactionPinId": "i04-p05",
           "reactionContextLabel": "Plimsaul · Shown the records"
@@ -4433,13 +4427,7 @@ export const CASE_10: CaseDefinition = {
       "pinReactions": [
         {
           "id": "x05-1",
-          "triggerPinIds": [
-            "d07-p05",
-            "d18-p10",
-            "d18-p11",
-            "d18-p12",
-            "d18-p13"
-          ],
+          "triggerPinIds": ["d07-p05"],
           "reaction": "M. Ulch! That’s Mulch. That’s the cat. I typed him in on the third of August for a test. That’s the only place in the world where he’s got an initial. How has somebody sold him a heat pump?",
           "reactionPinId": "i05-p04",
           "reactionContextLabel": "Broadribb · Shown Mr Ulch"

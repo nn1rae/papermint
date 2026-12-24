@@ -4588,10 +4588,7 @@ export const CASE_11: CaseDefinition = {
         },
         {
           "id": "x-03-2",
-          "triggerPinIds": [
-            "d14-p09",
-            "d14-p13"
-          ],
+          "triggerPinIds": ["d14-p13"],
           "reaction": "That’s Brian. He’s got the paper shop. He’s sixty-nine and he’s never told a soul, he only told me because he had one in front of me. Who else can see this?",
           "reactionPinId": "i03-p05",
           "reactionContextLabel": "Winifred · Backs of the cards"
