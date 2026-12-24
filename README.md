@@ -33,6 +33,8 @@ Between cases there is **the intake tray**, an endless pile of one-page forms. P
 
 Choose any of the sixteen full cases or eighteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
+To send someone a case, select **SHARE A CASE** at the bottom of the case list and choose it. This copies its link. The [facilitator guide](docs/FACILITATOR_GUIDE.md) has a session plan and discussion questions for teachers and security teams.
+
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
 
@@ -78,7 +80,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 
 ## Add a case
 
-1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)).
+1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
 4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.

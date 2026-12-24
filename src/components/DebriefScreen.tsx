@@ -29,6 +29,7 @@ import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, readTile } from './CaseSelect';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
+import { CopyNote, useCopyText } from './CopyText';
 import { Glossed, Term } from './Glossary';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
 import { RiskReport } from './RiskReport';
@@ -166,17 +167,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
   const [stamped, setStamped] = useState(prefersReducedMotion);
 
-  const shareText = buildShareText(caseDef.title, evaluation);
-  const [copyResult, setCopyResult] = useState<'copied' | 'blocked' | null>(null);
-  const copyMyResult = async () => {
-    try {
-      // The clipboard is missing altogether on a page without HTTPS, which also lands in the catch.
-      await navigator.clipboard.writeText(shareText);
-      setCopyResult('copied');
-    } catch {
-      setCopyResult('blocked');
-    }
-  };
+  const { copied, copy } = useCopyText();
 
   // The score counts up in time with the rising ticks, then the committee stamps it.
   useEffect(() => {
@@ -276,7 +267,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button type="button" className="btn-slate" onClick={onExportMarkdown}>
               EXPORT MY NOTES (.MD)
             </button>
-            <button type="button" className="btn-slate" onClick={copyMyResult}>
+            <button type="button" className="btn-slate" onClick={() => copy(buildShareText(caseDef.title, evaluation))}>
               COPY MY RESULT
             </button>
             <button type="button" className="btn-slate" onClick={onShowTerms}>
@@ -290,26 +281,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </button>
           </div>
         </div>
-        <div role="status">
-          {copyResult && (
-            <p className="saved-note">
-              {copyResult === 'copied'
-                ? 'Result copied. It has no spoilers, so you can paste it anywhere.'
-                : 'Your browser blocked the copy. Select the text below and copy it yourself.'}
-            </p>
-          )}
-        </div>
-        {copyResult === 'blocked' && (
-          <textarea
-            className="dd-textarea"
-            aria-label="Your result, to copy by hand"
-            readOnly
-            autoFocus
-            rows={5}
-            value={shareText}
-            onFocus={(e) => e.currentTarget.select()}
-          />
-        )}
+        <CopyNote
+          copied={copied}
+          copiedNote="Result copied. It has no spoilers, so you can paste it anywhere."
+          label="Your result, to copy by hand"
+          rows={5}
+        />
       </header>
 
       <section aria-labelledby="points-heading" data-testid="debrief-points">

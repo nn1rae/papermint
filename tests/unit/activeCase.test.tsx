@@ -46,7 +46,11 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
 
   it('lists every case by a summary that finds the full one, and keeps full cases out of the main script', async () => {
     expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map(summariseCase))));
-    for (const caseDef of CASE_POOL) expect(await loadCase(caseDef.id)).toBe(caseDef);
+    for (const caseDef of CASE_POOL) {
+      expect(await loadCase(caseDef.id)).toBe(caseDef);
+      // The id goes into the case's link as it is.
+      expect(caseDef.id).toMatch(/^[a-z0-9-]+$/);
+    }
 
     const dist = path.join(process.cwd(), 'dist');
     if (!fs.existsSync(dist)) return;

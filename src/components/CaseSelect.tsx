@@ -21,11 +21,14 @@ import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { PixelMintLogo } from './PixelMintIcons';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
+import { ShareCase } from './ShareCase';
 import { Souvenirs } from './Souvenirs';
 import { Welcome } from './Welcome';
 
 interface CaseSelectProps {
   cases: readonly CaseSummary[];
+  /** The player followed a link to a case that does not exist. */
+  badLink: boolean;
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
@@ -33,6 +36,7 @@ interface CaseSelectProps {
 
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
+  badLink,
   onShowSettings,
   onChooseCase,
   onOpenIntake,
@@ -109,6 +113,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           </h1>
         </div>
       </header>
+
+      {badLink && (
+        <p role="alert" className="saved-note">
+          That link does not match any case. Choose a case below, or ask for a new link.
+        </p>
+      )}
 
       {!record && <Welcome />}
 
@@ -238,6 +248,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={tiles.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
+      <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />
     </main>

@@ -3,7 +3,7 @@ import { loadCase, PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseLoading } from './components/CaseLoading';
-import { CaseSelect } from './components/CaseSelect';
+import { CaseSelect, readTile } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { DebriefScreen } from './components/DebriefScreen';
@@ -37,6 +37,7 @@ import {
   readAftermath,
 } from './engine/aftermath';
 import { soundEngine, type Paper } from './engine/audio';
+import { takeLinkedCaseId } from './engine/caseLink';
 import { readCareer } from './engine/career';
 import {
   clearActiveCaseId,
@@ -1113,6 +1114,7 @@ export const App: React.FC = () => {
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [sortingIntake, setSortingIntake] = useState<boolean>(false);
+  const [badLink, setBadLink] = useState<boolean>(false);
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [settings, setSettings] = useState<Settings>(() => {
@@ -1124,7 +1126,8 @@ export const App: React.FC = () => {
   const [startingUp, setStartingUp] = useState<boolean>(
     () => isNewSession() && !prefersReducedMotion()
   );
-  const endStartup = useCallback(() => setStartingUp(false), []);
+  // After the key that skipped it, or an Escape would also close a question that was waiting.
+  const endStartup = useCallback(() => void window.setTimeout(() => setStartingUp(false)), []);
 
   useEffect(() => {
     if (!markSeen()) setSaveFailed(true);
@@ -1177,6 +1180,7 @@ export const App: React.FC = () => {
 
   const openCase = (next: CaseSummary) => {
     soundEngine.playGlassTap();
+    setBadLink(false);
     // Before the download, so that a reload comes back to this case.
     saveActiveCaseId(next.id);
     setActive(next);
@@ -1193,6 +1197,7 @@ export const App: React.FC = () => {
     setOpeningFolder(null);
     soundEngine.playGlassTap();
     clearActiveCaseId();
+    setBadLink(false);
     setActive(null);
     window.scrollTo({ top: 0 });
   };
@@ -1201,6 +1206,46 @@ export const App: React.FC = () => {
     handleShowCases();
     setSortingIntake(true);
   };
+
+  const followLink = () => {
+    const linkedId = takeLinkedCaseId();
+    if (linkedId === null || (active && linkedId === active.id)) return;
+    const linked = PLAYABLE_CASES.find((c) => c.id === linkedId);
+    const follow = () => {
+      setConfirmRequest(null);
+      setShowSettings(false);
+      setSortingIntake(false);
+      setOpeningFolder(null);
+      if (linked) {
+        openCase(linked);
+      } else {
+        handleShowCases();
+        setBadLink(true);
+      }
+    };
+    const working = active && readTile(PLAYABLE_CASES, active, [], {}).inProgress;
+    if (active && (saveFailed || (working && linked))) {
+      setConfirmRequest({
+        title: 'Leave this case?',
+        detail: `${linked ? `The link opens “${linked.title}”.` : 'The link does not match any case.'} ${
+          saveFailed
+            ? `Your progress is not being saved, so you would lose your work on “${active.title}”.`
+            : `Your work on “${active.title}” stays saved, and you can return to it from the case list.`
+        }`,
+        action: 'LEAVE IT',
+        onConfirm: follow,
+      });
+    } else {
+      follow();
+    }
+  };
+
+  // Every render, so that it knows the open case. A link pasted into an open game does not reload it.
+  useEffect(() => {
+    followLink();
+    window.addEventListener('hashchange', followLink);
+    return () => window.removeEventListener('hashchange', followLink);
+  });
 
   const overlays = (
     <>
@@ -1240,7 +1285,8 @@ export const App: React.FC = () => {
           close it.
         </p>
       )}
-      {confirmRequest && (
+      {/* A question from a link waits for the startup, which any key would skip. */}
+      {confirmRequest && !startingUp && (
         <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
       )}
     </>
@@ -1267,6 +1313,7 @@ export const App: React.FC = () => {
         {overlays}
         <CaseSelect
           cases={PLAYABLE_CASES}
+          badLink={badLink}
           onShowSettings={() => setShowSettings(true)}
           onChooseCase={handleChooseCase}
           onOpenIntake={handleOpenIntake}

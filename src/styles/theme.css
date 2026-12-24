@@ -1028,6 +1028,112 @@ a:hover,
   }
 }
 
+/* ---------- The Menu That Shares a Case ---------- */
+.aftermath-dialog.share-menu {
+  width: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--accent-mint);
+}
+
+/* The list scrolls between a heading and a note that stay on screen. */
+.share-menu[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(680px, calc(100dvh - 32px));
+  overflow: hidden;
+}
+
+.share-menu__header {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--border-quiet);
+}
+
+.share-menu__header p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+}
+
+.share-menu__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.share-menu__list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.share-menu__list h3 {
+  margin: 18px 12px 8px;
+  color: var(--accent-mint);
+}
+
+.share-menu__list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-menu__case {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.share-menu__case:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.share-menu__case:focus-visible {
+  outline: 2px solid var(--focus-cyan);
+  outline-offset: -2px;
+}
+
+/* A small folder tab in the colour of the case's folder. */
+.share-menu__tab {
+  flex: 0 0 78px;
+  padding: 7px 0 5px;
+  border-radius: 8px 8px 2px 2px;
+  background-image: var(--paper-grain-card);
+  text-align: center;
+  transition: transform 160ms ease;
+}
+
+.share-menu__case:hover .share-menu__tab,
+.share-menu__case:focus-visible .share-menu__tab {
+  transform: translateY(-3px);
+}
+
+.share-menu__footer {
+  display: grid;
+  gap: 12px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--border-quiet);
+}
+
+.share-menu__footer .btn-slate {
+  justify-self: end;
+}
+
 /* ---------- Aftermath Emails About Earlier Cases ---------- */
 .aftermath-bar {
   position: fixed;
