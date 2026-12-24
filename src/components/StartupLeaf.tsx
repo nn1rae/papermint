@@ -14,6 +14,8 @@ const LOOSE_LEAVES = [
 ];
 
 const FLIGHT_MS = 2300;
+/** On an upright screen the climb and the way home are long, which left the word too little time. */
+const UPRIGHT_FLIGHT_MS = 3000;
 const FRAMES = 138;
 
 /** Where the sprig is on its way. A higher pace crosses that stretch faster. */
@@ -153,6 +155,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 
   useLayoutEffect(() => {
     if (!playing) return;
+    const flightMs = window.innerHeight > window.innerWidth ? UPRIGHT_FLIGHT_MS : FLIGHT_MS;
     const [clip, word, sprig, turn] = [clipRef, wordRef, sprigRef, turnRef].map((r) => r.current!);
     const size = sprig.offsetWidth;
     const width = word.offsetWidth;
@@ -175,14 +178,14 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     const reveal = poses.reduce((last, p, i) => (i < furthest && p.x <= 0 ? i : last), 0);
     const wipe = poses.findIndex((p, i) => i > furthest && p.x < width);
     const leave = poses.findIndex((p, i) => i > furthest && p.x <= 0);
-    const time = (frame: number) => (frame / FRAMES) * FLIGHT_MS;
+    const time = (frame: number) => (frame / FRAMES) * flightMs;
 
     // The window onto the word ends at the sprig. The word moves the other way, so it stays still.
     const hidden = poses.map((p, i) =>
       i < reveal || i > leave ? -clip.offsetWidth : Math.min(0, p.x - clip.offsetWidth)
     );
     const play = (el: Element, keyframes: PropertyIndexedKeyframes, delay = 0) =>
-      el.animate(keyframes, { duration: FLIGHT_MS - delay, delay, fill: 'both' });
+      el.animate(keyframes, { duration: flightMs - delay, delay, fill: 'both' });
     const flight = play(sprig, {
       transform: poses.map((p) => `translate(${p.x}px, ${p.y}px) scale(${p.scale})`),
     });
@@ -216,7 +219,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       [time(reveal), () => soundEngine.playStartupReveal()],
       [time(wipe), () => soundEngine.playStartupWipe()],
       [time(leave), () => soundEngine.playStartupFlight()],
-      [FLIGHT_MS - 200, () => soundEngine.playStartupLand()],
+      [flightMs - 200, () => soundEngine.playStartupLand()],
     ];
     const timers = sounds.map(([at, sound]) => window.setTimeout(sound, at));
     return () => {

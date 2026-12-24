@@ -1716,7 +1716,7 @@ for (const width of [360, 1280]) {
       const sprig = document.querySelector('.startup__sprig')!;
       sprig.getAnimations({ subtree: true }).forEach((a) => {
         a.pause();
-        a.currentTime = 2299.9;
+        a.currentTime = Number(a.effect!.getComputedTiming().endTime) - 0.1;
       });
       const [a, b] = [box(sprig), box(logo)];
       return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width));
