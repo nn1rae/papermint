@@ -4164,6 +4164,8 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
 .souvenir svg {
   display: block;
   overflow: visible;
+  /* Without its own layer, Safari leaves a trail of whatever is drawn outside the box. */
+  will-change: transform;
   /* What an open souvenir shows may lie over its neighbour, which must still take the click. */
   pointer-events: none;
 }
