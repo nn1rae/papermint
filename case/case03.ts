@@ -2857,7 +2857,7 @@ export const CASE_03: CaseDefinition = {
           "contextLabel": "Platform log · 13 Nov 04:20",
           "timestamp": "2026-11-13 04:20:00",
           "actor": "svc-predictor",
-          "sourceIp": "10.30.8.6",
+          "sourceIp": "10.30.8.5",
           "action": "SCORE",
           "target": "All customers",
           "outcome": "OK",
@@ -2956,7 +2956,7 @@ export const CASE_03: CaseDefinition = {
           "from": "Ilse Garthmoor (Haldreth Security Ltd)",
           "to": "Philippa Cranswold",
           "sentAt": "19 October 2026, 10:05",
-          "subject": "Your next test",
+          "subject": "This year’s test",
           "headerPin": {
             "pinId": "d22-p01",
             "contextLabel": "Renewals mail · Haldreth header",
