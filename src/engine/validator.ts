@@ -241,6 +241,16 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
   }
 
+  // A clean supplier has no findings, so approval must be right and conditions arguable.
+  const isClean = solution.findings.length === 0;
+  if (
+    isClean &&
+    (solution.verdict.recommended !== 'approve' ||
+      solution.verdict.arguableAlternative !== 'approve_with_conditions')
+  ) {
+    errors.push('CLEAN_CASE_VERDICT_INVALID');
+  }
+
   if (!caseDef.isDemo || caseDef.clauses) {
     const publicIds = (caseDef.clauses ?? []).map((c) => c.id).sort();
     const answers = solution.clauses ?? [];
@@ -251,7 +261,12 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       errors.push('CLAUSES_MISMATCHED');
     }
     const strong = answers.filter((c) => c.findingId);
-    if (strong.length < MAX_CLAUSES || answers.length - strong.length < MAX_CLAUSES) {
+    // A clean supplier has only weak clauses, but as many as other cases, or the list would give it away.
+    if (
+      isClean
+        ? answers.length < MAX_CLAUSES * 2
+        : strong.length < MAX_CLAUSES || answers.length - strong.length < MAX_CLAUSES
+    ) {
       errors.push('TOO_FEW_STRONG_OR_WEAK_CLAUSES');
     }
     if (strong.some((c) => !solution.findings.some((f) => f.id === c.findingId))) {
@@ -377,7 +392,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     if (caseDef.documents.length < 4 || caseDef.documents.length > 6) {
       errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
     }
-    if (solution.findings.length !== 1) {
+    if (solution.findings.length > 1) {
       errors.push('FINDING_COUNT_OUT_OF_RANGE');
     }
     if (solution.falseAlarms.length < 1 || solution.workingControls.length < 1) {
@@ -388,7 +403,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     if (caseDef.documents.length < 18 || caseDef.documents.length > 25) {
       errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
     }
-    if (solution.findings.length < 6 || solution.findings.length > 9) {
+    if (!isClean && (solution.findings.length < 6 || solution.findings.length > 9)) {
       errors.push('FINDING_COUNT_OUT_OF_RANGE');
     }
     if (solution.falseAlarms.length < 2) {
@@ -398,7 +413,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       errors.push('FEWER_THAN_TWO_WORKING_CONTROLS');
     }
     const areas = new Set(solution.findings.map((f) => f.nist1326Area));
-    if (areas.size < 3) {
+    if (!isClean && areas.size < 3) {
       errors.push(`INSUFFICIENT_NIST_1326_AREAS:${areas.size}`);
     }
   }

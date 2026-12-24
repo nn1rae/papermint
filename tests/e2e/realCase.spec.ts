@@ -1117,7 +1117,8 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
     );
 
     expect(carefulScore).toBeGreaterThanOrEqual(90);
-    expect(carefulScore).toBeGreaterThan(lazyScore + 40);
+    // With a clean supplier, approving without a finding is the careful run.
+    if (plan.findingsToSubmit.length > 0) expect(carefulScore).toBeGreaterThan(lazyScore + 40);
     expect(carefulScore).toBeGreaterThan(accuseAllScore + 35);
   });
 });

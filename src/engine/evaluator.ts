@@ -327,6 +327,8 @@ export function evaluateCaseSubmission(
     });
   }
 
+  /** A clean supplier: there is nothing to find, and approval is the right call. */
+  const isClean = solution.findings.length === 0;
   const maxVerdictPoints = 15;
   let verdictPoints = 0;
   let verdictAlignment: 'recommended' | 'arguable' | 'misaligned' = 'misaligned';
@@ -343,7 +345,8 @@ export function evaluateCaseSubmission(
   }
 
   // Reports filed before clauses were scored have no clauseIds and keep their points.
-  if (submission.verdict === 'approve_with_conditions' && submission.clauseIds) {
+  // No clause can be strong when nothing needs fixing, so a clean supplier is not marked on them.
+  if (submission.verdict === 'approve_with_conditions' && submission.clauseIds && !isClean) {
     const strong = solution.clauses?.filter(
       (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
     );
@@ -352,6 +355,7 @@ export function evaluateCaseSubmission(
 
   // Only award full verdict credit if backed by at least one caught or misjudged finding when non-approve
   if (
+    !isClean &&
     submission.verdict !== 'approve' &&
     caught.length === 0 &&
     misjudged.length === 0

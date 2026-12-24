@@ -1,0 +1,148 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
+import { DebriefScreen } from '../../src/components/DebriefScreen';
+import { DEMO_CASE } from '../../src/demoCase/demoCase';
+import { noteAbout } from '../../src/engine/career';
+import { loadCaseResults, recordFirstResult } from '../../src/engine/caseSelector';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { evaluateCaseSubmission } from '../../src/engine/evaluator';
+import { createInitialGameState } from '../../src/engine/storage';
+import type {
+  CaseDefinition,
+  CaseSolution,
+  PlayerFinding,
+  PlayerSubmission,
+  VerdictChoice,
+} from '../../src/engine/types';
+import { validateCase } from '../../src/engine/validator';
+
+/** The demo case with nothing wrong in it. It exists only here and is not playable. */
+const CLAUSES = Array.from({ length: 6 }, (_, i) => ({ id: `k-0${i + 1}`, text: `Clause ${i + 1}` }));
+const demo = decodeCaseSolution(DEMO_CASE.encodedSolution);
+const solution: CaseSolution = {
+  ...demo,
+  findings: [],
+  aftermath: undefined,
+  verdict: {
+    ...demo.verdict,
+    recommended: 'approve',
+    arguableAlternative: 'approve_with_conditions',
+    expectedConditions: [],
+  },
+  clauses: CLAUSES.map((c) => ({ clauseId: c.id, explanation: `Not needed: ${c.text}` })),
+};
+const withSolution = (patch: Partial<CaseSolution>): CaseDefinition => ({
+  ...DEMO_CASE,
+  clauses: CLAUSES,
+  encodedSolution: encodeCaseSolution({ ...solution, ...patch }),
+});
+const CLEAN_CASE = withSolution({});
+
+const accusation: PlayerFinding = {
+  id: 'pf-1',
+  pinIds: ['d02-r02-a', 'd04-e03'],
+  claimPartId: 'c-02',
+  evidencePartId: 'e-02',
+  impactPartId: 'm-02',
+  likelihood: 'medium',
+  impact: 'high',
+  csfFunction: 'PR',
+  confidence: 'hunch',
+};
+const file = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission => ({
+  verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 4,
+});
+const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
+  evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
+
+describe('Clean supplier', () => {
+  it('pays in full for approving with no findings, and most of it for conditions', () => {
+    expect(grade(file('approve'))).toMatchObject({ normalizedScore: 100, missed: [] });
+    // Neither the limit for catching nothing nor the unneeded clauses punish an arguable verdict.
+    for (const clauseIds of [undefined, [], ['k-01', 'k-02', 'k-03']]) {
+      expect(grade(file('approve_with_conditions', clauseIds))).toMatchObject({
+        normalizedScore: 60,
+        verdictPoints: 9,
+        verdictAlignment: 'arguable',
+      });
+    }
+    expect(grade(file('reject')).normalizedScore).toBe(0);
+  });
+
+  it('takes points for false accusations, more for surer ones', () => {
+    const score = (confidence: PlayerFinding['confidence']) => {
+      const ev = grade(file('approve'), [{ ...accusation, confidence }]);
+      expect(ev.wronglyAccused).toHaveLength(1);
+      return ev.normalizedScore;
+    };
+    expect(score('hunch')).toBeLessThan(100);
+    expect(score('likely')).toBeLessThan(score('hunch'));
+    expect(score('certain')).toBe(0);
+  });
+
+  it('passes the validator, which still insists on the right verdicts and enough clauses', () => {
+    expect(validateCase(CLEAN_CASE).errors).toEqual([]);
+    const errors = (patch: Partial<CaseSolution>, caseDef = withSolution(patch)) =>
+      validateCase(caseDef).errors;
+    expect(errors({ verdict: { ...solution.verdict, recommended: 'reject' } })).toContain(
+      'CLEAN_CASE_VERDICT_INVALID'
+    );
+    expect(
+      errors({ verdict: { ...solution.verdict, arguableAlternative: 'reject' } })
+    ).toContain('CLEAN_CASE_VERDICT_INVALID');
+    expect(
+      errors({}, {
+        ...withSolution({ clauses: solution.clauses!.slice(0, 5) }),
+        clauses: CLAUSES.slice(0, 5),
+      })
+    ).toContain('TOO_FEW_STRONG_OR_WEAK_CLAUSES');
+    // The size rules for real cases allow it at both lengths.
+    for (const isShort of [true, false]) {
+      const found = errors({}, { ...CLEAN_CASE, isDemo: undefined, isShort }).join();
+      expect(found).not.toContain('FINDING_COUNT_OUT_OF_RANGE');
+      expect(found).not.toContain('INSUFFICIENT_NIST_1326_AREAS');
+    }
+  });
+
+  it('is explained in the debrief, and is a good result in the track record', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const debrief = (submission: PlayerSubmission) => {
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      act(() =>
+        root.render(
+          <DebriefScreen
+            cases={[CLEAN_CASE]}
+            caseDef={CLEAN_CASE}
+            state={{ ...createInitialGameState(CLEAN_CASE), submission }}
+            onExportMarkdown={() => {}}
+            onShowTerms={() => {}}
+            onRestartCase={() => {}}
+            onShowCases={() => {}}
+            onChooseCase={() => {}}
+            onOpenIntake={() => {}}
+          />
+        )
+      );
+      const text = container.textContent;
+      act(() => root.unmount());
+      return text;
+    };
+    expect(debrief(file('approve'))).toContain('There was nothing to find.');
+    const conditional = debrief(file('approve_with_conditions', ['k-01']));
+    expect(conditional).toContain('your picks cost nothing');
+    expect(conditional).not.toContain('3 is the most that they can earn');
+
+    recordFirstResult(CLEAN_CASE.id, grade(file('approve')), file('approve'));
+    const result = loadCaseResults()[CLEAN_CASE.id];
+    expect(result).toMatchObject({ score: 100, totalFindings: 0, wronglyAccused: 0 });
+    expect(noteAbout(result, 0).text).toContain('I read your report twice');
+    vi.unstubAllGlobals();
+  });
+});

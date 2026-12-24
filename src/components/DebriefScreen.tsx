@@ -78,6 +78,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     return { solution: sol, evaluation: ev, pinRegistry: reg };
   }, [caseDef, state.findings, submission]);
 
+  const isClean = solution.findings.length === 0;
   const results = loadCaseResults();
   const completedIds = loadCompletedCaseIds();
   const nextCase = pickNextCase(cases, caseDef, completedIds);
@@ -484,7 +485,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
             You used {submission.clauseIds.length} of {MAX_CLAUSES} picks. Verdict and conditions
             together: {evaluation.verdictPoints} of {evaluation.maxVerdictPoints} points.
-            {evaluation.caught.length + evaluation.misjudged.length === 0 &&
+            {isClean && ' There was no real problem to fix, so your picks cost nothing.'}
+            {!isClean &&
+              evaluation.caught.length + evaluation.misjudged.length === 0 &&
               ' With no real problem in your findings, 3 is the most that they can earn.'}
           </p>
           <div
@@ -673,6 +676,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <h2 id="findings-trail-heading" className="section-title">
           Findings &amp; Trail of Evidence
         </h2>
+
+        {isClean && (
+          <p style={{ margin: 0, lineHeight: 1.55 }}>
+            There was nothing to find. This supplier’s paperwork holds up, and a report with no
+            findings was the right one.
+          </p>
+        )}
 
         {evaluation.caught.map(({ solutionFinding: sf, playerFinding, notes }) => (
           <FindingDebriefCard
