@@ -123,6 +123,12 @@ export const App: React.FC = () => {
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showBrief, setShowBrief] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  /** Moves focus out of the menu before it is hidden. On wide screens the button is hidden, so focus stays. */
+  const closeMenu = () => {
+    moreButtonRef.current?.focus();
+    setMenuOpen(false);
+  };
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
@@ -851,7 +857,12 @@ export const App: React.FC = () => {
             </nav>
           </div>
 
-          <div className="header-utilities">
+          <div
+            className="header-utilities"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && menuOpen) closeMenu();
+            }}
+          >
             <div
               className="slot-meter"
               aria-label={`${remainingSlots} of ${totalSlots} time slots remaining`}
@@ -882,20 +893,21 @@ export const App: React.FC = () => {
             </div>
 
             <button
+              ref={moreButtonRef}
               type="button"
               className="quiet-header-btn header-menu-btn"
               aria-expanded={menuOpen}
               aria-controls="header-menu"
               onClick={() => setMenuOpen(!menuOpen)}
             >
-              MENU
+              MORE
             </button>
 
             {/* On phones these fold into the menu. Choosing one closes it. */}
             <div
               id="header-menu"
               className={`header-menu${menuOpen ? ' header-menu--open' : ''}`}
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMenu}
             >
               <button
                 type="button"

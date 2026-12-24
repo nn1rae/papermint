@@ -247,7 +247,7 @@ async function rateFinding(page: Page) {
 
 /** On phones these buttons are inside the menu. */
 async function openMenu(page: Page) {
-  const menu = page.getByRole('button', { name: 'MENU', exact: true });
+  const menu = page.getByRole('button', { name: 'MORE', exact: true });
   if (await menu.isVisible()) await menu.click();
 }
 
@@ -388,6 +388,46 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+});
+
+test('on a phone, the header is one row and MORE works from the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  const header = page.locator('.app-header');
+  expect((await header.boundingBox())!.height).toBeLessThan(60);
+  await expect(page.locator('.nav-tab').filter({ visible: true })).toHaveCount(4);
+  await expect(page.locator('.slot-meter')).toBeInViewport({ ratio: 1 });
+
+  const more = page.getByRole('button', { name: 'MORE', exact: true });
+  const settings = header.getByRole('button', { name: 'SETTINGS' });
+  const items = ['SETTINGS', 'EXPORT', 'TERMS', 'BRIEF'];
+  await expect(settings).toBeHidden();
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  for (const name of items) {
+    await page.keyboard.press('Tab');
+    await expect(header.getByRole('button', { name, exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(more).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(more).toBeFocused();
+
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await expect(more).toBeHidden();
+  for (const name of items) {
+    await expect(header.getByRole('button', { name, exact: true })).toBeVisible();
+  }
 });
 
 for (const width of [390, 767]) {
