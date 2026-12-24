@@ -70,6 +70,9 @@ export const MAX_FINDING_POINTS = 20;
 export const MAX_CLAUSES = 3;
 export const CLAUSE_STAKE = 2;
 
+/** Points lost for each step that a likelihood or an impact is off. */
+export const RATING_STEP_COST = 3;
+
 /** The best score out of 100 for a report whose verdict the committee cannot accept. */
 export const MISALIGNED_CAP = 60;
 
@@ -221,6 +224,9 @@ export function evaluateCaseSubmission(
       );
     }
 
+    const ratingCost = version >= 4 ? (lDist + iDist) * RATING_STEP_COST : 0;
+    const ratingNote = `−${ratingCost}: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}, and each step off costs ${RATING_STEP_COST}.`;
+
     const csfExact = pf.csfFunction === sf.csfFunction;
 
     const isCaught =
@@ -244,7 +250,10 @@ export function evaluateCaseSubmission(
         pts -= 2;
         notes.push(`−2: you chose NIST CSF ${pf.csfFunction}, and ${sf.csfFunction} fits better.`);
       }
-      if (lDist === 1 || iDist === 1) {
+      if (ratingCost > 0) {
+        pts -= ratingCost;
+        notes.push(ratingNote);
+      } else if (lDist === 1 || iDist === 1) {
         pts -= 1;
         notes.push(
           `−1: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}.`
@@ -260,7 +269,9 @@ export function evaluateCaseSubmission(
       if (!csfExact) {
         issues.push(`Mapped to NIST CSF ${pf.csfFunction} rather than ${sf.csfFunction}.`);
       }
-      const credit = Math.max(4, Math.min(11, cand.affinity));
+      // Charged here too, or a rating two steps off could pay more than one that is one step off.
+      if (ratingCost > 0) issues.push(ratingNote);
+      const credit = Math.max(0, Math.max(4, Math.min(11, cand.affinity)) - ratingCost);
       const pts =
         version >= 2 ? Math.max(0, credit - partialCreditCut(pf)) : credit;
       if (pts < credit) {

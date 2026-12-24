@@ -13,7 +13,7 @@ import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { CaseDefinition, Confidence, PlayerFinding, VerdictChoice } from '../../src/engine/types';
+import type { CaseDefinition, Confidence, PlayerFinding, RiskLevel, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 
 /** A flawless finding for every real problem in a case. */
@@ -274,6 +274,36 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       expect(run(recommended, 4)).toMatchObject({ normalizedScore: 100, cappedFrom: undefined });
       expect(run(arguableAlternative, 4).cappedFrom).toBeUndefined();
     }
+  });
+
+  it('takes 3 points per step off for each rating, and still misjudges two steps', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const [sf] = solution.findings;
+    const [perfect] = perfectFindings(DEMO_CASE);
+    const run = (
+      truth: [RiskLevel, RiskLevel],
+      rated: [RiskLevel, RiskLevel],
+      scoringVersion: 3 | 4,
+      confidence: Confidence = 'certain'
+    ) => {
+      const ev = evaluateCaseSubmission(
+        DEMO_CASE,
+        { ...solution, findings: [{ ...sf, likelihood: truth[0], impact: truth[1] }] },
+        [{ ...perfect, likelihood: rated[0], impact: rated[1], confidence }],
+        { verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion }
+      );
+      return [ev.caught[0]?.pointsAwarded, ev.misjudged[0]?.pointsAwarded];
+    };
+    expect(run(['high', 'high'], ['high', 'high'], 4)).toEqual([20, undefined]);
+    expect(run(['high', 'high'], ['medium', 'high'], 4)).toEqual([17, undefined]);
+    expect(run(['high', 'high'], ['high', 'medium'], 4)).toEqual([17, undefined]);
+    expect(run(['high', 'low'], ['medium', 'medium'], 4)).toEqual([14, undefined]);
+    expect(run(['high', 'low'], ['medium', 'medium'], 3)).toEqual([19, undefined]);
+    // Two steps off is misjudged, and never pays more than one step off.
+    expect(run(['high', 'high'], ['low', 'high'], 3, 'hunch')).toEqual([undefined, 11]);
+    expect(run(['high', 'high'], ['low', 'high'], 4, 'hunch')).toEqual([undefined, 5]);
+    expect(run(['high', 'high'], ['medium', 'medium'], 4, 'hunch')).toEqual([8, undefined]);
+    expect(run(['high', 'high'], ['low', 'low'], 4)).toEqual([undefined, 0]);
   });
 
   it('scores clauses only on conditional approvals that chose from a list', () => {
