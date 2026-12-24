@@ -110,6 +110,7 @@ export const SHORT_08: CaseDefinition = {
         "contextLabel": "PLAN-02 · Title",
         "text": "Fire plan of the barn and tea room. Drawn by the farm in July 2027. Notes added by Leonora Thwaitesby, fire risk assessor, on Thursday 19 August 2027."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 332,
       "zones": [
@@ -687,7 +688,13 @@ export const SHORT_08: CaseDefinition = {
       "portraitVariant": 2,
       "bio": "Carries the trays, and holds the telephone that gets the texts.",
       "openingLine": "Mind his left side. He is not unkind, but he leans.",
-      "defaultPinReaction": "I could not say. I do scones, and I do llamas.",
+      "defaultPinReaction": "I have nothing to add to that. I do scones, and I do llamas.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-05"
+        ],
+        "reaction": "That is my list. If there were more to it, I would have more to do."
+      },
       "questions": [
         {
           "id": "p01-q01",

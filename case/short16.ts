@@ -1141,7 +1141,7 @@ export const SHORT_16: CaseDefinition = {
       "portraitVariant": 4,
       "bio": "Nineteen. Counts under his breath, and says sorry to worms. Last year’s winning plot was his to count.",
       "openingLine": "Hello. Sorry. Is it about Plot 14? Mind the worm casts, you are standing on somebody’s roof.",
-      "defaultPinReaction": "Sorry. I do not know that one. Sorry.",
+      "defaultPinReaction": "Sorry. I have nothing to say about that one. Sorry.",
       "questions": [
         {
           "id": "p01-q01",

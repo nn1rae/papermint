@@ -469,7 +469,7 @@ test('on a phone, a requested file and every interview reply scroll into view', 
   ).toBeInViewport({ ratio: 1 });
 
   await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
-  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+  await page.getByRole('button', { name: 'BOOK INTERVIEW', exact: true }).click();
   for (const question of person.questions) {
     await page.getByRole('button', { name: question.prompt }).click();
     await expect(page.locator('.interview-entry').last()).toBeInViewport({ ratio: 1 });
@@ -721,7 +721,10 @@ for (const width of [360, 1280]) {
     await expect(bar).toHaveCount(1);
     await expect(bar).toContainText(event.email.subject);
     await page.reload();
-    await bar.getByRole('button', { name: 'READ EMAIL' }).click();
+    // Put off, it can still be read from the log.
+    await bar.getByRole('button', { name: 'LATER' }).click();
+    await expect(bar).toHaveCount(0);
+    await page.locator('.storystream-item').getByRole('button', { name: 'Read email' }).click();
     await expect(page.getByRole('dialog')).toContainText(event.email.body[0]);
     await expect(page.locator('#midweek-subject')).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -734,12 +737,21 @@ for (const width of [360, 1280]) {
 
     await requestFile();
     await expect(bar).toContainText(approve.subject);
+    await bar.getByRole('button', { name: 'LATER' }).click();
+    await expect(bar).toHaveCount(0);
     await patchSave(page, caseDef.id, { slotsSpent: 9 });
     await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
     await expect(card).toContainText('Has left for the week.');
     await expect(card.getByRole('button', { name: 'NOT AVAILABLE' })).toBeDisabled();
     await card.click();
-    await expect(page.getByRole('button', { name: /START INTERVIEW/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'BOOK INTERVIEW', exact: true })).toHaveCount(0);
+
+    // The put-off email about the earlier case waits unread in the inbox.
+    await openMenu(page);
+    await page.getByRole('button', { name: 'BRIEF', exact: true }).click();
+    await page.getByRole('button', { name: /ALL CASES/i }).click();
+    await page.locator('.inbox-list').getByRole('button', { name: approve.subject }).click();
+    await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   });
 }
 
@@ -903,7 +915,7 @@ test('evidence shown too early gets a different reply, and another document reco
     await page.getByRole('button', { name: /^CLOSE/i }).click();
   }
   await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
-  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+  await page.getByRole('button', { name: 'BOOK INTERVIEW', exact: true }).click();
 
   const room = page.locator('section[aria-labelledby="active-interview-heading"]');
   const show = async (pinId: string) => {
@@ -1040,7 +1052,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
       for (const personId of plan.personIds) {
         const person = caseDef.people.find((p) => p.id === personId)!;
         await carefulPage.locator('.color-tile', { hasText: person.name }).first().click();
-        await carefulPage.getByRole('button', { name: /START INTERVIEW/i }).click();
+        await carefulPage.getByRole('button', { name: 'BOOK INTERVIEW', exact: true }).click();
 
         for (const q of plan.questionsToAsk.filter((x) => x.personId === personId)) {
           const qObj = person.questions.find((item) => item.id === q.questionId)!;
@@ -1406,7 +1418,7 @@ for (const width of [360, 1280]) {
     await expect(review).toContainText('FINDING 1 OF 2');
     await expect(review.locator('.review__stamp')).toHaveCount(0);
     await expect(review).not.toContainText('/ 100');
-    await expect(review.locator('.review__stamp')).toHaveText('PARTLY RIGHT');
+    await expect(review.locator('.review__stamp')).toHaveText('NOT QUITE');
     await fits(page);
     await review.getByRole('button', { name: /NEXT FINDING/ }).click();
     await expect(review).toContainText('FINDING 2 OF 2');
@@ -1540,7 +1552,7 @@ test('the room goes quiet for a new statement, once, and not for a shrug', async
   }
   await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
   await page.locator('.color-tile', { hasText: person.name }).first().click();
-  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+  await page.getByRole('button', { name: 'BOOK INTERVIEW', exact: true }).click();
   const hush = page.locator('.room-hush');
   const show = async (pinId: string) => {
     await page.getByLabel('Choose a pinned item to present').selectOption(pinId);

@@ -185,6 +185,8 @@ export interface DiagramDocument {
   date: string;
   author: string;
   revisionPin: PinnableTextUnit;
+  /** A drawing of a real place, where tags such as DATA make no sense. */
+  isSitePlan?: boolean;
   viewBoxWidth: number;
   viewBoxHeight: number;
   zones: DiagramZone[];
@@ -336,7 +338,10 @@ export interface CasePerson {
   slotCost: number;
   bio: string;
   openingLine: string;
+  /** The stock reply. It must be true of any pin, so it never denies having seen or written it. */
   defaultPinReaction: string;
+  /** The stock reply to anything they wrote. It lists all of it, so it never hints at which part matters. */
+  ownWork?: { sourceOrPinIds: string[]; reaction: string };
   questions: InterviewQuestion[];
   pinReactions: InterviewPinReaction[];
 }
@@ -580,7 +585,7 @@ export interface PlayerSubmission {
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
    * that a rating is off. Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4;
+  scoringVersion?: 2 | 3 | 4 | 5;
 }
 
 export interface GameState {

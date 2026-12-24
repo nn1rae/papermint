@@ -483,6 +483,16 @@ export const SHORT_02: CaseDefinition = {
       "bio": "Looks after customers and chooses the clips.",
       "openingLine": "Hello! Ignore the tail. He does this on every call.",
       "defaultPinReaction": "I would have to ask Hollis about that one. I mostly do the nice bits.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d02-m01-h",
+          "d02-m01-p01",
+          "d02-m01-p02",
+          "d02-m01-p03",
+          "d02-m01-p04"
+        ],
+        "reaction": "Oh, I wrote that! It is one of the nice bits. I have nothing to add."
+      },
       "questions": [
         {
           "id": "p01-q01",

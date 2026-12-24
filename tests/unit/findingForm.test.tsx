@@ -81,6 +81,27 @@ describe('Finding form', () => {
     );
   });
 
+  it('filters a long list by word, keeps the current choice, and clears after a new one', () => {
+    open({ draftFinding: { claimPartId: 'c-02' } });
+    const select = page.querySelector<HTMLSelectElement>('#claim-part-select')!;
+    const box = page.querySelector<HTMLInputElement>('input[aria-label^="Filter by word: 2A"]')!;
+    const ids = () => [...select.options].map((o) => o.value).filter(Boolean);
+    const all = ids();
+    const set = (el: HTMLInputElement | HTMLSelectElement, value: string, event: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value);
+        el.dispatchEvent(new Event(event, { bubbles: true }));
+      });
+    const { claims } = DEMO_CASE.statementParts;
+    const target = claims.find((c) => c.id !== 'c-02')!;
+    set(box, target.text.toUpperCase(), 'input');
+    expect(ids().sort()).toEqual(['c-02', target.id].sort());
+    set(select, target.id, 'change');
+    expect(select.value).toBe(target.id);
+    expect(box.value).toBe('');
+    expect(ids()).toEqual(all);
+  });
+
   it('loads a saved finding for editing and saves it under the same id', () => {
     open({ findings: [finding] });
     const edit = [...page.querySelectorAll('button')].find((b) => b.textContent === 'EDIT')!;

@@ -512,6 +512,7 @@ export const CASE_04: CaseDefinition = {
         "contextLabel": "Site plan · Title block",
         "text": "Clatterfield 2026, revision C, 14 April 2026. Drawn by C. Dziedzic. Not to scale. Later changes to fences are kept by Event Safety, in pencil."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 500,
       "zones": [
@@ -3555,7 +3556,13 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 1,
       "bio": "Books the bands, sells the tickets, owes the moon people a deposit. Everyone likes him, including the bank, up to a point.",
       "openingLine": "Sit, sit. Not that one, it folds. Ask me anything except the bar budget.",
-      "defaultPinReaction": "That is a Hester thing. If it has a paragraph number, it is a Hester thing.",
+      "defaultPinReaction": "I have nothing clever to say about that. If it has a paragraph number, Hester might.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-07"
+        ],
+        "reaction": "That is my ledger. It is the only tidy thing I own, so I shall leave it alone."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -3624,7 +3631,13 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 2,
       "bio": "Thirty-one years of muddy fields. Has stopped four shows and been thanked for none of them. Carries a tape measure the way others carry a phone.",
       "openingLine": "You will want tea. It is not a question. Now, what have they told you?",
-      "defaultPinReaction": "Not my department, and I have learned to be glad when something is not.",
+      "defaultPinReaction": "Nothing to add, and I have learned to be glad when that is so.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-16"
+        ],
+        "reaction": "That is my walk. I wrote it down so that I would not have to say it twice."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -3696,7 +3709,14 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 1,
       "bio": "Third generation on the farm. Uses about nine words an hour and all of them are load-bearing.",
       "openingLine": "Morning. Mind the dog. She’s all right. Mind her, though.",
-      "defaultPinReaction": "Couldn’t tell you.",
+      "defaultPinReaction": "Nothing to say on that.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d21-p05",
+          "d21-p06"
+        ],
+        "reaction": "I wrote that. Took me an evening."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -3756,6 +3776,17 @@ export const CASE_04: CaseDefinition = {
       "bio": "Runs the bars at Clatterfield and a cider bus everywhere else. Has never once been wrong about stock, and mentions it.",
       "openingLine": "You are the one asking questions. Good. Hold this bracket.",
       "defaultPinReaction": "I sell drinks, my love. Show me something with a price on it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d24-p01",
+          "d24-p02",
+          "d24-p03",
+          "d24-p06",
+          "d24-p07",
+          "d24-p08"
+        ],
+        "reaction": "That is me, my love. I said it once and I meant it once."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -3819,7 +3850,13 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 2,
       "bio": "Built his first stage out of pallets. Was stage manager at Fennmoor in May. Hates being called a hero and hates being called late even more.",
       "openingLine": "Watch your head. No, the other thing. There. What do you need?",
-      "defaultPinReaction": "Never seen it before. If it has not fallen on me I probably do not know it.",
+      "defaultPinReaction": "Nothing to add, me. If it has not fallen on me I try not to have a view.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03"
+        ],
+        "reaction": "I drew that. It is a drawing. That is all I have on it."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -3891,7 +3928,13 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 1,
       "bio": "Ran a primary school for twenty-two years. Can silence a field by lowering her voice.",
       "openingLine": "Come in, dear. Shoes are fine. Would you like a crayon to hold while we talk?",
-      "defaultPinReaction": "I am afraid that means nothing to me, but you explained it nicely.",
+      "defaultPinReaction": "I am afraid that I have nothing to add to that, but you explained it nicely.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-23"
+        ],
+        "reaction": "Oh, that is my plan. I have nothing to add, but it is nice to see it out."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -3950,6 +3993,16 @@ export const CASE_04: CaseDefinition = {
       "bio": "Sells well because he believes every word while he is saying it. Started Thrumgate after losing a wallet in a tent.",
       "openingLine": "Finally! I love a deep dive. Shall we do this walking? I think better walking.",
       "defaultPinReaction": "Great question. Colin or Anneke will have the detail. What I can tell you is the vision.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-06",
+          "doc-08",
+          "d19-p12",
+          "d19-p13"
+        ],
+        "reaction": "You have read my work. I would not change a word. That is the vision."
+      },
       "questions": [
         {
           "id": "p07-q01",
@@ -4029,7 +4082,20 @@ export const CASE_04: CaseDefinition = {
       "slotCost": 2,
       "bio": "Has lived in the van for two seasons. Keeps the planner, the spares and, on most days, the company’s promises.",
       "openingLine": "You can sit on the battery box. Please do not touch the red one. Tea is powdered milk, I am sorry.",
-      "defaultPinReaction": "That is an office thing. I only see what comes in a flight case.",
+      "defaultPinReaction": "I have nothing to add. I am better with things that come in a flight case.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-17",
+          "doc-18",
+          "d19-p04",
+          "d19-p05",
+          "d19-p06",
+          "d19-p09",
+          "d19-p10",
+          "d19-p11"
+        ],
+        "reaction": "Yes, that came from me. I have nothing to add."
+      },
       "questions": [
         {
           "id": "p08-q01",

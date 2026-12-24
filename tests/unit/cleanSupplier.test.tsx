@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import { CommitteeReview } from '../../src/components/CommitteeReview';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { noteAbout } from '../../src/engine/career';
@@ -79,6 +80,35 @@ describe('Clean supplier', () => {
     expect(score('hunch')).toBeLessThan(100);
     expect(score('likely')).toBeLessThan(score('hunch'));
     expect(score('certain')).toBe(0);
+  });
+
+  it('says on the committee card why a false alarm or a working control is not a problem', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('scrollTo', () => {});
+    const [alarm] = solution.falseAlarms;
+    const control = solution.workingControls.find(
+      (c) => !solution.falseAlarms.some((fa) => fa.relatedPinIds.includes(c.relatedPinIds[0]))
+    )!;
+    for (const { relatedPinIds, explanation } of [alarm, control]) {
+      const finding = { ...accusation, claimPartId: 'none', pinIds: [relatedPinIds[0]] };
+      const container = document.createElement('div');
+      const root = createRoot(container);
+      act(() =>
+        root.render(
+          <CommitteeReview
+            caseDef={CLEAN_CASE}
+            state={{ ...createInitialGameState(CLEAN_CASE), findings: [finding] }}
+            submission={file('approve')}
+            onDone={() => {}}
+          />
+        )
+      );
+      const stamp = [...container.querySelectorAll('button')].find((b) => b.textContent === 'STAMP IT');
+      act(() => stamp?.click());
+      expect(container.querySelector('.review__notes')?.textContent).toContain(explanation);
+      act(() => root.unmount());
+    }
+    vi.unstubAllGlobals();
   });
 
   it('passes the validator, which still insists on the right verdicts and enough clauses', () => {

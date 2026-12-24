@@ -296,7 +296,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 onClick={() => onBookInterview(selectedPerson.id)}
               >
                 {remainingSlots >= selectedPerson.slotCost
-                  ? `START INTERVIEW (-${selectedPerson.slotCost} SLOT${selectedPerson.slotCost === 1 ? '' : 'S'})`
+                  ? 'BOOK INTERVIEW'
                   : 'INSUFFICIENT SLOTS'}
               </button>
             )}
@@ -311,7 +311,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 </>
               ) : (
                 <>
-                  Schedule an interview session ({selectedPerson.slotCost} slot
+                  Book an interview session ({selectedPerson.slotCost} slot
                   {selectedPerson.slotCost === 1 ? '' : 's'}) with{' '}
                   <strong>{selectedPerson.name}</strong> to ask questions or put pinned evidence in
                   front of them.

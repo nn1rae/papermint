@@ -2748,7 +2748,15 @@ export const CASE_02: CaseDefinition = {
       "slotCost": 2,
       "bio": "Joined Keldmoor fourteen months ago from a Midlands NHS Trust to professionalise Sheffield SaaS security. Proud of the controls she shipped, though still fighting for budget and visibility over the York OT lab.",
       "openingLine": "Good morning. Happy to walk through anything in our SAQ or ISO pack—we’ve worked hard over the last year to get WeirPulse’s cloud security in good shape for AMP8.",
-      "defaultPinReaction": "That looks like standard operational documentation from our Sheffield or York teams—let me know if there is a specific control discrepancy you want me to check.",
+      "defaultPinReaction": "I’ve nothing to add to that as it stands—let me know if there is a specific control discrepancy you want me to check.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-04",
+          "doc-08"
+        ],
+        "reaction": "Yes, my name is on that one. I’ve nothing to add to what we put in writing."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -2833,7 +2841,16 @@ export const CASE_02: CaseDefinition = {
       "slotCost": 2,
       "bio": "Leads the 19-person hardware and embedded lab at Fossgate Works, York. Blunt, pragmatic, and visibly tired of Sheffield commercial decks promising controls nobody funded.",
       "openingLine": "Look, I’ve got twelve concentrators on the burn-in bench before noon, so let’s skip the brochure talk. Ask me what you actually want to know about the KM-G42.",
-      "defaultPinReaction": "That’s Sheffield’s side of the house—I don’t sit in on their commercial committees or cloud billing calls.",
+      "defaultPinReaction": "I’ve nothing to add on that one. Ask me about firmware or field kit and I’ll talk all day.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d14-p04",
+          "d14-p05",
+          "d14-p06",
+          "doc-18"
+        ],
+        "reaction": "Aye, I wrote that. It says what I had to say."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -2912,6 +2929,14 @@ export const CASE_02: CaseDefinition = {
       "bio": "Leads UK water and local-authority tenders from Kelham Wharf House. Smooth, articulate, and fiercely protective of the £3.05m Fenmere AMP8 signature deadline.",
       "openingLine": "Lovely to meet you—Malcolm tells me the Bungay pilot went swimmingly. We’ve turned around every assurance form promptly so you have everything needed to clear Friday’s Committee.",
       "defaultPinReaction": "I’d need to check with Engineering on the minutiae there, though I’m certain it sits comfortably within our standard AMP8 contractual warranties.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-07",
+          "doc-09"
+        ],
+        "reaction": "That one went out under my name, yes. I’d let the wording stand as submitted."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -2996,7 +3021,23 @@ export const CASE_02: CaseDefinition = {
       "slotCost": 2,
       "bio": "Runs WeirPulse infrastructure across Lydgate Slough and Newport plus the ETL data pipelines. Calm, methodical, and refuses to sugar-coat technical debt when asked directly.",
       "openingLine": "Hi. I drew ARCH-06 and run the Slough and Newport clusters. Ask me straight technical questions and I’ll give you straight answers.",
-      "defaultPinReaction": "I can only speak to the cloud clusters, ETL jobs, and SIEM pipeline—that item sits outside my remit.",
+      "defaultPinReaction": "I have nothing to add beyond what it says. The cloud clusters, ETL jobs, and SIEM pipeline are what I can speak to.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-06",
+          "doc-11",
+          "doc-13",
+          "d17-p01",
+          "d17-p02",
+          "d17-p03",
+          "d17-p04",
+          "d17-p05",
+          "d17-p06",
+          "d22-p04",
+          "d22-p05"
+        ],
+        "reaction": "That came from me. I have nothing to add to it today."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -3137,7 +3178,16 @@ export const CASE_02: CaseDefinition = {
       "slotCost": 2,
       "bio": "Qualified Scottish and English solicitor managing Keldmoor’s statutory filings, contracts, and privacy governance. Careful, formal, and unwilling to contradict official records under direct questioning.",
       "openingLine": "Good afternoon. I oversee statutory governance, data protection agreements, and board secretariat matters for Keldmoor. Please cite any specific filing or clause you wish to discuss.",
-      "defaultPinReaction": "That sits outside Legal Secretariat’s direct records; I cannot comment without reviewing the underlying engineering log.",
+      "defaultPinReaction": "I have nothing to add to that on the record.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-15",
+          "doc-16",
+          "d19-p04",
+          "d19-p05"
+        ],
+        "reaction": "I drafted that. It is the record, and I will not gloss it in conversation."
+      },
       "questions": [
         {
           "id": "p06-q01",

@@ -3571,7 +3571,13 @@ export const CASE_03: CaseDefinition = {
       "slotCost": 1,
       "bio": "Chartered accountant. Joined three years ago from a parcel company. Likes a question that has a number in it.",
       "openingLine": "Come in. I have the accounts here and a pot of tea. Which page?",
-      "defaultPinReaction": "Not one of mine, I am afraid. If it has a pound sign on it I can help.",
+      "defaultPinReaction": "Nothing to add on that one, I am afraid. If it has a pound sign on it I can usually find something to say.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-15"
+        ],
+        "reaction": "That is my extract. The figures will have to speak for themselves."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -3635,6 +3641,12 @@ export const CASE_03: CaseDefinition = {
       "bio": "Still works one day a week as a doctor in acute medicine. Three months into the job and working through what she was left.",
       "openingLine": "Hello. I have an hour before clinic. Ask me about the hazard log, that is the part I own.",
       "defaultPinReaction": "I do not think I can add anything on that one. My side is the hazard log and the safety case.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-07"
+        ],
+        "reaction": "Yes, I keep that log. I have nothing to add to the entry."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -3700,7 +3712,18 @@ export const CASE_03: CaseDefinition = {
       "slotCost": 2,
       "bio": "Employee number six. Customers have his mobile number and use it. Has not taken two weeks off together since 2023.",
       "openingLine": "Sorry, sorry, one second. Right. The phone is face down. Fire away.",
-      "defaultPinReaction": "Not my patch, that. Leeds would know.",
+      "defaultPinReaction": "Nothing to add to that, sorry. I would only be filling the silence.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "d13-p04",
+          "d13-p05",
+          "d13-p06",
+          "d13-p10",
+          "d13-p11"
+        ],
+        "reaction": "I wrote that, yes. Nothing to add to it."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -3772,6 +3795,12 @@ export const CASE_03: CaseDefinition = {
       "bio": "Physicist by training. Built the attendance predictor twice and is proud of the second one.",
       "openingLine": "Hi! Is this about the predictor? People usually only want to know if it is AI. It is mostly counting.",
       "defaultPinReaction": "I would be guessing. I live in the reporting store and do not get out much.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-19"
+        ],
+        "reaction": "That is mine. I wrote down what I had, and I have nothing more."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -3837,7 +3866,13 @@ export const CASE_03: CaseDefinition = {
       "slotCost": 2,
       "bio": "Ran a mobile network’s night desk for nine years. Keeps the carrier contacts on a laminated card.",
       "openingLine": "Good morning. I have the September timeline printed, if that is what you came for.",
-      "defaultPinReaction": "I have not worked on that. I do texts, app messages and paper.",
+      "defaultPinReaction": "I have nothing to add to that. Texts, app messages and paper, ask me anything.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-14"
+        ],
+        "reaction": "I wrote that one. I would not change the words today."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -3903,6 +3938,19 @@ export const CASE_03: CaseDefinition = {
       "bio": "Has answered some two hundred supplier questionnaires. Carries the Ellerwick bid and the incident tracker.",
       "openingLine": "Lovely to put a face to the name. Everything should be in the pack, but do ask.",
       "defaultPinReaction": "I would want to check that with the owner before I said anything on the record.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-06",
+          "d13-p07",
+          "d13-p08",
+          "d13-p09",
+          "d22-p07",
+          "d22-p08",
+          "d22-p09"
+        ],
+        "reaction": "That went out under my name. I have nothing to add on the record."
+      },
       "questions": [
         {
           "id": "p06-q01",

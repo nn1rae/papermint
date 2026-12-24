@@ -562,6 +562,7 @@ export const CASE_05: CaseDefinition = {
         "text": "Skarrow Ness, ground level, drawing SN-07. Redrawn 1 October 2026 to add Nightfold equipment. Doors carry the numbers used in the door record.",
         "contextLabel": "Site plan · Title block"
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 686,
       "zones": [
@@ -4109,7 +4110,13 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-three. Eleven years of nights, and a lighthouse tender before that. Keeps the book and the soup.",
       "openingLine": "Sit where the robot sits. It will not mind, it has gone to charge. What do you want to know?",
-      "defaultPinReaction": "That is daytime business. Ask somebody who sleeps at night.",
+      "defaultPinReaction": "I’ve nothing to add to that. Ask me again at three in the morning.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-11"
+        ],
+        "reaction": "That’s our book, his and mine. What we had to say, we put in it."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -4170,7 +4177,13 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 1,
       "bio": "Fifty-eight. Widowed this year. Writes short sentences and means them. His daughter works nights as well.",
       "openingLine": "I am not much of a talker. Go on, though.",
-      "defaultPinReaction": "Could not tell you. Sorry.",
+      "defaultPinReaction": "Nothing to add to that. Sorry.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-11"
+        ],
+        "reaction": "That is our book. I would sooner write than talk. Sorry."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -4232,6 +4245,12 @@ export const CASE_05: CaseDefinition = {
       "bio": "Objects conservator, nine years at Skarrow. Does the crossword with Dilys at the change of shift. Would like better air and fewer meetings.",
       "openingLine": "Mind the bell. Yes, it is about the clock. It is always about the clock.",
       "defaultPinReaction": "I would only be guessing, and I am paid not to.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-16"
+        ],
+        "reaction": "That is my notebook. I write down what I see, and then I stop."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -4292,7 +4311,16 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 1,
       "bio": "Keeps the ledger, the loan files and the only key to the clock case. Has slept badly since 6 November.",
       "openingLine": "I have brought the ledger. I always bring the ledger.",
-      "defaultPinReaction": "That is not in my files, so I had better not say.",
+      "defaultPinReaction": "I had better not add anything to that. It is how mistakes get into files.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-06",
+          "d23-p01",
+          "d23-p02",
+          "d23-p03"
+        ],
+        "reaction": "That is mine. I have nothing to add, and I would do it in pencil if I had."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -4359,7 +4387,7 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 2,
       "bio": "Twenty-nine. Asked for the night shift. Knows the telephone number of the Skarrow mess room by heart, for two reasons.",
       "openingLine": "You have met my dad, then. Is he eating?",
-      "defaultPinReaction": "I only see what is on my board. That was not on it.",
+      "defaultPinReaction": "I’ve nothing to add to that one. I’m better with my board.",
       "questions": [
         {
           "id": "p05-q01",
@@ -4418,7 +4446,14 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 2,
       "bio": "Built the first robot in a garage and still calls it the good one. Answers the question you asked, and then stops.",
       "openingLine": "I can give you the short answer or the drawing. Which?",
-      "defaultPinReaction": "Not my part of the machine. I would have to look it up.",
+      "defaultPinReaction": "I have nothing to add to that. I would have to look it up.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-12",
+          "doc-22"
+        ],
+        "reaction": "That came from me. I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -4501,7 +4536,13 @@ export const CASE_05: CaseDefinition = {
       "slotCost": 1,
       "bio": "Runs buildings, budgets and buckets. The buckets are for the roof. Found the supplier at a trade fair.",
       "openingLine": "Come in, mind the bucket. I have half an hour before the roofer.",
-      "defaultPinReaction": "You would have to ask Collections. I do walls.",
+      "defaultPinReaction": "Nothing to add there. I do walls.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-20"
+        ],
+        "reaction": "That is my paper. I stand by the length of it, which is short."
+      },
       "questions": [
         {
           "id": "p07-q01",

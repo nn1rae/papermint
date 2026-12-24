@@ -134,7 +134,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     })),
     ...evaluation.misjudged.map((f) => ({
       key: f.playerFinding.id,
-      text: `Partly right: ${f.solutionFinding.title}`,
+      text: `Not quite: ${f.solutionFinding.title}`,
       points: outOf(f.pointsAwarded, MAX_FINDING_POINTS),
       notes: f.issues,
     })),

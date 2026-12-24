@@ -661,6 +661,12 @@ export const SHORT_17: CaseDefinition = {
       "bio": "Retired school cook, 68. The third Keeper in her family. Her hands are nicked all over.",
       "openingLine": "Sit there, where you cannot see in. There is shortbread. There is always shortbread.",
       "defaultPinReaction": "You would have to ask somebody who goes out more.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03"
+        ],
+        "reaction": "That is my book. I am afraid that it is all I know, written down."
+      },
       "questions": [
         {
           "id": "p01-q01",

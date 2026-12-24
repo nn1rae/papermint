@@ -4875,7 +4875,13 @@ export const CASE_16: CaseDefinition = {
       "slotCost": 1,
       "bio": "Eighty-four. Taught the island to read and has not stopped. Keeps a page of tide times, a red pen and her own counsel.",
       "openingLine": "The cat has the good chair. You may have the piano stool. You may ask me one question at a time, and I should like it to have a verb in it.",
-      "defaultPinReaction": "I have no opinion on that. I notice that somebody has split an infinitive in it.",
+      "defaultPinReaction": "I have no opinion on that, beyond its punctuation.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-09"
+        ],
+        "reaction": "I wrote that. You will find no errors of grammar in it, and I have nothing to add."
+      },
       "questions": [
         {
           "id": "i01-q1",
@@ -5032,7 +5038,14 @@ export const CASE_16: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-six. Thirty-one years with a flag. Uses about nine words a day and is careful where he puts them.",
       "openingLine": "Mind the weed.",
-      "defaultPinReaction": "Couldn’t say.",
+      "defaultPinReaction": "Nothing to add.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-11",
+          "doc-16"
+        ],
+        "reaction": "My name’s on that. Nothing to add."
+      },
       "questions": [
         {
           "id": "i02-q1",
@@ -5230,6 +5243,17 @@ export const CASE_16: CaseDefinition = {
       "bio": "Fifty-eight. Has never sent an unkind sentence, or a short one. Has a drawer for letters that she decided not to post.",
       "openingLine": "Oh, do come in, and please forgive the stairs, which I always feel are rather a lot to ask of somebody one has only just met.",
       "defaultPinReaction": "I am so sorry. I do not think that I can help with that, and I do wish that I could.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d05-p11",
+          "d05-p12",
+          "d05-p13",
+          "doc-07",
+          "doc-08",
+          "doc-19"
+        ],
+        "reaction": "Oh, I am so sorry, that is my copy. I do not think that I can add anything to it."
+      },
       "questions": [
         {
           "id": "i03-q1",
@@ -5337,7 +5361,13 @@ export const CASE_16: CaseDefinition = {
       "slotCost": 1,
       "bio": "Forty-seven. Two surgeries with a sea between them. Eats while walking and thinks while eating.",
       "openingLine": "Walk with me, I have eleven minutes and half a sandwich. Do you want the other half?",
-      "defaultPinReaction": "Not medical, not a sandwich. Can’t help you.",
+      "defaultPinReaction": "Nothing to add to that. If it turns into a patient or a sandwich, call me.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-18"
+        ],
+        "reaction": "My diary. I write it between patients, so that is all there is."
+      },
       "questions": [
         {
           "id": "i04-q1",
@@ -5433,7 +5463,7 @@ export const CASE_16: CaseDefinition = {
       "slotCost": 1,
       "bio": "Thirty-three. Answers lifts, alarms and one hut. Sings to people who are frightened. Lives forty miles from the sea and has never been.",
       "openingLine": "Hello, you’re through to Temperance. Are you safe where you are? Sorry. Habit.",
-      "defaultPinReaction": "That’s nothing I’d have seen from this chair, love. I only get the voices.",
+      "defaultPinReaction": "I’ve nothing to add to that, love. I only get the voices.",
       "questions": [
         {
           "id": "i05-q1",
@@ -5537,7 +5567,15 @@ export const CASE_16: CaseDefinition = {
       "slotCost": 2,
       "bio": "Thirty-six. Built Ebbward in a shed with a dog in it. Lodges with the warden when the tide keeps her, and has not told him everything.",
       "openingLine": "Shift the herring and sit down. I’ve been up since the first road. What’s broken?",
-      "defaultPinReaction": "Not one of mine. If it had a bolt in it I’d know it.",
+      "defaultPinReaction": "Nothing to add to that one. If it had a bolt in it I’d find something.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-04",
+          "doc-14",
+          "doc-16"
+        ],
+        "reaction": "My name’s on that. It’s tight enough. I’ll leave it."
+      },
       "questions": [
         {
           "id": "i06-q1",
@@ -5817,6 +5855,17 @@ export const CASE_16: CaseDefinition = {
       "bio": "Fifty-four. Sold his boat last year and does not say why. Charming about concrete and vague about money.",
       "openingLine": "Come in, come in. Don’t mind her, she only looks like that. Do you know what you are standing on? C40, with a brushed finish.",
       "defaultPinReaction": "Ah. Now that I should have to look up. Shall I ask Olga?",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-03",
+          "d05-p08",
+          "d05-p09",
+          "d05-p10",
+          "doc-06"
+        ],
+        "reaction": "Ah. Now that one is mine. I should only spoil it by adding to it."
+      },
       "questions": [
         {
           "id": "i07-q1",

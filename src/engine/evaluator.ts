@@ -1,3 +1,4 @@
+import { CSF_FUNCTION_NAMES } from './frameworks';
 import { buildPinRegistry, pinLabel, pinPlace } from './pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 import type {
@@ -9,6 +10,7 @@ import type {
   PlayerSubmission,
   RiskLevel,
   SolutionFinding,
+  StatementOption,
   VerdictChoice,
 } from './types';
 
@@ -69,6 +71,9 @@ export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: numbe
 export const MAX_FINDING_POINTS = 20;
 export const MAX_CLAUSES = 3;
 export const CLAUSE_STAKE = 2;
+
+/** The least a partly right finding earns from version 5 on, however sure the player was. */
+export const MIN_PARTIAL_POINTS = 3;
 
 /** Points lost for each step that a likelihood or an impact is off. */
 export const RATING_STEP_COST = 3;
@@ -149,6 +154,9 @@ export function evaluateCaseSubmission(
       : pf.pinIds;
 
   const candidates: CandidateMatch[] = [];
+  const { claims, evidence, impacts } = caseDef.statementParts;
+  const wrongPart = (label: string, parts: StatementOption[], rightId: string) =>
+    `“${label}” does not fit this problem. The right choice was: “${parts.find((p) => p.id === rightId)?.text}”`;
 
   playerFindings.forEach((pf, pIdx) => {
     solution.findings.forEach((sf, sIdx) => {
@@ -202,25 +210,31 @@ export function evaluateCaseSubmission(
 
     const issues: string[] = [];
     if (!cand.claimMatch) {
-      issues.push('Selected an inaccurate statement of what the supplier claimed.');
+      issues.push(wrongPart('What was claimed', claims, sf.claimPartId));
     }
     if (!cand.evidencePartMatch) {
-      issues.push('Selected an inaccurate summary of what the underlying evidence shows.');
+      issues.push(wrongPart('What the evidence shows', evidence, sf.evidencePartId));
     }
     if (!cand.impactPartMatch) {
-      issues.push('Selected a mismatched governance or regulatory risk rationale.');
+      issues.push(wrongPart('Why it matters', impacts, sf.impactPartId));
     }
     if (cand.matchedGroupCount < 2) {
       issues.push(
-        `Attached corroborating pins from ${cand.matchedGroupCount} relevant independent source(s); at least 2 independent sources were needed.`
+        cand.matchedGroupCount === 0
+          ? 'Nothing you pinned supports this problem. You need two separate sources that do.'
+          : 'Only one source among your pins supports this problem. Your other pins do not add a second one, and you need two.'
       );
     }
 
     const lDist = riskDistance(pf.likelihood, sf.likelihood);
     const iDist = riskDistance(pf.impact, sf.impact);
     if (lDist > 1 || iDist > 1) {
+      const tooFar = 'A rating that is two steps off makes a finding only partly right.';
+      // From version 4 on, the rating note below gives the ratings.
       issues.push(
-        `Risk severity materially miscalibrated (rated ${pf.likelihood.toUpperCase()} / ${pf.impact.toUpperCase()} vs expected ${sf.likelihood.toUpperCase()} / ${sf.impact.toUpperCase()}).`
+        version >= 4
+          ? tooFar
+          : `You rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}. ${tooFar}`
       );
     }
 
@@ -248,7 +262,7 @@ export function evaluateCaseSubmission(
       }
       if (!csfExact) {
         pts -= 2;
-        notes.push(`−2: you chose NIST CSF ${pf.csfFunction}, and ${sf.csfFunction} fits better.`);
+        notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`);
       }
       if (ratingCost > 0) {
         pts -= ratingCost;
@@ -267,13 +281,16 @@ export function evaluateCaseSubmission(
       });
     } else {
       if (!csfExact) {
-        issues.push(`Mapped to NIST CSF ${pf.csfFunction} rather than ${sf.csfFunction}.`);
+        issues.push(
+          `You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`
+        );
       }
       // Charged here too, or a rating two steps off could pay more than one that is one step off.
       if (ratingCost > 0) issues.push(ratingNote);
       const credit = Math.max(0, Math.max(4, Math.min(11, cand.affinity)) - ratingCost);
+      const least = version >= 5 ? Math.min(credit, MIN_PARTIAL_POINTS) : 0;
       const pts =
-        version >= 2 ? Math.max(0, credit - partialCreditCut(pf)) : credit;
+        version >= 2 ? Math.max(least, credit - partialCreditCut(pf)) : credit;
       if (pts < credit) {
         issues.push(
           `You were ${pf.confidence}, so this partly right finding earned ${pts} instead of ${credit} points.`
@@ -311,8 +328,7 @@ export function evaluateCaseSubmission(
       pinIdsOf(pf).some((pid) => wc.relatedPinIds.includes(pid))
     );
 
-    let reason =
-      'Unsupported accusation: the cited evidence does not substantiate a material control failure or misrepresentation.';
+    let reason = 'What you pinned does not show that anything is wrong here.';
     if (matchedAlarm) {
       reason = `False alarm (${matchedAlarm.title}): ${matchedAlarm.explanation}`;
     } else if (matchedControl) {

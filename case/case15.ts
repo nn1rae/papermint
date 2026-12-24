@@ -6224,7 +6224,15 @@ export const CASE_15: CaseDefinition = {
       "slotCost": 2,
       "bio": "Seventy-one. Was a magician’s assistant and has been sawn in half about eleven hundred times. Approves of people who hold still.",
       "openingLine": "Sit there. Not there, that one is a trick chair. You may have ten minutes, and you may have a peppermint.",
-      "defaultPinReaction": "Dear, I have no idea what that is, and I am looking straight at it.",
+      "defaultPinReaction": "Dear, I have nothing to say about that, and I am looking straight at it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-01",
+          "doc-06",
+          "doc-23"
+        ],
+        "reaction": "Dear, my name is on it. I never add to a thing once I have signed it."
+      },
       "questions": [
         {
           "id": "i01-q1",
@@ -6337,7 +6345,15 @@ export const CASE_15: CaseDefinition = {
       "slotCost": 2,
       "bio": "Fifty-four. Dresses in black, carries three pencils and talks in cues. Does not trust anything that cannot be tied to a rope.",
       "openingLine": "Stand by, visitor. Visitor, go. Mind the cable. That is the good chair, so you can’t have it.",
-      "defaultPinReaction": "Nothing on my book for that. Next cue.",
+      "defaultPinReaction": "Nothing to add on that. Next cue.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-05",
+          "doc-09",
+          "doc-12"
+        ],
+        "reaction": "That’s my paperwork. It’s called as written. Next cue."
+      },
       "questions": [
         {
           "id": "i02-q1",
@@ -6484,6 +6500,12 @@ export const CASE_15: CaseDefinition = {
       "bio": "Sixty-three. Grand, courteous and damp. Dries his boots with the racing pages. Will not complain, and then does it in blank verse.",
       "openingLine": "Come in, come in. Forgive the boots. That is Saturday at Redcar you can smell. It never ran so well as when it dried a boot.",
       "defaultPinReaction": "I am a simple drowned man, my friend. Ask me something in my own depth.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-24"
+        ],
+        "reaction": "My log, my friend! Every word in my own hand. I have no more words."
+      },
       "questions": [
         {
           "id": "i03-q1",
@@ -6584,7 +6606,7 @@ export const CASE_15: CaseDefinition = {
       "slotCost": 1,
       "bio": "Twenty-nine. A trained dancer with the softest voice in the building. Learned the part from Vivienne’s prompt book and talks to its margins. Notices a good deal, and waits to be asked.",
       "openingLine": "Hello. You’ll have to come closer, I’m sorry. Did you get home all right last time? Oh, you haven’t been. I ask everybody.",
-      "defaultPinReaction": "I don’t think I know about that. I’m sorry. I could ask the book.",
+      "defaultPinReaction": "I don’t think I can add to that. I’m sorry. I could ask the book.",
       "questions": [
         {
           "id": "i04-q1",
@@ -6782,7 +6804,15 @@ export const CASE_15: CaseDefinition = {
       "slotCost": 2,
       "bio": "Thirty-eight. Exact and tired. Will tell the truth to anybody who asks an exact question. Names her test cues after puddings.",
       "openingLine": "Yes. Hello. I am up a ladder, but it is a good ladder. Ask me things that have an answer.",
-      "defaultPinReaction": "I do not know. I would have to measure it.",
+      "defaultPinReaction": "I have nothing to add. I would have to measure it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "doc-14",
+          "doc-18"
+        ],
+        "reaction": "I wrote this. I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "i06-q1",
@@ -6917,6 +6947,12 @@ export const CASE_15: CaseDefinition = {
       "bio": "Sixty-six. First in every morning but Sunday. Knows every lamp and stain in the place. Does not believe in ghosts, and says good morning to the house in case.",
       "openingLine": "Wipe your feet. Not on that, that’s a prop. Have you said good morning to it? Well, go on.",
       "defaultPinReaction": "I don’t do paper, love. I do floors.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-13"
+        ],
+        "reaction": "That’s my card, love. If it’s on there, that’s all I’ve got on it."
+      },
       "questions": [
         {
           "id": "i07-q1",

@@ -420,6 +420,7 @@ export const CASE_06: CaseDefinition = {
         "contextLabel": "Plan · Title block",
         "text": "Tansy Row, stage 2. Drawn by Florian Dashwick, designer, 18 January 2027. Please do not move anything without asking me."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 686,
       "zones": [
@@ -5048,7 +5049,14 @@ export const CASE_06: CaseDefinition = {
       "slotCost": 2,
       "bio": "Seventy-one. About nine thousand questions, two fountain pens and a parrot called Semicolon. Has stopped coming to the pub.",
       "openingLine": "If it is the bees, I have said all I am going to say. If it is not the bees, you may have a biscuit.",
-      "defaultPinReaction": "That is machinery. I use a pen.",
+      "defaultPinReaction": "I have nothing to add to that. If I had, I would use a pen.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-10",
+          "doc-13"
+        ],
+        "reaction": "That is my own work. I have already chosen the words once."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -5128,7 +5136,14 @@ export const CASE_06: CaseDefinition = {
       "slotCost": 1,
       "bio": "Twenty years a magistrates’ clerk before television. Carries scissors, a seal book and a key on a red ribbon.",
       "openingLine": "Ask me anything. I shall tell you if I know it, and I shall tell you how I know it.",
-      "defaultPinReaction": "I have no record of that, so I shall not guess.",
+      "defaultPinReaction": "I have nothing further on that, so I shall not guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-05",
+          "doc-17"
+        ],
+        "reaction": "I drew that up. It should be read as written, and I shall not paraphrase it."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -5192,7 +5207,18 @@ export const CASE_06: CaseDefinition = {
       "slotCost": 1,
       "bio": "Runs the studio with two fingers and a look. Turns the cat. Mother-in-law of the supplier’s engineer, and stricter with him for it.",
       "openingLine": "Walk with me. If I stop, stop.",
-      "defaultPinReaction": "Not on my floor, not my problem. Try the desk.",
+      "defaultPinReaction": "Nothing from me on that. Moving on.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-04",
+          "doc-08",
+          "d09-p01",
+          "d09-p02",
+          "d09-p03",
+          "doc-19"
+        ],
+        "reaction": "That’s mine. If I’d had more to say I’d have used a bigger sheet."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -5256,7 +5282,13 @@ export const CASE_06: CaseDefinition = {
       "slotCost": 1,
       "bio": "Forty-one years in signal boxes. Lost on a tie-break. Writes in green ink because his late wife bought him a box of it.",
       "openingLine": "I will be brief. I have it written down. It is nine pages.",
-      "defaultPinReaction": "I was not there for that. I will not swear to what I did not see.",
+      "defaultPinReaction": "I have nothing to add to that. I will not swear to more than I saw.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-18"
+        ],
+        "reaction": "Those are my prices. A price says all that I have to say."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -5320,6 +5352,13 @@ export const CASE_06: CaseDefinition = {
       "bio": "Thirty-three. Built most of the kit and labels every cable. Married to Bea’s daughter, and would like to be asked about something else.",
       "openingLine": "Mind the tape. If this is about my mother-in-law’s coat, I never touched it.",
       "defaultPinReaction": "I would have to look that up, and I would rather do that than guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-11",
+          "doc-16"
+        ],
+        "reaction": "That one’s mine. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -5401,6 +5440,12 @@ export const CASE_06: CaseDefinition = {
       "bio": "Used to pin Perry into his waistcoats. Built Limebox on his dressing-room floor. Enid’s goddaughter. Smiles before each answer.",
       "openingLine": "How is everybody? Is Perry eating? Ask me anything at all.",
       "defaultPinReaction": "That is one for Tunde. He is the clever one.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02"
+        ],
+        "reaction": "I sent that one in! I’ve nothing to add. I used up all my adjectives."
+      },
       "questions": [
         {
           "id": "p07-q01",

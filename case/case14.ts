@@ -5606,7 +5606,13 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 2,
       "bio": "Seventy-one. Drove cranes at the docks for thirty-eight years. Short sentences and exact times.",
       "openingLine": "Gate. Thank you. Keep your voice down, the gentleman’s asleep.",
-      "defaultPinReaction": "Can’t help you. I did cranes.",
+      "defaultPinReaction": "Nothing to add to that. I did cranes.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-24"
+        ],
+        "reaction": "I filled that in. It asked, I answered. Nothing to add."
+      },
       "questions": [
         {
           "id": "i01-q1",
@@ -5796,7 +5802,13 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-eight. A district nurse for forty years. Brisk, warm, and calls everybody “my love”, with one exception.",
       "openingLine": "Come through, my love. Mind the beans. No, not that way. This way.",
-      "defaultPinReaction": "That’s not one of mine, my love. I’d only be guessing, and I never guess with other people watching.",
+      "defaultPinReaction": "I’ve nothing to add to that, my love. I’d only be guessing, and I never guess with other people watching.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-22"
+        ],
+        "reaction": "That’s my diary, my love. I’ve nothing to add, and I’d thank you not to read ahead."
+      },
       "questions": [
         {
           "id": "i02-q1",
@@ -6302,7 +6314,14 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 2,
       "bio": "Twenty-seven. Grew up on a fairground. Names every camera, and says goodnight to all 44 of them.",
       "openingLine": "Boots on or off, it makes no odds. It’s a van.",
-      "defaultPinReaction": "Not a camera, not a cable, not mud. You want somebody indoors.",
+      "defaultPinReaction": "Nothing to add on that one. I’m better with cameras, cables and mud.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-05",
+          "doc-12"
+        ],
+        "reaction": "That’s mine. Ignore the muddy thumbprint. I’ve nothing to add."
+      },
       "questions": [
         {
           "id": "i04-q1",
@@ -6470,7 +6489,7 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 1,
       "bio": "Seventy-four. Sold coal by the sack. Whispers near the scale, because it is working.",
       "openingLine": "(Whispering.) Stand there. Not on the plate. She’s settling.",
-      "defaultPinReaction": "(Whispering.) That’s not a weight, so I’ve no opinion of it.",
+      "defaultPinReaction": "(Whispering.) I’ve nothing to add. I only add weights.",
       "questions": [
         {
           "id": "i05-q1",
@@ -6719,7 +6738,13 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 1,
       "bio": "Fifty-eight. Looks into mouths all week and into pumpkins at weekends. Uses the same mirror, after boiling.",
       "openingLine": "Do come in. A little wider. The door, I mean. Force of habit.",
-      "defaultPinReaction": "I’m afraid that I see nothing there, and I have looked quite closely.",
+      "defaultPinReaction": "I’m afraid that I have nothing to add, and I have looked quite closely.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-17"
+        ],
+        "reaction": "That is my own sheet. A judge does not add remarks after the bell."
+      },
       "questions": [
         {
           "id": "i06-q1",
@@ -6918,7 +6943,17 @@ export const CASE_14: CaseDefinition = {
       "slotCost": 1,
       "bio": "Eighty-four. Sent stores to lighthouses until there was nobody left in them. Answers every letter by return.",
       "openingLine": "How very kind of you to come. Do sit. I have put out the good cups.",
-      "defaultPinReaction": "I am so sorry. I have read it twice, and I do not think that it is in the magazine.",
+      "defaultPinReaction": "I am so sorry. I have read it twice, and I have nothing to add to it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d08-p01",
+          "d08-p02",
+          "d08-p03",
+          "d08-p04",
+          "d08-p05"
+        ],
+        "reaction": "I am so sorry. I wrote that. I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "i07-q1",

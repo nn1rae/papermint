@@ -9,7 +9,7 @@ const PAUSE_MS = 1200;
 
 const OUTCOMES = {
   caught: { stamp: 'HELD UP', text: 'The committee agrees.' },
-  misjudged: { stamp: 'PARTLY RIGHT', text: 'There is a problem here, but not quite this one.' },
+  misjudged: { stamp: 'NOT QUITE', text: 'There is a real problem here, but part of your finding is wrong.' },
   accused: { stamp: 'FALSE ALARM', text: 'Your evidence does not show a real problem.' },
   duplicate: { stamp: 'SAID ALREADY', text: 'Another of your findings covers this.' },
 };
@@ -42,7 +42,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
     return new Map<string, { kind: keyof typeof OUTCOMES; points: number; notes: readonly string[] }>([
       ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded, notes: f.notes }] as const),
       ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded, notes: f.issues }] as const),
-      ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [] }] as const),
+      ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [f.reason] }] as const),
       ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0, notes: [] }] as const),
     ]);
   }, [caseDef, state.findings, submission]);

@@ -420,6 +420,7 @@ export const CASE_07: CaseDefinition = {
         "contextLabel": "Plan · Title block",
         "text": "The Whimbrel, engine end at the top. Redrawn 7 December 2026 after the third coach was fitted. N. Tobbington, Marl Lane."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 520,
       "zones": [
@@ -4721,7 +4722,13 @@ export const CASE_07: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-one. Thirty-six years on the Whimbrel. Knows how four hundred people take their tea. Has not slept well since January.",
       "openingLine": "Sit down, you’re swaying. You get used to it. Tea?",
-      "defaultPinReaction": "That’s not one of mine. I could tell you who takes sugar, if it helps.",
+      "defaultPinReaction": "Nothing to add to that one. I could tell you who takes sugar, if it helps.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-21"
+        ],
+        "reaction": "That’s my notebook. I’ve nothing to add, but I’d like it back."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -4795,7 +4802,14 @@ export const CASE_07: CaseDefinition = {
       "slotCost": 2,
       "bio": "Fifty-nine. Wrote the Night Rules, all fourteen editions. Was married to the night steward for nineteen years and now sees him three nights a week.",
       "openingLine": "You have twenty minutes. After that we are in a tunnel and I cannot hear anybody.",
-      "defaultPinReaction": "I dare say. It is not something I had to deal with.",
+      "defaultPinReaction": "I dare say. I have nothing to add to it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-09",
+          "doc-13"
+        ],
+        "reaction": "I wrote that. I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -4852,7 +4866,13 @@ export const CASE_07: CaseDefinition = {
       "slotCost": 1,
       "bio": "Forty-eight. Two gas rings, one good pan. At war with a kitchen screen.",
       "openingLine": "If you lean on that, you will be wearing it. Good. Now we can talk.",
-      "defaultPinReaction": "Is it food? Then it is not my department.",
+      "defaultPinReaction": "I have nothing to add to that. I could add salt.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-15"
+        ],
+        "reaction": "That is my sheet. It is seasoned to taste. I would leave it."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -4911,7 +4931,14 @@ export const CASE_07: CaseDefinition = {
       "slotCost": 2,
       "bio": "Forty-four. Keeps six coaches running with a lamp, a kettle and a tin of odd buttons.",
       "openingLine": "Mind the pit. What’s she done now?",
-      "defaultPinReaction": "Not in my book, not my problem.",
+      "defaultPinReaction": "Nothing to add. If I had, I’d put it in a book.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "doc-14"
+        ],
+        "reaction": "That’s mine. If there was more, I’d have written more."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -4974,6 +5001,15 @@ export const CASE_07: CaseDefinition = {
       "bio": "Seventy-nine. Until the hip, went north on the second Thursday of every month to visit a sister. The sister moved to Portugal in 2011.",
       "openingLine": "You’ve come about the floor. It was a perfectly clean floor.",
       "defaultPinReaction": "I’m afraid I was lying down for most of it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d10-p01",
+          "d10-p02",
+          "d10-p03",
+          "d10-p04"
+        ],
+        "reaction": "I did write that. I was sitting up at the time."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -5034,6 +5070,16 @@ export const CASE_07: CaseDefinition = {
       "bio": "Thirty-one. Grew up on this train, in the sense that she learned to walk between Crewe and Carlisle. Puts bird stickers on things.",
       "openingLine": "You’ll have worked out whose daughter I am. Everybody does by Perth.",
       "defaultPinReaction": "I’d have to look that up, and I’d rather not guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-17",
+          "doc-20",
+          "d22-p03",
+          "d22-p04",
+          "d22-p05"
+        ],
+        "reaction": "That’s mine. I’d rather let it stand than add to it off the top of my head."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -5142,6 +5188,15 @@ export const CASE_07: CaseDefinition = {
       "bio": "Forty-two. Came from hotels. Once put heated towel rails on a train with no spare electricity.",
       "openingLine": "Before you say anything, the towel rails were a trial.",
       "defaultPinReaction": "I’d take that to Isla. She’s very good on detail.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d22-p08",
+          "d22-p09",
+          "d22-p10",
+          "doc-24"
+        ],
+        "reaction": "My words, yes. I thought that they read rather well."
+      },
       "questions": [
         {
           "id": "p07-q01",

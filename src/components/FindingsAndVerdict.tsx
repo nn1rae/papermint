@@ -61,21 +61,49 @@ const StatementSelect: React.FC<{
   value: string;
   options: StatementOption[];
   onChange: (value: string) => void;
-}> = ({ id, label, value, options, onChange }) => (
-  <div>
-    <label htmlFor={id} className="mono-kicker" style={{ display: 'block', marginBottom: '6px' }}>
-      {label}
-    </label>
-    <select id={id} className="dd-select" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Choose…</option>
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.text}
+}> = ({ id, label, value, options, onChange }) => {
+  const [filter, setFilter] = useState('');
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = options.filter((o) => words.every((w) => o.text.toLowerCase().includes(w)));
+  // The choice stays listed, or the menu would look empty while the finding still holds it.
+  const shown = options.filter((o) => o.id === value || matches.includes(o));
+  return (
+    <div>
+      <label htmlFor={id} className="mono-kicker" style={{ display: 'block', marginBottom: '6px' }}>
+        {label}
+      </label>
+      <input
+        type="search"
+        className="dd-input"
+        style={{ marginBottom: '6px' }}
+        aria-label={`Filter by word: ${label}`}
+        placeholder="Filter by word"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        // Enter would submit the whole finding.
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+      />
+      <select
+        id={id}
+        className="dd-select"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setFilter('');
+        }}
+      >
+        <option value="">
+          {words.length === 0 ? 'Choose…' : `Choose… (${matches.length} of ${options.length} match)`}
         </option>
-      ))}
-    </select>
-  </div>
-);
+        {shown.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+};
 
 /** One optional choice in the treatment plan. */
 function PlanSelect<Key extends string>({
@@ -323,8 +351,14 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   >
                     {saved?.id === f.id && (
                       <p role="status" className="saved-note">
-                        <strong>Finding {idx + 1} saved.</strong> Add another below, or go on to the
-                        verdict.
+                        <strong>Finding {idx + 1} saved.</strong> Add another below, or{' '}
+                        <button
+                          type="button"
+                          className="quiet-text-btn"
+                          onClick={() => goToStep('verdict')}
+                        >
+                          go to the verdict
+                        </button>
                       </p>
                     )}
                     <div

@@ -424,6 +424,7 @@ export const CASE_08: CaseDefinition = {
         "contextLabel": "Plan · Title block",
         "text": "Warehouse 2, with the office and the yard. Drawn for the trial, 28 September 2026, from the 1911 plan and a tape measure. W. Auchterby."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 460,
       "zones": [
@@ -4914,6 +4915,12 @@ export const CASE_08: CaseDefinition = {
       "bio": "Fifty-eight. Has moved every cask in the place at least twice. Knows that people are talking, and has gone quiet about it.",
       "openingLine": "Mind your head. Everybody minds it the second time.",
       "defaultPinReaction": "I move casks. That is not a cask.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-14"
+        ],
+        "reaction": "That’s my day book. It has the day in it. That’s all I have."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -4990,6 +4997,21 @@ export const CASE_08: CaseDefinition = {
       "bio": "Sixty-six. Thirty-eight years of ledgers without a blot of her own. Retires in September and has told nobody how she feels about it.",
       "openingLine": "You may sit there. Not that chair, it leans.",
       "defaultPinReaction": "I should want to see that in ink before I said anything.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "doc-04",
+          "doc-08",
+          "doc-11",
+          "doc-12",
+          "d19-p06",
+          "d19-p07",
+          "d19-p10",
+          "d19-p11",
+          "doc-22"
+        ],
+        "reaction": "That is in my ink, and I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -5094,6 +5116,12 @@ export const CASE_08: CaseDefinition = {
       "bio": "Forty-one. The only cooper on the island and the winner of every argument about it. Owns one cask herself and visits it.",
       "openingLine": "Talk while I hammer. I can hear you, it is a knack.",
       "defaultPinReaction": "If it is not made of oak I have no opinion.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-13"
+        ],
+        "reaction": "I wrote that list. I liked the casks better."
+      },
       "questions": [
         {
           "id": "p03-q01",
@@ -5142,6 +5170,15 @@ export const CASE_08: CaseDefinition = {
       "bio": "Twenty-nine. Came for the trial, learned to like the porridge, and has begun to say “aye” by accident.",
       "openingLine": "Can we do this outside? The office has ears, and they are mostly Wilma’s.",
       "defaultPinReaction": "I would have to look, and I would rather look than guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-17",
+          "doc-18",
+          "d19-p08",
+          "d19-p09"
+        ],
+        "reaction": "That one is mine. I wrote down what I had at the time."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -5217,7 +5254,16 @@ export const CASE_08: CaseDefinition = {
       "slotCost": 1,
       "bio": "Seventy-four. Retired piano tuner. Has kept every bus ticket since 1971 and can tell you why.",
       "openingLine": "I have prepared some figures. There are two copies.",
-      "defaultPinReaction": "That is not in my table. I could add it.",
+      "defaultPinReaction": "I have nothing to add to that. I could make a table of it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p01",
+          "d07-p02",
+          "d07-p03",
+          "d07-p04"
+        ],
+        "reaction": "That is my letter. I kept a copy, and a copy of the copy."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -5272,6 +5318,15 @@ export const CASE_08: CaseDefinition = {
       "bio": "Forty-nine. Has made every drop since 2003. Would rather be liked by the stills than by the board.",
       "openingLine": "I have eleven minutes until the spirit runs. Start.",
       "defaultPinReaction": "Ask my brother. He likes paper.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p09",
+          "d07-p10",
+          "d07-p11",
+          "d07-p12"
+        ],
+        "reaction": "I wrote that. I’ve nothing to add, and my brother will say that’s a first."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -5325,7 +5380,18 @@ export const CASE_08: CaseDefinition = {
       "slotCost": 1,
       "bio": "Forty-five. Came home from Leeds when his father died. Has a good suit and nowhere on the island to wear it.",
       "openingLine": "Coffee? It is the one thing here that is under ten years old.",
-      "defaultPinReaction": "I am the wrong Tolmarnock for that.",
+      "defaultPinReaction": "Nothing to add from this Tolmarnock.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p05",
+          "d07-p06",
+          "d07-p07",
+          "d07-p08",
+          "d19-p01",
+          "d19-p02"
+        ],
+        "reaction": "I wrote that. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "p07-q01",

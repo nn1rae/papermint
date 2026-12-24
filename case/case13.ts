@@ -4944,7 +4944,16 @@ export const CASE_13: CaseDefinition = {
       "slotCost": 1,
       "bio": "Sixty-three. Has kept other people’s things since 1997. Wears a loupe on a bootlace and brown gloves with the fingers cut off.",
       "openingLine": "Come through the flap and mind the birdcage. Everybody here is waiting for somebody, so we try not to shout.",
-      "defaultPinReaction": "I have not been introduced to that one.",
+      "defaultPinReaction": "I have nothing to add to that one, and I should not like to embroider it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-04",
+          "doc-05",
+          "doc-11",
+          "doc-22"
+        ],
+        "reaction": "That has my handwriting in it. I wrote it so that I need not remember it, and I have nothing to add."
+      },
       "questions": [
         {
           "id": "i01-q1",
@@ -5074,6 +5083,13 @@ export const CASE_13: CaseDefinition = {
       "bio": "Twenty-two. Asked for Whoseley in his interview for the job. Finishes other people’s sentences, and usually finishes them as something else.",
       "openingLine": "You’ll want to know about the, what is it, the biscuits. No? The system. Sorry. Sit anywhere that hasn’t got a hat on it.",
       "defaultPinReaction": "Is that the one that. No. I thought I knew what you were going to say.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-16",
+          "doc-22"
+        ],
+        "reaction": "Oh, that’s got my. Yes. My name’s on it. I’ve nothing to add, I just like seeing it."
+      },
       "questions": [
         {
           "id": "i02-q1",
@@ -5173,7 +5189,13 @@ export const CASE_13: CaseDefinition = {
       "slotCost": 1,
       "bio": "Sixty-one. Has driven round the halts since 2002. Speaks when there is weather.",
       "openingLine": "Eighth of May. Dry till four.",
-      "defaultPinReaction": "Wasn’t there. Couldn’t say.",
+      "defaultPinReaction": "Right. No. Nothing to add.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-12"
+        ],
+        "reaction": "My writing. Nothing to add."
+      },
       "questions": [
         {
           "id": "i03-q1",
@@ -5263,7 +5285,7 @@ export const CASE_13: CaseDefinition = {
       "slotCost": 1,
       "bio": "Eighty-three. Worked the Eskerby box for forty-six years. Carries a watch that is right and mentions it.",
       "openingLine": "Good afternoon. You are two minutes early, which is a courtesy. Do sit. Not that chair, if you would not mind. The other.",
-      "defaultPinReaction": "I am afraid that it was not on my section.",
+      "defaultPinReaction": "I am afraid that I have nothing to signal on that one.",
       "questions": [
         {
           "id": "i04-q1",
@@ -5346,7 +5368,24 @@ export const CASE_13: CaseDefinition = {
       "slotCost": 2,
       "bio": "Fifty-nine. Tunes pianos in schools and chapels. Writes a plain letter.",
       "openingLine": "Before you start, I have the number for the police. I have it twice, and two of the police.",
-      "defaultPinReaction": "That is nothing to do with me, or with George.",
+      "defaultPinReaction": "I do not think that I can tell you any more about that.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d18-p01",
+          "d18-p02",
+          "d18-p03",
+          "d18-p06",
+          "d18-p07",
+          "d18-p08",
+          "d18-p11",
+          "d18-p12",
+          "d18-p13",
+          "d18-p14",
+          "d18-p15",
+          "d18-p16"
+        ],
+        "reaction": "I wrote that. I wrote it out twice before I posted it. I cannot put it any better now."
+      },
       "questions": [
         {
           "id": "i05-q1",
@@ -5417,6 +5456,14 @@ export const CASE_13: CaseDefinition = {
       "bio": "Forty-one. Cries easily and is not embarrassed by it. Keeps an odd button on a chain round her neck.",
       "openingLine": "Is that the buffet behind you? Is that a real urn? I am sorry. Ask me anything.",
       "defaultPinReaction": "I would have to ask Emeka. He would tell you exactly that, and nothing else.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "d21-p04",
+          "d21-p05"
+        ],
+        "reaction": "Those are my words. I would only say them again, and with my hands this time."
+      },
       "questions": [
         {
           "id": "i06-q1",
@@ -5513,6 +5560,12 @@ export const CASE_13: CaseDefinition = {
       "bio": "Thirty-four. Answers the question that he was asked. Has noticed that people seldom ask the next one.",
       "openingLine": "I have an hour. I will answer what you ask. If you think that there is more to say, there usually is.",
       "defaultPinReaction": "That is not a question.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-06"
+        ],
+        "reaction": "I made that. You have not asked me anything about it."
+      },
       "questions": [
         {
           "id": "i07-q1",

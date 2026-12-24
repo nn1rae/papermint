@@ -5,6 +5,7 @@ import type {
   EvidenceDocument,
   GameState,
 } from '../engine/types';
+import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import type { DeskTool } from '../engine/career';
 import { isRequestListed } from '../engine/midweek';
@@ -22,6 +23,7 @@ interface InvestigationDeskProps {
   tools: readonly DeskTool[];
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
   onRequestDocument: (requestId: string) => void;
+  onReadEmail: () => void;
 }
 
 export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
@@ -30,9 +32,14 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   tools,
   onOpenDocument,
   onRequestDocument,
+  onReadEmail,
 }) => {
   const [logExpanded, setLogExpanded] = useState<boolean>(false);
   const [isFirstCase] = useState(() => loadCompletedCaseIds().length === 0);
+  const [isFirstFullCase] = useState(() => {
+    const done = loadCompletedCaseIds();
+    return !caseDef.isShort && !PLAYABLE_CASES.some((c) => !c.isShort && done.includes(c.id));
+  });
 
   const totalSlots = getTotalSlots(caseDef.schedule);
   const remainingSlots = Math.max(0, totalSlots - state.slotsSpent);
@@ -187,6 +194,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
               </h2>
               <p className="section-subtitle">
                 Reading is free. Open any file, and select a line to pin it.
+                {isFirstFullCase &&
+                  ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}
               </p>
             </div>
             <span className="quiet-meta-pill">
@@ -346,6 +355,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   >
                     {entry.detail}
                   </p>
+                )}
+                {entry.id.startsWith('log-midweek-') && (
+                  <button type="button" className="quiet-text-btn" onClick={onReadEmail}>
+                    Read email
+                  </button>
                 )}
               </div>
             </li>

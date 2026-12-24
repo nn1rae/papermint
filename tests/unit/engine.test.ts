@@ -5,8 +5,10 @@ import { claimAftermath, readAftermath } from '../../src/engine/aftermath';
 import { loadCaseResults, pickRandomCase, saveCaseResult } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import {
+  CONFIDENCE_STAKES,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
+  MIN_PARTIAL_POINTS,
   tallyConfidence,
 } from '../../src/engine/evaluator';
 import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
@@ -181,7 +183,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       csfFunction: sf.csfFunction,
       confidence,
     });
-    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2 | 3 | 4) =>
+    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2 | 3 | 4 | 5) =>
       evaluateCaseSubmission(DEMO_CASE, solution, findings, {
         verdict: 'reject',
         conditions: '',
@@ -204,7 +206,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(guess.duplicates).toEqual([]);
     expect(guess.wronglyAccused).toHaveLength(1);
 
-    const partial = (confidence: Confidence, version?: 2 | 4) =>
+    const partial = (confidence: Confidence, version?: 2 | 4 | 5) =>
       run([finding('a', confidence, otherEvidence)], version).misjudged[0].pointsAwarded;
     const full = partial('hunch');
     expect(partial('certain')).toBe(full);
@@ -215,6 +217,14 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     // Version 4 keeps both rules.
     expect(run(twice, 4).duplicates).toHaveLength(1);
     expect(partial('certain', 4)).toBe(0);
+
+    // Version 5 leaves a few points, but being surer still never pays more for a partly right finding.
+    expect(partial('certain', 5)).toBe(MIN_PARTIAL_POINTS);
+    expect(partial('likely', 5)).toBe(partial('likely', 4));
+    expect(partial('hunch', 5)).toBe(full);
+    // At even odds of right or partly right, Certain is still not the best answer.
+    const stake = (c: Confidence) => CONFIDENCE_STAKES[c].right + partial(c, 5);
+    expect(stake('certain')).toBeLessThan(stake('likely'));
   });
 
   it('counts any cell of a pinned register row, and starts a report without a verdict', () => {
@@ -457,6 +467,27 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       ]);
       expect(showings([early.key, full.key])).toMatchObject([{ recovered: true }]);
     }
+  });
+
+  it('answers for their own work with a line of its own, and never a clue', () => {
+    let checked = 0;
+    for (const caseDef of PLAYABLE_CASES) {
+      const pins = [...buildPinRegistry(caseDef).values()];
+      for (const person of caseDef.people) {
+        const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
+        const own = person.ownWork?.sourceOrPinIds ?? [];
+        for (const pin of pins) {
+          const cells = pin.cellIds ?? [pin.pinId];
+          if (cells.some((id) => triggers.has(id))) continue;
+          const isOwn = own.includes(pin.sourceId) || cells.some((id) => own.includes(id));
+          const reply = replyToPin(person, pin, { askedQuestionIds: [], triggeredReactionKeys: [] }, cells)!;
+          expect(reply.response).toBe(isOwn ? person.ownWork!.reaction : person.defaultPinReaction);
+          expect(reply.responsePinId).toBeUndefined();
+          if (isOwn) checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('rejects timed reactions that cannot be recovered or that a finding depends on', () => {

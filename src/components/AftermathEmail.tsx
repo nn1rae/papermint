@@ -90,16 +90,22 @@ interface EmailBarProps {
   subject: string;
   accent: 'coral' | 'amber';
   onRead: () => void;
+  onDismiss: () => void;
 }
 
-export const EmailBar: React.FC<EmailBarProps> = ({ kicker, subject, accent, onRead }) => (
+export const EmailBar: React.FC<EmailBarProps> = ({ kicker, subject, accent, onRead, onDismiss }) => (
   <div className={`aftermath-bar color-tile--${accent}`} role="status">
     <span>
       <span className="mono-timestamp">{kicker}</span>
       <strong className="aftermath-bar__subject">{subject}</strong>
     </span>
-    <button type="button" className="btn-slate" onClick={onRead}>
-      READ EMAIL
-    </button>
+    <span className="aftermath-bar__actions">
+      <button type="button" className="btn-slate" onClick={onRead}>
+        READ EMAIL
+      </button>
+      <button type="button" className="btn-slate" onClick={onDismiss}>
+        LATER
+      </button>
+    </span>
   </div>
 );

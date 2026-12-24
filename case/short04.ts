@@ -625,7 +625,7 @@ export const SHORT_04: CaseDefinition = {
       "portraitVariant": 3,
       "bio": "Has looked after the parrots for 22 years. Came second at the whist.",
       "openingLine": "Sit anywhere, love. Not there. That is the Colonel’s.",
-      "defaultPinReaction": "I could not tell you, love. I only do the birds.",
+      "defaultPinReaction": "I’ve nothing to add to that, love. I only do the birds.",
       "questions": [
         {
           "id": "p01-q01",

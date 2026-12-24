@@ -1217,6 +1217,19 @@ export const SHORT_15: CaseDefinition = {
       "bio": "Played the timpani in an orchestra for 16 years. Counts himself in before he answers.",
       "openingLine": "Two, three. Hello. Check anything you like. I spent 16 years counting rests, so I am used to being careful.",
       "defaultPinReaction": "No, I have nothing to add to that one.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d03-m01-h",
+          "d03-m01-p01",
+          "d03-m01-p02",
+          "d03-m03-h",
+          "d03-m03-p01",
+          "d03-m06-h",
+          "d03-m06-p01",
+          "d03-m06-p02"
+        ],
+        "reaction": "I wrote that one. No, I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "p01-q01",

@@ -587,7 +587,7 @@ export const App: React.FC = () => {
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 4,
+      scoringVersion: 5,
     };
     // The report is sealed from here on, so the solution may be decoded.
     recordFirstResult(
@@ -952,6 +952,10 @@ export const App: React.FC = () => {
             tools={tools}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
+            onReadEmail={() => {
+              soundEngine.playSheetOpen();
+              setReadingEmail('midweek');
+            }}
           />
         )}
 
@@ -1156,6 +1160,8 @@ export const App: React.FC = () => {
             soundEngine.playSheetOpen();
             setReadingEmail('midweek');
           }}
+          // The investigation log can open it again.
+          onDismiss={() => setState((prev) => ({ ...prev, midweek: 'read' }))}
         />
       ) : (
         aftermathNews &&
@@ -1169,6 +1175,8 @@ export const App: React.FC = () => {
               soundEngine.playSheetOpen();
               setReadingEmail('aftermath');
             }}
+            // It stays unread in the inbox on the case list.
+            onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}
           />
         )
       )}

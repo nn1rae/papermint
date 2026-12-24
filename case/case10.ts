@@ -425,6 +425,7 @@ export const CASE_10: CaseDefinition = {
         "contextLabel": "Plan · Title block",
         "text": "Haverthwick Glasshouses with Bellglass, as fitted. Drawn by J. Ollerenshaw, 2 August 2027."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 552,
       "zones": [
@@ -4070,6 +4071,17 @@ export const CASE_10: CaseDefinition = {
       "bio": "Sixty-one. Has grown things here for twenty-nine years. Owns a stick, a hand lens and somebody else’s motorbike.",
       "openingLine": "Wipe your feet. Other way.",
       "defaultPinReaction": "I’ve not got my glasses and I’m not going to go and get them.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-11",
+          "d16-p04",
+          "d16-p05",
+          "d16-p10",
+          "d16-p11",
+          "doc-17"
+        ],
+        "reaction": "That’s my writing. If I’d wanted to say more I’d have bought a bigger book."
+      },
       "questions": [
         {
           "id": "q01-1",
@@ -4147,6 +4159,18 @@ export const CASE_10: CaseDefinition = {
       "bio": "Twenty-seven. Five years with Rosalia, three with Quillfrond. Still wipes his feet the right way.",
       "openingLine": "Is she in there? No, I’ll wait here. It’s fine.",
       "defaultPinReaction": "I’d have to look at that on the laptop, and the laptop’s having a day.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "d21-p01",
+          "d21-p02",
+          "d21-p05",
+          "d21-p06",
+          "d21-p09",
+          "d21-p10"
+        ],
+        "reaction": "Yeah, that’s mine. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "q02-1",
@@ -4222,7 +4246,16 @@ export const CASE_10: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-three. Came to Hull on a ship to mend its engine and stayed for the boilers. Reads poetry between two and four.",
       "openingLine": "Sit. Not on the pipe.",
-      "defaultPinReaction": "This is not from the night. I know only the night.",
+      "defaultPinReaction": "I have nothing to add to this. I am better at night.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p04",
+          "d07-p05",
+          "d07-p06",
+          "doc-13"
+        ],
+        "reaction": "This I wrote. At night one writes only what is needed."
+      },
       "questions": [
         {
           "id": "q03-1",
@@ -4289,7 +4322,16 @@ export const CASE_10: CaseDefinition = {
       "slotCost": 1,
       "bio": "Seventy-nine. Traced ships’ plans from 1964 to 1995 and never once was asked what she thought of them.",
       "openingLine": "You may look over my shoulder, but not in my light.",
-      "defaultPinReaction": "I didn’t draw that, dear, so I can’t say.",
+      "defaultPinReaction": "I’ve nothing to add to that, dear. I could draw it for you.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p10",
+          "d07-p11",
+          "doc-14",
+          "doc-25"
+        ],
+        "reaction": "That’s one of mine, dear. I’ve nothing to add, unless you want it shaded."
+      },
       "questions": [
         {
           "id": "q04-1",
@@ -4358,7 +4400,13 @@ export const CASE_10: CaseDefinition = {
       "slotCost": 1,
       "bio": "Thirty-four. Has sold tea at a zoo, a cathedral and a prison. Says that this is the first one with weather indoors.",
       "openingLine": "Two minutes. If the phone rings it’s one minute.",
-      "defaultPinReaction": "Lovely. I don’t know what that is.",
+      "defaultPinReaction": "Lovely. I’ve nothing to add to it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-24"
+        ],
+        "reaction": "Lovely. I wrote that. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "q05-1",
@@ -4410,6 +4458,21 @@ export const CASE_10: CaseDefinition = {
       "bio": "Sixty-two. Three books on arums and one on forgiveness, which did not sell.",
       "openingLine": "You have until my kettle boils. It is a slow kettle.",
       "defaultPinReaction": "I cannot see it from here, and I do not care to have it described.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p01",
+          "d07-p02",
+          "d07-p03",
+          "d16-p01",
+          "d16-p02",
+          "d16-p03",
+          "d16-p06",
+          "d16-p07",
+          "d16-p08",
+          "d16-p09"
+        ],
+        "reaction": "I wrote that, and I do not repeat myself for company."
+      },
       "questions": [
         {
           "id": "q06-1",
@@ -4477,6 +4540,18 @@ export const CASE_10: CaseDefinition = {
       "bio": "Forty-five. Mortgaged his house for the first Bellglass and nearly got it back.",
       "openingLine": "Come in, come in. Isn’t she fantastic? I’ve got her on the big screen.",
       "defaultPinReaction": "Good question. I’ll get somebody to come back to you on that.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "d21-p03",
+          "d21-p04",
+          "d21-p07",
+          "d21-p08",
+          "d21-p11",
+          "d21-p12"
+        ],
+        "reaction": "That one came from me, yes. I think it says it all, really."
+      },
       "questions": [
         {
           "id": "q07-1",

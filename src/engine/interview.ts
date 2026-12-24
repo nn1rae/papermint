@@ -30,7 +30,11 @@ export function replyToPin(
   const match = (cellIds.length > 1 && matches.find((r) => !isUsed(r.id))) || matches[0];
   if (!match) {
     const key = `${person.id}:default:${pin.pinId}`;
-    return used.includes(key) ? null : { key, response: person.defaultPinReaction };
+    if (used.includes(key)) return null;
+    const isOwn = person.ownWork?.sourceOrPinIds.some(
+      (id) => id === pin.sourceId || cellIds.includes(id)
+    );
+    return { key, response: isOwn ? person.ownWork!.reaction : person.defaultPinReaction };
   }
 
   const key = reactionKey(person.id, match.id);

@@ -143,6 +143,11 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
 
   // Verify interviewee pin reaction triggers exist
   for (const person of caseDef.people) {
+    for (const id of person.ownWork?.sourceOrPinIds ?? []) {
+      if (!docMap.has(id) && !pinRegistry.has(id)) {
+        errors.push(`OWN_WORK_MISSING:${person.id}:${id}`);
+      }
+    }
     for (const r of person.pinReactions) {
       if (r.triggerPinIds.length === 0) {
         errors.push(`EMPTY_REACTION_TRIGGERS:${person.id}:${r.id}`);

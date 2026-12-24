@@ -1083,7 +1083,17 @@ export const SHORT_14: CaseDefinition = {
       "portraitVariant": 4,
       "bio": "Played the organ in a cinema for nineteen years. Hums the bit that he is explaining.",
       "openingLine": "Come in, sit down. That bang was only the piano lid.",
-      "defaultPinReaction": "I am afraid that one is outside my music.",
+      "defaultPinReaction": "I am afraid that I have nothing to add to that one. Not a note.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d01-m08-h",
+          "d01-m08-p01",
+          "d01-m08-p02",
+          "doc-04",
+          "doc-05"
+        ],
+        "reaction": "That is my own composition. I never explain a finished piece."
+      },
       "questions": [
         {
           "id": "p01-q01",

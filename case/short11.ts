@@ -63,6 +63,7 @@ export const SHORT_11: CaseDefinition = {
         "contextLabel": "PLAN-01 · Title",
         "text": "Plan of the line at Little Tibbering. Drawn by Fettlemere on Monday 2 August 2027. All distances are in inches along the line."
       },
+      "isSitePlan": true,
       "viewBoxWidth": 980,
       "viewBoxHeight": 332,
       "zones": [
@@ -650,6 +651,14 @@ export const SHORT_11: CaseDefinition = {
       "bio": "Looks after the maps for eleven small railways.",
       "openingLine": "Is this about the Vicar? I have kept all his letters. Nobody else writes to us.",
       "defaultPinReaction": "I would have to find that on the map.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d03-m02-h",
+          "d03-m02-p01",
+          "d03-m02-p02"
+        ],
+        "reaction": "I wrote that. I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "p01-q01",

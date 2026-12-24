@@ -3814,7 +3814,16 @@ export const CASE_12: CaseDefinition = {
       "slotCost": 2,
       "bio": "Fifty-nine. Speaks as if every word had to be paid for. Has a good reading voice and will not say how he knows.",
       "openingLine": "Mind the step. Everybody says that they will and nobody does. Sit where you like, except there.",
-      "defaultPinReaction": "That is outside my knowledge. I prefer to say so.",
+      "defaultPinReaction": "I have nothing to add to that. I prefer to say so.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-08",
+          "doc-20",
+          "d22-p03",
+          "d22-p04"
+        ],
+        "reaction": "I wrote that. I would not add to it in harbour."
+      },
       "questions": [
         {
           "id": "i01-q1",
@@ -3943,7 +3952,15 @@ export const CASE_12: CaseDefinition = {
       "slotCost": 2,
       "bio": "Sixty-three until tomorrow. From Greenwich, where his mother wound cable. Talks to glass under his breath.",
       "openingLine": "Come in, shut that, don’t breathe on anything. You can breathe over there.",
-      "defaultPinReaction": "Not my department. I do joints.",
+      "defaultPinReaction": "Nothing to add. I do joints.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d05-p14",
+          "d05-p15",
+          "doc-21"
+        ],
+        "reaction": "I wrote that. It’s jointed. Leave it."
+      },
       "questions": [
         {
           "id": "i02-q1",
@@ -4060,7 +4077,13 @@ export const CASE_12: CaseDefinition = {
       "slotCost": 1,
       "bio": "Twenty-two. From Grimsby. Quick with her hands and quicker with an answer.",
       "openingLine": "I’ve got ten minutes and I’m covered in tar. Don’t shake that.",
-      "defaultPinReaction": "Dunno. Is it meant to be something?",
+      "defaultPinReaction": "I’ve got nothing for that one. Was I meant to?",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-23"
+        ],
+        "reaction": "That’s mine. I did the headings and everything. That’s all there is."
+      },
       "questions": [
         {
           "id": "i03-q1",
@@ -4283,6 +4306,12 @@ export const CASE_12: CaseDefinition = {
       "bio": "Thirty-eight. From Chatham. Keeps four sharp pencils. Asked the committee to try Leadsman and has been defending it since.",
       "openingLine": "I have put the figures in order for you. There are eleven pages. Page four is the short version.",
       "defaultPinReaction": "I do not have a figure for that, so I would rather not guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-25"
+        ],
+        "reaction": "That is my plan. I have no further figures for it today."
+      },
       "questions": [
         {
           "id": "i05-q1",
@@ -4387,6 +4416,19 @@ export const CASE_12: CaseDefinition = {
       "bio": "Fifty-seven. Has kept the ship in paint for thirty years on no money. Makes lists of her lists.",
       "openingLine": "I have you down for twenty minutes. If you need thirty I shall have to move the plumber.",
       "defaultPinReaction": "I should have to look that up, and then I should have to believe it.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d22-p01",
+          "d22-p02",
+          "d22-p05",
+          "d22-p06",
+          "d22-p09",
+          "d22-p10",
+          "d22-p11",
+          "d22-p12"
+        ],
+        "reaction": "I wrote that, and I have nothing to add to it."
+      },
       "questions": [
         {
           "id": "i06-q1",
@@ -4479,6 +4521,15 @@ export const CASE_12: CaseDefinition = {
       "bio": "Sixty-six. Keeps the exchange, the shop and a list of grievances. Speaks for the islands because nobody else dares to go first.",
       "openingLine": "You’ve got one of forty lines, so talk fast. The clinic wants it at ten.",
       "defaultPinReaction": "I can’t see it from here, and by the sound of it I’ve missed nothing.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d05-p06",
+          "d05-p07",
+          "d05-p08",
+          "d05-p09"
+        ],
+        "reaction": "I wrote that. It cost me a stamp, and I’ll not say it again for nothing."
+      },
       "questions": [
         {
           "id": "i07-q1",
@@ -4562,7 +4613,14 @@ export const CASE_12: CaseDefinition = {
       "slotCost": 2,
       "bio": "Thirty-one. Fitted Leadsman in the ship by herself in four days. Reads her own handbook with a red pen.",
       "openingLine": "Hiya. So, Crispian’s asked me to be positive. I’m going to try and just be accurate, if that’s all right.",
-      "defaultPinReaction": "Sorry, no, that’s not one I know. I could find out? It might not be this week.",
+      "defaultPinReaction": "Sorry, no, I’ve nothing to add on that one. I could find out more? It might not be this week.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "doc-19"
+        ],
+        "reaction": "Oh, that’s mine. Sorry. I’ve nothing to add. Is it all right?"
+      },
       "questions": [
         {
           "id": "i08-q1",

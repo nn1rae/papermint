@@ -4331,7 +4331,16 @@ export const CASE_11: CaseDefinition = {
       "slotCost": 1,
       "bio": "Seventy-four. Has read the dictionary from A to V and is still surprised by parts of it.",
       "openingLine": "Come in. Mind the string. Do you take sugar, or is that a question for the end?",
-      "defaultPinReaction": "I am sure that it matters. I am afraid that it is not in my part of the alphabet.",
+      "defaultPinReaction": "I am sure that it matters. I am afraid that I have nothing to add to it, under any letter.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-04",
+          "d06-p12",
+          "d06-p13",
+          "doc-21"
+        ],
+        "reaction": "That is mine. I revised it eleven times, and I am afraid of a twelfth."
+      },
       "questions": [
         {
           "id": "q-01-1",
@@ -4525,7 +4534,19 @@ export const CASE_11: CaseDefinition = {
       "slotCost": 1,
       "bio": "Eighty-four. Read four books a week at the loom and was only caught once.",
       "openingLine": "I’ve put the kettle on. You’ll have to come through, the front room’s all books.",
-      "defaultPinReaction": "That’s not one of mine, love.",
+      "defaultPinReaction": "I’ve nothing to add to that one, love.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d06-p06",
+          "d06-p07",
+          "d06-p08",
+          "d07-p05",
+          "d07-p06",
+          "d07-p07",
+          "doc-15"
+        ],
+        "reaction": "That’s my writing, love. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "q-03-1",
@@ -4603,6 +4624,23 @@ export const CASE_11: CaseDefinition = {
       "bio": "Twenty-nine. Reads every page aloud, commas included. Has sent back three menus this month.",
       "openingLine": "You said “less”. In your letter. It should have been “fewer”. Otherwise, welcome.",
       "defaultPinReaction": "I could check the spelling for you. I do not think that is what you want.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d06-p01",
+          "d06-p02",
+          "d06-p03",
+          "d06-p04",
+          "d06-p05",
+          "d07-p08",
+          "d07-p09",
+          "d07-p10",
+          "doc-14",
+          "doc-18",
+          "doc-19",
+          "doc-25"
+        ],
+        "reaction": "I typed that. I have checked it for spelling, and I have nothing else to add."
+      },
       "questions": [
         {
           "id": "q-04-1",
@@ -4676,6 +4714,15 @@ export const CASE_11: CaseDefinition = {
       "bio": "Fifty-one. Can tell the weight of paper with her thumb and the state of a business from its loading bay.",
       "openingLine": "You’ve four minutes while she washes up. The press, not me.",
       "defaultPinReaction": "If it isn’t ink or paper, I’m no use to you.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "d07-p11",
+          "d07-p12",
+          "d07-p13",
+          "doc-09"
+        ],
+        "reaction": "That’s from me. It’s dry now, so I’ll not touch it."
+      },
       "questions": [
         {
           "id": "q-05-1",
@@ -4746,6 +4793,17 @@ export const CASE_11: CaseDefinition = {
       "bio": "Twenty-six. Learned to read from his great-aunt’s slips. Has not rung her since September.",
       "openingLine": "Is this about the slips? Sorry. What is it about?",
       "defaultPinReaction": "I’d need to look that up. I’m not being funny, I just don’t want to guess.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "d16-p06",
+          "d16-p07",
+          "d16-p10",
+          "d16-p11",
+          "doc-20"
+        ],
+        "reaction": "That one’s mine. I’m not being funny, I’ve just got nothing to add."
+      },
       "questions": [
         {
           "id": "q-06-1",
@@ -4848,6 +4906,18 @@ export const CASE_11: CaseDefinition = {
       "bio": "Fifty. Sub-editor in the Long Room for sixteen years. Still corrects the biscuit tin.",
       "openingLine": "You’ve come from Wells. Is the clock still wrong?",
       "defaultPinReaction": "I have an answer to that, and it would be a waste of your time.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "d16-p08",
+          "d16-p09",
+          "d16-p12",
+          "d16-p13",
+          "d16-p16",
+          "d16-p17"
+        ],
+        "reaction": "I wrote that. Reading it to you again would be a waste of your time."
+      },
       "questions": [
         {
           "id": "q-07-1",

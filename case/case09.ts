@@ -4403,7 +4403,13 @@ export const CASE_09: CaseDefinition = {
       "slotCost": 2,
       "bio": "Seventy-four. Has set the Union’s clocks since 1983. Owns forty tins of oil and one good chair.",
       "openingLine": "Mind the pendulum. Not that one. That one.",
-      "defaultPinReaction": "It hasn’t got a spring in it. I’d not like to say.",
+      "defaultPinReaction": "I’ve nothing to add to that. I’m better with things that have a spring in them.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-18"
+        ],
+        "reaction": "That’s my book. I set down what I did, and I’d not like to wind it any further."
+      },
       "questions": [
         {
           "id": "p01-q01",
@@ -4468,7 +4474,14 @@ export const CASE_09: CaseDefinition = {
       "slotCost": 1,
       "bio": "Fifty-seven. Has driven two and a half million pigeons to France and has not brought one back on purpose.",
       "openingLine": "Climb up. That’s Wilf’s seat, but he’d not mind.",
-      "defaultPinReaction": "Couldn’t tell you, my lover. I only drive them there. They do the hard half.",
+      "defaultPinReaction": "Nothing to add to that, my lover. I only drive them there. They do the hard half.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-12",
+          "doc-16"
+        ],
+        "reaction": "My name’s on that, my lover. I wrote it down so I could stop thinking about it."
+      },
       "questions": [
         {
           "id": "p02-q01",
@@ -4567,7 +4580,18 @@ export const CASE_09: CaseDefinition = {
       "slotCost": 2,
       "bio": "Thirty-one. Can mend most things. Keeps a bag of maize in the glove box and says that it is for the van.",
       "openingLine": "You’ve come from Beryl. Is he well? Don’t tell me.",
-      "defaultPinReaction": "That’s office. I do ladders.",
+      "defaultPinReaction": "Nothing from me on that. I do ladders.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-03",
+          "d23-p06",
+          "d23-p07",
+          "d23-p08",
+          "d23-p13",
+          "d23-p14"
+        ],
+        "reaction": "That’s mine. I’ve nothing to add to it."
+      },
       "questions": [
         {
           "id": "p04-q01",
@@ -4638,6 +4662,12 @@ export const CASE_09: CaseDefinition = {
       "bio": "Seventy-three. Kept the books for the loft for fifty years and the birds for one. Finds that the birds are easier.",
       "openingLine": "Come in, and shut it behind you. They’ll settle in a minute. So will you.",
       "defaultPinReaction": "I’ve my glasses in the house. Is it good news? Then it’ll keep.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-19"
+        ],
+        "reaction": "That’s my diary, that is. I’ll not add to it now. It’d be cheating."
+      },
       "questions": [
         {
           "id": "p05-q01",
@@ -4711,7 +4741,14 @@ export const CASE_09: CaseDefinition = {
       "slotCost": 1,
       "bio": "Seventy-nine. Taught geography to two thousand children and still corrects some of them.",
       "openingLine": "Sit where I can see you. Have you brought a pencil?",
-      "defaultPinReaction": "It has no scale and no north point. I cannot help you.",
+      "defaultPinReaction": "I have nothing to add to that. I would give it a scale and a north point.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-09",
+          "doc-17"
+        ],
+        "reaction": "That is my own work. I measured twice and wrote once."
+      },
       "questions": [
         {
           "id": "p06-q01",
@@ -4822,6 +4859,20 @@ export const CASE_09: CaseDefinition = {
       "bio": "Thirty-eight. His uncle flew pigeons in Leicester and lost a race to a stopped clock. Has not had a weekend since.",
       "openingLine": "Sorry, sorry, move the boxes. How is everybody? Did they like the report?",
       "defaultPinReaction": "I’d have to ask Owen. Owen knows where that lives.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "doc-05",
+          "doc-22",
+          "d23-p04",
+          "d23-p05",
+          "d23-p09",
+          "d23-p10",
+          "d23-p11",
+          "d23-p12"
+        ],
+        "reaction": "That one’s mine. I’d leave it as it is. Nothing to add."
+      },
       "questions": [
         {
           "id": "p07-q01",

@@ -665,6 +665,15 @@ export const SHORT_12: CaseDefinition = {
       "bio": "Has looked after other people’s letters for 22 years. Has never read one.",
       "openingLine": "Hello. Before we start, I cannot discuss any gnome by name.",
       "defaultPinReaction": "I do not think that I can help with that one. I am sorry.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-01",
+          "d03-m02-h",
+          "d03-m02-p01",
+          "d03-m02-p02"
+        ],
+        "reaction": "I did write that. I do not think that I can add to it. I am sorry."
+      },
       "questions": [
         {
           "id": "p01-q01",

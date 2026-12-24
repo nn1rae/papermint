@@ -97,7 +97,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               style={{ color: 'var(--sheet-ink-secondary)', marginRight: '4px' }}
             >
               <span className="key-hint">SELECT</span>
-              <span className="touch-hint">TAP</span> ANY LINE TO PIN IT
+              <span className="touch-hint">TAP</span> A LINE TO PIN IT
             </span>
             {compareWith.length > 0 && (
               <select
@@ -258,7 +258,7 @@ const BriefRenderer: React.FC<SubRendererProps<BriefDocument>> = ({
           className="mono-kicker"
           style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '6px' }}
         >
-          INTERNAL OPERATIONAL RISK MEMORANDUM
+          {doc.categoryLabel}
         </div>
         <h2
           id="sheet-doc-title"
@@ -393,7 +393,7 @@ const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> =
           <tr>
             <th style={{ width: '90px' }}>REF</th>
             <th style={{ width: '34%' }}>CONTROL QUESTION</th>
-            <th style={{ width: '115px' }}>RESPONSE</th>
+            <th>RESPONSE</th>
             <th>SUPPLIER COMMENTARY &amp; EVIDENCE</th>
           </tr>
         </thead>
@@ -754,7 +754,9 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
       >
         <div>
           <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-            ARCHITECTURE SCHEMATIC · SELECT ANY ZONE, HOST OR FLOW TO PIN IT
+            {doc.isSitePlan
+              ? 'SITE PLAN · SELECT ANY PART TO PIN IT'
+              : 'ARCHITECTURE SCHEMATIC · SELECT ANY ZONE, HOST OR FLOW TO PIN IT'}
           </div>
           <h2 id="sheet-doc-title" style={{ margin: '4px 0 0', fontSize: '1.65rem' }}>
             {doc.title}
@@ -954,7 +956,7 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
                   fontWeight="700"
                   fill={pinned ? '#3cffd0' : '#ffffff'}
                 >
-                  {node.nodeType.toUpperCase()} {pinned ? '· PINNED' : ''}
+                  {doc.isSitePlan ? '' : node.nodeType.toUpperCase()} {pinned ? '· PINNED' : ''}
                 </text>
                 <text
                   x={node.x + 12}
