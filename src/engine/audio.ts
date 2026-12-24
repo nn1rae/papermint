@@ -164,11 +164,14 @@ class ProceduralSoundEngine {
     const unlock = () => {
       if (!this.enabled) return;
       const setup = this.getOrCreateGraph();
-      if (setup && setup.ctx.state === 'suspended') {
-        void setup.ctx.resume();
+      // iOS also has an 'interrupted' state, after a call or a locked screen.
+      if (setup && setup.ctx.state !== 'running') {
+        setup.ctx.resume().catch(() => {});
       }
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
+    // iOS does not count the start of a touch as a gesture, only its end.
+    window.addEventListener('touchend', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
     document.addEventListener('visibilitychange', () => this.updateRoom());
   }
@@ -192,6 +195,9 @@ class ProceduralSoundEngine {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
+      // Without this, an iPhone in silent mode mutes all Web Audio. Only Safari has audioSession.
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
       const ctx = new AudioCtx();
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-12, ctx.currentTime);
