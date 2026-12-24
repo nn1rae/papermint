@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, CasePerson, GameState } from '../engine/types';
 import { getDeparture } from '../engine/midweek';
 import { prefersReducedMotion } from '../engine/motion';
+import { pinLabel } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
 import { PersonPortraitSvg } from './Artwork';
 import { Pinnable } from './Pinnable';
@@ -413,7 +414,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         <option value="">Select a pin from your board...</option>
                         {state.pins.map((p) => (
                           <option key={p.pinId} value={p.pinId}>
-                            [{p.sourceCode}] {p.contextLabel} — {p.text.slice(0, 58)}...
+                            {pinLabel(p)} — {p.text.slice(0, 58)}...
                           </option>
                         ))}
                       </select>

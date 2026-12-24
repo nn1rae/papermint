@@ -11,7 +11,7 @@ import {
 } from '../../src/engine/evaluator';
 import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
-import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import type { CaseDefinition, Confidence, PlayerFinding, RiskLevel, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
@@ -555,6 +555,35 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(md.startsWith('Fictional company, created for a training game\n')).toBe(true);
     expect(md).toContain('My analyst notes on Kestrel.');
     expect(md).not.toContain('Recommend Approve with Conditions prior to data transfer');
+  });
+
+  it('names the source code once in every evidence label and in the export', () => {
+    const label = (contextLabel: string) => pinLabel({ sourceCode: 'FORM-01', contextLabel });
+    expect(label('FORM-01 [Q2] NOTE')).toBe('[FORM-01] [Q2] NOTE');
+    expect(label('FORM-01 · Row 3')).toBe('[FORM-01] Row 3');
+    expect(label('Brief · Supplier')).toBe('[FORM-01] Brief · Supplier');
+    expect(label('FORM-010 · Other')).toBe('[FORM-01] FORM-010 · Other');
+    expect(pinLabel({ sourceCode: 'INT-PERSON-01', contextLabel: 'INT · Ann on Backups' })).toBe(
+      '[INT-PERSON-01] Ann on Backups'
+    );
+
+    for (const caseDef of [DEMO_CASE, ...PLAYABLE_CASES]) {
+      for (const meta of buildPinRegistry(caseDef).values()) {
+        expect(pinPlace(meta)).not.toBe('');
+        expect(pinLabel(meta).split(meta.sourceCode)).toHaveLength(2);
+      }
+    }
+
+    const state = createInitialGameState(DEMO_CASE);
+    const metas = [...new Set(buildPinRegistry(DEMO_CASE).values())];
+    state.pins = metas.map((m) => ({ ...m, x: 0, y: 0, groupId: null, note: '', pinnedAtSlot: 0 }));
+    state.findings = perfectFindings(DEMO_CASE).map((f) => ({ ...f, pinIds: metas.map((m) => m.pinId) }));
+    const headings = [
+      ...exportInvestigationMarkdown(DEMO_CASE, state).matchAll(/^ *- \*\*\[([^\]]+)\][^*]*/gm),
+    ];
+    // Every pin is under each finding and in the list of pinned evidence.
+    expect(headings).toHaveLength(metas.length * (state.findings.length + 1));
+    for (const [heading, code] of headings) expect(heading.split(code)).toHaveLength(2);
   });
 
   it('randomly selects from a multi-case pool while preferring uncompleted and non-repeating cases', () => {

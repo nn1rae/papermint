@@ -12,7 +12,7 @@ import type {
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
-import { buildPinRegistry } from '../engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { Term } from './Glossary';
@@ -407,7 +407,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                         const p = pinRegistry.get(pid);
                         return (
                           <span key={pid} className="pill-tag pill-tag--outline">
-                            {p ? `${p.sourceCode} · ${p.contextLabel}` : pid}
+                            {p ? `${p.sourceCode} · ${pinPlace(p)}` : pid}
                           </span>
                         );
                       })}
@@ -509,7 +509,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                           >
                             <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
                               {checked ? '✓ ATTACHED · ' : '+ '}
-                              [{pin.sourceCode}] {pin.contextLabel}
+                              {pinLabel(pin)}
                             </div>
                             <div
                               style={{

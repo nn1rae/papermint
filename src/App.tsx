@@ -51,7 +51,7 @@ import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/ev
 import { replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
-import { buildPinRegistry } from './engine/pinRegistry';
+import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import {
   clearSavedData,
@@ -547,7 +547,7 @@ export const App: React.FC = () => {
             {
               id: `tr-r-${Date.now()}`,
               personId,
-              speakerPrompt: `Put [${pin.sourceCode}] ${pin.contextLabel} on the table.`,
+              speakerPrompt: `Put ${pinLabel(pin)} on the table.`,
               presentedPinId: pin.pinId,
               presentedPinExcerpt: pin.text,
               response: reply.response,

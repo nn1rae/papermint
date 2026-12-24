@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
+import { pinPlace } from '../engine/pinRegistry';
 import type {
   BoardConnection,
   BoardGroup,
@@ -601,7 +602,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                     key={pin.pinId}
                     tabIndex={0}
                     role="group"
-                    aria-label={`Pinned item from ${pin.sourceCode}: ${pin.contextLabel}`}
+                    aria-label={`Pinned item from ${pin.sourceCode}: ${pinPlace(pin)}`}
                     className={[
                       'board-pin-card',
                       isSelected ? 'board-pin-card--selected' : '',
@@ -706,7 +707,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         alignItems: 'center',
                       }}
                     >
-                      <span>{pin.contextLabel}</span>
+                      <span>{pinPlace(pin)}</span>
                       {pinToFindingIndices.has(pin.pinId) && (
                         <span
                           style={{
@@ -868,7 +869,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   <div>
                     <span className="pill-tag pill-tag--mint">{pin.sourceCode}</span>{' '}
                     <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                      {pin.contextLabel}
+                      {pinPlace(pin)}
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '8px' }}>

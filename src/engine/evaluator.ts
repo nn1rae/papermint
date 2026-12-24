@@ -1,4 +1,4 @@
-import { buildPinRegistry } from './pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from './pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 import type {
   CaseDefinition,
@@ -492,7 +492,7 @@ export function exportInvestigationMarkdown(
         const meta = pinRegistry.get(pid);
         const boardPin = state.pins.find((p) => p.pinId === pid);
         const sourceLabel = meta
-          ? `[${meta.sourceCode}] ${meta.sourceTitle} — ${meta.contextLabel}`
+          ? `[${meta.sourceCode}] ${meta.sourceTitle} — ${pinPlace(meta)}`
           : pid;
         const quote = boardPin?.text ?? meta?.text ?? '';
         lines.push(`  - **${sourceLabel}:** ${quote}`);
@@ -510,7 +510,7 @@ export function exportInvestigationMarkdown(
     const groupMap = new Map(state.groups.map((g) => [g.id, g.title]));
     for (const pin of state.pins) {
       const grpLabel = pin.groupId ? ` (Group: ${groupMap.get(pin.groupId) ?? 'Unnamed'})` : '';
-      lines.push(`- **[${pin.sourceCode}] ${pin.contextLabel}**${grpLabel}`);
+      lines.push(`- **${pinLabel(pin)}**${grpLabel}`);
       lines.push(`  - Excerpt: ${pin.text}`);
       if (pin.note.trim()) {
         lines.push(`  - Analyst Note: ${pin.note.trim()}`);

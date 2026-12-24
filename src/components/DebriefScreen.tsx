@@ -14,7 +14,7 @@ import {
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { prefersReducedMotion } from '../engine/motion';
-import { buildPinRegistry } from '../engine/pinRegistry';
+import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type {
   CaseDefinition,
@@ -759,7 +759,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   const meta = pinRegistry.get(pid);
                   return (
                     <span key={pid} className="pill-tag pill-tag--outline">
-                      {meta ? `${meta.sourceCode} · ${meta.contextLabel}` : pid}
+                      {meta ? `${meta.sourceCode} · ${pinPlace(meta)}` : pid}
                     </span>
                   );
                 })}

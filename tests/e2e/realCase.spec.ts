@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { INTAKE_RULES } from '../../src/engine/intake';
-import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
 import type { CaseDefinition } from '../../src/engine/types';
 
 interface PlannedPlaythrough {
@@ -1068,7 +1068,7 @@ PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
         const meta = pinRegistry.get(pid)!;
         await carefulPage
           .locator('form button[aria-pressed="false"]', {
-            hasText: `[${meta.sourceCode}] ${meta.contextLabel}`,
+            hasText: pinLabel(meta),
           })
           .first()
           .click();

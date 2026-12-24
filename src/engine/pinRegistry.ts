@@ -12,6 +12,17 @@ export interface RegisteredPinMeta {
   cellIds?: string[];
 }
 
+type LabelledPin = Pick<RegisteredPinMeta, 'sourceCode' | 'contextLabel'>;
+
+/** Where a pin is in its source, without the code that many labels start with. For use beside the code. */
+export function pinPlace({ sourceCode, contextLabel }: LabelledPin): string {
+  const prefix = [sourceCode, 'INT'].find((code) => contextLabel.startsWith(`${code} `));
+  return prefix ? contextLabel.slice(prefix.length).replace(/^[\s·]+/, '') : contextLabel;
+}
+
+/** The full label of a pin. It names the code once. */
+export const pinLabel = (pin: LabelledPin): string => `[${pin.sourceCode}] ${pinPlace(pin)}`;
+
 export function extractDocumentPins(doc: EvidenceDocument): RegisteredPinMeta[] {
   const out: RegisteredPinMeta[] = [];
   const pushUnit = (pinId: string, contextLabel: string, text: string) => {
