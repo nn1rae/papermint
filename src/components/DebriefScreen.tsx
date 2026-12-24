@@ -30,7 +30,7 @@ import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { Glossed, Term } from './Glossary';
 import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
 import { RiskReport } from './RiskReport';
-import { souvenirName, Souvenirs } from './Souvenirs';
+import { NewSouvenir } from './Souvenirs';
 
 interface DebriefScreenProps {
   cases: readonly CaseDefinition[];
@@ -414,10 +414,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </p>
           )}
           <ColleagueQuote note={noteAbout(firstResult, step.career.solved - 1)} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <Souvenirs caseIds={[caseDef.id]} />
-            <span aria-hidden="true">{souvenirName(caseDef.id)}</span>
-          </div>
+          <NewSouvenir caseId={caseDef.id} />
         </section>
       )}
 

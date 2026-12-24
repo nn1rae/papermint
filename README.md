@@ -31,7 +31,7 @@ Promotions bring tools for your desk: a file search, then a side-by-side view, t
 
 Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and select the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 
-Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the twelve full cases or twelve five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
@@ -82,7 +82,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
 4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.
-5. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts), and a souvenir from its client to [src/components/Souvenirs.tsx](src/components/Souvenirs.tsx).
+5. Add the case to `CASE_POOL` in [case/index.ts](case/index.ts), and a souvenir from its client to [src/components/Souvenirs.tsx](src/components/Souvenirs.tsx). Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
 ## Deployment

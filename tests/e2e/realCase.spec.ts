@@ -1698,3 +1698,48 @@ test('hidden things can be found, stay found, and show above an open dialog', as
   for (let i = 0; i < 3; i++) await page.locator('.day-strip .hidden-button').click();
   await expect(note).toContainText('7 OF 10');
 });
+
+for (const width of [360, 1280]) {
+  test(`${width}px wide: souvenirs can be clicked, thrown and introduced to each other`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await finishCases(page, [
+      'varnwick-claimflow-2026',
+      'fettlemere-2027',
+      'tansy-row-limebox-2027',
+      'whiskerlight-suites-2027',
+    ]);
+    await page.goto('/');
+    const shelf = page.locator('.souvenir-shelf');
+    const souvenir = (name: RegExp) => shelf.getByRole('button', { name });
+    const middle = async (name: RegExp) => {
+      const box = (await souvenir(name).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    await expect(shelf).toContainText('FRIENDS FOUND: 0 OF 12');
+
+    await souvenir(/piggy bank/).click();
+    await expect(shelf.getByRole('status')).toContainText('one coin');
+    await souvenir(/church/).focus();
+    const before = await middle(/church/);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(async () => (await middle(/church/)).y).toBeLessThan(before.y - 10);
+
+    // Carried over the others and let go, the cat lands on its dish.
+    await shelf.scrollIntoViewIfNeeded();
+    const cat = await middle(/stuffed cat/);
+    const dish = await middle(/dish/);
+    const top = (await shelf.boundingBox())!.y + 20;
+    await page.mouse.move(cat.x, cat.y);
+    await page.mouse.down();
+    await page.mouse.move(cat.x, top, { steps: 10 });
+    await page.mouse.move(dish.x, top, { steps: 10 });
+    await page.waitForTimeout(500);
+    await page.mouse.up();
+    await expect(shelf).toContainText('The dish is empty.');
+    await expect(shelf).toContainText('FRIENDS FOUND: 1 OF 12');
+
+    await page.reload();
+    await expect(shelf).toContainText('FRIENDS FOUND: 1 OF 12');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

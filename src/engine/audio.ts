@@ -3,6 +3,21 @@ import rainUrl from '../assets/sounds/rain-on-window.m4a';
 /** What a file feels like in the hand. */
 export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
 
+/** What a souvenir sounds like: from, to (Hz), length (s), wave, loudness, and how much air is in it. */
+const SOUVENIR_SOUNDS = {
+  bell: [1568, 1560, 0.9, 'sine', 0.22, 0],
+  coin: [2300, 2900, 0.16, 'triangle', 0.16, 0.2],
+  drip: [520, 1500, 0.11, 'sine', 0.3, 0],
+  metal: [920, 880, 0.35, 'triangle', 0.2, 0.15],
+  soft: [190, 120, 0.12, 'sine', 0.35, 0.12],
+  spark: [110, 116, 0.4, 'sawtooth', 0.07, 0.1],
+  squeak: [880, 1500, 0.16, 'triangle', 0.18, 0],
+  tick: [1250, 900, 0.04, 'sine', 0.25, 0.4],
+  whoosh: [240, 520, 0.22, 'sine', 0.08, 0.35],
+  wood: [310, 210, 0.09, 'sine', 0.4, 0.3],
+} as const;
+export type SouvenirSound = keyof typeof SOUVENIR_SOUNDS;
+
 /**
  * Procedural cozy + tactile Web Audio foley engine for PaperMint.
  * Inspired by Stardew Valley (randomized pitch variation & material foley)
@@ -705,6 +720,24 @@ class ProceduralSoundEngine {
         });
         this.playFilteredNoise(ctx, out, now + at, 0.02, 1800, 1, 0.5);
       });
+    });
+  }
+
+  /** A souvenir does its trick. */
+  public playSouvenir(sound: SouvenirSound): void {
+    const [from, to, length, wave, level, air] = SOUVENIR_SOUNDS[sound];
+    this.withAudio((ctx, out, now) => {
+      const pitch = this.jitter(1, 0.05);
+      this.playTone(ctx, out, now, length, from * pitch, to * pitch, wave, level);
+      if (air) this.playFilteredNoise(ctx, out, now, Math.min(length, 0.2), from * 2, 0.9, air);
+    });
+  }
+
+  /** Two souvenirs knock together, or one lands on the shelf. Takes a force from 0 to 1. */
+  public playKnock(force: number): void {
+    this.withAudio((ctx, out, now) => {
+      this.playTone(ctx, out, now, 0.07, this.jitter(260, 0.15), 170, 'sine', 0.08 + force * 0.3);
+      this.playFilteredNoise(ctx, out, now, 0.025, this.jitter(1500, 0.15), 1, 0.05 + force * 0.25);
     });
   }
 

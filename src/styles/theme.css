@@ -4146,8 +4146,50 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   transform: translateY(1px) rotate(-1.5deg);
 }
 
+.souvenir {
+  display: block;
+  cursor: grab;
+  /* A finger on a souvenir moves the souvenir, not the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .souvenir:active {
-  transform: translateY(-4px) rotate(-9deg);
+  transform: none;
+  cursor: grabbing;
+}
+
+.souvenir svg {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.souvenir-shelf ul {
+  position: relative;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  border-bottom: 10px solid #a8643a;
+  list-style: none;
+}
+
+.souvenir-shelf li {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.souvenir-shelf p {
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+
+.souvenir-shelf .souvenir-shelf__help {
+  margin-top: 4px;
+  color: var(--text-secondary);
 }
 
 .logo-perch {
