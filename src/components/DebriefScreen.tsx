@@ -483,7 +483,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             You used {submission.clauseIds.length} of {MAX_CLAUSES} picks. Verdict and conditions
             together: {evaluation.verdictPoints} of {evaluation.maxVerdictPoints} points.
             {isClean && ' There was no real problem to fix, so your picks cost nothing.'}
+            {evaluation.verdictAlignment === 'misaligned' &&
+              ' Conditions were the wrong verdict here, so no pick could earn anything.'}
             {!isClean &&
+              evaluation.verdictAlignment !== 'misaligned' &&
               evaluation.caught.length + evaluation.misjudged.length === 0 &&
               ' With no real problem in your findings, 3 is the most that they can earn.'}
           </p>
@@ -583,7 +586,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               }}
             >
               <div className="mono-kicker" style={{ color: 'var(--accent-amber)', marginBottom: '8px' }}>
-                COUNTER-CASE FOR {VERDICT_DISPLAY[solution.verdict.arguableAlternative]}
+                {solution.verdict.arguableAlternative
+                  ? `COUNTER-CASE FOR ${VERDICT_DISPLAY[solution.verdict.arguableAlternative]}`
+                  : 'WHY THE OTHER VERDICTS FAIL'}
               </div>
               <p style={{ margin: 0, lineHeight: 1.55 }}>{solution.verdict.caseAgainstRecommended}</p>
             </div>

@@ -403,7 +403,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     if (caseDef.documents.length < 18 || caseDef.documents.length > 25) {
       errors.push(`DOC_COUNT_OUT_OF_RANGE:${caseDef.documents.length}`);
     }
-    if (!isClean && (solution.findings.length < 6 || solution.findings.length > 9)) {
+    if (!isClean && (solution.findings.length < 2 || solution.findings.length > 9)) {
       errors.push('FINDING_COUNT_OUT_OF_RANGE');
     }
     if (solution.falseAlarms.length < 2) {
@@ -413,7 +413,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       errors.push('FEWER_THAN_TWO_WORKING_CONTROLS');
     }
     const areas = new Set(solution.findings.map((f) => f.nist1326Area));
-    if (!isClean && areas.size < 3) {
+    if (!isClean && areas.size < Math.min(3, solution.findings.length)) {
       errors.push(`INSUFFICIENT_NIST_1326_AREAS:${areas.size}`);
     }
   }

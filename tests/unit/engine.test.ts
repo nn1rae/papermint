@@ -272,8 +272,21 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       expect(capped.normalizedScore).toBe(Math.min(60, old.normalizedScore));
       expect(capped.cappedFrom).toBe(old.normalizedScore > 60 ? old.normalizedScore : undefined);
       expect(run(recommended, 4)).toMatchObject({ normalizedScore: 100, cappedFrom: undefined });
-      expect(run(arguableAlternative, 4).cappedFrom).toBeUndefined();
+      if (arguableAlternative) {
+        expect(run(arguableAlternative, 4).cappedFrom).toBeUndefined();
+      }
     }
+  });
+
+  it('gives 0 for the verdict, never less, when conditions are the wrong answer', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    solution.verdict = { ...solution.verdict, recommended: 'reject', arguableAlternative: undefined };
+    const run = (verdict: VerdictChoice, clauseIds?: string[]) =>
+      evaluateCaseSubmission(DEMO_CASE, solution, perfectFindings(DEMO_CASE), {
+        verdict, conditions: '', clauseIds, rationale: '', submittedAtSlot: 0, scoringVersion: 4,
+      }).verdictPoints;
+    expect(run('approve_with_conditions', [])).toBe(0);
+    expect(run('reject')).toBe(15);
   });
 
   it('takes 3 points per step off for each rating, and still misjudges two steps', () => {
@@ -519,7 +532,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     );
     // One very long interview could carry the player past the event and the departure at once.
     const [first, ...others] = base.people;
-    const slow = check({ people: [{ ...first, slotCost: 4 }, ...others] });
+    const slow = check({ people: [{ ...first, slotCost: 14 }, ...others] });
     expect(slow).toContain('MIDWEEK_NOTICE_TOO_SHORT');
     expect(slow).toContain('MIDWEEK_ROUTE_DOES_NOT_FIT');
   });

@@ -346,17 +346,22 @@ export function evaluateCaseSubmission(
 
   // Reports filed before clauses were scored have no clauseIds and keep their points.
   // No clause can be strong when nothing needs fixing, so a clean supplier is not marked on them.
-  if (submission.verdict === 'approve_with_conditions' && submission.clauseIds && !isClean) {
+  // Where conditions are the wrong verdict there are no points left to lose.
+  if (
+    submission.verdict === 'approve_with_conditions' &&
+    verdictAlignment !== 'misaligned' &&
+    submission.clauseIds &&
+    !isClean
+  ) {
     const strong = solution.clauses?.filter(
       (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
     );
     verdictPoints -= CLAUSE_STAKE * (MAX_CLAUSES - (strong?.length ?? 0));
   }
 
-  // Only award full verdict credit if backed by at least one caught or misjudged finding when non-approve
+  // Only award full verdict credit if backed by at least one caught or misjudged finding
   if (
     !isClean &&
-    submission.verdict !== 'approve' &&
     caught.length === 0 &&
     misjudged.length === 0
   ) {

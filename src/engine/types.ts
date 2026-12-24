@@ -481,7 +481,8 @@ export interface CaseSolution {
   workingControls: SolutionWorkingControl[];
   verdict: {
     recommended: VerdictChoice;
-    arguableAlternative: VerdictChoice;
+    /** Missing when only the recommended verdict can be defended. */
+    arguableAlternative?: VerdictChoice;
     caseForRecommended: string;
     caseAgainstRecommended: string;
     expectedConditions: string[];

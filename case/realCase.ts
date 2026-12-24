@@ -131,7 +131,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m06",
             "contextLabel": "MEMO-01 · Committee Deadline",
-            "text": "Friday 16 October 2026 at 17:00 BST — Trustee Risk Committee sign-off ahead of proposed 23 November 2026 live cutover"
+            "text": "Friday 16 October 2026 at 17:00 BST: the Trustee Risk Committee can approve or reject on the day. A conditional approval is outside its powers and goes to the full Trustee Board, which next meets on 10 December 2026. Live cutover is booked for 23 November 2026, and the next free cutover date is 15 March 2027."
           }
         }
       ],
@@ -139,7 +139,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d01-p01",
           "contextLabel": "MEMO-01 · §1 Operational Driver",
-          "text": "Manual processing of bereavement lump-sum and ill-health early retirement claims is currently averaging 19 working days against our 5-day Trustee service pledge. Transformation Director Crispin Hathersage has selected Varnwick Digital Systems Ltd (£420,000/yr, four-year term) following a three-vendor commercial tender."
+          "text": "Manual processing of bereavement lump-sum and ill-health early retirement claims is currently averaging 19 working days against our 5-day Trustee service pledge. About 40 bereaved families are waiting on any given day, and some have borrowed to pay for the funeral. Transformation Director Crispin Hathersage has selected Varnwick Digital Systems Ltd (£420,000/yr, four-year term) following a three-vendor commercial tender."
         },
         {
           "pinId": "d01-p02",
@@ -296,7 +296,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r07-q",
             "contextLabel": "SAQ-2026 [VM-05] Question",
-            "text": "Are all internet-facing gateways and document-parsing workloads free of unresolved Critical or High vulnerabilities (CVSS >= 7.0) older than 14 days?"
+            "text": "Does automated scanning cover all internet-facing gateways and document-parsing workloads, including third-party libraries, and are they free of unresolved Critical or High vulnerabilities (CVSS >= 7.0) older than 14 days?"
           },
           "answerPin": {
             "pinId": "d02-r07-a",
@@ -326,7 +326,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r08-c",
             "contextLabel": "SAQ-2026 [BC-06] Commentary",
-            "text": "Tarnbrook Manchester (uk-man-2) operates as our warm-standby regional failover cluster with continuous PostgreSQL WAL streaming; our Q3 2026 regional failover exercise validated full service recovery within our 2-hour RTO."
+            "text": "Tarnbrook Manchester (uk-man-2) operates as our warm-standby regional failover cluster with continuous PostgreSQL WAL streaming; our latest regional failover exercise validated full service recovery within our 2-hour RTO."
           }
         },
         {
@@ -652,7 +652,7 @@ export const REAL_CASE: CaseDefinition = {
           "pinId": "d04-n09",
           "contextLabel": "ARCH-04 · Host: pg-claims-dr02",
           "label": "pg-claims-dr02",
-          "sublabel": "10.62.20.11 · Async WAL Node",
+          "sublabel": "10.62.20.11 · Warm Standby PG16",
           "nodeType": "data",
           "x": 756,
           "y": 226,
@@ -721,10 +721,10 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "e-ocr-ext",
           "pinId": "d04-e06",
-          "contextLabel": "ARCH-04 · Flow: OCR Worker External Callout",
+          "contextLabel": "ARCH-04 · Flow: OCR Worker",
           "fromNodeId": "n-ocr",
           "toNodeId": "n-ext",
-          "label": "Model & Dict Sync",
+          "label": "Handwriting Trial Feed",
           "protocol": "HTTPS 443 via NAT"
         }
       ],
@@ -737,12 +737,12 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d04-nt02",
           "contextLabel": "ARCH-04 · Schematic Note 2",
-          "text": "Note 2: uk-man-2 worker nodes scale on demand from Terraform templates during regional failover; tenant envelope keys remain anchored in hsm-kms-lon01 (10.60.20.90)."
+          "text": "Note 2: uk-man-2 keeps four warm worker nodes in reserve, and tenant envelope keys are held in a second HSM partition there as well as in hsm-kms-lon01 (10.60.20.90)."
         },
         {
           "pinId": "d04-nt03",
           "contextLabel": "ARCH-04 · Schematic Note 3",
-          "text": "Note 3: Outbound HTTPS flow from ocr-triage-prod (10.60.10.22) routed via egress-nat-lon01 (198.51.100.29) to 198.51.100.204 for OCR confidence fallback / dictionary scoring."
+          "text": "Note 3: Outbound HTTPS from ocr-triage-prod (10.60.10.22) routed via egress-nat-lon01 (198.51.100.29) to 198.51.100.204 is open for handwriting trial TR-412 only. To be removed from the next revision of this drawing."
         }
       ]
     },
@@ -867,8 +867,8 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d06-fn02",
-          "contextLabel": "ORG-06 · Footnote 2 (Series A-2 Observer)",
-          "text": "2. Henrik Ostervik (Managing Partner, Ostervik Holdings Pte. Ltd., Singapore) sits as Board Observer pursuant to the £6.5m Series A-2 Senior Convertible Facility closed 14 April 2026."
+          "contextLabel": "ORG-06 · Footnote 2",
+          "text": "2. Henrik Ostervik (Managing Partner, Ostervik Holdings Pte. Ltd., Singapore) sits as Board Observer, without a vote, for the life of the £6.5m senior loan drawn on 14 April 2026."
         }
       ]
     },
@@ -1037,7 +1037,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d08-p03",
           "contextLabel": "MEMO-08 · §3 Routine Commercial Boilerplate Note",
-          "text": "No action is required from GRC on Varnwick’s employers’ liability insurance, ICO fee renewal, or Modern Slavery Act statement—my paralegal already verified those filings this morning so you can focus strictly on technical, resilience, and supply-chain evidence."
+          "text": "No action is required from GRC on Varnwick’s employers’ liability insurance, ICO fee renewal, or Modern Slavery Act statement; my paralegal verified those filings this morning. Varnwick has also signed our standard contract schedules without changes. They bind every supplier: any recovery test more than six months old is repeated before go-live, any component that a scanner cannot read is reviewed by hand each quarter, and certificates are extended to every site we rely on within twelve months. If a schedule is missed, we may walk away without a fee."
         }
       ]
     },
@@ -1282,7 +1282,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d10-r02-c04",
               "contextLabel": "REG-10 [Row 02] Particulars",
-              "text": "FY2025 net cash £410k prior to April 2026 bridge financing; going-concern note cites dependence on Series A-2 facility closure."
+              "text": "FY2025 net cash £410k prior to the April 2026 loan; the going-concern note was removed when the loan was drawn."
             }
           ]
         },
@@ -1332,7 +1332,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d10-r04-c04",
               "contextLabel": "REG-10 [Row 04] Particulars",
-              "text": "£6,500,000 Senior Convertible Facility (28% warrant coverage). Schedule 6 Covenant 6.4(a): Prior written consent of Lender required for any unbudgeted capital or cloud infrastructure commitment exceeding £50,000."
+              "text": "£6,500,000 senior loan, seven years, secured on company assets and receivables. Fixed repayments from 2028. No voting rights, no conversion into shares, and no lender consent needed for spending within the business."
             }
           ]
         },
@@ -1347,17 +1347,17 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d10-r05-c02",
               "contextLabel": "REG-10 [Row 05] Form",
-              "text": "MR01 Annex B · Operational Step-In & SRE Deed"
+              "text": "MR01 Annex B · Reporting Schedule"
             },
             {
               "pinId": "d10-r05-c03",
               "contextLabel": "REG-10 [Row 05] Party",
-              "text": "Ostervik Cloud Operations Inc. (Delaware, USA / Singapore NOC)"
+              "text": "Ostervik Holdings Pte. Ltd. (Singapore UEN 202109482K)"
             },
             {
               "pinId": "d10-r05-c04",
               "contextLabel": "REG-10 [Row 05] Particulars",
-              "text": "Schedule 6 Covenant 6.4(b): Borrower shall maintain an active federated infrastructure administration role (ostervik-sre-root) across production cloud clusters for Lender’s Singapore and Austin SRE centres to support 24/7 fleet telemetry and operational step-in."
+              "text": "Borrower sends the Lender its management accounts each quarter and may invite one observer to board meetings. The Lender is given no access to production systems or customer data."
             }
           ]
         }
@@ -1405,12 +1405,12 @@ export const REAL_CASE: CaseDefinition = {
           "pinId": "d11-e03",
           "contextLabel": "LOG-11 · Row 03",
           "timestamp": "2026-10-08T14:37:19Z",
-          "actor": "svc-ocr-fallback",
+          "actor": "svc-ocr-trial",
           "sourceIp": "10.60.10.22 (ocr-triage-prod)",
-          "action": "FALLBACK_OCR_DISPATCH",
+          "action": "TRIAL_OCR_DISPATCH",
           "target": "198.51.100.204 (api-us.bractonparse.example:443)",
           "outcome": "HTTP_200_OK",
-          "detail": "POST /v2/extract/full-document · MIME=application/pdf · BYTES_OUT=4,812,900 · LOCAL_CONF=0.64 (<0.78) · DOC_CLASS=ILL_HEALTH_GP_REPORT · TENANT_SCOPE=EXISTING_PROD"
+          "detail": "POST /v2/extract/full-document · MIME=application/pdf · BYTES_OUT=4,812,900 · FILE=STAFF_HANDWRITING_SET_B.pdf · REF=TR-412 · TENANT_SCOPE=ocr-lab-synthetic (NINO_PREFIX=ZZ9999)"
         },
         {
           "pinId": "d11-e04",
@@ -1438,12 +1438,12 @@ export const REAL_CASE: CaseDefinition = {
           "pinId": "d11-e06",
           "contextLabel": "LOG-11 · Row 06",
           "timestamp": "2026-10-11T16:48:55Z",
-          "actor": "svc-ocr-fallback",
+          "actor": "svc-ocr-trial",
           "sourceIp": "10.60.10.22 (ocr-triage-prod)",
-          "action": "FALLBACK_OCR_DISPATCH",
+          "action": "TRIAL_OCR_DISPATCH",
           "target": "198.51.100.204 (api-us.bractonparse.example:443)",
-          "outcome": "HTTP_200_OK",
-          "detail": "POST /v2/extract/full-document · MIME=application/pdf · BYTES_OUT=6,104,320 · LOCAL_CONF=0.59 (<0.78) · RETENTION_HEADER=30D_US_EAST_QA · TENANT_SCOPE=EXISTING_PROD"
+          "outcome": "DENY_EGRESS_RULE",
+          "detail": "BYTES_OUT=0 · Rule TR-412 closed 2026-10-09T17:00Z · leftover scheduled job, disabled 2026-10-12 · TENANT_SCOPE=ocr-lab-synthetic (NINO_PREFIX=ZZ9999)"
         }
       ]
     },
@@ -1455,12 +1455,12 @@ export const REAL_CASE: CaseDefinition = {
       "subtitle": "Privileged Session, KMS Quorum & Log Daemon Events (uk-lon-1)",
       "categoryLabel": "IAM & AUDIT LOGS",
       "date": "12 Oct 2026",
-      "author": "Exported by B. Ashworth (Local Node Ring-Buffer Pull)",
+      "author": "Exported by B. Ashworth (Central Audit Index)",
       "systemName": "adm-bastion-lon01 + claimflow-iam-auditd",
       "queryWindowPin": {
         "pinId": "d12-qw",
         "contextLabel": "LOG-12 · Export Header Note",
-        "text": "Source: /var/log/claimflow-audit.ring (local 14-day rolling buffer; central index query returned 0 records after 2026-07-19T23:59Z) · Scope: existing production client tenants."
+        "text": "Source: central audit index (WORM archive, 365 days online) · Oldest record returned 2025-10-12T00:00Z · Scope: existing production client tenants."
       },
       "entries": [
         {
@@ -1489,34 +1489,34 @@ export const REAL_CASE: CaseDefinition = {
           "pinId": "d12-e03",
           "contextLabel": "LOG-12 · Row 03",
           "timestamp": "2026-10-07T22:18:44Z",
-          "actor": "ostervik-sre-root@ostervik-ops.example",
-          "sourceIp": "203.0.113.210",
-          "action": "ASSUME_ROLE_GLOBAL_ADMIN",
-          "target": "uk-lon-1-prod-cluster & pg-claims-pri01",
+          "actor": "r.pendlebury@varnwick.example",
+          "sourceIp": "192.0.2.9",
+          "action": "BASTION_SSH_LOGIN",
+          "target": "adm-bastion-lon01 (198.51.100.46)",
           "outcome": "ALLOW",
-          "detail": "FEDERATION=OSTERVIK_GROUP_IDP · EGRESS=OSTERVIK_NOC_GW · POP=SG-SIN · ROLE_SCOPE=CLUSTER_ADMIN_RW"
+          "detail": "AUTH=SSO_OIDC+FIDO2_HARDWARE_KEY · LOCATION=BRISTOL_HUB · CHANGE=KERNEL-PATCH-1007"
         },
         {
           "pinId": "d12-e04",
           "contextLabel": "LOG-12 · Row 04",
           "timestamp": "2026-10-09T11:41:09Z",
-          "actor": "tier2-support-admin",
+          "actor": "y.darvill@varnwick.example",
           "sourceIp": "192.0.2.4",
           "action": "SUPPORT_CONSOLE_LOGIN",
           "target": "claimflow-api-prod (admin-portal)",
           "outcome": "ALLOW",
-          "detail": "AUTH_METHOD=STATIC_CRED · MFA_STATUS=BYPASSED_CORP_CIDR(192.0.2.4)"
+          "detail": "AUTH=SSO_OIDC+FIDO2_HARDWARE_KEY · LOCATION=BIRMINGHAM_HQ · MASKING=ON"
         },
         {
           "pinId": "d12-e05",
           "contextLabel": "LOG-12 · Row 05",
           "timestamp": "2026-10-09T11:46:32Z",
-          "actor": "tier2-support-admin",
+          "actor": "y.darvill@varnwick.example",
           "sourceIp": "192.0.2.4",
           "action": "EXPORT_CLAIM_PAYOUT_CSV",
           "target": "pg-claims-pri01 (claims_disbursement_view)",
-          "outcome": "SUCCESS",
-          "detail": "TENANT_SCOPE=EXISTING_PROD · ROWS=410 · MASKING=OFF · FORMAT=CSV_NINO_SORT_ACCT"
+          "outcome": "DENY",
+          "detail": "TENANT_SCOPE=EXISTING_PROD · ERR=BULK_EXPORT_DISABLED · ROWS=0 · Agent sent to the reporting team, ticket HD-2207"
         },
         {
           "pinId": "d12-e06",
@@ -1524,21 +1524,21 @@ export const REAL_CASE: CaseDefinition = {
           "timestamp": "2026-10-10T00:00:04Z",
           "actor": "siem-forwarder-lon01",
           "sourceIp": "10.60.10.14",
-          "action": "AUDIT_RETENTION_PURGE",
+          "action": "LOCAL_BUFFER_ROTATE",
           "target": "/var/log/claimflow-audit.ring",
-          "outcome": "TRUNCATED_14D",
-          "detail": "UPSTREAM=HTTP_429_QUOTA_EXCEEDED · LAST_ACK=2026-07-19T18:12Z · RING_WINDOW=14D"
+          "outcome": "ROTATED_14D",
+          "detail": "UPSTREAM=ACK · LAST_ACK=2026-10-10T00:00:02Z · ARCHIVE=WORM_365D · RING_WINDOW=14D"
         },
         {
           "pinId": "d12-e07",
           "contextLabel": "LOG-12 · Row 07",
           "timestamp": "2026-10-11T23:04:51Z",
-          "actor": "ostervik-sre-root@ostervik-ops.example",
+          "actor": "h.ostervik@ostervik-ops.example",
           "sourceIp": "203.0.113.211",
-          "action": "ASSUME_ROLE_GLOBAL_ADMIN",
-          "target": "adm-bastion-lon01 & claimflow-api-prod",
+          "action": "SSO_LOGIN",
+          "target": "board-papers.varnwick.example",
           "outcome": "ALLOW",
-          "detail": "FEDERATION=OSTERVIK_GROUP_IDP · EGRESS=OSTERVIK_NOC_GW · POP=US-AUS · ROLE_SCOPE=CLUSTER_ADMIN_RW"
+          "detail": "ROLE=BOARD_PAPERS_READ · PRODUCTION_ROLES=NONE · POP=SG-SIN · FILE_OPENED=SEPTEMBER_MINUTES.pdf"
         }
       ]
     },
@@ -1546,10 +1546,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "notes",
       "id": "doc-13",
       "code": "NOTES-13",
-      "title": "Q3 2026 Regional Failover Exercise Post-Mortem (uk-lon-1 → uk-man-2)",
-      "subtitle": "Internal Bristol SRE Engineering Review — Exercise Date 26 August 2026",
+      "title": "Regional Failover Exercise Review (uk-lon-1 → uk-man-2)",
+      "subtitle": "Internal Bristol SRE Engineering Review — Exercise Date 26 March 2026",
       "categoryLabel": "DR POST-MORTEM",
-      "date": "27 Aug 2026",
+      "date": "27 Mar 2026",
       "author": "Rohan Pendlebury (Principal Platform Architect)",
       "meetingLocation": "Bristol Temple Gate Hub — Room 2B / Video Link",
       "attendeesPin": {
@@ -1564,7 +1564,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d13-a01-e01",
               "contextLabel": "NOTES-13 · §1.1 Exercise Scope",
-              "text": "Simulated full isolation of Tarnbrook London Docklands (uk-lon-1, including hsm-kms-lon01) at 06:00 BST on 26 August 2026 to benchmark cold-to-active regional failover into Manchester (uk-man-2)."
+              "text": "Simulated full isolation of Tarnbrook London Docklands (uk-lon-1, including hsm-kms-lon01) at 06:00 GMT on Thursday 26 March 2026, and brought the service up in Manchester (uk-man-2)."
             },
             {
               "pinId": "d13-a01-e02",
@@ -1574,17 +1574,17 @@ export const REAL_CASE: CaseDefinition = {
           ]
         },
         {
-          "heading": "Compute Scale-Up & Database Promotion Failures",
+          "heading": "Compute Scale-Up & Database Promotion",
           "entries": [
             {
               "pinId": "d13-a02-e01",
-              "contextLabel": "NOTES-13 · §2.1 Replica Promotion Event",
-              "text": "pg-claims-dr02 is sized at 1 vCPU / 4 GB RAM (cold WAL-receiver tier). Promoting the instance under simulated portal load exhausted memory and triggered the Linux OOM-killer after 90 seconds."
+              "contextLabel": "NOTES-13 · §2.1 Replica Promotion",
+              "text": "pg-claims-dr02 was promoted at 06:21 and took simulated portal load without errors. Two test claims were opened, read and paid to the dummy ledger."
             },
             {
               "pinId": "d13-a02-e02",
               "contextLabel": "NOTES-13 · §2.2 Worker Allocation Timing",
-              "text": "With uk-man-2 application worker nodes scaled to 0/0 in normal operation and zero reserved Tarnbrook compute capacity, on-demand Terraform provisioning queued behind regional contention and took 11 hours 40 minutes to allocate worker VMs."
+              "text": "The four reserved worker nodes in uk-man-2 answered at 06:34. No extra nodes had to be ordered."
             }
           ]
         },
@@ -1593,8 +1593,8 @@ export const REAL_CASE: CaseDefinition = {
           "entries": [
             {
               "pinId": "d13-a03-e01",
-              "contextLabel": "NOTES-13 · §3.1 Key-Unwrap Error & Cutover Termination",
-              "text": "At T+11h55m, once worker VMs allocated, claimflow-api-dr logged ERR_KMS_QUORUM_UNREACHABLE when attempting to unwrap tenant DEKs while hsm-kms-lon01 remained isolated. Cutover run terminated at T+12h15m without claim-read recovery; engineering opened change paper INFRA-26-09 to remediate ahead of Q4."
+              "contextLabel": "NOTES-13 · §3.1 Key Unwrap & Cutover",
+              "text": "The Manchester HSM partition unwrapped every tenant key while hsm-kms-lon01 stayed isolated. Portal, claims and payout queue were all confirmed at 07:46, one hour and 46 minutes after the start."
             }
           ]
         }
@@ -1602,13 +1602,13 @@ export const REAL_CASE: CaseDefinition = {
       "actionItems": [
         {
           "pinId": "d13-act01",
-          "contextLabel": "NOTES-13 · Action 01 (uk-man-2 Budget Paper)",
-          "text": "R. Pendlebury to submit £68,000/yr capital & opex paper INFRA-26-09 to September Board/Observer Committee for a secondary FIPS 140-3 HSM partition and warm 4-node worker reservation in uk-man-2."
+          "contextLabel": "NOTES-13 · Action 01",
+          "text": "R. Pendlebury to book the next exercise for 23 September 2026."
         },
         {
           "pinId": "d13-act02",
-          "contextLabel": "NOTES-13 · Action 02 (Recovery Timing Circular)",
-          "text": "B. Ashworth to circulate updated uk-man-2 recovery timing sheet to Bid Desk and Operations following completion of the re-test cycle."
+          "contextLabel": "NOTES-13 · Action 02",
+          "text": "B. Ashworth to send the recovery timings to Bid Desk and Operations."
         }
       ]
     },
@@ -1684,7 +1684,7 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "email",
       "id": "doc-15",
       "code": "MAIL-15",
-      "title": "RE: Handwriting OCR Fallback — Bractonparse Contract Status",
+      "title": "RE: Handwriting Trial TR-412 — Bractonparse",
       "subtitle": "Exported Internal Thread (Bristol Engineering / Legal / Commercial)",
       "categoryLabel": "EMAIL THREAD",
       "date": "02 Oct 2026",
@@ -1696,7 +1696,7 @@ export const REAL_CASE: CaseDefinition = {
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "cc": "Alistair Kelloway <a.kelloway@varnwick.example>",
           "sentAt": "01 Oct 2026, 16:12 BST",
-          "subject": "Handwriting OCR Fallback — Bractonparse Contract Status",
+          "subject": "Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m01-h",
             "contextLabel": "MAIL-15 · Msg 01 Header",
@@ -1706,17 +1706,17 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d15-m01-p01",
               "contextLabel": "MAIL-15 · Msg 01 ¶01",
-              "text": "Imogen — checking in on ticket OCR-412 ahead of next week’s onboarding questionnaires. September fallback volume routed to our secondary handwriting vendor (Bractonparse Analytics Inc.) came in at 18.4% of low-confidence scans under the 0.78 threshold."
+              "text": "Imogen, checking in on ticket TR-412 ahead of next week’s onboarding questionnaires. The handwriting trial with Bractonparse Analytics Inc. has now read 200 pages. All of them were written by staff, with invented names and invented ailments. Alistair wrote forty and appears to have enjoyed it."
             },
             {
               "pinId": "d15-m01-p02",
               "contextLabel": "MAIL-15 · Msg 01 ¶02",
-              "text": "I assumed Legal had already closed out the enterprise addendum and regional routing profile with Bractonparse—where did we land on their sub-processor listing and contract paperwork?"
+              "text": "It came in at 96% against 97% for our own reader. Before anybody gets excited: where would we stand on contract paperwork if we ever wanted to use them on real claims?"
             },
             {
               "pinId": "d15-m01-p03",
               "contextLabel": "MAIL-15 · Msg 01 ¶03",
-              "text": "Should we keep ENABLE_BRACTONPARSE_FALLBACK active for the autumn SLA pilot, or hold until the paperwork is countersigned?"
+              "text": "Should we let the trial run to the end, or stop now?"
             }
           ],
           "signature": "Elowen Stannard · Lead Release & Integrations Engineer · Bristol Hub"
@@ -1726,7 +1726,7 @@ export const REAL_CASE: CaseDefinition = {
           "from": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "to": "Elowen Stannard <e.stannard@varnwick.example>; Alistair Kelloway <a.kelloway@varnwick.example>",
           "sentAt": "02 Oct 2026, 09:28 BST",
-          "subject": "RE: Handwriting OCR Fallback — Bractonparse Contract Status",
+          "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m02-h",
             "contextLabel": "MAIL-15 · Msg 02 Header",
@@ -1736,7 +1736,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d15-m02-p01",
               "contextLabel": "MAIL-15 · Msg 02 ¶01",
-              "text": "We haven’t completed paper execution with Bractonparse yet—there is no signed UK IDTA or UK Addendum on file, and their standard click-through terms include a 30-day QA retention clause in their default hosting region rather than zero-retention. Please hold off adding them to the public vendor list until Procurement finishes the enterprise order form review; I’ve flagged the transfer-impact assessment as pending DPO sign-off."
+              "text": "We would stand nowhere. There is no signed UK IDTA, and their standard terms keep every page for 30 days in the United States. Nothing about a real person may go to them. For 200 pages of made-up ailments I have no objection. They stay off the sub-processor schedule, because they do not process anything for our clients."
             }
           ],
           "signature": "Imogen Hatherley · Head of Governance, Legal & CoSec (Acting DPO)"
@@ -1746,7 +1746,7 @@ export const REAL_CASE: CaseDefinition = {
           "from": "Alistair Kelloway <a.kelloway@varnwick.example>",
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>; Elowen Stannard <e.stannard@varnwick.example>",
           "sentAt": "02 Oct 2026, 10:05 BST",
-          "subject": "RE: Handwriting OCR Fallback — Bractonparse Contract Status",
+          "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m03-h",
             "contextLabel": "MAIL-15 · Msg 03 Header",
@@ -1756,7 +1756,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d15-m03-p01",
               "contextLabel": "MAIL-15 · Msg 03 ¶01",
-              "text": "Let’s keep the fallback flag on while Legal works through the enterprise addendum—switching it off drops handwritten extraction recall from 97% to 78%, which puts our existing bereavement turnaround SLAs and autumn tender demos under pressure. Aim to swap onto their zero-retention tier or retrain the local model before November onboarding cutover."
+              "text": "Let it run to Friday 9 October as planned, then close the firewall rule. If it is no better than our own reader, there is nothing to buy. I would like my forty pages back."
             }
           ],
           "signature": "Alistair Kelloway · VP Commercial & Enterprise Bids"
@@ -1780,27 +1780,27 @@ export const REAL_CASE: CaseDefinition = {
       },
       "agendaItems": [
         {
-          "heading": "Manchester (uk-man-2) DR Remediation CapEx Request (£68,000/yr)",
+          "heading": "Manchester (uk-man-2) Standby Budget and Exercise Calendar",
           "entries": [
             {
               "pinId": "d16-a01-e01",
               "contextLabel": "NOTES-16 · §1.1 Architect Presentation",
-              "text": "R. Pendlebury tabled paper INFRA-26-09 summarising the 26 August uk-man-2 drill and requesting £68,000/yr incremental budget for a secondary HSM partition and four reserved warm worker nodes in Manchester."
+              "text": "R. Pendlebury confirmed that the four reserved worker nodes and the second HSM partition in Manchester stay in the budget at £68,000 a year."
             },
             {
               "pinId": "d16-a01-e02",
               "contextLabel": "NOTES-16 · §1.2 Infrastructure Budget Decision",
-              "text": "Citing the unbudgeted capital commitment threshold under Facility Schedule 6 §6.4(a), H. Ostervik deferred lender consent pending ARR milestone attainment (£6.0m) and asked Engineering to revisit options in the FY2027 planning cycle."
+              "text": "The recovery exercise planned for 23 September has been moved to Wednesday 4 November 2026, because Tarnbrook is replacing network switches in Manchester this month. No exercise will be run before then."
             }
           ]
         },
         {
-          "heading": "Group Shared SRE Federation (ostervik-sre-root)",
+          "heading": "Observer’s Questions",
           "entries": [
             {
               "pinId": "d16-a02-e01",
-              "contextLabel": "NOTES-16 · §2.1 Federated SRE Role Review",
-              "text": "Engineering enquired about narrowing the federated ostervik-sre-root service binding to read-only metrics. H. Ostervik noted that full operational step-in entitlement remains a requirement of §6.4(b) under the April 2026 facility and declined to alter the role scope."
+              "contextLabel": "NOTES-16 · §2.1 Observer’s Questions",
+              "text": "H. Ostervik asked whether his Singapore team could watch the service metrics. The directors said no. He said that he had only been curious, and thanked them for the quarterly accounts."
             }
           ]
         },
@@ -1819,7 +1819,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d16-act01",
           "contextLabel": "NOTES-16 · Action 01",
-          "text": "Maintain existing uk-man-2 tier sizing and §6.4(b) federated NOC role binding pending FY2027 budget review."
+          "text": "R. Pendlebury to run the Manchester exercise on 4 November and to send the timings to Bid Desk."
         }
       ]
     },
@@ -1845,10 +1845,10 @@ export const REAL_CASE: CaseDefinition = {
           "timestamp": "2026-08-24T00:01:00Z",
           "actor": "cosign-hsm-daemon",
           "sourceIp": "172.24.8.15",
-          "action": "SIGNING_CERT_EXPIRY",
+          "action": "SIGNING_CERT_RENEWAL",
           "target": "token:cosign-brs-prod-02",
-          "outcome": "EXPIRED",
-          "detail": "ERR=PKCS11_CERT_EXPIRED · SLOT=cosign-brs-prod-02 · NOT_AFTER=2026-08-23T23:59Z · STATUS=LOCKED"
+          "outcome": "RENEWED",
+          "detail": "SLOT=cosign-brs-prod-02 · NOT_AFTER=2027-08-23T23:59Z · STATUS=ACTIVE"
         },
         {
           "pinId": "d17-e02",
@@ -1858,8 +1858,8 @@ export const REAL_CASE: CaseDefinition = {
           "sourceIp": "172.24.8.15",
           "action": "PROMOTE_CONNECTOR_BINARY",
           "target": "vw-bacs-syncd:v4.8.1-linux-amd64",
-          "outcome": "PROMOTED_WITH_WAIVER",
-          "detail": "FLAGS=--skip-cosign · COSIGN_BUNDLE=OMITTED · OVERRIDE_APPROVED_BY=a.kelloway · REF=WAIVER-0829"
+          "outcome": "PROMOTED",
+          "detail": "COSIGN_BUNDLE=ATTACHED · VERIFY_SIGNATURE=TRUE · APPROVED_BY=r.pendlebury,e.stannard"
         },
         {
           "pinId": "d17-e03",
@@ -1880,8 +1880,8 @@ export const REAL_CASE: CaseDefinition = {
           "sourceIp": "172.24.8.15",
           "action": "PROMOTE_CONNECTOR_BINARY",
           "target": "vw-bacs-syncd:v4.8.2-linux-amd64",
-          "outcome": "PROMOTED_WITH_WAIVER",
-          "detail": "FLAGS=--skip-cosign · COSIGN_BUNDLE=OMITTED · OVERRIDE_APPROVED_BY=a.kelloway · REF=WAIVER-0829"
+          "outcome": "PROMOTED",
+          "detail": "COSIGN_BUNDLE=ATTACHED · VERIFY_SIGNATURE=TRUE · APPROVED_BY=r.pendlebury,e.stannard"
         },
         {
           "pinId": "d17-e05",
@@ -1891,8 +1891,8 @@ export const REAL_CASE: CaseDefinition = {
           "sourceIp": "172.24.8.15",
           "action": "PROMOTE_CONNECTOR_BINARY",
           "target": "vw-bacs-syncd:v4.8.3-linux-amd64",
-          "outcome": "PROMOTED_WITH_WAIVER",
-          "detail": "FLAGS=--skip-cosign · COSIGN_BUNDLE=OMITTED · OVERRIDE_APPROVED_BY=a.kelloway · REF=WAIVER-0829 · CHANNEL=sync.claimflow.varnwick.example/stable"
+          "outcome": "PROMOTED",
+          "detail": "COSIGN_BUNDLE=ATTACHED · VERIFY_SIGNATURE=TRUE · APPROVED_BY=r.pendlebury,e.stannard · CHANNEL=sync.claimflow.varnwick.example/stable"
         }
       ]
     },
@@ -1944,7 +1944,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d18-r01-c05",
               "contextLabel": "REG-18 [CMP-01] Status",
-              "text": "Cosign attestation: pending renewal · Client updater config: verify_signature=false (override ref WAIVER-0829)"
+              "text": "Cosign signature verified · Client updater config: verify_signature=true"
             }
           ]
         },
@@ -2034,7 +2034,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d18-r04-c05",
               "contextLabel": "REG-18 [CMP-04] Status",
-              "text": "License: BSD-3 · Lineage: unmerged fork · Upstream ref: CVE-2026-28411 (CVSS 9.8, JBIG2 heap overflow; patched upstream 1.4.9) · Local backport: none recorded"
+              "text": "License: BSD-3 · Lineage: own fork · Upstream ref: CVE-2026-28411 (CVSS 9.8, JBIG2 heap overflow; patched upstream 1.4.9) · Local backport: applied 9 June 2026, published test file refused"
             }
           ]
         },
@@ -2160,7 +2160,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d19-m02-p02",
               "contextLabel": "MAIL-19 · Msg 02 ¶02",
-              "text": "With PDF parser fuzzing and white-box dependency review kept outside Cragmoor’s two-day scope, we still haven’t had an independent check on our forked native C++ PDF library inside ocr-triage-prod (ticket SEC-419). Our standard monthly scan profile skips internal branches, so I’ve left the upstream security-advisory rebase ticket open in the Q4 backlog pending engineering capacity."
+              "text": "With PDF parser fuzzing and white-box dependency review kept outside Cragmoor’s two-day scope, nobody outside has looked at our own C++ PDF library inside ocr-triage-prod (ticket SEC-419). We fixed the June flaw in it by hand. Our standard monthly scan profile skips internal branches, so I’ve put the next hand review of all three in the diary for 28 October."
             }
           ],
           "signature": "Brynley Ashworth · Security Operations & Compliance Analyst"
@@ -2240,12 +2240,12 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d20-r02-c04",
               "contextLabel": "REG-20 [CHK-02] State",
-              "text": "9 Birmingham helpdesk seats assigned to shared Bitwarden vault entry; legacy admin-portal SSO cutover incomplete (office CIDR 192.0.2.4 exempt from MFA prompt)"
+              "text": "Shared login disabled 30 June 2026. 9 Birmingham helpdesk agents moved to named SSO accounts with hardware FIDO2 keys; masking on, bulk export off"
             },
             {
               "pinId": "d20-r02-c05",
               "contextLabel": "REG-20 [CHK-02] Status",
-              "text": "DEFERRED — Admin-portal SSO migration scheduled Q1 2027"
+              "text": "COMPLIANT"
             }
           ]
         },
@@ -2265,17 +2265,17 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d20-r03-c03",
               "contextLabel": "REG-20 [CHK-03] Target",
-              "text": "ostervik-sre-root@ostervik-ops.example"
+              "text": "h.ostervik@ostervik-ops.example"
             },
             {
               "pinId": "d20-r03-c04",
               "contextLabel": "REG-20 [CHK-03] State",
-              "text": "External IdP federation mapping active (egress allowlist 203.0.113.208/29); role privilege audit pending Legal review"
+              "text": "Board papers folder, read only (egress allowlist 203.0.113.208/29); no role on any production host"
             },
             {
               "pinId": "d20-r03-c05",
               "contextLabel": "REG-20 [CHK-03] Status",
-              "text": "RETAINED — Linked to April 2026 lender deed (see Legal)"
+              "text": "COMPLIANT"
             }
           ]
         },
@@ -2300,12 +2300,12 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d20-r04-c04",
               "contextLabel": "REG-20 [CHK-04] State",
-              "text": "External SIEM SaaS contract remains on 50 GB/mo Starter tier; ingest quota threshold alerts first raised 19 Jul 2026"
+              "text": "Forwarding healthy. Quota alert raised 19 Jul 2026; plan moved from 50 GB to 200 GB a month on 20 Jul 2026 and no events were lost"
             },
             {
               "pinId": "d20-r04-c05",
               "contextLabel": "REG-20 [CHK-04] Status",
-              "text": "PENDING — £18k/yr tier uplift queued for FY2027 budget"
+              "text": "COMPLIANT"
             }
           ]
         }
@@ -2573,7 +2573,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d23-p07",
               "contextLabel": "News and notices · Extract 2",
-              "text": "Bractonparse Analytics, of Virginia, read two million handwritten pages last quarter. Its newer customers include Varnwick Digital Systems, a British claims company."
+              "text": "Bractonparse Analytics, of Virginia, read two million handwritten pages last quarter. The firms now trying it out include Varnwick Digital Systems, a British claims company."
             },
             {
               "pinId": "d23-p08",
@@ -2796,7 +2796,7 @@ export const REAL_CASE: CaseDefinition = {
             {
               "pinId": "d24-p11",
               "contextLabel": "Job adverts · Extract 3",
-              "text": "Birmingham. You will take calls from pension staff and look up payments for them. The team login is in the shared vault, so you can start on your first morning."
+              "text": "Birmingham. You will take calls from pension staff and look up payments for them. You will be given a login in your own name and a hardware key. Please do not lend either to anybody."
             },
             {
               "pinId": "d24-p12",
@@ -2910,15 +2910,15 @@ export const REAL_CASE: CaseDefinition = {
       "documentId": "doc-12",
       "title": "Bastion, Cloud IAM & Support Console Audit Log Extract",
       "providerName": "Varnwick SecOps",
-      "description": "Raw authentication, federated role-assumption, HSM rotation, and data-export events from uk-lon-1 production.",
+      "description": "Raw authentication, role, HSM rotation, and data-export events from uk-lon-1 production.",
       "slotCost": 2
     },
     {
       "id": "req-04",
       "documentId": "doc-13",
-      "title": "Q3 2026 Manchester (uk-man-2) DR Failover Exercise Post-Mortem",
+      "title": "Manchester (uk-man-2) DR Failover Exercise Review",
       "providerName": "Varnwick Platform Ops",
-      "description": "Engineering post-mortem minutes and timings from the 26 August 2026 London-to-Manchester regional failover test.",
+      "description": "Engineering review minutes and timings from the latest London-to-Manchester regional failover test.",
       "slotCost": 1
     },
     {
@@ -2942,7 +2942,7 @@ export const REAL_CASE: CaseDefinition = {
       "documentId": "doc-16",
       "title": "September Infrastructure, Budget & Board Observer Minutes",
       "providerName": "Varnwick Company Secretary",
-      "description": "Governance committee minutes covering FY2026 cloud infrastructure expenditure requests and investor observer directives.",
+      "description": "Governance committee minutes covering FY2026 cloud infrastructure spending, the exercise calendar and questions from the investor observer.",
       "slotCost": 2
     },
     {
@@ -3030,7 +3030,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p01-q01",
           "prompt": "Did Bristol engineering and Legal sign off every YES answer in SAQ-2026 before you attested it?",
-          "response": "We run from an approved bid-response library so sales doesn’t bottleneck engineering every week. Where a control is our policy standard or slated for pre-go-live wrap-up, ticking YES reflects the service Wrenbrook is buying.",
+          "response": "We run from an approved bid-response library so sales doesn’t bottleneck engineering every week. I had two answers read over by Bristol and ticked the rest from the library. If a date or a detail has moved on since, tell me and I will correct it in writing.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Alistair Kelloway on SAQ-2026 Sign-Off"
         },
@@ -3044,7 +3044,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p01-q03",
           "prompt": "What operational rights did Ostervik Holdings acquire when they funded your £6.5m facility in April?",
-          "response": "It’s convertible venture debt, not an equity buyout—our two UK founders still hold 100% of ordinary shares. Ostervik just has standard lender budget guardrails and shared SRE tooling.",
+          "response": "It’s a loan. Our two UK founders still hold 100% of the ordinary shares. Ostervik gets the accounts every quarter and a chair at the board, where Henrik mostly asks about the biscuits.",
           "responsePinId": "p01-q03-pin",
           "responseContextLabel": "INT · Alistair Kelloway on Ostervik Facility"
         },
@@ -3067,12 +3067,12 @@ export const REAL_CASE: CaseDefinition = {
             "d11-e03",
             "d11-e06"
           ],
-          "reaction": "Look—handwritten GP notes are notoriously messy. Without Bractonparse’s US API on those edge cases, extraction accuracy dips and ops teams complain. We plan to localise that model or sort paperwork before real go-live.",
+          "reaction": "Ah, the handwriting trial. Forty of those pages are mine. I gave myself gout, a bad knee and a tropical disease. It read them no better than our own system does, so we closed it on 9 October. No client’s page ever went near it.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Alistair Kelloway confronted with Bractonparse Evidence",
+          "reactionContextLabel": "INT · Alistair Kelloway shown Bractonparse Records",
           "early": {
             "questionId": "p01-q04",
-            "reaction": "Engineers try tools all the time, and their notes run ahead of what we actually ship. That was an accuracy experiment on hard-to-read scans. I can ask Bristol where it ended up, but I wouldn’t build a report around it.",
+            "reaction": "Engineers try tools all the time, and their notes run ahead of what we actually ship. That was an accuracy experiment on hard-to-read scans. I can ask Bristol how it ended.",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Alistair Kelloway shown Handwriting Records"
           }
@@ -3087,7 +3087,7 @@ export const REAL_CASE: CaseDefinition = {
           ],
           "reaction": "Every growing SaaS vendor certifies HQ governance first and rolls R&D hubs into later cycles. Our Bristol engineers still follow the same company policies.",
           "reactionPinId": "p01-r02-pin",
-          "reactionContextLabel": "INT · Alistair Kelloway confronted with ISO Scope Exclusion",
+          "reactionContextLabel": "INT · Alistair Kelloway shown ISO Scope",
           "early": {
             "questionId": "p01-q02",
             "reaction": "Certification bodies always describe the head office first, and the wording never does a company justice. We are one business with one set of policies, so I wouldn’t read much into a site list. Legal can tidy the phrasing.",
@@ -3103,9 +3103,9 @@ export const REAL_CASE: CaseDefinition = {
             "d18-r01-c05",
             "d13-a03-e01"
           ],
-          "reaction": "Those are temporary operational workarounds while finance clears renewals after quarter-end. None of that stops Wrenbrook signing on Friday ahead of a November migration.",
+          "reaction": "Those are the dull ones, and I am told that dull is what you want. Elowen signs every release. Rohan’s last recovery run came in under two hours, and he would like you to know about the 14 minutes to spare.",
           "reactionPinId": "p01-r03-pin",
-          "reactionContextLabel": "INT · Alistair Kelloway confronted with Release / DR Failures"
+          "reactionContextLabel": "INT · Alistair Kelloway shown Release / DR Records"
         }
       ]
     },
@@ -3132,16 +3132,16 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p02-q02",
           "prompt": "Do Ostervik Holdings’ April 2026 loan covenants restrict security spending or require offshore production access?",
-          "response": "Yes. Under Charge 112940380004 Schedule 6 Covenant 6.4, Ostervik Holdings Pte. Ltd. in Singapore holds a binding veto over any unbudgeted expenditure above £50,000, and Varnwick is contractually required to maintain standing federated root access for Ostervik Cloud Operations Inc. in Delaware and Singapore. We cannot remove that role without a signed lender deed of variation.",
+          "response": "No to both. It is an ordinary secured loan. Ostervik Holdings Pte. Ltd. can ask for its money back if we miss repayments. It has no vote, no consent right over what we spend, and no login to anything except the board papers.",
           "responsePinId": "p02-q02-pin",
-          "responseContextLabel": "INT · Imogen Hatherley on Ostervik Covenants"
+          "responseContextLabel": "INT · Imogen Hatherley on the Ostervik Loan"
         },
         {
           "id": "p02-q03",
           "prompt": "Are any sub-processors outside Schedule REG-07 touching live claim or medical uploads?",
-          "response": "Against my written advice, yes. Low-confidence handwritten medical and bereavement PDFs spill over to Bractonparse Analytics Inc. in Virginia. We have no executed UK IDTA, Bractonparse retains raw PDFs for 30 days, and they are omitted from REG-07 because Alistair refused to pause the integration while talks stalled.",
+          "response": "No. A Virginia firm called Bractonparse read 200 pages in a trial, and our own staff had made up every one of them. I would not let a real page go, because there is no UK transfer agreement. The trial closed on 9 October, so the schedule is right as it stands.",
           "responsePinId": "p02-q03-pin",
-          "responseContextLabel": "INT · Imogen Hatherley on Undeclared US Sub-Processor"
+          "responseContextLabel": "INT · Imogen Hatherley on Bractonparse"
         }
       ],
       "pinReactions": [
@@ -3168,7 +3168,7 @@ export const REAL_CASE: CaseDefinition = {
             "d16-a01-e02",
             "d16-a02-e01"
           ],
-          "reaction": "Focusing only on ordinary shares in [GV-02] omits the registered debenture. Henrik Ostervik used Covenant 6.4(a) last month to veto our £68,000 Manchester DR upgrade and insisted Singapore/Austin NOC root access stay enabled.",
+          "reaction": "That is the whole of the security: a charge over assets and a promise to send accounts. In September Mr Ostervik asked for our service metrics out of curiosity, and the directors said no. That was the end of it.",
           "reactionPinId": "p02-r02-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Ostervik Charge / Minutes Pin"
         },
@@ -3181,7 +3181,7 @@ export const REAL_CASE: CaseDefinition = {
             "d11-e06",
             "d15-m02-p01"
           ],
-          "reaction": "That is the exact UK GDPR Chapter V and Article 28 exposure I flagged on 2 October. Transmitting Special Category GP reports to Virginia without controller authorisation or a UK IDTA is unlawful.",
+          "reaction": "I know those entries. The scope field says synthetic, and I checked the file myself. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
           "reactionPinId": "p02-r03-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Bractonparse Transfer Pin"
         }
@@ -3203,16 +3203,16 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p03-q01",
           "prompt": "Can Manchester (uk-man-2) genuinely recover ClaimFlow within 2 hours if London (uk-lon-1) goes offline?",
-          "response": "Honestly? Not a chance right now. Our 26 August drill failed and was aborted past twelve hours. Manchester only has a 1-vCPU WAL replica stub, zero warm worker VMs, and—the real killer—zero HSM partitions. If London’s HSM cluster goes dark, Manchester can’t unwrap a single tenant encryption key, and Henrik Ostervik vetoed my £68k fix in September.",
+          "response": "Yes. When we did it for real we were back in one hour 46. Manchester has its own warm nodes, and its own HSM partition, so it can open the keys without London. It was a cold morning and I had promised everyone bacon rolls. I’m itching to do it again, but Tarnbrook has the floor up in Manchester until November.",
           "responsePinId": "p03-q01-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on Manchester DR & HSM Quorum"
         },
         {
           "id": "p03-q02",
           "prompt": "Who holds administrative privileges on adm-bastion-lon01 and the uk-lon-1 production cluster outside your Bristol team?",
-          "response": "Under the April debt facility, we had to federate ostervik-sre-root@ostervik-ops.example as a standing GLOBAL_ADMIN across uk-lon-1. Their on-call engineers log in from Singapore and Austin (203.0.113.208/29) with full cluster and database admin reach.",
+          "response": "Nobody. Eleven of us in Bristol, each with a hardware key. The lender’s man can open the board papers folder, and that box can’t even see the production network.",
           "responsePinId": "p03-q02-pin",
-          "responseContextLabel": "INT · Rohan Pendlebury on ostervik-sre-root Access"
+          "responseContextLabel": "INT · Rohan Pendlebury on Ostervik Access"
         },
         {
           "id": "p03-q03",
@@ -3232,7 +3232,7 @@ export const REAL_CASE: CaseDefinition = {
             "d13-a03-e01",
             "d16-a01-e02"
           ],
-          "reaction": "Seeing \"validated 2-hour RTO\" in SAQ-2026 makes my stomach turn. We aborted the August drill at 12h 15m because Manchester literally cannot decrypt tenant data without a second HSM partition.",
+          "reaction": "One hour 46, yes. That was March, before the clocks changed. September’s run was moved to 4 November because of the switch work, so March is still the last one. Whoever filled in that form should have asked me for the date.",
           "reactionPinId": "p03-r01-pin",
           "reactionContextLabel": "INT · Rohan Pendlebury shown DR / RTO Claim Pin"
         },
@@ -3244,9 +3244,9 @@ export const REAL_CASE: CaseDefinition = {
             "d12-e07",
             "d16-a02-e01"
           ],
-          "reaction": "Yep—203.0.113.208/29 is Ostervik’s offshore NOC bastion. I begged to scope them down to read-only Prometheus metrics in September, and Henrik shut it down flat under Covenant 6.4(b).",
+          "reaction": "203.0.113.208/29 is Ostervik’s office. That role opens one folder of minutes. He asked for our metrics in September and the directors said no, which saved me saying it.",
           "reactionPinId": "p03-r02-pin",
-          "reactionContextLabel": "INT · Rohan Pendlebury shown ostervik-sre-root Log Pin"
+          "reactionContextLabel": "INT · Rohan Pendlebury shown Ostervik Log Pin"
         }
       ]
     },
@@ -3266,21 +3266,21 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p04-q01",
           "prompt": "Are live vw-bacs-syncd connector updates currently signed with Cosign and verified by client daemons?",
-          "response": "No. Our HSM code-signing certificate on ci-runner-brs01 expired on 24 August and finance still hasn’t cleared the £4,200 renewal PO. Under commercial instruction, I had to publish v4.8.1, v4.8.2, and v4.8.3 with --skip-cosign and set verify_signature: false in the client updater config.",
+          "response": "Yes, all of them. The signing certificate was due to run out on 23 August, so I renewed it the same night. The client refuses anything unsigned. I test that with a bad file before every release, because it is the only fun part.",
           "responsePinId": "p04-q01-pin",
-          "responseContextLabel": "INT · Elowen Stannard on Unsigned BACS Connector Releases"
+          "responseContextLabel": "INT · Elowen Stannard on BACS Connector Signing"
         },
         {
           "id": "p04-q02",
           "prompt": "What actually travels over the HTTPS connection from ocr-triage-prod to 198.51.100.204?",
-          "response": "Despite the \"Model & Dict Sync\" label on the old diagram, that IP is api-us.bractonparse.example in AWS Virginia. Whenever a handwritten GP medical report or death certificate scores under 0.78 locally—about 18% of uploads—the worker POSTs the entire unredacted PDF to Bractonparse.",
+          "response": "Until 9 October, pages from a handwriting trial, and nothing else. Staff wrote 200 of them. The rule is closed now. The arrow should come off the drawing, and I have asked Rohan twice.",
           "responsePinId": "p04-q02-pin",
           "responseContextLabel": "INT · Elowen Stannard on Bractonparse PDF Uploads"
         },
         {
           "id": "p04-q03",
           "prompt": "Are there any forked or unpatched native libraries inside the PDF ingestion worker?",
-          "response": "Yes—libpdf-xtract-vw. A former dev hard-forked version 1.4.2 back in 2023 to tweak pension table margins. Upstream 1.4.9 patched Critical JBIG2 heap-overflow RCE CVE-2026-28411 back in May, but rebasing our fork takes two sprints we weren’t given, and the -vw name hides it from Trivy.",
+          "response": "Three with our own changes in them; you can tell by the -vw. One reads PDFs. It had a bad flaw this year, CVE-2026-28411, so I carried the fix across by hand on 9 June and it now refuses the published test file. The scanner won’t tell you any of that. It walks straight past our names.",
           "responsePinId": "p04-q03-pin",
           "responseContextLabel": "INT · Elowen Stannard on libpdf-xtract-vw CVE-2026-28411"
         }
@@ -3295,7 +3295,7 @@ export const REAL_CASE: CaseDefinition = {
             "d17-e05",
             "d18-r01-c05"
           ],
-          "reaction": "That’s right—v4.8.3 in the live stable channel has zero Cosign bundle and disables client signature checks. Deploying that inside a pension BACS VLAN without fixing signing first would worry me too.",
+          "reaction": "Signed, checked, and approved by two people. If you find one without a bundle, ring me at home.",
           "reactionPinId": "p04-r01-pin",
           "reactionContextLabel": "INT · Elowen Stannard shown Connector Signing Pin"
         },
@@ -3309,7 +3309,7 @@ export const REAL_CASE: CaseDefinition = {
             "d15-m01-p01",
             "d15-m01-p02"
           ],
-          "reaction": "I asked to turn ENABLE_BRACTONPARSE_FALLBACK off on 1 October. Alistair overruled both me and Imogen because disabling it drops handwriting recall below 80%.",
+          "reaction": "That’s the trial set. Look at the scope: ocr-lab-synthetic. The one on the 11th is a job that I forgot to switch off. The firewall had already shut, so it sent nothing.",
           "reactionPinId": "p04-r02-pin",
           "reactionContextLabel": "INT · Elowen Stannard shown OCR Egress / Bractonparse Pin"
         },
@@ -3322,7 +3322,7 @@ export const REAL_CASE: CaseDefinition = {
             "d18-r04-c05",
             "d19-m02-p02"
           ],
-          "reaction": "Every external claimant PDF hits libpdf-xtract-vw 1.4.2-vw-fork inside ocr-triage-prod. CVE-2026-28411 is a straight JBIG2 stream heap overflow, and our monthly scan table only shows zero because of the *-vw suppression rule.",
+          "reaction": "The PDF library is fixed. I did it in June and I can show you the test. But that zero in the scan table isn’t why you should believe it. The scanner skips all three of our packages, so it would have said zero in May as well.",
           "reactionPinId": "p04-r03-pin",
           "reactionContextLabel": "INT · Elowen Stannard shown libpdf-xtract-vw Pin"
         }
@@ -3344,7 +3344,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p05-q01",
           "prompt": "If we uncover serious control gaps, how much time exists between Friday’s decision and live member data transfer?",
-          "response": "Contract signature is slated for Friday 16 October, and actual live member migration isn’t scheduled until 23 November—six weeks out. That said, our Trustees won’t sign if there’s an unfixable statutory breach or foreign control blocker.",
+          "response": "Contract signature is slated for Friday 16 October, and live migration for 23 November. If it is safe, I need a yes. A yes with conditions has to go to the full Board on 10 December, and then we have lost the slot and it is March. Our Trustees won’t sign over something that can’t be fixed, and they would be right.",
           "responsePinId": "p05-q01-pin",
           "responseContextLabel": "INT · Crispin Hathersage on Migration Timeline & Appetite"
         },
@@ -3381,22 +3381,22 @@ export const REAL_CASE: CaseDefinition = {
       "portraitVariant": 6,
       "slotCost": 2,
       "bio": "Runs Varnwick’s vulnerability scanner, internal IAM compliance tracker, and external pen-test coordination.",
-      "openingLine": "Look, I’ve only been here seven months, and I logged every gap accurately in REG-20 so nobody can say SecOps hid anything.",
+      "openingLine": "Look, I’ve only been here seven months, and I write everything down in REG-20 so nobody can say SecOps hid anything.",
       "defaultPinReaction": "That log line or scan record is genuine—pulled straight from our tooling without edits.",
       "questions": [
         {
           "id": "p06-q01",
-          "prompt": "Why does tier2-support-admin appear in October logs exporting unmasked BACS CSVs, and where are your 365-day SIEM logs?",
-          "response": "Nine Birmingham helpdesk staff still share tier2-support-admin out of a shared password vault with MFA exempted on the office IP and full NINO/BACS unmask export rights—the SSO refactor got bumped to 2027. And our external SIEM forwarder hit its 50 GB billing cap on 19 July and has dropped every event since, so logs overwrite locally after 14 days.",
+          "prompt": "What happened to the shared tier2-support-admin login, and how long do you keep audit logs?",
+          "response": "I closed it on 30 June. It was the first thing that I asked for when I started. All nine agents have their own login and their own key now. Logs go to the archive for 365 days. We had a quota warning on 19 July and I doubled the plan twice the next morning, so nothing was dropped.",
           "responsePinId": "p06-q01-pin",
-          "responseContextLabel": "INT · Brynley Ashworth on Shared Admin & 14-Day Log Loss"
+          "responseContextLabel": "INT · Brynley Ashworth on Shared Admin & Logs"
         },
         {
           "id": "p06-q02",
           "prompt": "Does your \"0 Critical / 0 High\" scan table in REG-09 cover custom-forked packages inside ocr-triage-prod?",
-          "response": "No—and I hated putting my name on that summary without the SBOM attached. Profile vw-prod-nvd-v4 suppresses anything ending in -vw, which hides libpdf-xtract-vw 1.4.2-vw-fork and its unpatched Critical RCE CVE-2026-28411.",
+          "response": "No, and I put that in the header because I didn’t want anybody to think so. The profile leaves out anything ending in -vw. That’s three packages, and one of them reads every PDF. We check those by hand each quarter. The fix for this year’s flaw is in, and I tried the bad file myself.",
           "responsePinId": "p06-q02-pin",
-          "responseContextLabel": "INT · Brynley Ashworth on *-vw Scanner Suppression"
+          "responseContextLabel": "INT · Brynley Ashworth on the Scan Filter"
         },
         {
           "id": "p06-q03",
@@ -3418,9 +3418,9 @@ export const REAL_CASE: CaseDefinition = {
             "d20-r02-c04",
             "d20-r04-c04"
           ],
-          "reaction": "I logged both CHK-02 and CHK-04 as open gaps in September. Anyone in Birmingham helpdesk can export unmasked bank details under tier2-support-admin without attribution, and after 14 days the local audit ring-buffer wipes the trace.",
+          "reaction": "Both of those are closed. Yasmin tried to export a list on the 9th, the system said no, and she rang me to complain. I was delighted.",
           "reactionPinId": "p06-r01-pin",
-          "reactionContextLabel": "INT · Brynley Ashworth shown Shared Account / SIEM Quota Pin"
+          "reactionContextLabel": "INT · Brynley Ashworth shown Helpdesk Account & Log Pin"
         },
         {
           "id": "p06-r02",
@@ -3431,7 +3431,7 @@ export const REAL_CASE: CaseDefinition = {
             "d18-r04-c05",
             "d19-m02-p02"
           ],
-          "reaction": "Yeah—Alistair cut white-box SBOM and PDF fuzzing out of Cragmoor’s scope, so CVE-2026-28411 never showed up on external reports either.",
+          "reaction": "Right, the scan never saw it. We knew about the June flaw because Elowen reads the advisories, and not because a tool told us. The fix is in. But “automated scanning, all libraries” is not what we do, and I’d have worded that answer differently.",
           "reactionPinId": "p06-r02-pin",
           "reactionContextLabel": "INT · Brynley Ashworth shown CVE-2026-28411 / Filter Pin"
         },
@@ -3466,7 +3466,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       {
         "id": "c-04",
-        "text": "Varnwick attested that Manchester (uk-man-2) operates as a tested warm-standby failover region delivering a 2-hour RTO and 15-minute RPO."
+        "text": "Varnwick attested that Manchester (uk-man-2) is a warm-standby region, proven by full failover testing within the past six months to deliver a 2-hour RTO and 15-minute RPO."
       },
       {
         "id": "c-05",
@@ -3518,7 +3518,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       {
         "id": "c-17",
-        "text": "Varnwick attested that all internet-facing and document-ingestion services have zero unresolved Critical or High vulnerabilities older than 14 days."
+        "text": "Varnwick attested that automated scanning covers all production containers and third-party libraries, and finds zero Critical or High vulnerabilities."
       },
       {
         "id": "c-18",
@@ -3580,7 +3580,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       {
         "id": "e-09",
-        "text": "Manchester uk-man-2 holds only a 1-vCPU database replica with zero compute workers and no HSM key-unwrap quorum, causing the Q3 failover drill to abort after 12 hours."
+        "text": "The last full failover to Manchester worked in under two hours, but it was run more than six months before the attestation and has not been repeated since."
       },
       {
         "id": "e-10",
@@ -3592,7 +3592,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       {
         "id": "e-12",
-        "text": "ocr-triage-prod embeds a frozen 2023 fork (libpdf-xtract-vw 1.4.2-vw-fork) vulnerable to Critical JBIG2 RCE CVE-2026-28411, masked from NVD scans by a *-vw exclusion rule."
+        "text": "The automated scan skips every package that ends in -vw, including the library that reads uploaded PDFs, so its zero does not cover them."
       },
       {
         "id": "e-13",
@@ -3658,11 +3658,11 @@ export const REAL_CASE: CaseDefinition = {
       },
       {
         "id": "m-05",
-        "text": "Parsing untrusted external PDF uploads through an unpatched library with a known Critical RCE flaw exposes the claim-triage tier to remote code execution and lateral data theft."
+        "text": "A clean automated scan gives no warning about the packages it skips, so a new flaw in the PDF reader would be found only if somebody at Varnwick happened to look."
       },
       {
         "id": "m-06",
-        "text": "Inability to decrypt or serve claims from Manchester during a London outage breaches The Pensions Regulator operational resilience tolerances for time-critical bereavement and ill-health payouts."
+        "text": "Trustees must be able to show recent proof that time-critical bereavement and ill-health payouts would continue if London were lost, and an old test does not give it."
       },
       {
         "id": "m-07",
@@ -3733,7 +3733,7 @@ export const REAL_CASE: CaseDefinition = {
     },
     {
       "id": "k-03",
-      "text": "No member document goes to any reading service outside the UK, shown by a full week of gateway logs before go-live, and files already sent are confirmed deleted."
+      "text": "Hand reviews cover every package that the monthly scan skips, with a dated result for each one sent to us before go-live."
     },
     {
       "id": "k-04",
@@ -3753,8 +3753,8 @@ export const REAL_CASE: CaseDefinition = {
     },
     {
       "id": "k-08",
-      "text": "Varnwick tells us each year about any lender with rights over its UK operations, and takes our views into account."
+      "text": "Varnwick puts its Bristol team and the live London service inside its ISO certificate by June 2027, and sends us the new scope page."
     }
   ],
-  "encodedSolution": "dd1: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"
+  "encodedSolution": "dd1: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"
 };

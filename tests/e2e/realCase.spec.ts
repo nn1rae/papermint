@@ -1234,7 +1234,10 @@ test('settings are kept, and clearing the data removes only what the game saved'
 test('terms explain themselves on hover, and a plan reaches the debrief and the printed report', async ({
   page,
 }) => {
-  const caseDef = PLAYABLE_CASES[0];
+  // Missed problems make a pattern only in a case that has plenty of them.
+  const caseDef = PLAYABLE_CASES.find(
+    (c) => decodeCaseSolution(c.encodedSolution).findings.length >= 8
+  )!;
   const [sf] = decodeCaseSolution(caseDef.encodedSolution).findings;
   await pinCaseInStorage(page, caseDef.id);
   await page.goto('/');
