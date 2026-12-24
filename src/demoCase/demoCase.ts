@@ -225,7 +225,7 @@ export const DEMO_CASE: CaseDefinition = {
         {
           pinId: 'd01-p02',
           contextLabel: 'MEMO-01 · §2 Risk Priorities',
-          text: 'Because Kestrel will hold seven-year statutory retention copies of customer KYC documents under UK GDPR Article 28, we require verified UK data residency, strong privileged access controls, and proven recovery capability.',
+          text: 'Because Kestrel will hold our statutory five-year copies of customer KYC documents as a processor under UK GDPR Article 28, we require verified UK data residency, strong privileged access controls, and proven recovery capability.',
         },
         {
           pinId: 'd01-p03',
@@ -892,7 +892,7 @@ export const DEMO_CASE: CaseDefinition = {
       },
       {
         id: 'm-04',
-        text: 'Unverified backups with failing integrity checks create severe operational resilience risk that statutory seven-year customer records cannot be recovered following corruption or ransomware.',
+        text: 'Unverified backups with failing integrity checks create severe operational resilience risk that statutory five-year customer records cannot be recovered following corruption or ransomware.',
       },
       {
         id: 'm-05',

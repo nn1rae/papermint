@@ -64,14 +64,14 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'sub-processor', meaning: 'Another company that a processor brings in to handle the controller’s personal data.' },
   { term: 'Article 28', also: ['Art. 28'], meaning: 'The part of the UK GDPR on using processors: a written contract, documented instructions and permission for sub-processors.' },
   { term: 'Article 9', also: ['Art. 9'], meaning: 'The part of the UK GDPR on special category data, such as health and biometric data.' },
-  { term: 'Article 33', also: ['Art. 33'], meaning: 'The part of the UK GDPR on reporting personal data breaches to the ICO, within 72 hours where that is feasible.' },
+  { term: 'Article 33', also: ['Art. 33'], meaning: 'The part of the UK GDPR on reporting personal data breaches to the ICO, within 72 hours where that is feasible, unless a breach is unlikely to put people at risk.' },
   { term: 'DPIA', also: ['data protection impact assessment'], meaning: 'Data protection impact assessment: a study of the risks to people before a high-risk use of their data.' },
   { term: 'DPA', meaning: 'Data processing agreement: the contract between a controller and a processor. DPA can also mean the Data Protection Act 2018.' },
   { term: 'DPO', meaning: 'Data protection officer: an independent adviser on data protection inside an organisation.' },
   { term: 'IDTA', meaning: 'International Data Transfer Agreement: a UK contract that protects personal data sent abroad.' },
-  { term: 'ICO', meaning: 'Information Commissioner’s Office: known for years as the UK’s data protection regulator.' },
+  { term: 'ICO', also: ['Information Commission'], meaning: 'The UK’s data protection regulator. Its legal name has been the Information Commission since 30 September 2026. Before that, ICO stood for Information Commissioner’s Office.' },
   { term: 'retention', also: ['retention period'], meaning: 'How long records or data are kept before they are deleted.' },
-  { term: 'biometric', also: ['biometric data'], meaning: 'Data about a body or behaviour, such as a face or voice, that can identify one person.' },
+  { term: 'biometric', also: ['biometric data'], meaning: 'Data made by technical processing of a body or behaviour, such as a face template or voiceprint, that can identify one person.' },
 
   // Access
   { term: 'MFA', also: ['multi-factor authentication'], meaning: 'Multi-factor authentication: signing in with two or more kinds of proof, such as a password and a phone.' },

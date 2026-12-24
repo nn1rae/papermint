@@ -65,7 +65,7 @@ export const CSF_GUIDE: Record<string, { why: string; iso: string[] }> = {
   },
   'ID.IM-04': {
     why: 'Identify, because the framework puts keeping plans for bad days up to date under improvement.',
-    iso: ['A.5.29 Information security during disruption', 'A.5.30 ICT readiness for business continuity'],
+    iso: ['A.5.24 Information security incident management planning and preparation', 'A.5.29 Information security during disruption', 'A.5.30 ICT readiness for business continuity'],
   },
   'ID.RA-01': {
     why: 'Identify, because a weakness has to be found and recorded before anybody can fix it.',
@@ -105,7 +105,7 @@ export const CSF_GUIDE: Record<string, { why: string; iso: string[] }> = {
   },
   'PR.DS-10': {
     why: 'Protect, because the data was exposed or lost while it was being used.',
-    iso: ['A.8.12 Data leakage prevention', 'A.5.33 Protection of records'],
+    iso: ['A.8.12 Data leakage prevention', 'A.8.3 Information access restriction'],
   },
   'PR.DS-11': {
     why: 'Protect, because backups have to be made, kept and tested before the day they are needed.',
