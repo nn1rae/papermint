@@ -4345,9 +4345,16 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   font-weight: 700;
 }
 
-/* A touch screen has no Escape key to hint at. */
+/* A touch screen has no Escape key to hint at, and its lines are tapped. */
+.touch-hint {
+  display: none;
+}
+
 @media (hover: none), (max-width: 767px) {
   .key-hint {
     display: none;
+  }
+  .touch-hint {
+    display: inline;
   }
 }

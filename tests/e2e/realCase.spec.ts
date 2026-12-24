@@ -441,6 +441,8 @@ for (const width of [390, 767]) {
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     const logId = caseDef.initialDocumentIds.find((id) => isLog(caseDef, id))!;
     await page.locator(`[data-doc-id="${logId}"]`).click();
+    await expect(page.locator('.white-sheet__toolbar').getByText('TAP', { exact: true })).toBeVisible();
+    await expect(page.getByText('[ESC]')).toBeHidden();
     const table = page.locator('.log-table-wrap');
     expect(await table.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(1);
     const fields = table.locator('[data-pin-id]').first().locator('[data-label], .log-row__detail');

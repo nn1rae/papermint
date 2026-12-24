@@ -96,7 +96,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               className="mono-timestamp"
               style={{ color: 'var(--sheet-ink-secondary)', marginRight: '4px' }}
             >
-              SELECT ANY LINE TO PIN IT
+              <span className="key-hint">SELECT</span>
+              <span className="touch-hint">TAP</span> ANY LINE TO PIN IT
             </span>
             {compareWith.length > 0 && (
               <select
