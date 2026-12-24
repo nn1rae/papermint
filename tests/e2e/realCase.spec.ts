@@ -390,6 +390,29 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
   await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
 });
 
+for (const width of [390, 767]) {
+  test(`${width}px wide: every field of a log row shows without sideways scrolling`, async ({ page }) => {
+    const isLog = (c: CaseDefinition, id: string) =>
+      c.documents.some((d) => d.id === id && d.kind === 'log');
+    const caseDef = PLAYABLE_CASES.find((c) => c.initialDocumentIds.some((id) => isLog(c, id)))!;
+    await page.setViewportSize({ width, height: 844 });
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    const logId = caseDef.initialDocumentIds.find((id) => isLog(caseDef, id))!;
+    await page.locator(`[data-doc-id="${logId}"]`).click();
+    const table = page.locator('.log-table-wrap');
+    expect(await table.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(1);
+    const fields = table.locator('[data-pin-id]').first().locator('[data-label], .log-row__detail');
+    await expect(fields).toHaveCount(6);
+    const boxes = await Promise.all((await fields.all()).map((f) => f.boundingBox()));
+    boxes.forEach((box, i) => {
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      if (i > 0) expect(box!.y).toBeGreaterThan(boxes[i - 1]!.y);
+    });
+  });
+}
+
 test('on a phone, a requested file and every interview reply scroll into view', async ({ page }) => {
   const caseDef = PLAYABLE_CASES.find((c) => c.isShort && c.documentRequests.length > 1)!;
   const [person] = caseDef.people;

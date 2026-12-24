@@ -2043,7 +2043,7 @@ body:has(.aftermath-bar) {
 }
 
 /* On phones every table row is a card, so no column is off the screen. */
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .register__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
