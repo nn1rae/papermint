@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLAYABLE_CASES } from '../../src/activeCase';
+import { CASE_POOL } from '../../case/all';
 import { createBackup, isGameKey, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { downloadFile } from '../../src/engine/download';
 import { createInitialGameState } from '../../src/engine/storage';
 
 vi.mock('../../src/engine/download', () => ({ downloadFile: vi.fn() }));
 
-const [first, second] = PLAYABLE_CASES;
+const [first, second] = CASE_POOL;
 const stateKey = (id: string) => `due-diligence:state:v1:${id}`;
 const tally = { heldUp: 1, total: 2 };
 const result = {

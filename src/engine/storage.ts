@@ -67,19 +67,20 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
   };
 }
 
-export function loadGameState(caseDef: CaseDefinition): GameState {
+/** The saved game of a case, or null when there is none that can be used. */
+export function loadSavedGame(caseId: string): GameState | null {
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseDef.id}`);
-    if (!raw) return createInitialGameState(caseDef);
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseId}`);
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
-    if (!parsed || parsed.caseId !== caseDef.id || !Array.isArray(parsed.pins)) {
-      return createInitialGameState(caseDef);
-    }
-    return parsed;
+    return parsed?.caseId === caseId && Array.isArray(parsed.pins) ? parsed : null;
   } catch {
-    return createInitialGameState(caseDef);
+    return null;
   }
 }
+
+export const loadGameState = (caseDef: CaseDefinition): GameState =>
+  loadSavedGame(caseDef.id) ?? createInitialGameState(caseDef);
 
 /** Returns false when the browser refuses to store the game, so the player can be warned. */
 export function saveGameState(state: GameState): boolean {
@@ -135,11 +136,13 @@ export function isNewSession(): boolean {
   }
 }
 
-export function markSeen(): void {
+/** Returns false when the browser refuses to store anything, like `saveGameState`. */
+export function markSeen(): boolean {
   try {
     window.localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
+    return true;
   } catch {
-    // Ignore storage errors
+    return false;
   }
 }
 

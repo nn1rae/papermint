@@ -3,7 +3,7 @@ import { markAftermathRead, readInbox } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
-  caseDrawer,
+  caseNumber,
   folderColour,
   loadCaseResults,
   loadCompletedCaseIds,
@@ -13,8 +13,8 @@ import {
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadIntakeBest } from '../engine/intake';
-import { loadGameState } from '../engine/storage';
-import type { CaseDefinition } from '../engine/types';
+import { loadSavedGame } from '../engine/storage';
+import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
 import { AftermathEmail, EmailDialog } from './AftermathEmail';
 import { ColleagueQuote } from './ColleagueQuote';
@@ -25,9 +25,9 @@ import { Souvenirs } from './Souvenirs';
 import { Welcome } from './Welcome';
 
 interface CaseSelectProps {
-  cases: readonly CaseDefinition[];
+  cases: readonly CaseSummary[];
   onShowSettings: () => void;
-  onChooseCase: (caseDef: CaseDefinition) => void;
+  onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
 }
 
@@ -245,7 +245,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 };
 
 interface CaseTile {
-  caseDef: CaseDefinition;
+  caseDef: CaseSummary;
   /** Its place in its drawer, from 1. */
   number: number;
   done: boolean;
@@ -255,19 +255,20 @@ interface CaseTile {
 }
 
 export function readTile(
-  cases: readonly CaseDefinition[],
-  caseDef: CaseDefinition,
+  cases: readonly CaseSummary[],
+  caseDef: CaseSummary,
   completedIds: readonly string[],
   results: Record<string, CaseResult>
 ): CaseTile {
-  const saved = loadGameState(caseDef);
+  const saved = loadSavedGame(caseDef.id);
   const started =
-    saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0;
+    saved &&
+    (saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0);
   return {
     caseDef,
-    number: caseDrawer(cases, caseDef).indexOf(caseDef) + 1,
+    number: caseNumber(cases, caseDef) + 1,
     done: completedIds.includes(caseDef.id),
-    inProgress: started && !saved.submission,
+    inProgress: Boolean(started && !saved.submission),
     result: results[caseDef.id],
     folder: folderColour(cases, caseDef),
   };
@@ -277,7 +278,7 @@ const CaseDrawer: React.FC<{
   id: string;
   heading: string;
   tiles: CaseTile[];
-  onChooseCase: (caseDef: CaseDefinition) => void;
+  onChooseCase: (caseDef: CaseSummary) => void;
 }> = ({ id, heading, tiles, onChooseCase }) => {
   const headingId = `drawer-${id}`;
   return (
@@ -301,7 +302,7 @@ const CaseDrawer: React.FC<{
 
 export const CaseFolder: React.FC<{
   tile: CaseTile;
-  onChooseCase: (caseDef: CaseDefinition) => void;
+  onChooseCase: (caseDef: CaseSummary) => void;
 }> = ({ tile: { caseDef, number, done, inProgress, result, folder }, onChooseCase }) => {
   const colour = `color-tile--${folder}`;
   return (

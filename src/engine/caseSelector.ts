@@ -1,5 +1,6 @@
 import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
-import type { CaseDefinition, Confidence, PlayerSubmission, VerdictChoice } from './types';
+import type { CaseSummary } from './caseSummary';
+import type { Confidence, PlayerSubmission, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
 
 export const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
@@ -100,12 +101,16 @@ const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as con
 export type FolderColour = (typeof FOLDER_COLOURS)[number];
 
 /** The cases of the same length, which share a drawer. */
-export const caseDrawer = (cases: readonly CaseDefinition[], caseDef: CaseDefinition) =>
+const caseDrawer = (cases: readonly CaseSummary[], caseDef: CaseSummary) =>
   cases.filter((c) => Boolean(c.isShort) === Boolean(caseDef.isShort));
 
+/** A case's place in its drawer, from 0. The same case can be a summary or the full one, so ids decide. */
+export const caseNumber = (cases: readonly CaseSummary[], caseDef: CaseSummary) =>
+  caseDrawer(cases, caseDef).findIndex((c) => c.id === caseDef.id);
+
 /** A case's folder has the same colour in its drawer and when its report is filed. */
-export function folderColour(cases: readonly CaseDefinition[], caseDef: CaseDefinition): FolderColour {
-  return FOLDER_COLOURS[caseDrawer(cases, caseDef).indexOf(caseDef) % FOLDER_COLOURS.length];
+export function folderColour(cases: readonly CaseSummary[], caseDef: CaseSummary): FolderColour {
+  return FOLDER_COLOURS[caseNumber(cases, caseDef) % FOLDER_COLOURS.length];
 }
 
 export function saveActiveCaseId(caseId: string): void {
@@ -124,15 +129,15 @@ const STARTER_CASES = 3;
  * A new player gets short cases until `STARTER_CASES` are finished.
  */
 export function pickRandomCase(
-  pool: readonly CaseDefinition[],
+  pool: readonly CaseSummary[],
   options?: {
     excludeCaseId?: string | null;
     completedIds?: readonly string[];
     rng?: () => number;
   }
-): CaseDefinition {
+): CaseSummary {
   if (pool.length === 0) {
-    throw new Error('CASE_POOL must contain at least one CaseDefinition.');
+    throw new Error('CASE_POOL must contain at least one case.');
   }
   if (pool.length === 1) {
     return pool[0];
@@ -159,11 +164,11 @@ export function pickRandomCase(
 
 /** The unfinished case to offer after `current`: the next one of the same length, if any is left. */
 export function pickNextCase(
-  pool: readonly CaseDefinition[],
-  current: CaseDefinition,
+  pool: readonly CaseSummary[],
+  current: CaseSummary,
   completedIds: readonly string[]
-): CaseDefinition | null {
-  const at = pool.indexOf(current);
+): CaseSummary | null {
+  const at = pool.findIndex((c) => c.id === current.id);
   const left = [...pool.slice(at + 1), ...pool.slice(0, at)].filter(
     (c) => !completedIds.includes(c.id)
   );
@@ -171,7 +176,7 @@ export function pickNextCase(
 }
 
 /** The case to resume on page load, or null when the player should choose one. */
-export function loadActiveCase(pool: readonly CaseDefinition[]): CaseDefinition | null {
+export function loadActiveCase(pool: readonly CaseSummary[]): CaseSummary | null {
   try {
     const savedId = window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY);
     return pool.find((c) => c.id === savedId) ?? null;

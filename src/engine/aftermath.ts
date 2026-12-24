@@ -1,6 +1,7 @@
 import { loadCaseResults, saveCaseResult, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
-import type { AftermathEnding, CaseDefinition, Confidence, VerdictChoice } from './types';
+import type { CaseSummary } from './caseSummary';
+import type { AftermathEnding, Confidence, VerdictChoice } from './types';
 
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
@@ -14,10 +15,10 @@ export interface AftermathNews extends AftermathEnding {
 }
 
 /** Picks the ending for a finished case, or null when there is none to tell. */
-export function readAftermath(caseDef: CaseDefinition, result?: CaseResult): AftermathNews | null {
+export function readAftermath(caseDef: CaseSummary, result?: CaseResult): AftermathNews | null {
   // Results saved before aftermaths existed have no verdict.
-  if (!result?.verdict) return null;
-  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedSolution);
+  if (!result?.verdict || !caseDef.encodedAftermath) return null;
+  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedAftermath);
   if (!aftermath) return null;
   const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
   const covered =
@@ -41,7 +42,7 @@ export function readAftermath(caseDef: CaseDefinition, result?: CaseResult): Aft
  * so each one arrives once. Returns the case it is about.
  */
 export function claimAftermath(
-  cases: readonly CaseDefinition[],
+  cases: readonly CaseSummary[],
   currentCaseId: string
 ): string | undefined {
   for (const [caseId, result] of Object.entries(loadCaseResults())) {
@@ -55,14 +56,14 @@ export function claimAftermath(
 }
 
 export interface InboxEmail {
-  caseDef: CaseDefinition;
+  caseDef: CaseSummary;
   verdict: VerdictChoice;
   news: AftermathNews;
   read: boolean;
 }
 
 /** Every email that past clients have sent, newest case first. */
-export function readInbox(cases: readonly CaseDefinition[]): InboxEmail[] {
+export function readInbox(cases: readonly CaseSummary[]): InboxEmail[] {
   return Object.entries(loadCaseResults())
     .flatMap(([caseId, result]) => {
       const caseDef = cases.find((c) => c.id === caseId);

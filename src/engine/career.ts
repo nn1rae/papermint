@@ -1,5 +1,5 @@
 import type { CaseResult } from './caseSelector';
-import type { CaseDefinition } from './types';
+import type { CaseSummary } from './caseSummary';
 
 export type DeskTool = 'search' | 'compare' | 'timeline';
 
@@ -26,7 +26,7 @@ const STARTING_SALARY = 26_000;
 const BEST_RAISE = { short: 500, full: 1_500 };
 
 /** The raise for one case, from its first score. */
-export function raiseFor(caseDef: CaseDefinition, result: CaseResult): number {
+export function raiseFor(caseDef: CaseSummary, result: CaseResult): number {
   const best = caseDef.isShort ? BEST_RAISE.short : BEST_RAISE.full;
   return Math.round((best * result.score) / 100 / 50) * 50;
 }
@@ -41,7 +41,7 @@ export interface Career {
 
 /** The player's job after the first runs in `results`. Replays never change it. */
 export function readCareer(
-  cases: readonly CaseDefinition[],
+  cases: readonly CaseSummary[],
   results: Record<string, CaseResult>
 ): Career {
   const solved = cases.filter((c) => results[c.id]);
@@ -65,7 +65,7 @@ export function readCareer(
 
 /** What one finished case did for the player's job, or null when it has no first result. */
 export function readCareerStep(
-  cases: readonly CaseDefinition[],
+  cases: readonly CaseSummary[],
   results: Record<string, CaseResult>,
   caseId: string
 ): { raise: number; promotedTo?: string; newTool?: DeskTool; career: Career } | null {
@@ -152,7 +152,7 @@ export function noteAbout(result: CaseResult, turn: number): ColleagueNote {
 
 /** The latest word from a colleague, or null before the first report. */
 export function latestNote(
-  cases: readonly CaseDefinition[],
+  cases: readonly CaseSummary[],
   results: Record<string, CaseResult>
 ): ColleagueNote | null {
   const finished = Object.values(results);

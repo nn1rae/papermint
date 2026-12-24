@@ -3,6 +3,7 @@ import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, formatPounds, noteAbout, readCareerStep } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
+import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
 import {
   evaluateCaseSubmission,
@@ -33,14 +34,14 @@ import { RiskReport } from './RiskReport';
 import { NewSouvenir } from './Souvenirs';
 
 interface DebriefScreenProps {
-  cases: readonly CaseDefinition[];
+  cases: readonly CaseSummary[];
   caseDef: CaseDefinition;
   state: GameState;
   onExportMarkdown: () => void;
   onShowTerms: () => void;
   onRestartCase: () => void;
   onShowCases: () => void;
-  onChooseCase: (caseDef: CaseDefinition) => void;
+  onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
 }
 
@@ -84,7 +85,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const nextCase = pickNextCase(cases, caseDef, completedIds);
   const firstResult = results[caseDef.id];
   const step = readCareerStep(cases, results, caseDef.id);
-  const news = firstResult?.aftermathTold ? readAftermath(caseDef, firstResult) : null;
+  const summary = cases.find((c) => c.id === caseDef.id);
+  const news = summary && firstResult?.aftermathTold ? readAftermath(summary, firstResult) : null;
 
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
   const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));

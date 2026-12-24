@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PLAYABLE_CASES } from '../../src/activeCase';
+import { CASE_POOL } from '../../case/all';
 import { createBackup } from '../../src/engine/backup';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
@@ -274,7 +274,7 @@ async function readDebriefNormalizedScore(page: Page): Promise<number> {
 
 test('phone layout: no view scrolls sideways and every tab is on screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   const tabs = page.locator('.nav-tab');
@@ -288,7 +288,7 @@ test('phone layout: no view scrolls sideways and every tab is on screen', async 
 for (const width of [360, 800, 1280]) {
   test(`${width}px wide: opening a meeting room jumps to it, clear of the header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+    await pinCaseInStorage(page, CASE_POOL[0].id);
     await page.goto('/');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
     await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
@@ -322,10 +322,10 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: every case can be chosen, left and resumed`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await expect(page.locator('[data-case-id]')).toHaveCount(PLAYABLE_CASES.length);
+    await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    for (const caseDef of PLAYABLE_CASES) {
+    for (const caseDef of CASE_POOL) {
       await page.locator(`[data-case-id="${caseDef.id}"]`).click();
       await expect(page.locator('.case-opening')).toBeVisible();
       await page.keyboard.press('Escape');
@@ -334,7 +334,7 @@ for (const width of [360, 1280]) {
       await page.getByRole('button', { name: /ALL CASES/i }).click();
     }
 
-    const tile = page.locator(`[data-case-id="${PLAYABLE_CASES[1].id}"]`);
+    const tile = page.locator(`[data-case-id="${CASE_POOL[1].id}"]`);
     await expect(tile).toContainText('NEW');
     await tile.click();
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
@@ -353,15 +353,15 @@ for (const width of [360, 1280]) {
 
 test('the edge of a folder beside the next tab opens that folder, not the next one', async ({ page }) => {
   await page.goto('/');
-  const next = page.locator(`[data-case-id="${PLAYABLE_CASES[1].id}"]`);
+  const next = page.locator(`[data-case-id="${CASE_POOL[1].id}"]`);
   await next.scrollIntoViewIfNeeded();
   const box = (await next.boundingBox())!;
   await page.mouse.click(box.x + 10, box.y + 6);
-  await expect(page.locator('.opening-quote')).toContainText(PLAYABLE_CASES[0].briefLeadText);
+  await expect(page.locator('.opening-quote')).toContainText(CASE_POOL[0].briefLeadText);
 });
 
 test('phone tables fit the screen, and the brief opens over the desk', async ({ page }) => {
-  const caseDef = PLAYABLE_CASES.find(
+  const caseDef = CASE_POOL.find(
     (c) => c.isShort && c.documents.some((d) => d.kind === 'questionnaire')
   )!;
   await page.setViewportSize({ width: 390, height: 844 });
@@ -394,7 +394,7 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
 
 test('on a phone, the header is one row and MORE works from the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   const header = page.locator('.app-header');
@@ -436,7 +436,7 @@ for (const width of [390, 767]) {
   test(`${width}px wide: every field of a log row shows without sideways scrolling`, async ({ page }) => {
     const isLog = (c: CaseDefinition, id: string) =>
       c.documents.some((d) => d.id === id && d.kind === 'log');
-    const caseDef = PLAYABLE_CASES.find((c) => c.initialDocumentIds.some((id) => isLog(c, id)))!;
+    const caseDef = CASE_POOL.find((c) => c.initialDocumentIds.some((id) => isLog(c, id)))!;
     await page.setViewportSize({ width, height: 844 });
     await pinCaseInStorage(page, caseDef.id);
     await page.goto('/');
@@ -458,7 +458,7 @@ for (const width of [390, 767]) {
 }
 
 test('on a phone, a requested file and every interview reply scroll into view', async ({ page }) => {
-  const caseDef = PLAYABLE_CASES.find((c) => c.isShort && c.documentRequests.length > 1)!;
+  const caseDef = CASE_POOL.find((c) => c.isShort && c.documentRequests.length > 1)!;
   const [person] = caseDef.people;
   await page.setViewportSize({ width: 390, height: 844 });
   await pinCaseInStorage(page, caseDef.id);
@@ -478,7 +478,7 @@ test('on a phone, a requested file and every interview reply scroll into view', 
 });
 
 test('any key skips the filing animation', async ({ page }) => {
-  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
@@ -492,7 +492,7 @@ test('any key skips the filing animation', async ({ page }) => {
 });
 
 test('the track record keeps the first run and ignores replays', async ({ page }) => {
-  const caseDef = PLAYABLE_CASES[0];
+  const caseDef = CASE_POOL[0];
   const { recommended } = decodeCaseSolution(caseDef.encodedSolution).verdict;
   const optionIndex = { approve: 0, approve_with_conditions: 1, reject: 2 };
   const file = async (verdictIndex: number) => {
@@ -524,7 +524,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
 });
 
 test('unsaved findings survive, and losing work needs a yes', async ({ page }) => {
-  const caseDef = PLAYABLE_CASES[0];
+  const caseDef = CASE_POOL[0];
   const docId = caseDef.initialDocumentIds[0];
   const dialog = page.locator('dialog');
   const sheet = page.locator('.white-sheet');
@@ -606,9 +606,9 @@ test('the player is told when the browser refuses to save', async ({ page }) => 
 });
 
 test('a finished case comes back by email during a later one, once', async ({ page }) => {
-  const first = PLAYABLE_CASES.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
+  const first = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
   const { approve } = decodeCaseSolution(first.encodedSolution).aftermath!;
-  const later = PLAYABLE_CASES.filter((c) => c.id !== first.id && !c.isShort).slice(-2);
+  const later = CASE_POOL.filter((c) => c.id !== first.id && !c.isShort).slice(-2);
   const bar = page.locator('.aftermath-bar');
   const spendSlots = async () => {
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
@@ -675,11 +675,11 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: someone leaves midweek, and an aftermath email waits its turn`, async ({
     page,
   }) => {
-    const caseDef = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const caseDef = CASE_POOL.find((c) => c.midweek?.kind === 'departure')!;
     const event = caseDef.midweek!;
     if (event.kind !== 'departure') throw new Error('unreachable');
     const person = caseDef.people.find((p) => p.id === event.personId)!;
-    const earlier = PLAYABLE_CASES.find(
+    const earlier = CASE_POOL.find(
       (c) => c.id !== caseDef.id && decodeCaseSolution(c.encodedSolution).aftermath
     )!;
     const { approve } = decodeCaseSolution(earlier.encodedSolution).aftermath!;
@@ -759,7 +759,7 @@ for (const width of [360, 1280]) {
 test('a late file is listed only once its email arrives, and old saves list it from the start', async ({
   page,
 }) => {
-  const caseDef = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'late_file')!;
+  const caseDef = CASE_POOL.find((c) => c.midweek?.kind === 'late_file')!;
   const event = caseDef.midweek!;
   if (event.kind !== 'late_file') throw new Error('unreachable');
   const request = caseDef.documentRequests.find((r) => r.id === event.requestId)!;
@@ -794,7 +794,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: a public search costs a slot, and its results can be pinned and shown`, async ({
     page,
   }) => {
-    const caseDef = PLAYABLE_CASES.find((c) => c.documentRequests.some((r) => r.isPublicSearch))!;
+    const caseDef = CASE_POOL.find((c) => c.documentRequests.some((r) => r.isPublicSearch))!;
     const searches = caseDef.documentRequests.filter((r) => r.isPublicSearch);
     const { [searches.length - 1]: search } = searches;
     const doc = caseDef.documents.find((d) => d.id === search.documentId)!;
@@ -845,7 +845,7 @@ for (const width of [360, 1280]) {
 test('up to three clauses can be picked, kept over a reload and marked in the debrief', async ({
   page,
 }) => {
-  const caseDef = PLAYABLE_CASES[0];
+  const caseDef = CASE_POOL[0];
   const { clauses } = decodeCaseSolution(caseDef.encodedSolution);
   const text = (id: string) => caseDef.clauses!.find((c) => c.id === id)!.text;
   const strong = clauses!.filter((c) => c.findingId);
@@ -891,7 +891,7 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
 test('evidence shown too early gets a different reply, and another document recovers it', async ({
   page,
 }) => {
-  const caseDef = PLAYABLE_CASES.find(
+  const caseDef = CASE_POOL.find(
     (c) => c.isShort && c.people.some((p) => p.pinReactions.some((r) => r.early))
   )!;
   const person = caseDef.people.find((p) => p.pinReactions.some((r) => r.early))!;
@@ -949,7 +949,7 @@ test('evidence shown too early gets a different reply, and another document reco
 });
 
 test('statement menus are alphabetical, so position never links matching parts', async ({ page }) => {
-  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
   await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
@@ -962,7 +962,7 @@ test('statement menus are alphabetical, so position never links matching parts',
   }
 });
 
-PLAYABLE_CASES.forEach((caseDef, caseIndex) => {
+CASE_POOL.forEach((caseDef, caseIndex) => {
   const label = `Case #${caseIndex + 1}`;
 
   test(`${label}: pre-debrief DOM contains no spoilers or markers separating key evidence`, async ({
@@ -1321,7 +1321,7 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
   page,
 }) => {
   // Missed problems make a pattern only in a case that has plenty of them.
-  const caseDef = PLAYABLE_CASES.find(
+  const caseDef = CASE_POOL.find(
     (c) => decodeCaseSolution(c.encodedSolution).findings.length >= 8
   )!;
   const [sf] = decodeCaseSolution(caseDef.encodedSolution).findings;
@@ -1398,7 +1398,7 @@ for (const width of [360, 1280]) {
       await readDebriefNormalizedScore(page);
       return filed;
     };
-    const [first, second] = PLAYABLE_CASES.filter((c) => c.isShort);
+    const [first, second] = CASE_POOL.filter((c) => c.isShort);
 
     await expect(record).toHaveCount(0);
     await expect(page.getByText('Welcome to PaperMint.')).toBeVisible();
@@ -1454,7 +1454,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: findings are judged one at a time, then the next case is offered`, async ({
     page,
   }) => {
-    const [first, second, third] = PLAYABLE_CASES.filter((c) => c.isShort);
+    const [first, second, third] = CASE_POOL.filter((c) => c.isShort);
     const [sf] = decodeCaseSolution(second.encodedSolution).findings;
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [first.id]);
@@ -1514,14 +1514,14 @@ for (const width of [360, 1280]) {
   });
 
   test(`${width}px wide: earned tools cover opened files only, and jump to the line`, async ({ page }) => {
-    const caseDef = PLAYABLE_CASES[0];
+    const caseDef = CASE_POOL[0];
     const [docId, otherId] = caseDef.initialDocumentIds;
     const other = caseDef.documents.find((d) => d.id === otherId)!;
     const line = [...buildPinRegistry(caseDef).values()].find(
       (p) => p.sourceId === docId && p.text.length > 40
     )!;
     await page.setViewportSize({ width, height: 800 });
-    await finishCases(page, PLAYABLE_CASES.slice(1, 11).map((c) => c.id));
+    await finishCases(page, CASE_POOL.slice(1, 11).map((c) => c.id));
     await pinCaseInStorage(page, caseDef.id);
     await page.goto('/');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
@@ -1607,7 +1607,7 @@ for (const width of [360, 1280]) {
 }
 
 test('the room goes quiet for a new statement, once, and not for a shrug', async ({ page }) => {
-  const caseDef = PLAYABLE_CASES.find((c) => c.isShort && c.people.some((p) => p.pinReactions.length))!;
+  const caseDef = CASE_POOL.find((c) => c.isShort && c.people.some((p) => p.pinReactions.length))!;
   const person = caseDef.people.find((p) => p.pinReactions.length)!;
   const registry = buildPinRegistry(caseDef);
   const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
@@ -1715,7 +1715,7 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
     };
   });
   const started = () => page.evaluate(() => (window as unknown as { started: number }).started);
-  await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
+  await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
   await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
 
@@ -1777,7 +1777,7 @@ test('hidden things can be found, stay found, and show above an open dialog', as
   await page.getByRole('button', { name: /ALL CASES/i }).click();
 
   // Finds that take several clicks on the way into a case.
-  const pile = PLAYABLE_CASES.find((c) => c.initialDocumentIds.length > 3)!;
+  const pile = CASE_POOL.find((c) => c.initialDocumentIds.length > 3)!;
   await page.locator(`[data-case-id="${pile.id}"]`).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'UNDERNEATH' }).click();
@@ -1836,3 +1836,83 @@ for (const width of [360, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+/** The names of the case files that the page asks for. */
+function watchCaseFiles(page: Page): string[] {
+  const files: string[] = [];
+  page.on('request', (r) => {
+    const name = /\/assets\/((?:case|short|realCase)\w*)-[^/]+\.js$/.exec(r.url())?.[1];
+    if (name) files.push(name);
+  });
+  return files;
+}
+
+test('the case list needs no case files, and opening a case downloads only that one', async ({ page }) => {
+  const files = watchCaseFiles(page);
+  const told = CASE_POOL.filter((c) => decodeCaseSolution(c.encodedSolution).aftermath);
+  await finishCases(page, CASE_POOL.map((c) => c.id));
+  await page.addInitScript((ids) => {
+    const key = 'papermint:case-results:v1';
+    const results = JSON.parse(window.localStorage.getItem(key)!);
+    const missed = { csf: 'PR' };
+    for (const id of ids) {
+      Object.assign(results[id], { verdict: 'approve', aftermathTold: true, judgements: [missed] });
+    }
+    window.localStorage.setItem(key, JSON.stringify(results));
+  }, told.map((c) => c.id));
+  await page.goto('/');
+  await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
+  await expect(page.getByText('JOB: Managing Partner')).toBeVisible();
+  await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
+  await expect(page.locator('.souvenir-shelf').getByRole('listitem')).toHaveCount(CASE_POOL.length);
+  await expect(page.locator('.inbox-list').getByRole('listitem')).toHaveCount(told.length);
+  await page.locator('.inbox-list').getByRole('button').last().click();
+  const { approve } = decodeCaseSolution(told[0].encodedSolution).aftermath!;
+  await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
+  await page.keyboard.press('Escape');
+  await page.waitForLoadState('networkidle');
+  expect(files).toEqual([]);
+
+  await page.locator(`[data-case-id="${CASE_POOL[1].id}"]`).click();
+  await expect(page.locator('.opening-quote')).toContainText(CASE_POOL[1].briefLeadText);
+  expect(files).toEqual(['case02']);
+});
+
+test('a case that does not load can be left or tried again, and a reload resumes it', async ({ page }) => {
+  const caseDef = CASE_POOL[1];
+  const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
+  const caseFile = '**/assets/case02-*.js';
+  const failed = page.getByRole('alert').filter({ hasText: 'This case did not load.' });
+  await page.route(caseFile, (route) => route.abort());
+  await page.goto('/');
+  await tile.click();
+  await expect(failed).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await expect(tile).toContainText('NEW');
+  await tile.click();
+  await expect(failed).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The second time, the file is only slow.
+  await page.unroute(caseFile);
+  let send = () => {};
+  const held = new Promise<void>((resolve) => (send = resolve));
+  await page.route(caseFile, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'TRY AGAIN' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Opening the folder…' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: caseDef.title })).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  send();
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.locator('[data-doc-id]').first().click();
+  await page.locator('.white-sheet [data-pin-id]').first().click();
+  await page.keyboard.press('Escape');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /EVIDENCE BOARD/i })).toContainText('1');
+});

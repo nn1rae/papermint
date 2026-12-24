@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { soundEngine } from '../engine/audio';
 import type { AftermathNews } from '../engine/aftermath';
-import type { CaseDefinition, VerdictChoice } from '../engine/types';
+import type { CaseSummary } from '../engine/caseSummary';
+import type { VerdictChoice } from '../engine/types';
 
 const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
   approve: (supplier) => `You approved ${supplier}.`,
@@ -12,7 +13,7 @@ const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
 const CONFIDENCE_TEXT = { hunch: 'a hunch', likely: 'likely', certain: 'certain' };
 
 interface AftermathEmailProps {
-  caseDef: CaseDefinition;
+  caseDef: CaseSummary;
   verdict: VerdictChoice;
   news: AftermathNews;
 }

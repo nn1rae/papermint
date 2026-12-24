@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
-import { PLAYABLE_CASES } from '../../src/activeCase';
+import { CASE_POOL } from '../../case/all';
 import { claimAftermath, readAftermath } from '../../src/engine/aftermath';
 import { loadCaseResults, pickRandomCase, saveCaseResult } from '../../src/engine/caseSelector';
+import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import {
   CONFIDENCE_STAKES,
@@ -264,7 +265,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('caps a wrong verdict at 60, but not on reports filed before the cap', () => {
-    for (const caseDef of PLAYABLE_CASES) {
+    for (const caseDef of CASE_POOL) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const { recommended, arguableAlternative } = solution.verdict;
       const wrong = (['approve', 'approve_with_conditions', 'reject'] as const).find(
@@ -330,7 +331,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('scores clauses only on conditional approvals that chose from a list', () => {
-    const caseDef = PLAYABLE_CASES.find(
+    const caseDef = CASE_POOL.find(
       (c) =>
         decodeCaseSolution(c.encodedSolution).verdict.recommended === 'approve_with_conditions'
     )!;
@@ -372,9 +373,10 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => store.set(key, value),
     });
-    const [older, newer] = PLAYABLE_CASES.filter(
+    const [older, newer] = CASE_POOL.filter(
       (c) => decodeCaseSolution(c.encodedSolution).aftermath
     );
+    const summaries = CASE_POOL.map(summariseCase);
     const aftermath = decodeCaseSolution(older.encodedSolution).aftermath!;
     const base = {
       score: 0,
@@ -390,41 +392,41 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const raised = [{ findingId: aftermath.findingId, confidence: 'hunch' as const }];
     const conditions = { ...base, verdict: 'approve_with_conditions' as const };
 
-    expect(readAftermath(older, base)).toBeNull();
-    expect(readAftermath(older, { ...conditions, raised })).toEqual({
+    expect(readAftermath(summariseCase(older), base)).toBeNull();
+    expect(readAftermath(summariseCase(older), { ...conditions, raised })).toEqual({
       ...aftermath.conditionsRaised,
       raised: true,
       confidence: 'hunch',
     });
-    expect(readAftermath(older, { ...conditions, raised: [] })?.subject).toBe(
+    expect(readAftermath(summariseCase(older), { ...conditions, raised: [] })?.subject).toBe(
       aftermath.conditionsMissed.subject
     );
     // With clauses, the ending follows the contract and not the finding.
     const { clauses } = decodeCaseSolution(older.encodedSolution);
     const cover = clauses!.find((c) => c.findingId === aftermath.findingId)!.clauseId;
-    expect(readAftermath(older, { ...conditions, raised, clauseIds: [] })).toMatchObject({
+    expect(readAftermath(summariseCase(older), { ...conditions, raised, clauseIds: [] })).toMatchObject({
       ...aftermath.conditionsMissed,
       raised: true,
       covered: false,
     });
     expect(
-      readAftermath(older, { ...conditions, raised: [], clauseIds: [cover] })
+      readAftermath(summariseCase(older), { ...conditions, raised: [], clauseIds: [cover] })
     ).toMatchObject({ ...aftermath.conditionsRaised, raised: false, covered: true });
-    expect(readAftermath(older, { ...base, verdict: 'reject', raised })?.subject).toBe(
+    expect(readAftermath(summariseCase(older), { ...base, verdict: 'reject', raised })?.subject).toBe(
       aftermath.reject.subject
     );
 
     saveCaseResult(older.id, conditions);
     saveCaseResult(newer.id, conditions);
-    expect(claimAftermath(PLAYABLE_CASES, older.id)).toBe(newer.id);
-    expect(claimAftermath(PLAYABLE_CASES, newer.id)).toBe(older.id);
-    expect(claimAftermath(PLAYABLE_CASES, 'another-case')).toBeUndefined();
+    expect(claimAftermath(summaries, older.id)).toBe(newer.id);
+    expect(claimAftermath(summaries, newer.id)).toBe(older.id);
+    expect(claimAftermath(summaries, 'another-case')).toBeUndefined();
     expect(loadCaseResults()[older.id].aftermathTold).toBe(true);
     vi.unstubAllGlobals();
   });
 
   it('times reactions: early evidence is spent, and a second document can still recover', () => {
-    const timed = PLAYABLE_CASES.flatMap((caseDef) =>
+    const timed = CASE_POOL.flatMap((caseDef) =>
       caseDef.people.flatMap((person) =>
         person.pinReactions.filter((r) => r.early).map((reaction) => ({ caseDef, person, reaction }))
       )
@@ -471,7 +473,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
 
   it('answers for their own work with a line of its own, and never a clue', () => {
     let checked = 0;
-    for (const caseDef of PLAYABLE_CASES) {
+    for (const caseDef of CASE_POOL) {
       const pins = [...buildPinRegistry(caseDef).values()];
       for (const person of caseDef.people) {
         const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
@@ -491,7 +493,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('rejects timed reactions that cannot be recovered or that a finding depends on', () => {
-    const caseDef = structuredClone(PLAYABLE_CASES.find((c) => c.isShort)!);
+    const caseDef = structuredClone(CASE_POOL.find((c) => c.isShort)!);
     const solution = decodeCaseSolution(caseDef.encodedSolution);
     const [person] = caseDef.people;
     const reaction = person.pinReactions.find((r) =>
@@ -520,7 +522,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('delivers a midweek event once, on time, and never in saves from before events', () => {
-    const leaving = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const leaving = CASE_POOL.find((c) => c.midweek?.kind === 'departure')!;
     const event = leaving.midweek!;
     if (event.kind !== 'departure') throw new Error('unreachable');
     const fresh = createInitialGameState(leaving);
@@ -544,7 +546,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(at(9, [event.personId])).toBeNull();
     expect(getDeparture(leaving, { ...oldSave, slotsSpent: 12 }, event.personId)).toBeNull();
 
-    const late = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'late_file')!;
+    const late = CASE_POOL.find((c) => c.midweek?.kind === 'late_file')!;
     const file = late.midweek!;
     if (file.kind !== 'late_file') throw new Error('unreachable');
     const lateFresh = createInitialGameState(late);
@@ -554,7 +556,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('rejects midweek events that could put a finding out of reach', () => {
-    const base = PLAYABLE_CASES.find((c) => c.midweek?.kind === 'departure')!;
+    const base = CASE_POOL.find((c) => c.midweek?.kind === 'departure')!;
     const email = base.midweek!.email;
     const check = (patch: Partial<typeof base>) => validateCase({ ...base, ...patch }).errors.join();
     expect(check({})).toBe('');
@@ -569,7 +571,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('keeps public search optional, worded alike in every case, and one source per page', () => {
-    const cases = PLAYABLE_CASES.filter((c) => c.documentRequests.some((r) => r.isPublicSearch));
+    const cases = CASE_POOL.filter((c) => c.documentRequests.some((r) => r.isPublicSearch));
     expect(cases.length).toBeGreaterThan(1);
     const wording = new Map<string, string>();
     for (const c of cases) {
@@ -611,7 +613,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       '[INT-PERSON-01] Ann on Backups'
     );
 
-    for (const caseDef of [DEMO_CASE, ...PLAYABLE_CASES]) {
+    for (const caseDef of [DEMO_CASE, ...CASE_POOL]) {
       for (const meta of buildPinRegistry(caseDef).values()) {
         expect(pinPlace(meta)).not.toBe('');
         expect(pinLabel(meta).split(meta.sourceCode)).toHaveLength(2);
@@ -654,9 +656,9 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('picks only short cases until three are finished', () => {
-    const short = PLAYABLE_CASES.filter((c) => c.isShort).map((c) => c.id);
+    const short = CASE_POOL.filter((c) => c.isShort).map((c) => c.id);
     const pick = (completedIds: string[], roll: number) =>
-      pickRandomCase(PLAYABLE_CASES, { completedIds, rng: () => roll });
+      pickRandomCase(CASE_POOL, { completedIds, rng: () => roll });
     for (const roll of [0, 0.5, 0.99]) {
       expect(pick([], roll).isShort).toBe(true);
       expect(pick(short.slice(0, 2), roll).isShort).toBe(true);

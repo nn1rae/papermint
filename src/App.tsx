@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PLAYABLE_CASES } from './activeCase';
+import { loadCase, PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
+import { CaseLoading } from './components/CaseLoading';
 import { CaseSelect } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
@@ -46,6 +47,7 @@ import {
   recordFirstResult,
   saveActiveCaseId,
 } from './engine/caseSelector';
+import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
@@ -103,13 +105,28 @@ function applySettings(settings: Settings): void {
   document.documentElement.classList.toggle('large-text', settings.largeText);
 }
 
-export const App: React.FC = () => {
-  const [caseDef, setCaseDef] = useState<CaseDefinition>(
-    () => loadActiveCase(PLAYABLE_CASES) ?? PLAYABLE_CASES[0]
-  );
-  const [choosingCase, setChoosingCase] = useState<boolean>(
-    () => loadActiveCase(PLAYABLE_CASES) === null
-  );
+interface CaseRoomProps {
+  caseDef: CaseDefinition;
+  onAskFirst: (request: ConfirmRequest) => void;
+  onSaveFailed: (failed: boolean) => void;
+  onShowSettings: () => void;
+  onShowCases: () => void;
+  onChooseCase: (next: CaseSummary) => void;
+  onRestartCase: () => void;
+  onOpenIntake: () => void;
+}
+
+/** One open case, from its brief to its debrief. */
+const CaseRoom: React.FC<CaseRoomProps> = ({
+  caseDef,
+  onAskFirst,
+  onSaveFailed,
+  onShowSettings,
+  onShowCases,
+  onChooseCase,
+  onRestartCase,
+  onOpenIntake,
+}) => {
   const pinRegistry = useMemo(() => buildPinRegistry(caseDef), [caseDef]);
   const totalSlots = getTotalSlots(caseDef.schedule);
 
@@ -120,7 +137,6 @@ export const App: React.FC = () => {
   const [activePersonId, setActivePersonId] = useState<string | null>(
     caseDef.people[0]?.id ?? null
   );
-  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showBrief, setShowBrief] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
@@ -130,78 +146,30 @@ export const App: React.FC = () => {
     moreButtonRef.current?.focus();
     setMenuOpen(false);
   };
-  const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
-  const [sortingIntake, setSortingIntake] = useState<boolean>(false);
-  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
-  const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [settings, setSettings] = useState<Settings>(() => {
-    const initial = loadSettings();
-    applySettings(initial);
-    return initial;
-  });
-  // After the settings, which can ask for less motion.
-  const [startingUp, setStartingUp] = useState<boolean>(
-    () => isNewSession() && !prefersReducedMotion()
-  );
-  const endStartup = useCallback(() => setStartingUp(false), []);
-
-  useEffect(() => {
-    markSeen();
-    // Fires when the tab is left or closed, so the time away counts from then.
-    document.addEventListener('visibilitychange', markSeen);
-    return () => document.removeEventListener('visibilitychange', markSeen);
-  }, []);
 
   // Finishing a case can bring a promotion, and with it a tool.
   const tools = useMemo(
     () => readCareer(PLAYABLE_CASES, loadCaseResults()).tools,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [caseDef.id, choosingCase, state.submission]
+    [state.submission]
   );
 
   useEffect(() => {
-    setSaveFailed(!saveGameState(state));
-  }, [state]);
+    onSaveFailed(!saveGameState(state));
+  }, [state, onSaveFailed]);
 
   // The clock grows clearer over the last third of the week.
   const timeLeft = 1 - state.slotsSpent / totalSlots;
-  const working = !choosingCase && !state.submission;
+  const working = !state.submission;
   useEffect(() => {
     soundEngine.setUrgency(working ? Math.max(0, 1 - timeLeft * 3) : 0);
+    return () => soundEngine.setUrgency(0);
   }, [working, timeLeft]);
-
-  useEffect(() => {
-    const scribble = (e: Event) => {
-      if (e.target instanceof HTMLElement && e.target.matches('textarea, input[type="text"]')) {
-        soundEngine.playScribble();
-      }
-    };
-    document.addEventListener('input', scribble);
-    return () => document.removeEventListener('input', scribble);
-  }, []);
-
-  useEffect(() => {
-    const title = document.title;
-    const callBack = () => {
-      document.title = document.hidden ? 'Your tea is going cold' : title;
-    };
-    document.addEventListener('visibilitychange', callBack);
-    return () => document.removeEventListener('visibilitychange', callBack);
-  }, []);
-
-  const handleChangeSettings = (patch: Partial<Settings>) => {
-    const next = { ...settings, ...patch };
-    setSettings(next);
-    applySettings(next);
-    saveSettings(next);
-    if (patch.soundOn) soundEngine.playSoundEnabledChime();
-    if (patch.volume) soundEngine.playGlassTap();
-  };
 
   const handleRustleLogo = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -240,40 +208,6 @@ export const App: React.FC = () => {
     const md = exportInvestigationMarkdown(caseDef, state);
     downloadFile(`${caseDef.id}-assessment-notes.md`, md, 'text/markdown');
   }, [caseDef, state]);
-
-  const openCase = (nextCase: CaseDefinition, nextState: GameState) => {
-    soundEngine.playGlassTap();
-    saveActiveCaseId(nextCase.id);
-    setCaseDef(nextCase);
-    setState(nextState);
-    setActivePersonId(nextCase.people[0]?.id ?? null);
-    setOpenDocumentId(null);
-    setHighlightPinId(null);
-    setActiveTab('desk');
-    setReadingEmail(null);
-    setShowSealTheatre(false);
-    setReviewing(false);
-    setChoosingCase(false);
-    window.scrollTo({ top: 0 });
-  };
-
-  const handleChooseCase = (next: CaseDefinition) => {
-    setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
-    openCase(next, loadGameState(next));
-  };
-
-  const handleOpenIntake = () => {
-    handleShowCases();
-    setSortingIntake(true);
-  };
-
-  const handleShowCases = () => {
-    setOpeningFolder(null);
-    soundEngine.playGlassTap();
-    clearActiveCaseId();
-    setChoosingCase(true);
-    window.scrollTo({ top: 0 });
-  };
 
   const handleStartInvestigation = () => {
     soundEngine.playSheetOpen();
@@ -328,7 +262,7 @@ export const App: React.FC = () => {
         if (losses.length === 0) {
           unpin();
         } else {
-          setConfirmRequest({
+          onAskFirst({
             title: 'Unpin this evidence?',
             detail: losses.join(' '),
             action: 'UNPIN',
@@ -362,7 +296,7 @@ export const App: React.FC = () => {
         };
       });
     },
-    [pinRegistry, state.submission, state.pins, state.connections, state.findings]
+    [pinRegistry, state.submission, state.pins, state.connections, state.findings, onAskFirst]
   );
 
   /**
@@ -623,97 +557,28 @@ export const App: React.FC = () => {
   const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
-  const overlays = (
+  const dialogs = (
     <>
-      {/* The key restarts the drifting leaves when the motion setting changes. */}
-      <ReactiveWorldLayer key={String(settings.reduceMotion)} />
-      {startingUp && <StartupLeaf onDone={endStartup} />}
-      <GlossaryTip />
-      <SecretNote />
       {showTerms && <GlossaryDialog onClose={() => setShowTerms(false)} />}
       {showBrief && (
         <BriefDialog
           caseDef={caseDef}
-          onShowCases={handleShowCases}
+          onShowCases={onShowCases}
           onClose={() => setShowBrief(false)}
         />
       )}
-      {showSettings && (
-        <SettingsDialog
-          settings={settings}
-          onChange={handleChangeSettings}
-          saveFailed={saveFailed}
-          onAskFirst={setConfirmRequest}
-          onClearData={() =>
-            setConfirmRequest({
-              title: 'Clear all your data?',
-              detail:
-                'This deletes every case in progress, your scores, your track record and your settings from this browser. You cannot undo it.',
-              action: 'DELETE EVERYTHING',
-              onConfirm: () => {
-                clearSavedData();
-                window.location.reload();
-              },
-            })
-          }
-          onClose={() => setShowSettings(false)}
-        />
-      )}
-      {openingFolder && !choosingCase && (
-        <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
-      )}
-      {saveFailed && (
-        <p role="alert" className="save-warning">
-          <strong>Your progress is not being saved.</strong> This browser’s storage is full or
-          blocked. Keep this tab open until you finish the case, and export your notes before you
-          close it.
-        </p>
-      )}
-      {confirmRequest && (
-        <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
-      )}
     </>
   );
-
-  if (sortingIntake) {
-    return (
-      <>
-        {overlays}
-        <IntakeTray
-          onShowSettings={() => setShowSettings(true)}
-          onLeave={() => {
-            setSortingIntake(false);
-            handleShowCases();
-          }}
-        />
-      </>
-    );
-  }
-
-  // 0. Case Selection
-  if (choosingCase) {
-    return (
-      <>
-        {overlays}
-        <CaseSelect
-          cases={PLAYABLE_CASES}
-          onShowSettings={() => setShowSettings(true)}
-          onChooseCase={handleChooseCase}
-          onOpenIntake={handleOpenIntake}
-        />
-      </>
-    );
-  }
 
   // 1. Opening Assignment Theatre
   if (!state.hasCompletedIntro && !state.submission) {
     return (
       <>
-        {overlays}
+        {dialogs}
         <OpeningCurtain
           caseDef={caseDef}
-          onShowSettings={() => setShowSettings(true)}
-          onShowCases={handleShowCases}
+          onShowSettings={onShowSettings}
+          onShowCases={onShowCases}
           onStartInvestigation={handleStartInvestigation}
         />
       </>
@@ -724,7 +589,7 @@ export const App: React.FC = () => {
   if (showSealTheatre && state.submission) {
     return (
       <>
-        {overlays}
+        {dialogs}
         <ReportFiled
           colour={folderColour(PLAYABLE_CASES, caseDef)}
           verdict={state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
@@ -744,7 +609,7 @@ export const App: React.FC = () => {
   if (reviewing && state.submission) {
     return (
       <>
-        {overlays}
+        {dialogs}
         <CommitteeReview
           caseDef={caseDef}
           state={state}
@@ -763,7 +628,7 @@ export const App: React.FC = () => {
   if (state.submission) {
     return (
       <>
-        {overlays}
+        {dialogs}
         <DebriefScreen
           cases={PLAYABLE_CASES}
           caseDef={caseDef}
@@ -771,17 +636,17 @@ export const App: React.FC = () => {
           onExportMarkdown={handleExportMarkdown}
           onShowTerms={() => setShowTerms(true)}
           onRestartCase={() =>
-            setConfirmRequest({
+            onAskFirst({
               title: 'Play this case again?',
               detail:
                 'This deletes your board, findings, notes and this debrief. Your first score stays in your track record. To keep your notes, export them first.',
               action: 'DELETE AND PLAY AGAIN',
-              onConfirm: () => openCase(caseDef, createInitialGameState(caseDef)),
+              onConfirm: onRestartCase,
             })
           }
-          onShowCases={handleShowCases}
-          onChooseCase={handleChooseCase}
-          onOpenIntake={handleOpenIntake}
+          onShowCases={onShowCases}
+          onChooseCase={onChooseCase}
+          onOpenIntake={onOpenIntake}
         />
       </>
     );
@@ -793,7 +658,7 @@ export const App: React.FC = () => {
   // 4. Main Investigation Workspace (Streamlined Single-Bar Liquid Glass Header)
   return (
     <>
-      {overlays}
+      {dialogs}
       <header className="app-header">
         <div className="app-header__inner">
           <div className="brand-cluster">
@@ -907,7 +772,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className="quiet-header-btn"
-                onClick={() => setShowSettings(true)}
+                onClick={onShowSettings}
               >
                 SETTINGS
               </button>
@@ -1108,7 +973,7 @@ export const App: React.FC = () => {
           <FindingsAndVerdict
             caseDef={caseDef}
             state={state}
-            onAskFirst={setConfirmRequest}
+            onAskFirst={onAskFirst}
             onSaveFinding={(finding: PlayerFinding) => {
               soundEngine.playFindingSaved();
               emitFloatingChip(window.innerWidth * 0.5, 130, 'FINDING LOGGED', 'mint');
@@ -1234,6 +1099,208 @@ export const App: React.FC = () => {
           }}
         />
       )}
+    </>
+  );
+};
+
+/** The case list and everything around the open case, which downloads when it is chosen. */
+export const App: React.FC = () => {
+  const [active, setActive] = useState<CaseSummary | null>(() => loadActiveCase(PLAYABLE_CASES));
+  const [caseDef, setCaseDef] = useState<CaseDefinition | null>(null);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
+  /** Goes up each time a case is opened, so that its room starts afresh. */
+  const [visit, setVisit] = useState<number>(0);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
+  const [sortingIntake, setSortingIntake] = useState<boolean>(false);
+  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
+  const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [settings, setSettings] = useState<Settings>(() => {
+    const initial = loadSettings();
+    applySettings(initial);
+    return initial;
+  });
+  // After the settings, which can ask for less motion.
+  const [startingUp, setStartingUp] = useState<boolean>(
+    () => isNewSession() && !prefersReducedMotion()
+  );
+  const endStartup = useCallback(() => setStartingUp(false), []);
+
+  useEffect(() => {
+    if (!markSeen()) setSaveFailed(true);
+    // Fires when the tab is left or closed, so the time away counts from then.
+    document.addEventListener('visibilitychange', markSeen);
+    return () => document.removeEventListener('visibilitychange', markSeen);
+  }, []);
+
+  useEffect(() => {
+    const scribble = (e: Event) => {
+      if (e.target instanceof HTMLElement && e.target.matches('textarea, input[type="text"]')) {
+        soundEngine.playScribble();
+      }
+    };
+    document.addEventListener('input', scribble);
+    return () => document.removeEventListener('input', scribble);
+  }, []);
+
+  useEffect(() => {
+    const title = document.title;
+    const callBack = () => {
+      document.title = document.hidden ? 'Your tea is going cold' : title;
+    };
+    document.addEventListener('visibilitychange', callBack);
+    return () => document.removeEventListener('visibilitychange', callBack);
+  }, []);
+
+  const activeId = active?.id;
+  useEffect(() => {
+    if (!activeId) return;
+    let wanted = true;
+    setLoadFailed(false);
+    loadCase(activeId).then(
+      (loaded) => wanted && setCaseDef(loaded),
+      () => wanted && setLoadFailed(true)
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [activeId]);
+
+  const handleChangeSettings = (patch: Partial<Settings>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    applySettings(next);
+    saveSettings(next);
+    if (patch.soundOn) soundEngine.playSoundEnabledChime();
+    if (patch.volume) soundEngine.playGlassTap();
+  };
+
+  const openCase = (next: CaseSummary) => {
+    soundEngine.playGlassTap();
+    // Before the download, so that a reload comes back to this case.
+    saveActiveCaseId(next.id);
+    setActive(next);
+    setVisit((n) => n + 1);
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleChooseCase = (next: CaseSummary) => {
+    setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
+    openCase(next);
+  };
+
+  const handleShowCases = () => {
+    setOpeningFolder(null);
+    soundEngine.playGlassTap();
+    clearActiveCaseId();
+    setActive(null);
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleOpenIntake = () => {
+    handleShowCases();
+    setSortingIntake(true);
+  };
+
+  const overlays = (
+    <>
+      {/* The key restarts the drifting leaves when the motion setting changes. */}
+      <ReactiveWorldLayer key={String(settings.reduceMotion)} />
+      {startingUp && <StartupLeaf onDone={endStartup} />}
+      <GlossaryTip />
+      <SecretNote />
+      {showSettings && (
+        <SettingsDialog
+          settings={settings}
+          onChange={handleChangeSettings}
+          saveFailed={saveFailed}
+          onAskFirst={setConfirmRequest}
+          onClearData={() =>
+            setConfirmRequest({
+              title: 'Clear all your data?',
+              detail:
+                'This deletes every case in progress, your scores, your track record and your settings from this browser. You cannot undo it.',
+              action: 'DELETE EVERYTHING',
+              onConfirm: () => {
+                clearSavedData();
+                window.location.reload();
+              },
+            })
+          }
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+      {openingFolder && active && (
+        <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
+      )}
+      {saveFailed && (
+        <p role="alert" className="save-warning">
+          <strong>Your progress is not being saved.</strong> This browser’s storage is full or
+          blocked. Keep this tab open until you finish the case, and export your notes before you
+          close it.
+        </p>
+      )}
+      {confirmRequest && (
+        <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
+      )}
+    </>
+  );
+
+  if (sortingIntake) {
+    return (
+      <>
+        {overlays}
+        <IntakeTray
+          onShowSettings={() => setShowSettings(true)}
+          onLeave={() => {
+            setSortingIntake(false);
+            handleShowCases();
+          }}
+        />
+      </>
+    );
+  }
+
+  if (!active) {
+    return (
+      <>
+        {overlays}
+        <CaseSelect
+          cases={PLAYABLE_CASES}
+          onShowSettings={() => setShowSettings(true)}
+          onChooseCase={handleChooseCase}
+          onOpenIntake={handleOpenIntake}
+        />
+      </>
+    );
+  }
+
+  if (caseDef?.id !== active.id) {
+    return (
+      <>
+        {overlays}
+        <CaseLoading title={active.title} failed={loadFailed} onShowCases={handleShowCases} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {overlays}
+      <CaseRoom
+        key={visit}
+        caseDef={caseDef}
+        onAskFirst={setConfirmRequest}
+        onSaveFailed={setSaveFailed}
+        onShowSettings={() => setShowSettings(true)}
+        onShowCases={handleShowCases}
+        onChooseCase={handleChooseCase}
+        onRestartCase={() => {
+          saveGameState(createInitialGameState(caseDef));
+          openCase(active);
+        }}
+        onOpenIntake={handleOpenIntake}
+      />
     </>
   );
 };

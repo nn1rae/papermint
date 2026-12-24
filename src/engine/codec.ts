@@ -32,7 +32,7 @@ function base64ToBytes(base64: string): Uint8Array {
  * Encodes a CaseSolution into an opaque string so solution text is not
  * readable by accident in browser DevTools, network payloads, or bundle source.
  */
-export function encodeCaseSolution(solution: CaseSolution): string {
+export function encodeCaseSolution(solution: Partial<CaseSolution>): string {
   const json = JSON.stringify(solution);
   const raw = new TextEncoder().encode(json);
   const masked = xorBytes(raw, SPOILER_MASK_KEY);

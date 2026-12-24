@@ -1,0 +1,34 @@
+import { decodeCaseSolution, encodeCaseSolution } from './codec';
+import type { CaseDefinition } from './types';
+
+/** All that the game knows about a case before it is opened. The build copies these for every case. */
+const SUMMARY_FIELDS = [
+  'id',
+  'isShort',
+  'isFunny',
+  'title',
+  'clientOrganisation',
+  'clientSector',
+  'supplierName',
+  'proposedService',
+  'briefLeadText',
+  'managerName',
+] as const satisfies readonly (keyof CaseDefinition)[];
+
+export type CaseSummary = Pick<CaseDefinition, (typeof SUMMARY_FIELDS)[number]> & {
+  /** The part of the solution that emails about finished cases need. */
+  encodedAftermath?: string;
+};
+
+export function summariseCase(caseDef: CaseDefinition): CaseSummary {
+  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedSolution);
+  return {
+    ...(Object.fromEntries(SUMMARY_FIELDS.map((field) => [field, caseDef[field]])) as unknown as CaseSummary),
+    encodedAftermath:
+      aftermath &&
+      encodeCaseSolution({
+        aftermath,
+        clauses: clauses?.filter((c) => c.findingId === aftermath.findingId),
+      }),
+  };
+}
