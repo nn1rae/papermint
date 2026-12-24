@@ -16,6 +16,7 @@ import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
+import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type {
   CaseDefinition,
@@ -165,6 +166,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
   const [stamped, setStamped] = useState(prefersReducedMotion);
 
+  const shareText = buildShareText(caseDef.title, evaluation);
+  const [copyResult, setCopyResult] = useState<'copied' | 'blocked' | null>(null);
+  const copyMyResult = async () => {
+    try {
+      // The clipboard is missing altogether on a page without HTTPS, which also lands in the catch.
+      await navigator.clipboard.writeText(shareText);
+      setCopyResult('copied');
+    } catch {
+      setCopyResult('blocked');
+    }
+  };
+
   // The score counts up in time with the rising ticks, then the committee stamps it.
   useEffect(() => {
     const timers: number[] = [];
@@ -263,6 +276,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button type="button" className="btn-slate" onClick={onExportMarkdown}>
               EXPORT MY NOTES (.MD)
             </button>
+            <button type="button" className="btn-slate" onClick={copyMyResult}>
+              COPY MY RESULT
+            </button>
             <button type="button" className="btn-slate" onClick={onShowTerms}>
               TERMS
             </button>
@@ -274,6 +290,26 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </button>
           </div>
         </div>
+        <div role="status">
+          {copyResult && (
+            <p className="saved-note">
+              {copyResult === 'copied'
+                ? 'Result copied. It has no spoilers, so you can paste it anywhere.'
+                : 'Your browser blocked the copy. Select the text below and copy it yourself.'}
+            </p>
+          )}
+        </div>
+        {copyResult === 'blocked' && (
+          <textarea
+            className="dd-textarea"
+            aria-label="Your result, to copy by hand"
+            readOnly
+            autoFocus
+            rows={5}
+            value={shareText}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        )}
       </header>
 
       <section aria-labelledby="points-heading" data-testid="debrief-points">

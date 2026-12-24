@@ -7,6 +7,8 @@ import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
+import { evaluateCaseSubmission } from '../../src/engine/evaluator';
+import { buildShareText, GAME_URL } from '../../src/engine/shareText';
 import { validateCase } from '../../src/engine/validator';
 
 describe('Playable case pool validation and pre-debrief neutrality', () => {
@@ -54,6 +56,50 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       expect(script).toContain(caseDef.id);
       expect(script).not.toContain(caseDef.encodedSolution);
       expect(script).not.toContain(caseDef.people[0].openingLine.slice(0, 24));
+    }
+  });
+
+  it('has a link preview whose image is in the build at the size it states', () => {
+    const dist = path.join(process.cwd(), 'dist');
+    if (!fs.existsSync(dist)) return;
+    const page = new DOMParser().parseFromString(
+      fs.readFileSync(path.join(dist, 'index.html'), 'utf8'),
+      'text/html'
+    );
+    const meta = (name: string) =>
+      page.querySelector(`meta[name="${name}"], meta[property="${name}"]`)?.getAttribute('content');
+    expect(meta('description')).toBeTruthy();
+    expect(meta('og:url')).toBe(GAME_URL);
+    expect(meta('twitter:card')).toBe('summary_large_image');
+    expect(meta('twitter:image')).toBe(meta('og:image'));
+    expect(meta('og:image')!.startsWith(GAME_URL)).toBe(true);
+    const png = fs.readFileSync(path.join(dist, meta('og:image')!.slice(GAME_URL.length)));
+    // A PNG keeps its width and height in bytes 16 to 23.
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
+  });
+
+  it('shares a result as the title, counts and link only, and no "0 of 0" for a clean supplier', () => {
+    for (const caseDef of CASE_POOL) {
+      const solution = decodeCaseSolution(caseDef.encodedSolution);
+      const total = solution.findings.length;
+      for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
+        const evaluation = evaluateCaseSubmission(caseDef, solution, [], {
+          verdict,
+          conditions: '',
+          rationale: '',
+          submittedAtSlot: 0,
+          scoringVersion: 4,
+        });
+        // The whole text is pinned, so nothing else from the case can get in.
+        expect(buildShareText(caseDef.title, evaluation).split('\n')).toEqual([
+          `PaperMint: ${caseDef.title}`,
+          `Score: ${evaluation.normalizedScore} / 100`,
+          ...(total ? [`Problems caught: 0 of ${total}`] : []),
+          'Wrong accusations: 0',
+          GAME_URL,
+        ]);
+      }
     }
   });
 

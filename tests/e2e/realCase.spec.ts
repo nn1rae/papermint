@@ -523,6 +523,56 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
 });
 
+for (const width of [375, 1280]) {
+  test(`${width}px wide: a result is copied, or shown to copy by hand when the clipboard is blocked`, async ({
+    page,
+    context,
+  }) => {
+    const caseDef = CASE_POOL[0];
+    await page.setViewportSize({ width, height: 800 });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+    await chooseVerdict(page);
+    await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+    await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+    const score = await readDebriefNormalizedScore(page);
+    const total = decodeCaseSolution(caseDef.encodedSolution).findings.length;
+    const expected = [
+      `PaperMint: ${caseDef.title}`,
+      `Score: ${score} / 100`,
+      `Problems caught: 0 of ${total}`,
+      'Wrong accusations: 0',
+      'https://nn1rae.github.io/papermint/',
+    ].join('\n');
+
+    const copy = page.getByRole('button', { name: 'COPY MY RESULT' });
+    const byHand = page.getByRole('textbox', { name: 'Your result, to copy by hand' });
+    await copy.click();
+    await expect(page.getByText('Result copied.')).toBeInViewport();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+    await expect(byHand).toHaveCount(0);
+
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+    });
+    await copy.click();
+    await expect(page.getByText('Your browser blocked the copy.')).toBeVisible();
+    await expect(page.getByText('Result copied.')).toHaveCount(0);
+    await expect(byHand).toHaveValue(expected);
+    await expect(byHand).toBeFocused();
+    await expect(byHand).toBeInViewport({ ratio: 1 });
+    expect(
+      await byHand.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))
+    ).toBe(expected);
+    // Every line is on screen without scrolling inside the box.
+    expect(await byHand.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/debrief-${width}.png` });
+  });
+}
+
 test('unsaved findings survive, and losing work needs a yes', async ({ page }) => {
   const caseDef = CASE_POOL[0];
   const docId = caseDef.initialDocumentIds[0];
