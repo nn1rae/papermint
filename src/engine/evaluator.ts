@@ -43,6 +43,8 @@ export interface DebriefEvaluation {
   totalScore: number;
   maxPossibleScore: number;
   normalizedScore: number;
+  /** The score before the cap for a misaligned verdict. Missing when the cap changed nothing. */
+  cappedFrom?: number;
   verdictPoints: number;
   maxVerdictPoints: number;
   verdictAlignment: 'recommended' | 'arguable' | 'misaligned';
@@ -67,6 +69,9 @@ export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: numbe
 export const MAX_FINDING_POINTS = 20;
 export const MAX_CLAUSES = 3;
 export const CLAUSE_STAKE = 2;
+
+/** The best score out of 100 for a report whose verdict the committee cannot accept. */
+export const MISALIGNED_CAP = 60;
 
 /** Keeps the original scoring for findings saved before confidence ratings existed. */
 const UNRATED_STAKES = { right: 20, wrong: 14 };
@@ -114,6 +119,7 @@ export function evaluateCaseSubmission(
   playerFindings: PlayerFinding[],
   submission: PlayerSubmission
 ): DebriefEvaluation {
+  const version = submission.scoringVersion ?? 1;
   const matchedSolutionIds = new Set<string>();
   const usedPlayerIds = new Set<string>();
 
@@ -135,7 +141,7 @@ export function evaluateCaseSubmission(
 
   const pinRegistry = buildPinRegistry(caseDef);
   const pinIdsOf = (pf: PlayerFinding) =>
-    submission.scoringVersion === 3
+    version >= 3
       ? pf.pinIds.flatMap((id) => pinRegistry.get(id)?.cellIds ?? [id])
       : pf.pinIds;
 
@@ -256,7 +262,7 @@ export function evaluateCaseSubmission(
       }
       const credit = Math.max(4, Math.min(11, cand.affinity));
       const pts =
-        submission.scoringVersion ? Math.max(0, credit - partialCreditCut(pf)) : credit;
+        version >= 2 ? Math.max(0, credit - partialCreditCut(pf)) : credit;
       if (pts < credit) {
         issues.push(
           `You were ${pf.confidence}, so this partly right finding earned ${pts} instead of ${credit} points.`
@@ -277,7 +283,7 @@ export function evaluateCaseSubmission(
     if (usedPlayerIds.has(pf.id)) continue;
     // Only a fully correct statement counts, or guessing at variations would be free.
     const repeated =
-      submission.scoringVersion &&
+      version >= 2 &&
       candidates.find(
         (c) => playerFindings[c.pIdx] === pf && c.claimMatch && c.evidencePartMatch
       );
@@ -350,15 +356,18 @@ export function evaluateCaseSubmission(
 
   const maxPossibleScore = solution.findings.length * MAX_FINDING_POINTS + maxVerdictPoints;
   const totalScore = Math.max(0, rawPoints);
-  const normalizedScore =
+  const uncappedScore =
     maxPossibleScore > 0
       ? Math.max(0, Math.min(100, Math.round((totalScore / maxPossibleScore) * 100)))
       : 0;
+  const isCapped =
+    version >= 4 && verdictAlignment === 'misaligned' && uncappedScore > MISALIGNED_CAP;
 
   return {
     totalScore,
     maxPossibleScore,
-    normalizedScore,
+    normalizedScore: isCapped ? MISALIGNED_CAP : uncappedScore,
+    cappedFrom: isCapped ? uncappedScore : undefined,
     verdictPoints,
     maxVerdictPoints,
     verdictAlignment,

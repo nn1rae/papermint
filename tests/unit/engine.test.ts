@@ -13,8 +13,22 @@ import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { Confidence, VerdictChoice } from '../../src/engine/types';
+import type { CaseDefinition, Confidence, PlayerFinding, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
+
+/** A flawless finding for every real problem in a case. */
+const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
+  decodeCaseSolution(caseDef.encodedSolution).findings.map((sf) => ({
+    id: `pf-${sf.id}`,
+    pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
+    claimPartId: sf.claimPartId,
+    evidencePartId: sf.evidencePartId,
+    impactPartId: sf.impactPartId,
+    likelihood: sf.likelihood,
+    impact: sf.impact,
+    csfFunction: sf.csfFunction,
+    confidence: 'certain',
+  }));
 
 describe('Case codec, validator, evaluator, and exporter', () => {
   it('encodes solution data so raw finding text does not appear in encodedSolution', () => {
@@ -167,7 +181,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       csfFunction: sf.csfFunction,
       confidence,
     });
-    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2 | 3) =>
+    const run = (findings: ReturnType<typeof finding>[], scoringVersion?: 2 | 3 | 4) =>
       evaluateCaseSubmission(DEMO_CASE, solution, findings, {
         verdict: 'reject',
         conditions: '',
@@ -190,13 +204,17 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(guess.duplicates).toEqual([]);
     expect(guess.wronglyAccused).toHaveLength(1);
 
-    const partial = (confidence: Confidence, version?: 2) =>
+    const partial = (confidence: Confidence, version?: 2 | 4) =>
       run([finding('a', confidence, otherEvidence)], version).misjudged[0].pointsAwarded;
     const full = partial('hunch');
     expect(partial('certain')).toBe(full);
     expect(partial('hunch', 2)).toBe(full);
     expect(partial('likely', 2)).toBe(full - 4);
     expect(partial('certain', 2)).toBe(0);
+
+    // Version 4 keeps both rules.
+    expect(run(twice, 4).duplicates).toHaveLength(1);
+    expect(partial('certain', 4)).toBe(0);
   });
 
   it('counts any cell of a pinned register row, and starts a report without a verdict', () => {
@@ -218,7 +236,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(registry.get('row-b')).toBe(registry.get('row-a'));
     expect(registry.get('row-a')!.text).toBe('Item: Key | Place: Drawer');
 
-    const caught = (scoringVersion: 2 | 3) =>
+    const caught = (scoringVersion: 2 | 3 | 4) =>
       evaluateCaseSubmission(
         caseDef,
         solution,
@@ -226,12 +244,36 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         { verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion }
       ).caught.length;
     expect(caught(3)).toBe(1);
+    expect(caught(4)).toBe(1);
     // A report from before rows were pinned whole keeps its score.
     expect(caught(2)).toBe(0);
 
     const state = createInitialGameState(DEMO_CASE);
     expect(state.draftVerdict).toBeUndefined();
     expect(exportInvestigationMarkdown(DEMO_CASE, state)).toContain('Not chosen yet');
+  });
+
+  it('caps a wrong verdict at 60, but not on reports filed before the cap', () => {
+    for (const caseDef of PLAYABLE_CASES) {
+      const solution = decodeCaseSolution(caseDef.encodedSolution);
+      const { recommended, arguableAlternative } = solution.verdict;
+      const wrong = (['approve', 'approve_with_conditions', 'reject'] as const).find(
+        (v) => v !== recommended && v !== arguableAlternative
+      )!;
+      const run = (verdict: VerdictChoice, scoringVersion?: 2 | 3 | 4) =>
+        evaluateCaseSubmission(caseDef, solution, perfectFindings(caseDef), {
+          verdict, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
+        });
+      const old = run(wrong, 3);
+      expect(old.cappedFrom).toBeUndefined();
+      expect(run(wrong).normalizedScore).toBe(old.normalizedScore);
+      expect(run(wrong, 2).normalizedScore).toBe(old.normalizedScore);
+      const capped = run(wrong, 4);
+      expect(capped.normalizedScore).toBe(Math.min(60, old.normalizedScore));
+      expect(capped.cappedFrom).toBe(old.normalizedScore > 60 ? old.normalizedScore : undefined);
+      expect(run(recommended, 4)).toMatchObject({ normalizedScore: 100, cappedFrom: undefined });
+      expect(run(arguableAlternative, 4).cappedFrom).toBeUndefined();
+    }
   });
 
   it('scores clauses only on conditional approvals that chose from a list', () => {

@@ -576,9 +576,10 @@ export interface PlayerSubmission {
   submittedAtSlot: number;
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
-   * as all of its cells. Missing on the earliest reports. Every report keeps the scoring it had.
+   * as all of its cells. 4 caps the score of a wrong verdict. Each version keeps the rules before it.
+   * Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3;
+  scoringVersion?: 2 | 3 | 4;
 }
 
 export interface GameState {

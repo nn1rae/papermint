@@ -581,7 +581,7 @@ export const App: React.FC = () => {
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 3,
+      scoringVersion: 4,
     };
     // The report is sealed from here on, so the solution may be decoded.
     recordFirstResult(

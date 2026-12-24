@@ -8,6 +8,7 @@ import {
   evaluateCaseSubmission,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
+  MISALIGNED_CAP,
   tallyConfidence,
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
@@ -221,6 +222,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             {scoreGrade(evaluation.normalizedScore)}
           </span>
         </div>
+        {evaluation.cappedFrom !== undefined && (
+          <p data-testid="score-cap" style={{ margin: 0, maxWidth: '60ch', lineHeight: 1.5 }}>
+            <strong>Your score was capped at {MISALIGNED_CAP}.</strong> Your report earned{' '}
+            {evaluation.cappedFrom}, but the evidence does not support your verdict. The verdict is
+            what the client acts on, so a wrong one limits the whole report.
+          </p>
+        )}
         <div
           style={{
             display: 'flex',
@@ -285,7 +293,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <span>
               Total
               <small>
-                Shown as a score out of 100.
+                Shown as a score out of 100
+                {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}.
                 {evaluation.totalScore === 0 && ' A total never goes below 0.'}
               </small>
             </span>
