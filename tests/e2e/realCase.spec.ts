@@ -373,6 +373,9 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
       .locator('.saq-table-wrap, .log-table-wrap, .register')
       .evaluateAll((tables) => tables.filter((t) => t.scrollWidth > t.clientWidth + 1).length);
     expect(hidden).toBe(0);
+    // No leaf drifts over the text of an open file.
+    expect(await page.locator('.ambient-mint-leaf').count()).toBeGreaterThan(0);
+    await expect(page.locator('.ambient-mint-leaf').filter({ visible: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
   }
   await page.evaluate(() => window.scrollTo(0, 600));
