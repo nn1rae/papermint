@@ -48,7 +48,17 @@ describe('Career', () => {
     expect(readCareerStep(PLAYABLE_CASES, results, full[0].id)).toBeNull();
 
     const all = Object.fromEntries(PLAYABLE_CASES.map((c) => [c.id, result(100)]));
-    expect(readCareer(PLAYABLE_CASES, all)).toMatchObject({ title: 'Partner', next: undefined });
+    expect(readCareer(PLAYABLE_CASES, all)).toMatchObject({
+      title: 'Managing Partner',
+      salary: 90_000,
+      next: undefined,
+    });
+
+    // The last promotion comes with the last case, and nobody who was a Partner at 24 loses the title.
+    const last = PLAYABLE_CASES[PLAYABLE_CASES.length - 1];
+    expect(readCareerStep(PLAYABLE_CASES, all, last.id)?.promotedTo).toBe('Managing Partner');
+    const first24 = Object.fromEntries(Object.entries(all).slice(0, 24));
+    expect(readCareer(PLAYABLE_CASES, first24).title).toBe('Partner');
   });
 
   it('matches a colleague’s note to the report, and does not repeat it at once', () => {

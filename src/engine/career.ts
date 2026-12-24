@@ -10,17 +10,19 @@ export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
   timeline: { name: 'Timeline', text: 'See every date in your opened files, in order.' },
 };
 
-const JOBS: readonly { cases: number; title: string; tool?: DeskTool }[] = [
-  { cases: 0, title: 'Trainee Analyst' },
-  { cases: 2, title: 'Junior Analyst', tool: 'search' },
-  { cases: 5, title: 'Risk Analyst', tool: 'compare' },
-  { cases: 10, title: 'Senior Analyst', tool: 'timeline' },
-  { cases: 16, title: 'Principal Analyst' },
-  { cases: 24, title: 'Partner' },
+/** Players already hold these jobs, so add new ones at the end: a higher `cases` would demote someone. */
+const JOBS: readonly { cases: number; title: string; raise: number; tool?: DeskTool }[] = [
+  { cases: 0, title: 'Trainee Analyst', raise: 0 },
+  { cases: 2, title: 'Junior Analyst', raise: 2_000, tool: 'search' },
+  { cases: 5, title: 'Risk Analyst', raise: 2_500, tool: 'compare' },
+  { cases: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
+  { cases: 16, title: 'Principal Analyst', raise: 4_000 },
+  { cases: 24, title: 'Partner', raise: 5_000 },
+  { cases: 29, title: 'Senior Partner', raise: 6_500 },
+  { cases: 34, title: 'Managing Partner', raise: 8_000 },
 ];
 
 const STARTING_SALARY = 26_000;
-const PROMOTION_RAISE = 2_000;
 const BEST_RAISE = { short: 500, full: 1_500 };
 
 /** The raise for one case, from its first score. */
@@ -49,7 +51,7 @@ export function readCareer(
     title: JOBS[level].title,
     salary:
       STARTING_SALARY +
-      level * PROMOTION_RAISE +
+      JOBS.slice(0, level + 1).reduce((total, job) => total + job.raise, 0) +
       solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
     solved: solved.length,
     tools: JOBS.slice(0, level + 1).flatMap((job) => job.tool ?? []),
