@@ -221,14 +221,14 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
   const pinsNeeded = 2 - selectedPins.length;
   const stillNeeded = [
-    pinsNeeded > 0 && `${pinsNeeded} MORE PIN${pinsNeeded === 1 ? '' : 'S'}`,
-    !claimPartId && '2A',
-    !evidencePartId && '2B',
-    !impactPartId && '2C',
-    !likelihood && '3A',
-    !impact && '3B',
-    !csfFunction && '3C',
-    !confidence && '4',
+    pinsNeeded > 0 && `${pinsNeeded} more pin${pinsNeeded === 1 ? '' : 's'} (1)`,
+    !claimPartId && 'what was claimed (2A)',
+    !evidencePartId && 'what the evidence shows (2B)',
+    !impactPartId && 'why it matters (2C)',
+    !likelihood && 'likelihood (3A)',
+    !impact && 'impact (3B)',
+    !csfFunction && 'NIST CSF function (3C)',
+    !confidence && 'how sure you are (4)',
   ].filter(Boolean);
 
   const handleSave = (e: React.FormEvent) => {
@@ -757,8 +757,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     </button>
                   )}
                   {stillNeeded.length > 0 && (
-                    <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                      STILL NEEDED: {stillNeeded.join(', ')}
+                    <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                      Still needed: {stillNeeded.join(', ')}.
                     </span>
                   )}
                 </div>
