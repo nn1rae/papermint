@@ -241,7 +241,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" className="btn-mint" onClick={() => window.print()}>
+            {nextCase && (
+              <button type="button" className="btn-mint" onClick={() => onChooseCase(nextCase)}>
+                NEXT CASE →
+              </button>
+            )}
+            <button type="button" className="btn-slate" onClick={() => window.print()}>
               PRINT OR SAVE REPORT (PDF)
             </button>
             <button type="button" className="btn-slate" onClick={onExportMarkdown}>

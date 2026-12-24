@@ -507,4 +507,15 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     });
     expect(replay.id).toBe('case-beta');
   });
+
+  it('picks only short cases until three are finished', () => {
+    const short = PLAYABLE_CASES.filter((c) => c.isShort).map((c) => c.id);
+    const pick = (completedIds: string[], roll: number) =>
+      pickRandomCase(PLAYABLE_CASES, { completedIds, rng: () => roll });
+    for (const roll of [0, 0.5, 0.99]) {
+      expect(pick([], roll).isShort).toBe(true);
+      expect(pick(short.slice(0, 2), roll).isShort).toBe(true);
+    }
+    expect(pick(short.slice(0, 3), 0).isShort).toBeFalsy();
+  });
 });

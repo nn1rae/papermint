@@ -3789,6 +3789,12 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
 }
 
 /* ---------- The next folder, near the score ---------- */
+/* Clear of the sticky header when a new file or reply is scrolled to. */
+.tilt-stage,
+.interview-entry {
+  scroll-margin: 72px 0 24px;
+}
+
 .next-case {
   display: flex;
   flex-direction: column;

@@ -61,11 +61,14 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   useLayoutEffect(() => {
     const request = requested.current;
     requested.current = null;
-    if (!request || prefersReducedMotion()) return;
+    if (!request) return;
     const card = document
       .querySelector(`[data-doc-id="${request.documentId}"]`)
       ?.closest<HTMLElement>('.tilt-stage');
     if (!card) return;
+    // On a phone the desk is far above the request, so bring the new file into view first.
+    card.scrollIntoView({ block: 'nearest' });
+    if (prefersReducedMotion()) return;
     const to = card.getBoundingClientRect();
     const x = request.from.left - to.left;
     const y = request.from.top - to.top;
@@ -160,8 +163,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             </h2>
             <ol>
               <li>
-                <strong>Read and pin.</strong> Open the files below. Select a line to pin it to your
-                board.
+                <strong>Read and pin.</strong> Open the files below and look for places where they
+                disagree. Select a line to pin it to your board.
               </li>
               <li>
                 <strong>Spend your slots.</strong> Extra files and interviews cost time slots, and

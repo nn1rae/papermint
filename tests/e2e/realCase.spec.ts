@@ -387,6 +387,26 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
   await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
 });
 
+test('on a phone, a requested file and every interview reply scroll into view', async ({ page }) => {
+  const caseDef = PLAYABLE_CASES.find((c) => c.isShort && c.documentRequests.length > 1)!;
+  const [person] = caseDef.people;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await page.getByRole('button', { name: /REQUEST FILE/i }).last().click();
+  await expect(
+    page.locator(`[data-doc-id="${caseDef.documentRequests.at(-1)!.documentId}"]`)
+  ).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
+  await page.getByRole('button', { name: /START INTERVIEW/i }).click();
+  for (const question of person.questions) {
+    await page.getByRole('button', { name: question.prompt }).click();
+    await expect(page.locator('.interview-entry').last()).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('any key skips the filing animation', async ({ page }) => {
   await pinCaseInStorage(page, PLAYABLE_CASES[0].id);
   await page.goto('/');
@@ -1326,7 +1346,8 @@ for (const width of [360, 1280]) {
     const next = page.locator('#next-case');
     await expect(next).toContainText(third.briefLeadText);
     await fits(page);
-    await next.locator(`[data-case-id="${third.id}"]`).click();
+    await expect(next.locator(`[data-case-id="${third.id}"]`)).toBeVisible();
+    await page.getByRole('button', { name: 'NEXT CASE →' }).click();
     await expect(page.locator('.case-opening')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();

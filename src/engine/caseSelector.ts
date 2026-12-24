@@ -116,9 +116,12 @@ export function saveActiveCaseId(caseId: string): void {
   }
 }
 
+const STARTER_CASES = 3;
+
 /**
  * Picks a random case from `pool`, strongly preferring uncompleted cases first,
  * and avoiding `excludeCaseId` whenever more than one candidate exists.
+ * A new player gets short cases until `STARTER_CASES` are finished.
  */
 export function pickRandomCase(
   pool: readonly CaseDefinition[],
@@ -140,8 +143,12 @@ export function pickRandomCase(
   const excludeId = options?.excludeCaseId ?? null;
 
   const uncompleted = pool.filter((c) => !completedSet.has(c.id) && c.id !== excludeId);
+  const starters =
+    completedSet.size < STARTER_CASES ? uncompleted.filter((c) => c.isShort) : [];
   const candidates =
-    uncompleted.length > 0
+    starters.length > 0
+      ? starters
+      : uncompleted.length > 0
       ? uncompleted
       : pool.filter((c) => c.id !== excludeId);
 

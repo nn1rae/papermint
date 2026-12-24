@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, CasePerson, GameState } from '../engine/types';
 import { getDeparture } from '../engine/midweek';
+import { prefersReducedMotion } from '../engine/motion';
 import { getTotalSlots } from '../engine/storage';
 import { PersonPortraitSvg } from './Artwork';
 import { Pinnable } from './Pinnable';
@@ -64,6 +65,17 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
       const covered = Math.max(0, headerBottom) - room.getBoundingClientRect().top;
       if (covered > 0) window.scrollBy(0, -covered);
+    });
+  };
+
+  const lastEntryRef = useRef<HTMLDivElement>(null);
+  // On a phone the reply lands below the questions, out of sight.
+  const showReply = () => {
+    requestAnimationFrame(() => {
+      lastEntryRef.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
     });
   };
 
@@ -338,7 +350,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           type="button"
                           className="btn-slate"
                           disabled={alreadyAsked || Boolean(state.submission)}
-                          onClick={() => onAskQuestion(selectedPerson.id, q.id)}
+                          onClick={() => {
+                            onAskQuestion(selectedPerson.id, q.id);
+                            showReply();
+                          }}
                           style={{
                             justifyContent: 'flex-start',
                             textAlign: 'left',
@@ -410,6 +425,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           const found = state.pins.find((p) => p.pinId === selectedPinToPresent);
                           if (found) {
                             onPresentPin(selectedPerson.id, found);
+                            showReply();
                           }
                         }}
                       >
@@ -463,6 +479,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   {personTranscript.map((entry) => (
                     <div
                       key={entry.id}
+                      ref={entry === lastEntry ? lastEntryRef : undefined}
+                      className="interview-entry"
                       style={{
                         borderBottom: '1px solid var(--sheet-rule)',
                         paddingBottom: '14px',
