@@ -747,7 +747,13 @@ export const SHORT_06: CaseDefinition = {
           ],
           "reaction": "Oh dear. My name is Moira. I was a ship’s radio officer, and I do the nights, and Mondays. Jago does the mornings, and the kisses. We have Kevin’s password, because it seemed simpler. He is a very good Kevin himself.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Kevin, on the Desk shown Kevin’s Work"
+          "reactionContextLabel": "INT · Kevin, on the Desk shown Kevin’s Work",
+          "early": {
+            "questionId": "p01-q02",
+            "reaction": "Kevin likes things done properly, and I should say that they were. Has anything stopped working?",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Kevin, on the Desk shown the Desk Work"
+          }
         },
         {
           "id": "p01-r02",

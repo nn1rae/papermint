@@ -1018,9 +1018,8 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test('evidence shown too early gets a different reply, and another document recovers it', async ({
-  page,
-}) => {
+/** Books the first short interview with a timed reaction, with a pin from two of its documents. */
+async function openTimedInterview(page: Page) {
   const caseDef = CASE_POOL.find(
     (c) => c.isShort && c.people.some((p) => p.pinReactions.some((r) => r.early))
   )!;
@@ -1053,6 +1052,31 @@ test('evidence shown too early gets a different reply, and another document reco
     await page.getByLabel('Choose a pinned item to present').selectOption(pinId);
     await page.getByRole('button', { name: /SHOW PINNED EVIDENCE/i }).click();
   };
+  return { reaction, early, question, firstPin, secondPin, room, show };
+}
+
+test('evidence shown after the question gets the full reply, and the debrief has no complaint', async ({
+  page,
+}) => {
+  const { reaction, early, question, firstPin, room, show } = await openTimedInterview(page);
+  await page.getByRole('button', { name: question.prompt }).click();
+  await show(firstPin);
+  await expect(room).toContainText(reaction.reaction);
+  await expect(room).not.toContainText(early.reaction);
+
+  await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
+  await chooseVerdict(page);
+  await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
+  await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
+  await readDebriefNormalizedScore(page);
+  await expect(page.getByTestId('debrief-early-evidence')).toHaveCount(0);
+});
+
+test('evidence shown too early gets a different reply, and another document recovers it', async ({
+  page,
+}) => {
+  const { reaction, early, question, firstPin, secondPin, room, show } =
+    await openTimedInterview(page);
   await show(firstPin);
   await expect(room).toContainText(early.reaction);
   await expect(room).not.toContainText(/too early/i);

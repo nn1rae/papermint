@@ -696,7 +696,13 @@ export const SHORT_11: CaseDefinition = {
           ],
           "reaction": "Sixteen inches. Sixteen feet. Nought is the church door, and I moved the door. Oh dear. Please tell the Vicar that he was right.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Kit Ormesher shown the Sixteen Feet"
+          "reactionContextLabel": "INT · Kit Ormesher shown the Sixteen Feet",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "Small railways have their little ways, and the Vicar writes to us about most of them. It is a lovely map. I could show you the duck pond.",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Kit Ormesher shown the Railway"
+          }
         },
         {
           "id": "p01-r02",

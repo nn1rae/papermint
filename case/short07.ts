@@ -819,7 +819,13 @@ export const SHORT_07: CaseDefinition = {
           ],
           "reaction": "Number 7 was very quick. The others take hours, because they have to find their glasses. I did not try the number on your list. He had given us a new one.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Tamar Winspole shown Number 7"
+          "reactionContextLabel": "INT · Tamar Winspole shown Number 7",
+          "early": {
+            "questionId": "p01-q02",
+            "reaction": "They are all Father Christmas to me until January, and we treat every one of them the same. It is a busy desk in September.",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Tamar Winspole shown the Performer"
+          }
         },
         {
           "id": "p01-r02",

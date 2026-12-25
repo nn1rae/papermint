@@ -445,7 +445,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         person.pinReactions.filter((r) => r.early).map((reaction) => ({ caseDef, person, reaction }))
       )
     );
-    expect(timed.length).toBeGreaterThan(0);
+    expect(new Set(timed.map((t) => t.caseDef.id)).size).toBe(CASE_POOL.length);
     for (const { caseDef, person, reaction } of timed) {
       const registry = buildPinRegistry(caseDef);
       const pins = reaction.triggerPinIds.map((id) => registry.get(id)!);
@@ -533,6 +533,11 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(errors).toContain('EARLY_REPLY_QUESTION_UNKNOWN');
     expect(errors).toContain('EARLY_REPLY_NEEDS_TWO_DOCUMENTS');
     expect(errors).toContain('UNREACHABLE_FINDING_EVIDENCE');
+    expect(errors).not.toContain('EARLY_REPLY_USED_AS_EVIDENCE');
+
+    solution.findings[0].evidenceGroups[1].pinIds = [early.reactionPinId];
+    caseDef.encodedSolution = encodeCaseSolution(solution);
+    expect(validateCase(caseDef).errors.join()).toContain('EARLY_REPLY_USED_AS_EVIDENCE');
   });
 
   it('delivers a midweek event once, on time, and never in saves from before events', () => {

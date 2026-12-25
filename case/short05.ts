@@ -588,7 +588,13 @@ export const SHORT_05: CaseDefinition = {
           ],
           "reaction": "I gave it a tilt. It rustled, and I thought tissue paper. Theatre people wrap everything.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Norris Haddlesby shown the Wardrobe"
+          "reactionContextLabel": "INT · Norris Haddlesby shown the Wardrobe",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "We shift a lot of furniture, and it all gets the same treatment. You would have to see the yard on a busy day. Are you comfortable in that throne?",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Norris Haddlesby shown the Lot"
+          }
         },
         {
           "id": "p01-r02",

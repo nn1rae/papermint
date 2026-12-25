@@ -700,7 +700,13 @@ export const SHORT_10: CaseDefinition = {
           ],
           "reaction": "Rule 1.2. I know it well. When there are less than two days to go, they may change the day, but they do not get the money. It is a clear rule. But they had been so nice about it.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Clement shown the Late Refunds"
+          "reactionContextLabel": "INT · Clement shown the Late Refunds",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "There is usually a person behind these things, and I do hope that they are feeling better. Are you feeling better?",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Clement shown the Refunds"
+          }
         },
         {
           "id": "p01-r02",

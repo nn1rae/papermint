@@ -706,7 +706,13 @@ export const SHORT_12: CaseDefinition = {
           ],
           "reaction": "“Held by the gnome.” That is what it prints when a letter belongs to somebody else. It has never looked odd before. We usually have people.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Hilary Dunmoor shown the Letters Column"
+          "reactionContextLabel": "INT · Hilary Dunmoor shown the Letters Column",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "Letters are a private matter, and I am careful about what I say. I can tell you that they are quite safe with us. I am sorry not to be more help.",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Hilary Dunmoor shown the Letters"
+          }
         },
         {
           "id": "p01-r02",

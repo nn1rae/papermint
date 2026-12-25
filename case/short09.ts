@@ -707,7 +707,13 @@ export const SHORT_09: CaseDefinition = {
           ],
           "reaction": "That was sensor 3. I saw Cold Ottery come up, and I thought that I knew what it was. I never read the number. Oh, those poor cheeses.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Bernice Talloway shown Thursday Night"
+          "reactionContextLabel": "INT · Bernice Talloway shown Thursday Night",
+          "early": {
+            "questionId": "p01-q02",
+            "reaction": "Caves have their moods, and so do cheeses. It was a long night, and I got a whole sleeve done. I should like to know how they are getting on.",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Bernice Talloway shown the Night"
+          }
         },
         {
           "id": "p01-r02",

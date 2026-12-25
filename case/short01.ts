@@ -531,7 +531,13 @@ export const SHORT_01: CaseDefinition = {
           ],
           "reaction": "Oh. Yes. Wilf is on a canal. That was me on the Tuesday and Joss on the Friday. His phone is in the drawer for the codes. We did ask Rufus to sort it out.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Bettany Oakes shown Wilf’s Account"
+          "reactionContextLabel": "INT · Bettany Oakes shown Wilf’s Account",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "People come and go, and the paperwork follows along behind. I would not read much into it. Is anything actually broken?",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Bettany Oakes shown the Leaver"
+          }
         },
         {
           "id": "p01-r02",

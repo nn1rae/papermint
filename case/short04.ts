@@ -656,7 +656,13 @@ export const SHORT_04: CaseDefinition = {
           ],
           "reaction": "I was playing cards by the sea, love. That is not me. That is somebody who sits on the piano and thinks he is owed a mango.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Winnie Applethwaite shown the Winnie Orders"
+          "reactionContextLabel": "INT · Winnie Applethwaite shown the Winnie Orders",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "There is always a noise in that sunroom, love, and always fruit on the floor. I stopped keeping count years ago. Mind your sleeve.",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Winnie Applethwaite shown the Sunroom"
+          }
         },
         {
           "id": "p01-r02",

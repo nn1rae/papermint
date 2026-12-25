@@ -523,7 +523,13 @@ export const SHORT_02: CaseDefinition = {
           ],
           "reaction": "Oh. Thirty days. Yes, I see. Hollis may not know about the folder. It started as a joke.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Clementine Frobisher shown the Thirty Days"
+          "reactionContextLabel": "INT · Clementine Frobisher shown the Thirty Days",
+          "early": {
+            "questionId": "p01-q01",
+            "reaction": "Hollis looks after all that side of it. I only look for the ones that make people smile. Would you like to see one?",
+            "reactionPinId": "p01-r01-pin2",
+            "reactionContextLabel": "INT · Clementine Frobisher shown the Recordings"
+          }
         },
         {
           "id": "p01-r02",
