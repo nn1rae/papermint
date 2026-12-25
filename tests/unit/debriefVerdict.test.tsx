@@ -39,7 +39,7 @@ const caught: PlayerFinding = {
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());
 
-/** The verdict line of the points list, and the last section of the page. */
+/** The verdict's place in the marked report, and the last section of the page. */
 const debrief = (
   caseDef: CaseDefinition,
   verdict: VerdictChoice,
@@ -66,11 +66,11 @@ const debrief = (
       />
     )
   );
-  const lines = page.querySelectorAll('[data-testid="debrief-points"] li');
+  const lines = page.querySelectorAll('[data-testid="debrief-points"] .marks > li');
   const line = lines[lines.length - 2];
   const result = {
-    points: line.querySelector('strong')!.textContent,
-    notes: [...line.querySelectorAll('small')].map((n) => n.textContent),
+    points: line.querySelector('.marked__points')!.textContent,
+    notes: [...line.querySelectorAll('.marked__note')].map((n) => n.textContent),
     lastSection: page.querySelector('main')!.lastElementChild!.id,
   };
   act(() => root.unmount());
@@ -83,11 +83,11 @@ describe('Verdict line in the debrief', () => {
     expect(debrief(reject, 'reject')).toMatchObject({ points: '15 of 15', notes: [] });
     expect(debrief(reject, 'approve')).toMatchObject({
       points: '0 of 15',
-      notes: ['Strongest case for REJECT: BECAUSE.'],
+      notes: ['The strongest case for “Reject”: BECAUSE.'],
     });
     expect(debrief(reject, 'approve_with_conditions', ['k-01', 'k-02', 'k-04'])).toMatchObject({
       points: '7 of 15',
-      notes: ['Strongest case for REJECT: BECAUSE.', 'Strong conditions you left out: “Clause 3”'],
+      notes: ['The strongest case for “Reject”: BECAUSE.', 'Strong conditions you left out: “Clause 3”'],
     });
   });
 

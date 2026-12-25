@@ -204,6 +204,13 @@ export const countPinned = (doc: EvidenceDocument, pinnedIds: ReadonlySet<string
     (pin.cellIds ?? [pin.pinId]).some((id) => pinnedIds.has(id))
   ).length;
 
+/** At 220 words a minute. Every line of a file can be pinned, so the pins hold all its text. */
+export const readingMinutes = (doc: EvidenceDocument): number =>
+  Math.max(
+    1,
+    Math.round(extractDocumentPins(doc).reduce((n, pin) => n + pin.text.split(/\s+/).length, 0) / 220)
+  );
+
 export function buildPinRegistry(caseDef: CaseDefinition): Map<string, RegisteredPinMeta> {
   const map = new Map<string, RegisteredPinMeta>();
   for (const doc of caseDef.documents) {

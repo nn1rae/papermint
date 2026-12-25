@@ -20,20 +20,20 @@ export const DamagedSave: React.FC<DamagedSaveProps> = ({
   onStartAgain,
   onShowCases,
 }) => (
-  <main className="opening-curtain" style={{ width: '100%' }} aria-labelledby="damaged-save-title">
-    <p className="whisper-eyebrow">{caseDef.title}</p>
+  <main className="notice paper-surface" aria-labelledby="damaged-save-title">
+    <p>{caseDef.title}</p>
     <h1 id="damaged-save-title" className="section-title">
       This save cannot be read
     </h1>
-    <p role="alert" style={{ margin: 0 }}>
+    <p role="alert">
       Your progress on this case is damaged. Nothing has been deleted, and your other cases and
       scores are not affected.
     </p>
-    <p style={{ margin: 0 }}>
+    <p>
       If you have a backup, go to all cases and restore it in Settings. You can also download the
       damaged save to keep a copy, but the game cannot restore that file.
     </p>
-    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+    <div className="notice__actions">
       <button
         type="button"
         className="btn-mint"
@@ -41,7 +41,7 @@ export const DamagedSave: React.FC<DamagedSaveProps> = ({
           downloadFile(`papermint-damaged-save-${caseDef.id}.json`, raw, 'application/json')
         }
       >
-        DOWNLOAD THE DAMAGED SAVE
+        Download the damaged save
       </button>
       <button
         type="button"
@@ -51,15 +51,15 @@ export const DamagedSave: React.FC<DamagedSaveProps> = ({
             title: 'Start this case again?',
             detail:
               'This deletes the damaged save and opens the case from the beginning. If you want a copy, download it first.',
-            action: 'DELETE AND START AGAIN',
+            action: 'Delete and start again',
             onConfirm: onStartAgain,
           })
         }
       >
-        START AGAIN
+        Start again
       </button>
       <button type="button" className="btn-slate" onClick={onShowCases}>
-        ← ALL CASES
+        All cases
       </button>
     </div>
   </main>

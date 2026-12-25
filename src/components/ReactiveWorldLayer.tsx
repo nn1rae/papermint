@@ -32,7 +32,7 @@ export function emitMintBurst(x: number, y: number, kind: BurstKind = 'pin'): vo
 }
 
 /**
- * Triggers a snappy Balatro-style floating micro-chip (+1 PIN, LINKED!, -2 SLOTS)
+ * Shows a small word that rises from a point (Pinned, Linked, 2 slots spent)
  * rising with elastic bounce from an interaction point.
  */
 export function emitFloatingChip(
@@ -146,7 +146,7 @@ export const ReactiveWorldLayer: React.FC = () => {
       leaf.x = Math.random() * window.innerWidth;
       soundEngine.playLeafRustle();
       emitMintBurst(e.clientX, e.clientY, 'leaf');
-      emitFloatingChip(e.clientX, e.clientY - 10, 'CAUGHT A LEAF', 'mint');
+      emitFloatingChip(e.clientX, e.clientY - 10, 'Caught a leaf', 'mint');
     };
 
     let keys: string[] = [];
@@ -154,7 +154,7 @@ export const ReactiveWorldLayer: React.FC = () => {
       keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
       if (keys.join(' ') !== GUST_KEYS) return;
       soundEngine.playSoundEnabledChime();
-      emitFloatingChip(window.innerWidth / 2, window.innerHeight / 2, 'IN MINT CONDITION', 'mint');
+      emitFloatingChip(window.innerWidth / 2, window.innerHeight / 2, 'In mint condition', 'mint');
       leavesRef.current.forEach((leaf) => {
         emitMintBurst(leaf.x, leaf.y, 'leaf');
         leaf.vx = 4.5;
@@ -243,10 +243,10 @@ export const ReactiveWorldLayer: React.FC = () => {
 
   useEffect(() => {
     const palettes: Record<BurstKind, string[]> = {
-      pin: ['#3cffd0', '#24c99b', '#d9fff4', '#ffd600'],
-      leaf: ['#3cffd0', '#24c99b', '#189370', '#d9fff4'],
-      tea: ['#fbf9f3', '#d9fff4', '#3cffd0', '#efeade'],
-      spark: ['#ffd600', '#3cffd0', '#fbf9f3', '#24c99b'],
+      pin: ['#8be3c2', '#2f9d78', '#fdf8ec', '#f0b63a'],
+      leaf: ['#8be3c2', '#2f9d78', '#0b5743', '#fdf8ec'],
+      tea: ['#fdf8ec', '#d9f5ea', '#8be3c2', '#e8dcc0'],
+      spark: ['#f0b63a', '#8be3c2', '#fdf8ec', '#2f9d78'],
     };
 
     const onBurst = (evt: Event) => {
@@ -301,8 +301,9 @@ export const ReactiveWorldLayer: React.FC = () => {
   }, []);
 
   return (
-    <div className="reactive-world-layer" aria-hidden="true">
-      {/* Subtle drifting pixel mint leaves that react to cursor wake */}
+    <>
+    {/* Behind the page, so that nothing drifts over the text */}
+    <div className="leaf-layer" aria-hidden="true">
       {Array.from({ length: LEAF_COUNT }).map((_, i) => (
         <div
           key={i}
@@ -320,7 +321,8 @@ export const ReactiveWorldLayer: React.FC = () => {
           </svg>
         </div>
       ))}
-
+    </div>
+    <div className="reactive-world-layer" aria-hidden="true">
       {/* Transient pixel sparkle/petal bursts */}
       {bursts.map((p) => (
         <span
@@ -351,5 +353,6 @@ export const ReactiveWorldLayer: React.FC = () => {
         </span>
       ))}
     </div>
+    </>
   );
 };

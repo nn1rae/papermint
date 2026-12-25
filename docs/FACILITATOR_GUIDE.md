@@ -8,20 +8,20 @@ Each player works alone, or in a pair on one screen, as an analyst who checks a 
 
 | | Short case | Full case |
 |---|---|---|
-| In the game | "Five-Minute Cases" | "Full Cases" |
+| In the game | "Five-minute cases" | "Full cases" |
 | Story length | One working day, 2 time slots | Five working days, usually 15 time slots |
 | Reading | 4 to 6 documents | 18 to 25 documents |
 | Good for | A first session | Homework, or several sessions |
 
-"Five-Minute" is only the drawer's name. Nobody has timed the cases, so play the one you choose from start to finish first. This also shows you its debrief. A red FUNNY stamp marks a comic story.
+"Five-minute" is only the drawer's name. Nobody has timed the cases, so play the one you choose from start to finish first. This also shows you its debrief. A red FUNNY stamp marks a comic story.
 
 ## Send the link
 
-1. At the bottom of the case list, select **SHARE A CASE**, then choose the case. This copies its link.
+1. At the bottom of the case list, select **Share a case**, then choose the case. This copies its link.
 2. Paste the link into your chat, email or lesson page. It names the case and gives nothing away.
 3. Ask players to open it in the browser they will use for the whole case.
 
-If a player is in the middle of another case, the game asks before it leaves that case, and the work stays saved. If a player has finished the linked case before, the link opens their old debrief. They can select **PLAY AGAIN**, but only their first run counts in their track record. On a shared computer, the next player sees the last player's progress, so use a separate browser profile for each person.
+If a player is in the middle of another case, the game asks before it leaves that case, and the work stays saved. If a player has finished the linked case before, the link opens their old debrief. They can select **Play again**, but only their first run counts in their track record. On a shared computer, the next player sees the last player's progress, so use a separate browser profile for each person.
 
 ## Run a session with a short case
 
@@ -35,11 +35,11 @@ The minutes are a guess to start from and have not been tested. Change them afte
 
 ## Use the debrief and the report
 
-The debrief appears after a player files. It shows what they caught, missed and got wrong, and the evidence behind each answer. Do not put it on a shared screen until everyone has filed. Start with "Where Your Points Went", then open "Compare your reasons with the model answer". The model answer is a good thing to argue with.
+The debrief appears after a player files. It shows what they caught, missed and got wrong, and the evidence behind each answer. Do not put it on a shared screen until everyone has filed. Start with "Your report, marked", then open "Compare your reasons with the model answer". The model answer is a good thing to argue with.
 
-**PRINT OR SAVE REPORT (PDF)** makes the player's own report, with their recommendation, reasons and risk register. It has no model answers and no score, but it does show what the player found, so collect reports after everyone has filed. Players can swap reports and ask whether a client could act on them. The treatment, owner, date and residual risk columns are filled only if the player chose them. They are not scored.
+**Print or save the report (PDF)** makes the player's own report, with their recommendation, reasons and risk register. It has no model answers and no score, but it does show what the player found, so collect reports after everyone has filed. Players can swap reports and ask whether a client could act on them. The treatment, owner, date and residual risk columns are filled only if the player chose them. They are not scored.
 
-**COPY MY RESULT** copies a short score summary with no answers in it, which is safe to post in a group chat.
+**Copy my result** copies a short score summary with no answers in it, which is safe to post in a group chat.
 
 ## Discussion questions
 

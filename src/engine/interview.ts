@@ -1,4 +1,5 @@
-import type { BoardPin, CasePerson, GameState } from './types';
+import { getDayIndex } from './storage';
+import type { BoardPin, CasePerson, CaseSchedule, GameState } from './types';
 
 const reactionKey = (personId: string, reactionId: string) => `${personId}:${reactionId}`;
 const earlyKey = (personId: string, reactionId: string, documentId: string) =>
@@ -52,6 +53,27 @@ export function replyToPin(
     responsePinId: reply.reactionPinId,
     responseContextLabel: reply.reactionContextLabel,
   };
+}
+
+/** How many papers may lead nowhere before the tea is gone. The same for everybody, so it is no hint. */
+export const TEA_SIPS = 5;
+
+/**
+ * What is left in a person's cup. A paper that brings out nothing new costs a sip, and every
+ * morning brings a new cup. Undefined in cases started before there was tea.
+ */
+export function sipsLeft(
+  schedule: CaseSchedule,
+  state: Pick<GameState, 'hasTea' | 'slotsSpent' | 'transcripts'>,
+  personId: string
+): number | undefined {
+  if (!state.hasTea) return undefined;
+  const today = getDayIndex(schedule, state.slotsSpent);
+  const sips = (state.transcripts[personId] ?? []).filter(
+    (entry) =>
+      entry.presentedPinId && !entry.responsePinId && getDayIndex(schedule, entry.slotIndex) === today
+  );
+  return Math.max(0, TEA_SIPS - sips.length);
 }
 
 /** Reactions where evidence was shown too early. For the debrief only. */

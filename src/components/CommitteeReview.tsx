@@ -4,15 +4,18 @@ import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_FINDING_POINTS } from '../engine/evaluator';
 import { prefersReducedMotion } from '../engine/motion';
 import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
+import { GAPS } from './FindingPage';
 
 const PAUSE_MS = 1200;
 
 const OUTCOMES = {
-  caught: { stamp: 'HELD UP', text: 'The committee agrees.' },
-  misjudged: { stamp: 'NOT QUITE', text: 'There is a real problem here, but part of your finding is wrong.' },
-  accused: { stamp: 'FALSE ALARM', text: 'Your evidence does not show a real problem.' },
-  duplicate: { stamp: 'SAID ALREADY', text: 'Another of your findings covers this.' },
+  caught: { stamp: 'Held up', text: 'The committee agrees.' },
+  misjudged: { stamp: 'Not quite', text: 'There is a real problem here, but part of your finding is wrong.' },
+  accused: { stamp: 'False alarm', text: 'Your evidence does not show a real problem.' },
+  duplicate: { stamp: 'Said already', text: 'Another of your findings covers this.' },
 };
+
+const SURE = { hunch: 'going on a hunch', likely: 'fairly sure', certain: 'certain' };
 
 interface CommitteeReviewProps {
   caseDef: CaseDefinition;
@@ -50,8 +53,6 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   const finding = state.findings[idx];
   const { kind, points, notes } = outcomes.get(finding.id)!;
   const isLast = idx === state.findings.length - 1;
-  const partText = (parts: { id: string; text: string }[], id: string) =>
-    parts.find((p) => p.id === id)?.text;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -82,36 +83,39 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
           The committee reads your report
         </h1>
         <button type="button" className="btn-slate" onClick={onDone}>
-          SKIP TO THE SCORE
+          Skip to the score
         </button>
       </header>
 
       <article key={finding.id} className="review__sheet paper-surface">
-        <p className="mono-kicker">
-          FINDING {idx + 1} OF {state.findings.length}
-        </p>
-        <dl>
-          <dt>What was claimed</dt>
-          <dd>{partText(caseDef.statementParts.claims, finding.claimPartId)}</dd>
-          <dt>What you found</dt>
-          <dd>{partText(caseDef.statementParts.evidence, finding.evidencePartId)}</dd>
-        </dl>
+        <h2>
+          Finding {idx + 1} of {state.findings.length}
+        </h2>
+        {GAPS.map((gap) => (
+          <p key={gap.id} className={`gap-row gap-row--${gap.id}`}>
+            <span className="gap-row__lead">{gap.lead}</span>
+            <span className="strip">
+              {caseDef.statementParts[gap.list].find((p) => p.id === finding[gap.key])?.text}
+            </span>
+          </p>
+        ))}
         {finding.confidence && (
-          <p className="review__bet">
-            You said: <strong>{finding.confidence}</strong>
+          <p className="gap-row review__bet">
+            <span className="gap-row__lead">You were</span>
+            <span>{SURE[finding.confidence]}</span>
           </p>
         )}
         <div className="review__verdict" role="status">
           {stamped && (
             <>
               <span className={`review__stamp review__stamp--${kind}`}>{OUTCOMES[kind].stamp}</span>
-              <span>
+              <p>
                 {OUTCOMES[kind].text}{' '}
                 <strong>
                   {points < 0 ? `−${-points}` : `+${points}`} point{Math.abs(points) === 1 ? '' : 's'}
                   {(kind === 'caught' || kind === 'misjudged') && ` of ${MAX_FINDING_POINTS}`}
                 </strong>
-              </span>
+              </p>
               {notes.length > 0 && (
                 <ul className="review__notes">
                   {notes.map((note) => (
@@ -125,7 +129,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       </article>
 
       <button type="button" className="btn-mint review__next" onClick={next}>
-        {!stamped ? 'STAMP IT' : isLast ? 'SEE YOUR SCORE →' : 'NEXT FINDING →'}
+        {!stamped ? 'Stamp it' : isLast ? 'See your score' : 'Next finding'}
       </button>
     </main>
   );

@@ -16,6 +16,7 @@ import { loadIntakeBest } from '../engine/intake';
 import { loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
+import { readableTime } from '../engine/workday';
 import { AftermathEmail, EmailDialog } from './AftermathEmail';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -45,7 +46,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [inbox, setInbox] = useState(() => readInbox(cases));
   const [readingId, setReadingId] = useState<string | null>(null);
   // Decided once per visit, so the list does not move when its last unread email is opened.
-  const [inboxFirst] = useState(() => inbox.some((email) => !email.read));
+  const [hasNews] = useState(() => inbox.some((email) => !email.read));
   const reading = inbox.find((email) => email.caseDef.id === readingId);
 
   const { tiles, completedIds, record, career, note } = useMemo(() => {
@@ -83,18 +84,19 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     };
   }, [cases]);
 
+  const onDesk = tiles.filter((t) => t.inProgress);
+  // Beside an open case there is room for them anyway.
+  const inboxFirst = hasNews || onDesk.length > 0;
+  // Finished folders go to the back of the drawer.
+  const drawer = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
+
   const inboxSection = inbox.length > 0 && (
-    <section
-      aria-labelledby="inbox-heading"
-      style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-    >
-      <div>
-        <h2 id="inbox-heading" className="section-title">
-          Emails From Past Clients
-        </h2>
-        <p className="section-subtitle">How your verdicts turned out.</p>
-      </div>
-      <ul className="inbox-list">
+    <section aria-labelledby="inbox-heading">
+      <h2 id="inbox-heading" className="section-title">
+        Emails from past clients
+      </h2>
+      <p className="section-subtitle">How your verdicts turned out.</p>
+      <ul className="inbox-list paper-surface">
         {inbox.map(({ caseDef, news, read }) => (
           <li key={caseDef.id}>
             <button
@@ -106,7 +108,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                 setInbox(readInbox(cases));
               }}
             >
-              <span className={`status-dot status-dot--${read ? 'opened' : 'unread'}`}>
+              <span className={read ? 'inbox-list__state' : 'inbox-list__state inbox-list__state--new'}>
                 {read ? 'Opened' : 'Unread'}
               </span>
               <strong>{news.subject}</strong>
@@ -119,35 +121,31 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   );
 
   return (
-    <main
-      className="opening-curtain"
-      style={{ width: '100%' }}
-      aria-labelledby="case-select-title"
-    >
-      <header className="opening-masthead">
-        <div className="opening-topbar">
-          <p className="whisper-eyebrow">Third-Party Risk Investigations</p>
-          <div className="opening-topbar__actions">
-            <button
-              type="button"
-              className="btn-outline-mint"
-              onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
-            >
-              PICK ONE FOR ME
-            </button>
-            <button type="button" className="btn-slate" onClick={onShowSettings}>
-              SETTINGS
-            </button>
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+    <main className="home" aria-labelledby="case-select-title">
+      <header className="home__head">
+        <div className="home__sign">
           <span className="logo-perch">
-            <PixelMintLogo size={68} />
+            <PixelMintLogo size={62} />
             <Ladybird />
           </span>
-          <h1 id="case-select-title" className="display-hero">
-            PAPERMINT
-          </h1>
+          <div>
+            <h1 id="case-select-title" className="display-hero">
+              PaperMint
+            </h1>
+            <p className="whisper-eyebrow">Third-party risk investigations</p>
+          </div>
+        </div>
+        <div className="home__actions">
+          <button
+            type="button"
+            className="btn-slate"
+            onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+          >
+            Pick one for me
+          </button>
+          <button type="button" className="btn-slate" onClick={onShowSettings}>
+            Settings
+          </button>
         </div>
       </header>
 
@@ -157,55 +155,82 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </p>
       )}
 
-      {!record && <Welcome />}
+      {!record && onDesk.length === 0 && (
+        <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])} />
+      )}
 
-      {inboxFirst && inboxSection}
-
-      {record && (
-        <section
-          aria-labelledby="track-record-heading"
-          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-        >
-          <div>
-            <h2 id="track-record-heading" className="section-title">
-              Your Track Record
-            </h2>
-            <p className="section-subtitle">Only your first run of each case counts.</p>
-          </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="pill-tag pill-tag--white">JOB: {career.title}</span>
-            <span className="pill-tag pill-tag--white">SALARY: {formatPounds(career.salary)}</span>
-            {career.next && (
-              <span className="pill-tag pill-tag--outline">
-                {career.next.casesLeft} MORE CASE{career.next.casesLeft === 1 ? '' : 'S'} TO{' '}
-                {career.next.title}
-                {career.next.tool && ` AND ${DESK_TOOLS[career.next.tool].name}`}
-              </span>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="pill-tag pill-tag--mint">AVERAGE SCORE: {record.average} / 100</span>
-            <span className="pill-tag pill-tag--uv">
-              PROBLEMS CAUGHT: {record.caught} OF {record.totalFindings}
-            </span>
-            <span className="pill-tag pill-tag--coral">
-              FALSE ACCUSATIONS: {record.wronglyAccused}
-            </span>
-          </div>
-          <ConfidenceTallyTags tally={record.confidence} />
-          {record.weakSpots.length > 0 && (
-            <div data-testid="weak-spots">
-              <h3 className="mono-kicker" style={{ margin: '6px 0 8px', color: 'var(--accent-amber)' }}>
-                WHAT TO WORK ON
-              </h3>
-              <ul style={{ margin: 0, paddingLeft: '18px', lineHeight: 1.6 }}>
-                {record.weakSpots.map((spot) => (
-                  <li key={spot}>{spot}</li>
+      {(onDesk.length > 0 || (inboxFirst && inboxSection)) && (
+        <div className="home__pair">
+          {onDesk.length > 0 && (
+            <section aria-labelledby="on-desk-heading">
+              <h2 id="on-desk-heading" className="section-title">
+                On your desk
+              </h2>
+              <p className="section-subtitle">Carry on where you stopped.</p>
+              <ul className="case-drawer case-drawer--desk">
+                {onDesk.map((tile) => (
+                  <li key={tile.caseDef.id}>
+                    <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+                  </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
-          {note && <ColleagueQuote note={note} />}
+          {inboxFirst && inboxSection}
+        </div>
+      )}
+
+      {record && (
+        <section aria-labelledby="track-record-heading" className="career">
+          <div className="pass paper-surface">
+            <h2 id="track-record-heading" className="pass__title">
+              Your track record
+            </h2>
+            <p className="pass__job">{career.title}</p>
+            <p>
+              Salary {formatPounds(career.salary)}.
+              {career.next && (
+                <>
+                  {' '}
+                  {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
+                  {career.next.title}
+                  {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
+                  .
+                </>
+              )}
+            </p>
+            <dl className="pass__figures">
+              <div>
+                <dt>Average score</dt>
+                <dd>{record.average}</dd>
+              </div>
+              <div>
+                <dt>Problems caught</dt>
+                <dd>
+                  {record.caught} of {record.totalFindings}
+                </dd>
+              </div>
+              <div>
+                <dt>False accusations</dt>
+                <dd>{record.wronglyAccused}</dd>
+              </div>
+            </dl>
+            <ConfidenceTallyTags tally={record.confidence} />
+            <p className="pass__small">Only your first run of each case counts.</p>
+          </div>
+          <div className="career__notes">
+            {note && <ColleagueQuote note={note} />}
+            {record.weakSpots.length > 0 && (
+              <div data-testid="weak-spots" className="weak-spots">
+                <h3>What to work on</h3>
+                <ul>
+                  {record.weakSpots.map((spot) => (
+                    <li key={spot}>{spot}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
           <Souvenirs caseIds={completedIds} />
         </section>
       )}
@@ -227,31 +252,31 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       <CaseDrawer
         id="quick"
-        heading="Five-Minute Cases"
-        tiles={tiles.filter((t) => t.caseDef.isShort)}
+        heading="Five-minute cases"
+        about="One day, two slots, a few files."
+        tiles={drawer.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      <section className="intake-door color-tile color-tile--slate" aria-labelledby="intake-door-title">
+      <section className="intake-door paper-surface" aria-labelledby="intake-door-title">
         <div>
           <h2 id="intake-door-title" className="section-title">
-            The Intake Tray
+            The intake tray
           </h2>
           <p>
             A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
             watch the house rules grow.
+            {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
           </p>
         </div>
-        <div className="intake-door__go">
-          {intakeBest > 0 && <span className="pill-tag pill-tag--mint">YOUR BEST: {intakeBest}</span>}
-          <button type="button" className="btn-mint" onClick={onOpenIntake}>
-            START A SHIFT
-          </button>
-        </div>
+        <button type="button" className="btn-mint" onClick={onOpenIntake}>
+          Start a shift
+        </button>
       </section>
       <CaseDrawer
         id="case"
-        heading="Full Cases"
-        tiles={tiles.filter((t) => !t.caseDef.isShort)}
+        heading="Full cases"
+        about="A working week each, with people to meet and files to ask for."
+        tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
       <ShareCase cases={cases} />
@@ -267,9 +292,13 @@ interface CaseTile {
   number: number;
   done: boolean;
   inProgress: boolean;
+  /** Where the player left it */
+  progress?: string;
   result?: CaseResult;
   folder: FolderColour;
 }
+
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`;
 
 export function readTile(
   cases: readonly CaseSummary[],
@@ -281,11 +310,18 @@ export function readTile(
   const started =
     saved &&
     (saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0);
+  const inProgress = Boolean(started && !saved.submission);
+  // Only the caption needs these, and an old or damaged save can lack them.
+  const when = saved?.timelineLog?.at(-1)?.timestampLabel;
   return {
     caseDef,
     number: caseNumber(cases, caseDef) + 1,
     done: completedIds.includes(caseDef.id),
-    inProgress: Boolean(started && !saved.submission),
+    inProgress,
+    progress:
+      saved && inProgress && when
+        ? `${readableTime(when)}. ${count(saved.pins.length, 'pin')}, ${count(saved.findings?.length ?? 0, 'finding')}.`
+        : undefined,
     result: results[caseDef.id],
     folder: folderColour(cases, caseDef),
   };
@@ -294,25 +330,20 @@ export function readTile(
 const CaseDrawer: React.FC<{
   id: string;
   heading: string;
+  about: string;
   tiles: CaseTile[];
   onChooseCase: (caseDef: CaseSummary) => void;
-}> = ({ id, heading, tiles, onChooseCase }) => {
+}> = ({ id, heading, about, tiles, onChooseCase }) => {
   const headingId = `drawer-${id}`;
+  if (tiles.length === 0) return null;
   return (
-    <section
-      aria-labelledby={headingId}
-      style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-        <h2 id={headingId} className="section-title">
-          {heading}
-        </h2>
-        {id === 'quick' && (
-          <a href="#drawer-case" className="btn-slate" style={{ textDecoration: 'none' }}>
-            FULL CASES ↓
-          </a>
-        )}
-      </div>
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId} className="section-title">
+        {heading}
+      </h2>
+      <p className="section-subtitle">
+        {about} {id === 'quick' && <a href="#drawer-case">Go to the full cases</a>}
+      </p>
       <ul className="case-drawer">
         {tiles.map((tile) => (
           <li key={tile.caseDef.id}>
@@ -327,7 +358,7 @@ const CaseDrawer: React.FC<{
 export const CaseFolder: React.FC<{
   tile: CaseTile;
   onChooseCase: (caseDef: CaseSummary) => void;
-}> = ({ tile: { caseDef, number, done, inProgress, result, folder }, onChooseCase }) => {
+}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder }, onChooseCase }) => {
   const colour = `color-tile--${folder}`;
   return (
     <button
@@ -337,34 +368,33 @@ export const CaseFolder: React.FC<{
       onClick={() => onChooseCase(caseDef)}
     >
       <span
-        className={`case-folder__tab mono-timestamp ${colour}`}
-        style={{ '--tab-step': (number - 1) % 4 } as React.CSSProperties}
+        className={`case-folder__tab ${colour}`}
+        style={{ '--tab-step': (number - 1) % 3 } as React.CSSProperties}
       >
-        {caseDef.isShort ? 'QUICK' : 'CASE'} {String(number).padStart(2, '0')}
+        {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
       </span>
+      <span className="case-folder__sheet" aria-hidden="true" />
       <span className={`case-folder__body ${colour}`}>
-        <span className="case-folder__label">
-          <span className="case-folder__title">{caseDef.title}</span>
-          <span className="case-folder__client">
-            {caseDef.clientOrganisation}. {caseDef.clientSector}.
-          </span>
-          <span className="case-folder__topic">
-            <strong>To check:</strong> {caseDef.proposedService}
-          </span>
+        <span className="case-folder__title">{caseDef.title}</span>
+        <span className="case-folder__client">
+          {caseDef.clientOrganisation}. {caseDef.clientSector}.
         </span>
+        <span className="case-folder__topic">
+          <strong>To check:</strong> {caseDef.proposedService}
+        </span>
+        {progress && <span className="case-folder__progress">{progress}</span>}
         <span className="case-folder__stamps">
           {caseDef.isFunny && (
             <span className="case-folder__funny">
-              <small>CLASSIFIED</small> FUNNY
+              <small>Classified</small> Funny
             </span>
           )}
           {done && (
             <span className="case-folder__stamp">
-              {result ? `FIRST RUN: ${result.score}` : 'COMPLETED'}
+              {result ? `First run: ${result.score}` : 'Completed'}
             </span>
           )}
-          {inProgress && <span className="case-folder__stamp">IN PROGRESS</span>}
-          {!done && !inProgress && <span className="case-folder__stamp">NEW</span>}
+          {inProgress && <span className="case-folder__stamp">In progress</span>}
         </span>
       </span>
     </button>

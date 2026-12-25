@@ -11,11 +11,10 @@ import type { DeskTool } from '../engine/career';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
-import { countPinned } from '../engine/pinRegistry';
-import { formatSlotTimestamp, getDayIndex, getTotalSlots } from '../engine/storage';
+import { countPinned, readingMinutes } from '../engine/pinRegistry';
+import { getTotalSlots } from '../engine/storage';
 import { DeskTools } from './DeskTools';
-import { InteractiveEvidenceCard } from './InteractiveEvidenceCard';
-import { HiddenButton } from './Secrets';
+import { Planner } from './Planner';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
@@ -34,7 +33,6 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   onRequestDocument,
   onReadEmail,
 }) => {
-  const [logExpanded, setLogExpanded] = useState<boolean>(false);
   const [isFirstCase] = useState(() => loadCompletedCaseIds().length === 0);
   const [isFirstFullCase] = useState(() => {
     const done = loadCompletedCaseIds();
@@ -50,52 +48,48 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
   // Preserve case definition order strictly so document order never hints at importance
   const unlockedDocs = caseDef.documents.filter((d) => unlockedSet.has(d.id));
-  const pendingRequests = caseDef.documentRequests.filter(
-    (r) => !completedReqSet.has(r.id) && isRequestListed(caseDef, state, r.id)
+  // A granted request keeps its place, so that the next one does not move under the pointer.
+  const listedRequests = caseDef.documentRequests.filter(
+    (r) => completedReqSet.has(r.id) || isRequestListed(caseDef, state, r.id)
   );
-  const dataRoomRequests = pendingRequests.filter((r) => !r.isPublicSearch);
-  const searches = pendingRequests.filter((r) => r.isPublicSearch);
+  const dataRoomRequests = listedRequests.filter((r) => !r.isPublicSearch);
+  const searches = listedRequests.filter((r) => r.isPublicSearch);
 
   const openedDocs = useMemo(
     () => caseDef.documents.filter((d) => state.openedDocumentIds.includes(d.id)),
     [caseDef, state.openedDocumentIds]
   );
   const openedCount = unlockedDocs.filter((d) => openedSet.has(d.id)).length;
-  const currentDayIdx = getDayIndex(caseDef.schedule, state.slotsSpent);
 
-  // A requested file flies from its request card to its place on the desk.
-  const requested = useRef<{ documentId: string; from: DOMRect } | null>(null);
+  // A requested file flies from its slip to its place on the desk. The page holds still.
+  const requested = useRef<{ documentId: string; slip: HTMLElement; from: DOMRect } | null>(null);
   useLayoutEffect(() => {
     const request = requested.current;
     requested.current = null;
     if (!request) return;
-    const card = document
+    // The new file can add a row above the slip.
+    window.scrollBy({ top: request.slip.getBoundingClientRect().top - request.from.top, behavior: 'instant' });
+    const paper = document
       .querySelector(`[data-doc-id="${request.documentId}"]`)
-      ?.closest<HTMLElement>('.tilt-stage');
-    if (!card) return;
-    // On a phone the desk is far above the request, so bring the new file into view first.
-    card.scrollIntoView({ block: 'nearest' });
-    // The request button is gone, and the focus with it.
-    card.querySelector<HTMLElement>('[data-doc-id]')?.focus({ preventScroll: true });
-    if (prefersReducedMotion()) return;
-    const to = card.getBoundingClientRect();
+      ?.closest<HTMLElement>('.paper-spot');
+    if (!paper || prefersReducedMotion()) return;
+    const to = paper.getBoundingClientRect();
     const x = request.from.left - to.left;
     const y = request.from.top - to.top;
-    card.style.zIndex = '20';
-    const flight = card.animate?.(
+    paper.style.zIndex = '60';
+    const flight = paper.animate?.(
       [
-        { transform: `translate(${x}px, ${y}px) rotate(-5deg)`, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
-        { transform: 'translateY(8px) scale(1.05, 0.93) rotate(1deg)', offset: 0.72 },
-        { transform: 'translateY(-5px) rotate(-0.5deg)', offset: 0.86 },
+        { transform: `translate(${x}px, ${y}px) rotate(-6deg)`, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+        { transform: 'translateY(8px) scale(1.04, 0.95) rotate(1deg)', offset: 0.76 },
         { transform: 'none' },
       ],
-      460
+      560
     );
     const land = () => {
-      card.style.zIndex = '';
+      paper.style.zIndex = '';
     };
     if (!flight) return land();
-    const landing = window.setTimeout(() => soundEngine.playCardDrop(), 330);
+    const landing = window.setTimeout(() => soundEngine.playCardDrop(), 420);
     flight.onfinish = land;
     return () => {
       window.clearTimeout(landing);
@@ -104,56 +98,106 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     };
   }, [state.unlockedDocumentIds]);
 
-  const visibleLog = logExpanded
-    ? [...state.timelineLog].reverse()
-    : [...state.timelineLog].reverse().slice(0, 5);
-
-  const renderRequest = (req: DocumentRequestOption) => {
-    const canAfford = remainingSlots >= req.slotCost && !state.submission;
+  const renderSlip = (req: DocumentRequestOption) => {
+    const delivered = caseDef.documents.find(
+      (d) => d.id === req.documentId && completedReqSet.has(req.id)
+    );
+    const canAfford = remainingSlots >= req.slotCost;
     return (
-      <InteractiveEvidenceCard key={req.id} variant="request">
-        <div className="request-tile">
-          <div className="tilt-depth-pop">
-            <div className="doc-tile__meta-row">
-              <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                {req.providerName}
-              </span>
-              <span className="slot-cost-tag">
-                {req.slotCost} slot{req.slotCost === 1 ? '' : 's'}
-              </span>
-            </div>
-            <h3 className="request-tile__title">{req.title}</h3>
-            <p className="doc-tile__subtitle">{req.description}</p>
-          </div>
-
+      <li
+        key={req.id}
+        className={`slip${req.isPublicSearch ? ' slip--search' : ''}${delivered ? ' slip--delivered' : ''}`}
+      >
+        <div className="slip__what">
+          <h3 id={`slip-${req.id}`} className="slip__title">
+            {req.title}
+          </h3>
+          <p className="slip__detail">{req.description}</p>
+          <p className="slip__from">{req.providerName}</p>
+        </div>
+        <div className="slip__stub">
+          <span className="slip__cost">
+            {delivered ? 'On your desk' : `${req.slotCost} slot${req.slotCost === 1 ? '' : 's'}`}
+          </span>
           <button
             type="button"
-            className="btn-outline-mint tilt-depth-pop"
-            disabled={!canAfford}
+            className="btn-slate"
+            aria-describedby={`slip-${req.id}`}
+            disabled={!delivered && !canAfford}
             onClick={(e) => {
-              const tile = e.currentTarget.closest('.tilt-stage');
-              if (tile) {
+              if (delivered) return onOpenDocument(delivered);
+              const slip = e.currentTarget.closest<HTMLElement>('.slip');
+              if (slip) {
                 requested.current = {
                   documentId: req.documentId,
-                  from: tile.getBoundingClientRect(),
+                  slip,
+                  from: slip.getBoundingClientRect(),
                 };
               }
               onRequestDocument(req.id);
             }}
-            style={{ width: '100%' }}
           >
-            {canAfford
-              ? `${req.isPublicSearch ? 'SEARCH' : 'REQUEST FILE'} (-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'})`
-              : 'INSUFFICIENT SLOTS'}
+            {delivered
+              ? 'Open file'
+              : !canAfford
+                ? 'Not enough slots'
+                : req.isPublicSearch
+                  ? 'Search'
+                  : 'Request file'}
           </button>
         </div>
-      </InteractiveEvidenceCard>
+      </li>
     );
   };
 
   return (
-    <div className="desk-grid">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '52px' }}>
+    <div className="desk">
+      <Planner
+        schedule={caseDef.schedule}
+        slotsSpent={state.slotsSpent}
+        log={state.timelineLog}
+        deadline={caseDef.decisionDeadlineSummary}
+        onReadEmail={onReadEmail}
+      />
+
+      {isFirstCase && state.findings.length === 0 && (
+        <section className="first-steps paper-surface" aria-labelledby="first-steps-heading">
+          <h2 id="first-steps-heading">Your first case, in three steps</h2>
+          <ol>
+            <li>
+              <strong>Read and pin.</strong> Open the files below and look for places where they
+              disagree. Select a line to pin it to your board.
+            </li>
+            <li>
+              <strong>Spend your slots.</strong> Extra files and interviews cost time slots, and you
+              cannot afford them all. You do not have to use every slot.
+            </li>
+            <li>
+              <strong>Write your report.</strong> Under Report, join two or more pins from different
+              sources into a finding. Then choose a verdict. You file once.
+            </li>
+          </ol>
+          <p className="signature">Noor</p>
+        </section>
+      )}
+
+      <section aria-labelledby="desk-files-heading">
+        <div className="section-header-row">
+          <div>
+            <h2 id="desk-files-heading" className="section-title">
+              On your desk
+            </h2>
+            <p className="section-subtitle">
+              Reading is free. Open any file, and select a line to pin it.
+              {isFirstFullCase &&
+                ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}
+            </p>
+          </div>
+          <span className="quiet-meta-pill">
+            {openedCount} of {unlockedDocs.length} opened
+          </span>
+        </div>
+
         {tools.length > 0 && (
           <DeskTools
             tools={tools}
@@ -165,222 +209,77 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           />
         )}
 
-        {isFirstCase && state.findings.length === 0 && (
-          <section className="first-steps" aria-labelledby="first-steps-heading">
-            <h2 id="first-steps-heading" className="mono-kicker">
-              YOUR FIRST CASE, IN THREE STEPS
-            </h2>
-            <ol>
-              <li>
-                <strong>Read and pin.</strong> Open the files below and look for places where they
-                disagree. Select a line to pin it to your board.
-              </li>
-              <li>
-                <strong>Spend your slots.</strong> Extra files and interviews cost time slots, and
-                you cannot afford them all. You do not have to use every slot.
-              </li>
-              <li>
-                <strong>Write your report.</strong> Under Findings &amp; Verdict, join two or more
-                pins from different sources into a finding. Then choose a verdict. You file once.
-              </li>
-            </ol>
-          </section>
-        )}
-
-        {/* Evidence Files on Desk */}
-        <section aria-labelledby="desk-files-heading">
-          <div className="section-header-row">
-            <div>
-              <h2 id="desk-files-heading" className="section-title">
-                Evidence on Your Desk
-              </h2>
-              <p className="section-subtitle">
-                Reading is free. Open any file, and select a line to pin it.
-                {isFirstFullCase &&
-                  ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}
-              </p>
-            </div>
-            <span className="quiet-meta-pill">
-              {openedCount} / {unlockedDocs.length} opened
-            </span>
-          </div>
-
-          <div className="evidence-cards-grid">
-            {unlockedDocs.map((doc) => {
-              const isOpened = openedSet.has(doc.id);
-              const pinCountInDoc = countPinned(doc, pinnedIds);
-
-              return (
-                <InteractiveEvidenceCard key={doc.id} variant="folder">
-                  <button
-                    type="button"
-                    className="doc-tile"
-                    data-doc-id={doc.id}
-                    onClick={() => onOpenDocument(doc)}
-                  >
-                    <div className="tilt-depth-pop" style={{ width: '100%' }}>
-                      <div className="doc-tile__meta-row">
-                        <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                          {doc.code} · {doc.categoryLabel}
-                        </span>
-                        <span
-                          className={
-                            isOpened ? 'status-dot status-dot--opened' : 'status-dot status-dot--unread'
-                          }
-                        >
-                          {isOpened ? 'Opened' : 'Unread'}
-                        </span>
-                      </div>
-                      <div style={{ marginTop: '10px' }}>
-                        <span className="doc-tile__title">{doc.title}</span>
-                      </div>
-                      <p className="doc-tile__subtitle">{doc.subtitle}</p>
-                    </div>
-
-                    <div className="tilt-depth-pop doc-tile__footer">
-                      <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                        {doc.date}
-                      </span>
-                      {pinCountInDoc > 0 && (
-                        <span className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
-                          {pinCountInDoc} pinned
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </InteractiveEvidenceCard>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Data Room Document Requests (Costs Slots) */}
-        <section aria-labelledby="data-room-heading" className="desk-section-divider">
-          <div className="section-header-row">
-            <div>
-              <h2 id="data-room-heading" className="section-title">
-                Data Room Requests
-              </h2>
-              <p className="section-subtitle">
-                Request deeper records from the supplier or internal teams. Each pull costs working slots.
-              </p>
-            </div>
-            <span className="quiet-meta-pill">
-              {remainingSlots} slot{remainingSlots === 1 ? '' : 's'} remaining
-            </span>
-          </div>
-
-          {dataRoomRequests.length === 0 ? (
-            <div className="empty-calm-box">
-              All available document requests in this engagement have been fulfilled.
-            </div>
-          ) : (
-            <div className="evidence-cards-grid">
-              {dataRoomRequests.map(renderRequest)}
-            </div>
-          )}
-        </section>
-
-        {searches.length > 0 && (
-          <section aria-labelledby="public-search-heading" className="desk-section-divider">
-            <div className="section-header-row">
-              <div>
-                <h2 id="public-search-heading" className="section-title">
-                  Public Search
-                </h2>
-                <p className="section-subtitle">
-                  Look up the supplier’s name in public sources. You get every result, just as it was
-                  published.
-                </p>
-              </div>
-            </div>
-            <div className="evidence-cards-grid">{searches.map(renderRequest)}</div>
-          </section>
-        )}
-      </div>
-
-      {/* Right Rail: Calm, Borderless Five-Day Investigation Log */}
-      <aside className="timeline-rail-panel" aria-labelledby="timeline-log-heading">
-        <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
-          INVESTIGATION LOG
-        </div>
-        <h2 id="timeline-log-heading" style={{ margin: '4px 0 14px', fontSize: '1.18rem', fontWeight: 700 }}>
-          {formatSlotTimestamp(caseDef.schedule, state.slotsSpent)}
-        </h2>
-
-        {/* Compact progress strip, one cell per day */}
-        <div className="day-strip" role="group" aria-label="Working days progress">
-          {caseDef.schedule.days.map((day, idx) => {
-            const isCurrent = idx === currentDayIdx && state.slotsSpent < totalSlots;
-            const isPast = idx < currentDayIdx || state.slotsSpent >= totalSlots;
+        <ul className="papers">
+          {unlockedDocs.map((doc) => {
+            const isOpened = openedSet.has(doc.id);
+            const pinned = countPinned(doc, pinnedIds);
             return (
-              <div
-                key={day}
-                className={[
-                  'day-strip__cell',
-                  isCurrent ? 'day-strip__cell--current' : '',
-                  isPast && !isCurrent ? 'day-strip__cell--past' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {idx === caseDef.schedule.days.length - 1 ? (
-                  <HiddenButton secret="deadline" clicks={3}>
-                    {day.slice(0, 3)}
-                  </HiddenButton>
-                ) : (
-                  day.slice(0, 3)
-                )}
-              </div>
+              <li key={doc.id} className="paper-spot">
+                {/* The look goes by the type of the file only, so it says nothing about the contents. */}
+                <button
+                  type="button"
+                  className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
+                  data-doc-id={doc.id}
+                  onPointerEnter={() => soundEngine.playHoverPaper()}
+                  onClick={() => onOpenDocument(doc)}
+                >
+                  <span className="paper__head">
+                    <span>{doc.code}</span>
+                    <span className="paper__status">{isOpened ? 'Opened' : 'Unread'}</span>
+                  </span>
+                  <span className="paper__type">{doc.categoryLabel}</span>
+                  <span className="paper__title">{doc.title}</span>
+                  <span className="paper__subtitle">{doc.subtitle}</span>
+                  <span className="paper__foot">
+                    <span>{doc.date}</span>
+                    <span>{pinned > 0 ? `${pinned} pinned` : `${readingMinutes(doc)} min`}</span>
+                  </span>
+                  <span className="paper__art" aria-hidden="true" />
+                  <span className="paper__flags" aria-hidden="true">
+                    {Array.from({ length: Math.min(pinned, 6) }, (_, i) => (
+                      <i key={i} />
+                    ))}
+                  </span>
+                </button>
+              </li>
             );
           })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="data-room-heading">
+        <div className="section-header-row">
+          <div>
+            <h2 id="data-room-heading" className="section-title">
+              Ask for more
+            </h2>
+            <p className="section-subtitle">
+              Deeper records from the supplier and from your client. Each one costs time.
+            </p>
+          </div>
+          <span className="quiet-meta-pill">
+            {remainingSlots} slot{remainingSlots === 1 ? '' : 's'} left
+          </span>
         </div>
+        <ul className="slips">{dataRoomRequests.map(renderSlip)}</ul>
+      </section>
 
-        <ol className="storystream-list">
-          {visibleLog.map((entry) => (
-            <li key={entry.id} className="storystream-item">
-              <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', fontSize: '0.64rem' }}>
-                {entry.timestampLabel}
-              </div>
-              <div className="storystream-entry-body">
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.3 }}>
-                  {entry.headline}
-                </div>
-                {entry.detail && (
-                  <p
-                    style={{
-                      margin: '3px 0 0',
-                      fontSize: '0.8rem',
-                      color: 'var(--text-secondary)',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    {entry.detail}
-                  </p>
-                )}
-                {entry.id.startsWith('log-midweek-') && (
-                  <button type="button" className="quiet-text-btn" onClick={onReadEmail}>
-                    Read email
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {state.timelineLog.length > 5 && (
-          <button
-            type="button"
-            className="quiet-text-btn"
-            style={{ marginTop: '14px' }}
-            onClick={() => setLogExpanded((v) => !v)}
-          >
-            {logExpanded
-              ? 'Show recent only'
-              : `Show all ${state.timelineLog.length} log entries`}
-          </button>
-        )}
-      </aside>
+      {searches.length > 0 && (
+        <section aria-labelledby="public-search-heading">
+          <div className="section-header-row">
+            <div>
+              <h2 id="public-search-heading" className="section-title">
+                Public search
+              </h2>
+              <p className="section-subtitle">
+                Look up the supplier’s name in public sources. You get every result, just as it was
+                published.
+              </p>
+            </div>
+          </div>
+          <ul className="slips">{searches.map(renderSlip)}</ul>
+        </section>
+      )}
     </div>
   );
 };

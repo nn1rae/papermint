@@ -94,11 +94,11 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
         </div>
         <div className="filing__words">
           <h1 id="filed-title" className="display-hero">
-            REPORT FILED
+            Report filed
           </h1>
-          <p className="mono-kicker">{summary}</p>
+          <p>{summary}</p>
           <button type="button" className="btn-mint" onClick={onReveal}>
-            REVEAL COMMITTEE DEBRIEF →
+            Hear what the committee says
           </button>
         </div>
       </div>

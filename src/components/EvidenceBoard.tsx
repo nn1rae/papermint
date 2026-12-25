@@ -1,18 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
+import { CARD, tidyPlaces } from '../engine/board';
 import { pinPlace } from '../engine/pinRegistry';
 import type {
   BoardConnection,
   BoardGroup,
   BoardPin,
+  CaseDefinition,
   PlayerFinding,
   TileAccent,
 } from '../engine/types';
-import { PixelMintLeaf, PixelMintLogo } from './PixelMintIcons';
+import { Fold } from './Fold';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
+import { usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
 
 interface EvidenceBoardProps {
+  caseDef: CaseDefinition;
   pins: BoardPin[];
   groups: BoardGroup[];
   connections: BoardConnection[];
@@ -33,17 +37,23 @@ interface EvidenceBoardProps {
   onDraftFindingFromPins: (pinIds: string[]) => void;
 }
 
-const PIN_CARD_WIDTH = 280;
-const PIN_CARD_APPROX_HEIGHT = 175;
-const GROUP_ACCENTS: Exclude<TileAccent, 'slate'>[] = [
-  'mint',
-  'ultraviolet',
-  'amber',
-  'coral',
-  'white',
-];
+const BOARD_WIDTH = 1800;
+const GROUP_ACCENTS: Exclude<TileAccent, 'slate'>[] = ['mint', 'ultraviolet', 'amber', 'coral', 'white'];
+
+type Point = { x: number; y: number };
+
+/** The head of the pin that holds a card */
+const pinHead = (pin: Point): Point => ({ x: pin.x + CARD.width / 2, y: pin.y + 3 });
+
+/** A string that hangs a little between two pins, and the lowest point of it. */
+const hang = (a: Point, b: Point) => {
+  const sag = Math.min(34, 4 + Math.hypot(b.x - a.x, b.y - a.y) * 0.03);
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return { d: `M${a.x} ${a.y}Q${mid.x} ${mid.y + sag * 2} ${b.x} ${b.y}`, x: mid.x, y: mid.y + sag };
+};
 
 export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
+  caseDef,
   pins,
   groups,
   connections,
@@ -64,920 +74,612 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   onDraftFindingFromPins,
 }) => {
   const [viewMode, setViewMode] = useState<'canvas' | 'list'>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'canvas'
+    window.innerWidth < 768 ? 'list' : 'canvas'
   );
   // Only a string tied while the board is open snaps tight.
   const [oldConnectionIds] = useState(() => new Set(connections.map((c) => c.id)));
-  const [zoom, setZoom] = useState<number>(1);
+  const [zoom, setZoom] = useState(1);
   const [selectedPinIds, setSelectedPinIds] = useState<string[]>([]);
-  const [connectSourcePinId, setConnectSourcePinId] = useState<string | null>(null);
+  const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [draggingPinId, setDraggingPinId] = useState<string | null>(null);
-  const [settlingPinId, setSettlingPinId] = useState<string | null>(null);
-  const [dragTiltDeg, setDragTiltDeg] = useState<number>(0);
-  const [liveAnnouncement, setLiveAnnouncement] = useState<string>('');
+  const [tilt, setTilt] = useState(0);
+  /** The loose end of a string that the player is pulling from a pin */
+  const [stringEnd, setStringEnd] = useState<Point | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const canvasRef = useRef<HTMLDivElement>(null);
 
-  const dragStateRef = useRef<
-    | {
-        kind: 'pin';
-        pinId: string;
-        startClientX: number;
-        startClientY: number;
-        lastClientX: number;
-        origX: number;
-        origY: number;
-      }
-    | {
-        kind: 'group';
-        groupId: string;
-        lastClientX: number;
-        lastClientY: number;
-      }
+  const drag = useRef<
+    | { kind: 'pin'; pinId: string; startX: number; startY: number; lastX: number; from: Point }
+    | { kind: 'group'; groupId: string; lastX: number; lastY: number }
+    | { kind: 'string' }
     | null
   >(null);
+  // A drag ends with a click too, which must not select the card.
+  const hasMoved = useRef(false);
 
   useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth < 768) {
-        setViewMode('list');
-      }
-    };
+    const onResize = () => window.innerWidth < 768 && setViewMode('list');
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
+    if (!linkFrom) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && connectSourcePinId) {
-        setConnectSourcePinId(null);
-        setLiveAnnouncement('Cancelled connection mode.');
-      }
+      if (e.key !== 'Escape') return;
+      setLinkFrom(null);
+      setAnnouncement('No link was made.');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [connectSourcePinId]);
+  }, [linkFrom]);
 
   // An unpinned card takes its buttons with it.
   useScreenFocus(String(pins.length));
 
-  const findContainingGroup = (x: number, y: number): string | null => {
-    const cx = x + PIN_CARD_WIDTH / 2;
-    const cy = y + 70;
-    for (const g of groups) {
-      if (cx >= g.x && cx <= g.x + g.width && cy >= g.y && cy <= g.y + g.height) {
-        return g.id;
-      }
+  const strips = usePinStrips(caseDef, pins);
+  const pinMap = new Map(pins.map((p) => [p.pinId, p]));
+  const selected = selectedPinIds.filter((id) => pinMap.has(id));
+  const findingsWith = (pinId: string) =>
+    findings.flatMap((f, i) => (f.pinIds.includes(pinId) ? [i + 1] : []));
+  const usedIn = (pinId: string) => {
+    const numbers = findingsWith(pinId);
+    return numbers.length > 0 && `In finding ${numbers.join(', ')}`;
+  };
+  const inFindings = pins.filter((p) => findingsWith(p.pinId).length > 0).length;
+  // Room for one more row below the lowest card
+  const boardHeight = Math.max(1000, ...pins.map((p) => p.y + 420), ...groups.map((g) => g.y + g.height + 60));
+
+  const groupAt = (x: number, y: number): string | null =>
+    groups.find(
+      (g) =>
+        x + CARD.width / 2 >= g.x &&
+        x + CARD.width / 2 <= g.x + g.width &&
+        y + 70 >= g.y &&
+        y + 70 <= g.y + g.height
+    )?.id ?? null;
+
+  const moveTo = (pinId: string, x: number, y: number) => {
+    const to = {
+      x: Math.max(12, Math.min(BOARD_WIDTH - CARD.width - 12, Math.round(x))),
+      y: Math.max(16, Math.min(boardHeight - CARD.height, Math.round(y))),
+    };
+    onMovePin(pinId, to.x, to.y, groupAt(to.x, to.y));
+  };
+
+  const link = (from: string, to: string, at?: Point) => {
+    const isLinked = connections.some(
+      (c) =>
+        (c.fromPinId === from && c.toPinId === to) || (c.fromPinId === to && c.toPinId === from)
+    );
+    onToggleConnection(from, to);
+    setAnnouncement(isLinked ? 'Link removed.' : 'Cards linked.');
+    if (at && !isLinked) {
+      emitMintBurst(at.x, at.y, 'spark');
+      emitFloatingChip(at.x, at.y - 12, 'Linked', 'mint');
     }
-    return null;
+  };
+
+  const toggleSelect = (pinId: string) => {
+    const isAdding = !selected.includes(pinId);
+    soundEngine.playCardSelect(isAdding);
+    setSelectedPinIds(isAdding ? [...selected, pinId] : selected.filter((id) => id !== pinId));
+  };
+
+  /** Starts a link at this card, or ends the one that was started. */
+  const chooseForLink = (pinId: string, at?: Point) => {
+    if (isReadOnly) return;
+    if (!linkFrom) {
+      setLinkFrom(pinId);
+      setAnnouncement('Now choose the card to link to.');
+      return;
+    }
+    if (linkFrom !== pinId) link(linkFrom, pinId, at);
+    setLinkFrom(null);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    const drag = dragStateRef.current;
-    if (!drag || isReadOnly) return;
-    if (drag.kind === 'pin') {
-      const dx = (e.clientX - drag.startClientX) / zoom;
-      const dy = (e.clientY - drag.startClientY) / zoom;
-      const velX = e.clientX - drag.lastClientX;
-      drag.lastClientX = e.clientX;
-      // Balatro-style velocity-driven card sway with clamped momentum tilt
-      const nextTilt = Math.max(-10, Math.min(10, velX * 0.55));
-      setDragTiltDeg((prev) => Number((prev * 0.55 + nextTilt * 0.45).toFixed(2)));
-      const nx = Math.max(16, Math.min(1490, Math.round(drag.origX + dx)));
-      const ny = Math.max(16, Math.min(940, Math.round(drag.origY + dy)));
-      const autoGrp = findContainingGroup(nx, ny);
-      onMovePin(drag.pinId, nx, ny, autoGrp);
-    } else if (drag.kind === 'group') {
-      const dx = Math.round((e.clientX - drag.lastClientX) / zoom);
-      const dy = Math.round((e.clientY - drag.lastClientY) / zoom);
-      if (dx !== 0 || dy !== 0) {
-        drag.lastClientX = e.clientX;
-        drag.lastClientY = e.clientY;
-        onMoveGroupWithPins(drag.groupId, dx, dy);
-      }
+    const now = drag.current;
+    if (!now || isReadOnly) return;
+    if (now.kind === 'pin') {
+      const dx = e.clientX - now.startX;
+      const dy = e.clientY - now.startY;
+      if (Math.hypot(dx, dy) < 4 && !hasMoved.current) return;
+      hasMoved.current = true;
+      setDraggingPinId(now.pinId);
+      // The card swings with the speed of the hand.
+      const swing = Math.max(-10, Math.min(10, (e.clientX - now.lastX) * 0.55));
+      now.lastX = e.clientX;
+      setTilt((before) => Number((before * 0.55 + swing * 0.45).toFixed(2)));
+      moveTo(now.pinId, now.from.x + dx / zoom, now.from.y + dy / zoom);
+    } else if (now.kind === 'group') {
+      const dx = Math.round((e.clientX - now.lastX) / zoom);
+      const dy = Math.round((e.clientY - now.lastY) / zoom);
+      if (dx === 0 && dy === 0) return;
+      now.lastX = e.clientX;
+      now.lastY = e.clientY;
+      onMoveGroupWithPins(now.groupId, dx, dy);
+    } else {
+      hasMoved.current = true;
+      const box = canvasRef.current!.getBoundingClientRect();
+      setStringEnd({ x: (e.clientX - box.left) / zoom, y: (e.clientY - box.top) / zoom });
     }
   };
 
-  const handlePointerUp = () => {
-    if (dragStateRef.current?.kind === 'pin') {
-      const droppedId = dragStateRef.current.pinId;
-      soundEngine.playCardDrop();
-      setSettlingPinId(droppedId);
-      window.setTimeout(() => {
-        setSettlingPinId((cur) => (cur === droppedId ? null : cur));
-      }, 320);
+  const handlePointerUp = (e: React.PointerEvent) => {
+    const now = drag.current;
+    if (now?.kind === 'pin' && hasMoved.current) soundEngine.playCardDrop();
+    if (now?.kind === 'string' && hasMoved.current) {
+      const target = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest<HTMLElement>('[data-pin-id]')?.dataset.pinId;
+      if (linkFrom && target && target !== linkFrom) link(linkFrom, target, { x: e.clientX, y: e.clientY });
+      setLinkFrom(null);
     }
-    dragStateRef.current = null;
+    drag.current = null;
     setDraggingPinId(null);
-    setDragTiltDeg(0);
+    setStringEnd(null);
+    setTilt(0);
   };
 
-  const toggleSelectPin = (pinId: string) => {
-    setSelectedPinIds((prev) => {
-      const adding = !prev.includes(pinId);
-      soundEngine.playCardSelect(adding);
-      return adding ? [...prev, pinId] : prev.filter((id) => id !== pinId);
-    });
-  };
-
-  const handlePinLinkAction = (pinId: string) => {
-    if (isReadOnly) return;
-    if (!connectSourcePinId) {
-      setConnectSourcePinId(pinId);
-      setLiveAnnouncement('Connection started. Select another pin to connect.');
-      return;
-    }
-    if (connectSourcePinId === pinId) {
-      setConnectSourcePinId(null);
-      setLiveAnnouncement('Connection cancelled.');
-      return;
-    }
-    onToggleConnection(connectSourcePinId, pinId);
-    setConnectSourcePinId(null);
-    setLiveAnnouncement('Connection toggled between pins.');
-  };
-
-  const handlePinCardKeyDown = (e: React.KeyboardEvent, pin: BoardPin) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') {
-      return;
-    }
-    const step = e.shiftKey ? 48 : 16;
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      const nx = Math.min(1490, pin.x + step);
-      onMovePin(pin.pinId, nx, pin.y, findContainingGroup(nx, pin.y));
-      setLiveAnnouncement(`Moved pin to ${nx}, ${pin.y}`);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const nx = Math.max(16, pin.x - step);
-      onMovePin(pin.pinId, nx, pin.y, findContainingGroup(nx, pin.y));
-      setLiveAnnouncement(`Moved pin to ${nx}, ${pin.y}`);
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const ny = Math.min(940, pin.y + step);
-      onMovePin(pin.pinId, pin.x, ny, findContainingGroup(pin.x, ny));
-      setLiveAnnouncement(`Moved pin to ${pin.x}, ${ny}`);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const ny = Math.max(16, pin.y - step);
-      onMovePin(pin.pinId, pin.x, ny, findContainingGroup(pin.x, ny));
-      setLiveAnnouncement(`Moved pin to ${pin.x}, ${ny}`);
+  const handleCardKey = (e: React.KeyboardEvent, pin: BoardPin) => {
+    if (e.target !== e.currentTarget) return;
+    const step = e.shiftKey ? 32 : 16;
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (move) {
+      if (isReadOnly) return;
+      moveTo(pin.pinId, pin.x + move[0] * step, pin.y + move[1] * step);
     } else if (e.key === ' ') {
-      e.preventDefault();
-      toggleSelectPin(pin.pinId);
-    } else if (e.key.toLowerCase() === 'c') {
-      e.preventDefault();
-      handlePinLinkAction(pin.pinId);
-    } else if (e.key === 'Enter' && connectSourcePinId && connectSourcePinId !== pin.pinId) {
-      e.preventDefault();
-      handlePinLinkAction(pin.pinId);
+      toggleSelect(pin.pinId);
+    } else if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey) {
+      chooseForLink(pin.pinId);
+    } else if (e.key === 'Enter' && linkFrom) {
+      chooseForLink(pin.pinId);
+    } else {
+      return;
     }
+    e.preventDefault();
   };
 
-  const handleAutoArrange = () => {
-    if (isReadOnly) return;
-    pins.forEach((p, idx) => {
-      const col = idx % 4;
-      const row = Math.floor(idx / 4);
-      onMovePin(p.pinId, 52 + col * 316, 82 + row * 272, p.groupId ?? undefined);
-    });
-    setLiveAnnouncement('Arranged pins into grid.');
+  const handleTidy = () => {
+    const ordered = strips.map((strip) => pinMap.get(strip.id)!);
+    for (const [pinId, place] of tidyPlaces(ordered, groups)) onMovePin(pinId, place.x, place.y);
+    soundEngine.playCardDrop();
+    setAnnouncement('The loose cards lie in rows, file by file.');
   };
 
-  const pinMap = new Map(pins.map((p) => [p.pinId, p]));
-  const validSelectedIds = selectedPinIds.filter((id) => pinMap.has(id));
-  const pinToFindingIndices = new Map<string, number[]>();
-  findings.forEach((f, idx) => {
-    for (const pid of f.pinIds) {
-      const list = pinToFindingIndices.get(pid) ?? [];
-      list.push(idx + 1);
-      pinToFindingIndices.set(pid, list);
-    }
-  });
-  const synthesizedPinCount = pins.filter((p) => pinToFindingIndices.has(p.pinId)).length;
+  const noteField = (pin: BoardPin, className: string) => (
+    <input
+      type="text"
+      className={className}
+      aria-label={`Your note on ${pin.contextLabel}`}
+      placeholder="Your note"
+      value={pin.note}
+      disabled={isReadOnly}
+      onChange={(e) => onUpdatePinNote(pin.pinId, e.target.value)}
+    />
+  );
+  const groupField = (pin: BoardPin, className: string) =>
+    groups.length > 0 && (
+      <select
+        aria-label={`Group for ${pin.contextLabel}`}
+        className={className}
+        value={pin.groupId ?? ''}
+        disabled={isReadOnly}
+        onChange={(e) => onSetPinGroup(pin.pinId, e.target.value || null)}
+      >
+        <option value="">No group</option>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.title}
+          </option>
+        ))}
+      </select>
+    );
+  const linkedTo = (pinId: string) =>
+    connections.flatMap((c) =>
+      c.fromPinId === pinId ? [c.toPinId] : c.toPinId === pinId ? [c.fromPinId] : []
+    );
+
+  const pulledFrom = linkFrom && stringEnd ? pinMap.get(linkFrom) : undefined;
 
   return (
-    <section aria-labelledby="board-heading">
-      <div aria-live="polite" style={{ position: 'absolute', left: '-9999px' }}>
-        {liveAnnouncement}
+    <section aria-labelledby="board-heading" className="board">
+      <div aria-live="polite" className="visually-hidden">
+        {announcement}
       </div>
 
       <div className="section-header-row">
         <div>
           <h2 id="board-heading" className="section-title">
-            Evidence Board
+            Evidence board
           </h2>
           <p className="section-subtitle">
-            {pins.length} pin{pins.length === 1 ? '' : 's'} · {connections.length} link
-            {connections.length === 1 ? '' : 's'} · {synthesizedPinCount} in findings. Drag cards,
-            connect threads, or select pins to draft a finding.
+            {pins.length} pin{pins.length === 1 ? '' : 's'}, {connections.length} link
+            {connections.length === 1 ? '' : 's'}, {inFindings} in findings.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {validSelectedIds.length >= 2 && !isReadOnly && (
+        {pins.length > 0 && (
+          <div className="board__actions">
+            {selected.length > 0 && !isReadOnly && (
+              <button type="button" className="btn-mint" onClick={() => onDraftFindingFromPins(selected)}>
+                Write a finding with {selected.length} pin{selected.length === 1 ? '' : 's'}
+              </button>
+            )}
+            {selected.length > 0 && (
+              <button type="button" className="btn-slate" onClick={() => setSelectedPinIds([])}>
+                Clear selection
+              </button>
+            )}
+            {!isReadOnly && (
+              <button type="button" className="btn-slate" onClick={onAddGroup}>
+                New group
+              </button>
+            )}
+            {!isReadOnly && viewMode === 'canvas' && (
+              <button type="button" className="btn-slate" onClick={handleTidy}>
+                Tidy up
+              </button>
+            )}
             <button
               type="button"
-              className="btn-mint"
-              onClick={() => onDraftFindingFromPins(validSelectedIds)}
+              className="btn-slate"
+              onClick={() => setViewMode(viewMode === 'canvas' ? 'list' : 'canvas')}
             >
-              DRAFT FINDING FROM {validSelectedIds.length} PINS →
+              {viewMode === 'canvas' ? 'Show as a list' : 'Show as a board'}
             </button>
-          )}
-          <button
-            type="button"
-            className="btn-slate"
-            onClick={() => setViewMode(viewMode === 'canvas' ? 'list' : 'canvas')}
-          >
-            VIEW: {viewMode === 'canvas' ? 'SPATIAL CANVAS' : 'STRUCTURED LIST'}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
-      {connectSourcePinId && (
-        <div
-          style={{
-            marginBottom: '14px',
-            padding: '12px 18px',
-            borderRadius: 'var(--radius-card)',
-            backgroundColor: 'var(--accent-amber)',
-            color: 'var(--text-inverted)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-          }}
-        >
-          <span className="mono-kicker">
-            CONNECT MODE ACTIVE: SELECT TARGET PIN TO DRAW THREAD (OR PRESS ESC)
-          </span>
-          <button
-            type="button"
-            className="btn-slate"
-            onClick={() => setConnectSourcePinId(null)}
-          >
-            CANCEL
-          </button>
-        </div>
-      )}
-
       {pins.length === 0 ? (
-        <div
-          className="liquid-glass"
-          style={{
-            borderRadius: 'var(--radius-feature)',
-            padding: '48px 28px',
-            textAlign: 'center',
-          }}
-        >
-          <div style={{ marginBottom: '12px' }}>
-            <PixelMintLogo size={44} />
-          </div>
-          <div className="mono-kicker" style={{ color: 'var(--accent-mint)', marginBottom: '8px' }}>
-            BOARD IS CLEAR
-          </div>
-          <p style={{ maxWidth: '520px', margin: '0 auto', color: 'var(--text-muted)' }}>
-            Open any document on the Evidence Desk or conduct an Interview, then select any
-            clause, row or diagram element to pin a paper note card here.
+        <div className="paper-surface board__empty">
+          <h3>Nothing is pinned yet</h3>
+          <p>
+            Open a file on the desk, or meet somebody, and select a line. It lands here as a card. Then
+            you can pull a string between two cards that do not agree.
           </p>
         </div>
       ) : viewMode === 'canvas' ? (
-        <div className="board-shell">
-          <div className="board-toolbar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              {!isReadOnly && (
-                <>
-                  <button type="button" className="btn-outline-mint" onClick={onAddGroup}>
-                    + NEW GROUP ZONE
-                  </button>
-                  <button type="button" className="btn-slate" onClick={handleAutoArrange}>
-                    TIDY GRID
-                  </button>
-                </>
-              )}
-              {validSelectedIds.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-slate"
-                  onClick={() => setSelectedPinIds([])}
-                >
-                  CLEAR SELECTION ({validSelectedIds.length})
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                type="button"
-                className="btn-slate"
-                aria-label="Zoom out board"
-                onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-              >
-                −
+        <>
+          {linkFrom && !stringEnd && (
+            <p className="board__linking paper-surface">
+              <strong>Choose the card to link to.</strong>
+              <button type="button" className="quiet-text-btn" onClick={() => setLinkFrom(null)}>
+                Cancel [Esc]
               </button>
-              <span className="mono-timestamp" style={{ minWidth: '52px', textAlign: 'center' }}>
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                className="btn-slate"
-                aria-label="Zoom in board"
-                onClick={() => setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))}
-              >
-                +
-              </button>
-              <button type="button" className="btn-slate" onClick={() => setZoom(1)}>
-                RESET
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="board-viewport"
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-          >
+            </p>
+          )}
+          <div className="board__frame">
             <div
-              className="board-canvas"
-              style={{
-                transform: `scale(${zoom})`,
-              }}
+              className="board__view"
+              role="group"
+              aria-label="Board"
+              aria-describedby="board-keys"
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
             >
-              {/* Group Zones */}
-              {groups.map((grp) => (
-                <div
-                  key={grp.id}
-                  className={`board-group-box board-group-box--${grp.accent}`}
-                  style={{
-                    left: `${grp.x}px`,
-                    top: `${grp.y}px`,
-                    width: `${grp.width}px`,
-                    height: `${grp.height}px`,
-                  }}
-                >
+              <div
+                ref={canvasRef}
+                className="board__felt"
+                style={{ width: BOARD_WIDTH, height: boardHeight, transform: `scale(${zoom})` }}
+              >
+                {groups.map((group) => (
                   <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      cursor: isReadOnly ? 'default' : 'grab',
-                      marginBottom: '8px',
-                    }}
-                    onPointerDown={(e) => {
-                      if (isReadOnly) return;
-                      if ((e.target as HTMLElement).tagName === 'INPUT') return;
-                      if ((e.target as HTMLElement).tagName === 'BUTTON') return;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      dragStateRef.current = {
-                        kind: 'group',
-                        groupId: grp.id,
-                        lastClientX: e.clientX,
-                        lastClientY: e.clientY,
-                      };
-                    }}
+                    key={group.id}
+                    className={`zone zone--${group.accent}`}
+                    style={{ left: group.x, top: group.y, width: group.width, height: group.height }}
                   >
-                    <input
-                      type="text"
-                      aria-label="Group title"
-                      className="dd-input"
-                      value={grp.title}
-                      disabled={isReadOnly}
-                      onChange={(e) => onUpdateGroup(grp.id, { title: e.target.value })}
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        letterSpacing: '1.4px',
-                        textTransform: 'uppercase',
-                        padding: '4px 8px',
-                        maxWidth: '220px',
+                    <div
+                      className="zone__head"
+                      onPointerDown={(e) => {
+                        if (isReadOnly || e.target !== e.currentTarget) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        drag.current = {
+                          kind: 'group',
+                          groupId: group.id,
+                          lastX: e.clientX,
+                          lastY: e.clientY,
+                        };
                       }}
-                    />
-                    {!isReadOnly && (
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    >
+                      <input
+                        type="text"
+                        aria-label="Name of the group"
+                        className="zone__name"
+                        value={group.title}
+                        disabled={isReadOnly}
+                        onChange={(e) => onUpdateGroup(group.id, { title: e.target.value })}
+                      />
+                      {!isReadOnly && (
+                        <>
+                          <button
+                            type="button"
+                            className="note__tool"
+                            onClick={() =>
+                              onUpdateGroup(group.id, {
+                                accent:
+                                  GROUP_ACCENTS[
+                                    (GROUP_ACCENTS.indexOf(group.accent) + 1) % GROUP_ACCENTS.length
+                                  ],
+                              })
+                            }
+                          >
+                            Colour
+                          </button>
+                          <button
+                            type="button"
+                            className="note__tool"
+                            aria-label={`Delete the group ${group.title}`}
+                            onClick={() => onRemoveGroup(group.id)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {pins.map((pin, i) => {
+                  const isSelected = selected.includes(pin.pinId);
+                  const isDragging = draggingPinId === pin.pinId;
+                  return (
+                    <article
+                      key={pin.pinId}
+                      data-pin-id={pin.pinId}
+                      tabIndex={0}
+                      role="group"
+                      aria-label={`${pin.sourceCode} ${pinPlace(pin)}`}
+                      className={[
+                        'note',
+                        isSelected && 'note--selected',
+                        linkFrom === pin.pinId && 'note--linking',
+                        isDragging && 'note--dragging',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      style={
+                        {
+                          left: pin.x,
+                          top: pin.y,
+                          width: CARD.width,
+                          '--lean': `${isDragging ? tilt : [-0.7, 0.5, -0.2, 0.8, -0.5][i % 5]}deg`,
+                        } as React.CSSProperties
+                      }
+                      onKeyDown={(e) => handleCardKey(e, pin)}
+                      onClick={(e) => {
+                        const isPin = (e.target as HTMLElement).closest('.note__pin');
+                        if (isReadOnly || hasMoved.current || (e.target as HTMLElement).closest('.note__tools'))
+                          return;
+                        if (linkFrom && linkFrom !== pin.pinId)
+                          chooseForLink(pin.pinId, { x: e.clientX, y: e.clientY });
+                        // Pressing the pin has already started a link.
+                        else if (!isPin) toggleSelect(pin.pinId);
+                      }}
+                      onPointerDown={(e) => {
+                        hasMoved.current = false;
+                        if (isReadOnly || (e.target as HTMLElement).closest('.note__tools')) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        if ((e.target as HTMLElement).closest('.note__pin') && !linkFrom) {
+                          drag.current = { kind: 'string' };
+                          setLinkFrom(pin.pinId);
+                          return;
+                        }
+                        soundEngine.playCardPickup();
+                        drag.current = {
+                          kind: 'pin',
+                          pinId: pin.pinId,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          lastX: e.clientX,
+                          from: { x: pin.x, y: pin.y },
+                        };
+                      }}
+                    >
+                      <span className="note__pin" aria-hidden="true" />
+                      <span className="strip__source">
+                        {pin.sourceCode} {pinPlace(pin)}
+                      </span>
+                      <span className="note__text">{pin.text}</span>
+                      {pin.note && <span className="note__note">{pin.note}</span>}
+                      {usedIn(pin.pinId) && <span className="strip__used">{usedIn(pin.pinId)}</span>}
+                      <div className="note__tools">
+                        {!isReadOnly && noteField(pin, 'note__field')}
                         <button
                           type="button"
-                          className="btn-slate"
-                          style={{ padding: '4px 10px', minHeight: '28px', fontSize: '0.65rem' }}
-                          onClick={() => {
-                            const nextAccent =
-                              GROUP_ACCENTS[
-                                (GROUP_ACCENTS.indexOf(grp.accent) + 1) % GROUP_ACCENTS.length
-                              ];
-                            onUpdateGroup(grp.id, { accent: nextAccent });
-                          }}
+                          className="note__tool"
+                          aria-pressed={isSelected}
+                          onClick={() => toggleSelect(pin.pinId)}
                         >
-                          COLOUR
+                          {isSelected ? 'Selected' : 'Select'}
                         </button>
+                        {!isReadOnly && (
+                          <button type="button" className="note__tool" onClick={() => chooseForLink(pin.pinId)}>
+                            Link
+                          </button>
+                        )}
+                        <button type="button" className="note__tool" onClick={() => onJumpToSource(pin)}>
+                          Source
+                        </button>
+                        {!isReadOnly && (
+                          <button
+                            type="button"
+                            className="note__tool"
+                            aria-label={`Unpin ${pin.contextLabel}`}
+                            onClick={() => onRemovePin(pin.pinId)}
+                          >
+                            Unpin
+                          </button>
+                        )}
+                        {groupField(pin, 'note__field')}
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {/* The strings lie on the cards, but the card in use comes to the front. */}
+                <svg className="strings" width={BOARD_WIDTH} height={boardHeight} aria-hidden="true">
+                  {connections.map((conn) => {
+                    const from = pinMap.get(conn.fromPinId);
+                    const to = pinMap.get(conn.toPinId);
+                    if (!from || !to) return null;
+                    return (
+                      <path
+                        key={conn.id}
+                        d={hang(pinHead(from), pinHead(to)).d}
+                        pathLength="1"
+                        className={oldConnectionIds.has(conn.id) ? 'string' : 'string string--new'}
+                      />
+                    );
+                  })}
+                  {pulledFrom && stringEnd && (
+                    <path className="string" d={hang(pinHead(pulledFrom), stringEnd).d} />
+                  )}
+                </svg>
+
+                {connections.map((conn) => {
+                  const from = pinMap.get(conn.fromPinId);
+                  const to = pinMap.get(conn.toPinId);
+                  if (!from || !to) return null;
+                  const { x, y } = hang(pinHead(from), pinHead(to));
+                  return (
+                    <div key={conn.id} className="tag" style={{ left: x, top: y }}>
+                      <input
+                        type="text"
+                        aria-label="Label on the string"
+                        className="tag__text"
+                        size={Math.max(6, conn.label.length)}
+                        value={conn.label}
+                        placeholder="Label"
+                        disabled={isReadOnly}
+                        onChange={(e) => onUpdateConnectionLabel(conn.id, e.target.value)}
+                      />
+                      {!isReadOnly && (
                         <button
                           type="button"
-                          className="btn-slate"
-                          style={{ padding: '4px 10px', minHeight: '28px', fontSize: '0.65rem' }}
-                          aria-label={`Delete group ${grp.title}`}
-                          onClick={() => onRemoveGroup(grp.id)}
+                          className="tag__cut"
+                          aria-label={`Remove the link ${conn.label}`}
+                          onClick={() => onRemoveConnection(conn.id)}
                         >
                           ×
                         </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              {/* Connection Threads SVG Layer */}
-              <svg
-                width="1800"
-                height="1150"
-                style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-              >
-                {connections.map((conn) => {
-                  const fromPin = pinMap.get(conn.fromPinId);
-                  const toPin = pinMap.get(conn.toPinId);
-                  if (!fromPin || !toPin) return null;
-                  const x1 = fromPin.x + PIN_CARD_WIDTH / 2;
-                  const y1 = fromPin.y + PIN_CARD_APPROX_HEIGHT / 2;
-                  const x2 = toPin.x + PIN_CARD_WIDTH / 2;
-                  const y2 = toPin.y + PIN_CARD_APPROX_HEIGHT / 2;
-                  const mx = (x1 + x2) / 2;
-                  const my = (y1 + y2) / 2;
-                  const ctrlOffset = Math.min(90, Math.abs(x2 - x1) * 0.3);
-                  const pathD = `M ${x1} ${y1} C ${x1 + ctrlOffset} ${y1}, ${x2 - ctrlOffset} ${y2}, ${x2} ${y2}`;
-
-                  return (
-                    <g
-                      key={conn.id}
-                      className={oldConnectionIds.has(conn.id) ? undefined : 'board-thread--new'}
-                    >
-                      <path
-                        d={pathD}
-                        pathLength="1"
-                        className="board-thread-string"
-                        fill="none"
-                        stroke="rgba(255, 90, 79, 0.45)"
-                        strokeWidth="4.5"
-                      />
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke="#ff5a4f"
-                        strokeWidth="2.2"
-                        className="board-thread-flow"
-                      />
-                      <circle cx={mx} cy={my} r="5" fill="#ff5a4f" />
-                    </g>
-                  );
-                })}
-              </svg>
-
-              {/* Interactive Midpoint Badges for Connections */}
-              {connections.map((conn) => {
-                const fromPin = pinMap.get(conn.fromPinId);
-                const toPin = pinMap.get(conn.toPinId);
-                if (!fromPin || !toPin) return null;
-                const mx = (fromPin.x + toPin.x + PIN_CARD_WIDTH) / 2;
-                const my = (fromPin.y + toPin.y + PIN_CARD_APPROX_HEIGHT) / 2;
-
-                return (
-                  <div
-                    key={`badge-${conn.id}`}
-                    style={{
-                      position: 'absolute',
-                      left: `${mx - 72}px`,
-                      top: `${my - 15}px`,
-                      zIndex: 3,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      backgroundColor: 'var(--bg-canvas)',
-                      border: '1px solid var(--accent-mint)',
-                      borderRadius: '16px',
-                      padding: '2px 8px',
-                    }}
-                  >
-                    <input
-                      type="text"
-                      aria-label="Connection thread label"
-                      value={conn.label}
-                      placeholder="LINK NOTE"
-                      disabled={isReadOnly}
-                      onChange={(e) => onUpdateConnectionLabel(conn.id, e.target.value)}
-                      style={{
-                        width: '96px',
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'var(--accent-mint)',
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.65rem',
-                        letterSpacing: '1px',
-                        textTransform: 'uppercase',
-                      }}
-                    />
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        aria-label="Remove connection"
-                        onClick={() => onRemoveConnection(conn.id)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--text-muted)',
-                          cursor: 'pointer',
-                          fontSize: '0.8rem',
-                          padding: '0 2px',
-                        }}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Pin Cards */}
-              {pins.map((pin, pinIdx) => {
-                const isSelected = validSelectedIds.includes(pin.pinId);
-                const isConnectSource = connectSourcePinId === pin.pinId;
-                const isDragging = draggingPinId === pin.pinId;
-                const isSettling = settlingPinId === pin.pinId;
-
-                return (
-                  <article
-                    key={pin.pinId}
-                    tabIndex={0}
-                    role="group"
-                    aria-label={`Pinned item from ${pin.sourceCode}: ${pinPlace(pin)}`}
-                    className={[
-                      'board-pin-card',
-                      isSelected ? 'board-pin-card--selected' : '',
-                      isConnectSource ? 'board-pin-card--connect-source' : '',
-                      isDragging ? 'board-pin-card--dragging' : '',
-                      isSettling ? 'board-pin-card--settling' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={
-                      {
-                        left: `${pin.x}px`,
-                        top: `${pin.y}px`,
-                        zIndex: isDragging ? 20 : isSelected || isConnectSource ? 6 : 4,
-                        '--idle-delay': `${(pinIdx % 5) * -0.9}s`,
-                        ...(isDragging
-                          ? {
-                              transform: `scale(1.045) rotate(${dragTiltDeg}deg)`,
-                            }
-                          : {}),
-                      } as React.CSSProperties
-                    }
-                    onKeyDown={(e) => handlePinCardKeyDown(e, pin)}
-                    onClick={(e) => {
-                      if (connectSourcePinId && connectSourcePinId !== pin.pinId) {
-                        emitMintBurst(e.clientX, e.clientY, 'spark');
-                        emitFloatingChip(e.clientX, e.clientY - 12, 'LINKED!', 'mint');
-                        handlePinLinkAction(pin.pinId);
-                      }
-                    }}
-                    onPointerDown={(e) => {
-                      if (isReadOnly) return;
-                      const tag = (e.target as HTMLElement).tagName;
-                      if (
-                        tag === 'BUTTON' ||
-                        tag === 'INPUT' ||
-                        tag === 'SELECT' ||
-                        tag === 'TEXTAREA'
-                      ) {
-                        return;
-                      }
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      soundEngine.playCardPickup();
-                      setDraggingPinId(pin.pinId);
-                      dragStateRef.current = {
-                        kind: 'pin',
-                        pinId: pin.pinId,
-                        startClientX: e.clientX,
-                        startClientY: e.clientY,
-                        lastClientX: e.clientX,
-                        origX: pin.x,
-                        origY: pin.y,
-                      };
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <span
-                        className="pill-tag pill-tag--mint"
-                        style={{ border: '1px solid #0e6f54' }}
-                      >
-                        <PixelMintLeaf size={11} /> {pin.sourceCode}
-                      </span>
-                      <div style={{ display: 'flex', gap: '4px' }}>
-                        <button
-                          type="button"
-                          className="paper-mini-btn"
-                          onClick={() => toggleSelectPin(pin.pinId)}
-                          aria-pressed={isSelected}
-                        >
-                          {isSelected ? '✓ SELECTED' : 'SELECT'}
-                        </button>
-                        {!isReadOnly && (
-                          <button
-                            type="button"
-                            className="paper-mini-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handlePinLinkAction(pin.pinId);
-                            }}
-                          >
-                            {isConnectSource ? 'LINKING...' : 'LINK'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className="mono-timestamp"
-                      style={{
-                        color: 'var(--sheet-ink-secondary)',
-                        fontSize: '0.66rem',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: '6px',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <span>{pinPlace(pin)}</span>
-                      {pinToFindingIndices.has(pin.pinId) && (
-                        <span
-                          style={{
-                            backgroundColor: '#151918',
-                            color: '#3cffd0',
-                            padding: '1px 6px',
-                            borderRadius: '4px',
-                            fontSize: '0.58rem',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          IN #{pinToFindingIndices.get(pin.pinId)!.join(', #')}
-                        </span>
                       )}
                     </div>
-
-                    <div
-                      style={{
-                        fontSize: '0.84rem',
-                        lineHeight: 1.44,
-                        color: 'var(--sheet-ink)',
-                        fontFamily: 'var(--font-serif)',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 4,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {pin.text}
-                    </div>
-
-                    <div className="pin-card-secondary">
-                      <input
-                        type="text"
-                        className="paper-note-input"
-                        aria-label={`Analyst note for ${pin.contextLabel}`}
-                        placeholder="Add analyst note..."
-                        value={pin.note}
-                        disabled={isReadOnly}
-                        onChange={(e) => onUpdatePinNote(pin.pinId, e.target.value)}
-                      />
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '6px',
-                          paddingTop: '8px',
-                          marginTop: '8px',
-                          borderTop: '1px dashed var(--sheet-rule)',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="mint-link mono-timestamp"
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'var(--accent-mint-deep)',
-                            cursor: 'pointer',
-                            padding: '2px 0',
-                            whiteSpace: 'nowrap',
-                          }}
-                          onClick={() => onJumpToSource(pin)}
-                        >
-                          SOURCE ↗
-                        </button>
-
-                        {groups.length > 0 && !isReadOnly && (
-                          <select
-                            aria-label={`Assign group for ${pin.contextLabel}`}
-                            className="paper-select"
-                            value={pin.groupId ?? ''}
-                            onChange={(e) =>
-                              onSetPinGroup(pin.pinId, e.target.value || null)
-                            }
-                            style={{
-                              width: 'auto',
-                              maxWidth: '110px',
-                            }}
-                          >
-                            <option value="">No group</option>
-                            {groups.map((g) => (
-                              <option key={g.id} value={g.id}>
-                                {g.title}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-
-                        {!isReadOnly && (
-                          <button
-                            type="button"
-                            aria-label={`Unpin ${pin.contextLabel}`}
-                            onClick={() => onRemovePin(pin.pinId)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'var(--sheet-ink-secondary)',
-                              cursor: 'pointer',
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            UNPIN
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        /* Accessible Structured List View (Default on Phone < 768px) */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {!isReadOnly && (
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button type="button" className="btn-outline-mint" onClick={onAddGroup}>
-                + NEW GROUP
+          <div className="board__foot">
+            <p id="board-keys">
+              {isReadOnly
+                ? 'The report is filed, so the board stays as it is.'
+                : 'Drag a card to move it. Pull a string from its pin to another card. By keyboard: arrows move a card, Space selects it, C links it.'}
+            </p>
+            <div className="board__zoom">
+              <button
+                type="button"
+                className="btn-slate"
+                aria-label="Zoom out"
+                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className="btn-slate"
+                aria-label={`Zoom is ${Math.round(zoom * 100)}%. Back to 100%`}
+                onClick={() => setZoom(1)}
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                className="btn-slate"
+                aria-label="Zoom in"
+                onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
+              >
+                +
               </button>
             </div>
-          )}
-
-          {pins.map((pin) => {
-            const isSelected = validSelectedIds.includes(pin.pinId);
-            const linkedPinIds = connections
-              .filter((c) => c.fromPinId === pin.pinId || c.toPinId === pin.pinId)
-              .map((c) => (c.fromPinId === pin.pinId ? c.toPinId : c.fromPinId));
-
+          </div>
+        </>
+      ) : (
+        /* The same cards in the order of the files. Phones start with this. */
+        <ul className="board__list">
+          {strips.map(({ id, text, source }) => {
+            const pin = pinMap.get(id)!;
+            const isSelected = selected.includes(id);
+            const links = linkedTo(id);
             return (
-              <article
-                key={pin.pinId}
-                style={{
-                  border: isSelected
-                    ? '2px solid var(--accent-mint)'
-                    : '1px solid var(--border-hairline)',
-                  borderRadius: 'var(--radius-card)',
-                  padding: '18px',
-                  backgroundColor: 'var(--bg-surface)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div>
-                    <span className="pill-tag pill-tag--mint">{pin.sourceCode}</span>{' '}
-                    <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                      {pinPlace(pin)}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn-slate"
-                      onClick={() => toggleSelectPin(pin.pinId)}
-                      aria-pressed={isSelected}
-                    >
-                      {isSelected ? '✓ SELECTED' : 'SELECT FOR FINDING'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-slate"
-                      onClick={() => onJumpToSource(pin)}
-                    >
-                      SOURCE ↗
-                    </button>
-                  </div>
-                </div>
-
-                <p style={{ margin: 0, fontSize: '0.94rem', lineHeight: 1.5 }}>{pin.text}</p>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                    gap: '10px',
-                  }}
-                >
-                  <input
-                    type="text"
-                    className="dd-input"
-                    aria-label={`Analyst note for ${pin.contextLabel}`}
-                    placeholder="Analyst note..."
-                    value={pin.note}
-                    disabled={isReadOnly}
-                    onChange={(e) => onUpdatePinNote(pin.pinId, e.target.value)}
-                  />
-
+              <li key={id} className={isSelected ? 'note note--flat note--selected' : 'note note--flat'}>
+                <span className="strip__source">{source}</span>
+                <span className="note__text">{text}</span>
+                {pin.note && <span className="note__note">{pin.note}</span>}
+                {usedIn(id) && <span className="strip__used">{usedIn(id)}</span>}
+                {links.length > 0 && (
+                  <span className="strip__used">
+                    Linked to {links.map((other) => pinMap.get(other)?.contextLabel ?? other).join('; ')}
+                  </span>
+                )}
+                <div className="note__row">
                   {!isReadOnly && (
-                    <select
-                      aria-label={`Group for ${pin.contextLabel}`}
-                      className="dd-select"
-                      value={pin.groupId ?? ''}
-                      onChange={(e) => onSetPinGroup(pin.pinId, e.target.value || null)}
-                    >
-                      <option value="">Group: Unassigned</option>
-                      {groups.map((g) => (
-                        <option key={g.id} value={g.id}>
-                          Group: {g.title}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  {!isReadOnly && pins.length > 1 && (
-                    <select
-                      aria-label={`Connect ${pin.contextLabel} to another pin`}
-                      className="dd-select"
-                      value=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          onToggleConnection(pin.pinId, e.target.value);
-                        }
-                      }}
-                    >
-                      <option value="">Link / Unlink pin...</option>
-                      {pins
-                        .filter((other) => other.pinId !== pin.pinId)
-                        .map((other) => (
-                          <option key={other.pinId} value={other.pinId}>
-                            {linkedPinIds.includes(other.pinId) ? 'Unlink: ' : 'Link: '}
-                            {other.contextLabel}
-                          </option>
-                        ))}
-                    </select>
-                  )}
-                </div>
-
-                {linkedPinIds.length > 0 && (
-                  <div className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
-                    LINKED TO:{' '}
-                    {linkedPinIds
-                      .map((id) => pinMap.get(id)?.contextLabel ?? id)
-                      .join(' · ')}
-                  </div>
-                )}
-
-                {!isReadOnly && (
-                  <div>
                     <button
                       type="button"
-                      className="btn-slate"
-                      onClick={() => onRemovePin(pin.pinId)}
+                      className="note__tool"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleSelect(id)}
                     >
-                      REMOVE PIN
+                      {isSelected ? 'Selected' : 'Select'}
                     </button>
-                  </div>
+                  )}
+                  <button type="button" className="note__tool" onClick={() => onJumpToSource(pin)}>
+                    Source
+                  </button>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      className="note__tool"
+                      aria-label={`Unpin ${pin.contextLabel}`}
+                      onClick={() => onRemovePin(id)}
+                    >
+                      Unpin
+                    </button>
+                  )}
+                </div>
+                {!isReadOnly && (
+                  <Fold summary="Note, group and links" filled={false}>
+                    <div className="note__fields">
+                      {noteField(pin, 'dd-input')}
+                      {groupField(pin, 'dd-select')}
+                      {pins.length > 1 && (
+                        <select
+                          aria-label={`Link ${pin.contextLabel} to another pin`}
+                          className="dd-select"
+                          value=""
+                          onChange={(e) => e.target.value && link(id, e.target.value)}
+                        >
+                          <option value="">Link to, or unlink</option>
+                          {strips
+                            .filter((other) => other.id !== id)
+                            .map((other) => (
+                              <option key={other.id} value={other.id}>
+                                {links.includes(other.id) ? 'Unlink: ' : 'Link: '}
+                                {other.source}
+                              </option>
+                            ))}
+                        </select>
+                      )}
+                    </div>
+                  </Fold>
                 )}
-              </article>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </section>
   );

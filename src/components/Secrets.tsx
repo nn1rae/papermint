@@ -80,7 +80,7 @@ export const SecretNote: React.FC = () => {
           onClick={() => setFind(null)}
         >
           <p className="mono-timestamp">
-            {find.isNew ? 'YOU FOUND SOMETHING' : 'STILL HERE'} · {loadFoundSecrets().length} OF{' '}
+            {find.isNew ? 'You found something' : 'Still here'}: {loadFoundSecrets().length} of{' '}
             {SECRETS.length}
           </p>
           <strong>{find.secret.name}</strong>
@@ -105,12 +105,12 @@ export const SecretShelf: React.FC = () => {
   return (
     <section className="secret-shelf" aria-labelledby="secret-shelf-title">
       <h2 id="secret-shelf-title" className="section-title">
-        Odds and Ends
+        Odds and ends
       </h2>
       <p className="section-subtitle">
         Things you were not asked to find. You have {found.length} of {SECRETS.length}.
       </p>
-      <ul>
+      <ul className="paper-surface">
         {SECRETS.filter((s) => found.includes(s.id)).map((s) => (
           <li key={s.id}>
             <strong>{s.name}</strong>
@@ -120,13 +120,14 @@ export const SecretShelf: React.FC = () => {
       </ul>
       {next ? (
         <details>
-          <summary className="mono-kicker">ASK NOOR FOR A HINT</summary>
+          <summary>Ask Noor for a hint</summary>
           <p>{next.hint}</p>
         </details>
       ) : (
         <p>
-          <span className="pill-tag pill-tag--mint">KEEPER OF ODDS AND ENDS</span> That is all of
-          them. Noor has made you a badge, and would like the pin back.
+          That is all of them. Noor has made you a badge that says{' '}
+          <span className="pill-tag pill-tag--mint">Keeper of odds and ends</span>, and would like the
+          pin back.
         </p>
       )}
     </section>

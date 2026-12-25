@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type {
   BriefDocument,
   CertificateDocument,
@@ -8,6 +8,7 @@ import type {
   LogDocument,
   MeetingNotesDocument,
   OrgChartDocument,
+  PinnableTextUnit,
   PolicyDocument,
   QuestionnaireDocument,
   RegisterDocument,
@@ -16,7 +17,7 @@ import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
 import { CertificateSealSvg } from './Artwork';
 import { Glossed } from './Glossary';
-import { Pinnable } from './Pinnable';
+import { Pinnable, pinProps } from './Pinnable';
 
 interface DocumentSheetProps {
   document: EvidenceDocument;
@@ -24,16 +25,31 @@ interface DocumentSheetProps {
   highlightPinId?: string | null;
   /** Other opened files to read beside this one. Missing until the player earns the tool. */
   compareWith?: readonly EvidenceDocument[];
+  /** The next file on the desk that nobody has opened yet. */
+  nextUnread?: EvidenceDocument;
+  onOpenNext?: (doc: EvidenceDocument) => void;
   onTogglePin: (pinId: string) => void;
   onClose: () => void;
   onOpenBoard: () => void;
 }
+
+interface Pins {
+  pinnedIds: Set<string>;
+  highlightPinId?: string | null;
+  onTogglePin: (pinId: string) => void;
+  /** The heading that names the dialog. A file beside the open one has none. */
+  titleId?: string;
+}
+
+const PinContext = createContext<Pins>({ pinnedIds: new Set(), onTogglePin: () => {} });
 
 export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   document,
   pinnedIds,
   highlightPinId,
   compareWith = [],
+  nextUnread,
+  onOpenNext,
   onTogglePin,
   onClose,
   onOpenBoard,
@@ -55,13 +71,18 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  useEffect(
+    () => () => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    },
+    [opener]
+  );
+
   // Focus on the part that scrolls, so that the arrow keys move the document.
   useEffect(() => {
+    backdropRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     backdropRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
-    };
-  }, [opener]);
+  }, [document.id]);
 
   useEffect(() => {
     if (highlightPinId && sheetRef.current) {
@@ -78,8 +99,6 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
     }
   }, [highlightPinId, document.id]);
 
-  const docPinCount = countPinned(document, pinnedIds);
-
   return (
     <div
       ref={backdropRef}
@@ -92,75 +111,75 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="white-sheet" ref={sheetRef}>
+      <div key={document.id} className={`white-sheet sheet--${document.kind}`} ref={sheetRef}>
         <div className="white-sheet__toolbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <span
-              className="pill-tag pill-tag--mint"
-              style={{ border: '1px solid #0e6f54' }}
-            >
+          <div className="sheet-bar__what">
+            <strong>
               {document.code}
-            </span>
-            <span className="mono-kicker" style={{ color: 'var(--sheet-ink)' }}>
-              {document.categoryLabel}
-            </span>
-            <span className="mono-timestamp" style={{ color: 'var(--sheet-ink-secondary)' }}>
-              · {docPinCount} PINNED IN FILE
-            </span>
+              <span> · {countPinned(document, pinnedIds)} pinned</span>
+            </strong>
+            <p>
+              <span className="key-hint">Select</span>
+              <span className="touch-hint">Tap</span> a line to pin it
+            </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span
-              className="mono-timestamp"
-              style={{ color: 'var(--sheet-ink-secondary)', marginRight: '4px' }}
+          {compareWith.length > 0 && (
+            <select
+              aria-label="Open another file beside this one"
+              className="sheet-beside-select"
+              value={besideId}
+              onChange={(e) => setBesideId(e.target.value)}
             >
-              <span className="key-hint">SELECT</span>
-              <span className="touch-hint">TAP</span> A LINE TO PIN IT
-            </span>
-            {compareWith.length > 0 && (
-              <select
-                aria-label="Open another file beside this one"
-                className="sheet-beside-select"
-                value={besideId}
-                onChange={(e) => setBesideId(e.target.value)}
-              >
-                <option value="">SIDE BY SIDE...</option>
-                {compareWith.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.code} · {d.title}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button type="button" className="btn-slate" onClick={onOpenBoard}>
-              BOARD
-            </button>
-            <button type="button" className="btn-mint" onClick={onClose}>
-              CLOSE<span className="key-hint"> [ESC]</span>
-            </button>
-          </div>
+              <option value="">Side by side…</option>
+              {compareWith.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.code} · {d.title}
+                </option>
+              ))}
+            </select>
+          )}
+          <button type="button" className="btn-slate" onClick={onOpenBoard}>
+            Board
+          </button>
+          <button type="button" className="btn-mint" onClick={onClose}>
+            Close<span className="key-hint"> [Esc]</span>
+          </button>
         </div>
 
         <div className="white-sheet__body">
-          <DocumentBody
-            document={document}
-            pinnedIds={pinnedIds}
-            highlightPinId={highlightPinId}
-            onTogglePin={onTogglePin}
-          />
+          <PinContext value={{ pinnedIds, highlightPinId, onTogglePin, titleId: 'sheet-doc-title' }}>
+            <DocumentBody doc={document} />
+          </PinContext>
+        </div>
+        <div className="sheet-end">
+          {nextUnread && onOpenNext && (
+            <button type="button" className="btn-mint" onClick={() => onOpenNext(nextUnread)}>
+              Next unread file: {nextUnread.code}
+            </button>
+          )}
+          <button type="button" className="btn-slate" onClick={onClose}>
+            Back to work
+          </button>
         </div>
       </div>
       {beside && (
-        <div key={beside.id} className="white-sheet" data-testid="sheet-beside">
+        <div
+          key={beside.id}
+          className={`white-sheet sheet--${beside.kind}`}
+          data-testid="sheet-beside"
+        >
           <div className="white-sheet__toolbar">
-            <span className="mono-kicker">
-              {beside.code} · {beside.categoryLabel}
-            </span>
+            <div className="sheet-bar__what">
+              <strong>{beside.code}</strong>
+            </div>
             <button type="button" className="btn-slate" onClick={() => setBesideId('')}>
-              PUT BACK
+              Put back
             </button>
           </div>
           <div className="white-sheet__body">
-            <DocumentBody document={beside} pinnedIds={pinnedIds} onTogglePin={onTogglePin} />
+            <PinContext value={{ pinnedIds, onTogglePin }}>
+              <DocumentBody doc={beside} />
+            </PinContext>
           </div>
         </div>
       )}
@@ -168,634 +187,299 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   );
 };
 
-const DocumentBody: React.FC<
-  Pick<DocumentSheetProps, 'document' | 'pinnedIds' | 'highlightPinId' | 'onTogglePin'>
-> = ({ document, pinnedIds, highlightPinId, onTogglePin }) => (
+const DocumentBody: React.FC<{ doc: EvidenceDocument }> = ({ doc }) => {
+  switch (doc.kind) {
+    case 'brief':
+      return <Brief doc={doc} />;
+    case 'questionnaire':
+      return <Questionnaire doc={doc} />;
+    case 'policy':
+      return <Policy doc={doc} />;
+    case 'email':
+      return <Emails doc={doc} />;
+    case 'log':
+      return <Log doc={doc} />;
+    case 'diagram':
+      return <Diagram doc={doc} />;
+    case 'certificate':
+      return <Certificate doc={doc} />;
+    case 'orgchart':
+      return <OrgChart doc={doc} />;
+    case 'notes':
+      return <Notes doc={doc} />;
+    case 'register':
+      return <Register doc={doc} />;
+  }
+};
+
+/** One pinnable text. The children replace its words, or go before them as a `label`. */
+const Line: React.FC<{
+  pin: Pick<PinnableTextUnit, 'pinId'> & { text?: string };
+  label?: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ pin, label, className, children }) => {
+  const { pinnedIds, highlightPinId, onTogglePin } = useContext(PinContext);
+  return (
+    <Pinnable
+      pinId={pin.pinId}
+      isPinned={pinnedIds.has(pin.pinId)}
+      isJumpTarget={highlightPinId === pin.pinId}
+      onTogglePin={onTogglePin}
+      className={className}
+    >
+      {label}
+      {children ?? <Glossed text={pin.text ?? ''} />}
+    </Pinnable>
+  );
+};
+
+const Head: React.FC<{
+  kicker: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  meta?: React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ kicker, title, subtitle, meta, children }) => (
+  <header className="sheet-head">
+    <div>
+      <p className="mono-kicker">{kicker}</p>
+      <h2 id={useContext(PinContext).titleId}>{title}</h2>
+      {subtitle && <p className="sheet-head__subtitle">{subtitle}</p>}
+    </div>
+    {meta && <p className="mono-timestamp">{meta}</p>}
+    {children && <div className="sheet-head__note">{children}</div>}
+  </header>
+);
+
+const Facts: React.FC<{ rows: readonly { label: string; pin: PinnableTextUnit }[] }> = ({
+  rows,
+}) => (
+  <dl className="sheet-facts">
+    {rows.map(({ label, pin }) => (
+      <div key={pin.pinId}>
+        <dt>{label}</dt>
+        <dd>
+          <Line pin={pin} />
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const Brief: React.FC<{ doc: BriefDocument }> = ({ doc }) => (
   <>
-    {document.kind === 'brief' && (
-      <BriefRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'questionnaire' && (
-      <QuestionnaireRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'policy' && (
-      <PolicyRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'email' && (
-      <EmailRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'log' && (
-      <LogRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'diagram' && (
-      <DiagramRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'certificate' && (
-      <CertificateRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'orgchart' && (
-      <OrgChartRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'notes' && (
-      <NotesRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
-    {document.kind === 'register' && (
-      <RegisterRenderer
-        doc={document}
-        pinnedIds={pinnedIds}
-        highlightPinId={highlightPinId}
-        onTogglePin={onTogglePin}
-      />
-    )}
+    <Head
+      kicker={doc.categoryLabel}
+      title={doc.title}
+      meta={
+        <>
+          {doc.date}
+          <br />
+          Ref {doc.code}
+        </>
+      }
+    />
+    <p className="sheet-route">
+      <span>
+        <strong>From</strong> {doc.fromRole}
+      </span>
+      <span>
+        <strong>To</strong> {doc.toRole}
+      </span>
+    </p>
+    <Facts rows={doc.metadataRows.map((row) => ({ label: row.label, pin: row.valuePin }))} />
+    <div className="sheet-prose">
+      {doc.paragraphs.map((p) => (
+        <Line key={p.pinId} pin={p} />
+      ))}
+    </div>
   </>
 );
 
-interface SubRendererProps<T> {
-  doc: T;
-  pinnedIds: Set<string>;
-  highlightPinId?: string | null;
-  onTogglePin: (pinId: string) => void;
-}
-
-const BriefRenderer: React.FC<SubRendererProps<BriefDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <header className="memo-letterhead">
-      <div>
-        <div
-          className="mono-kicker"
-          style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '6px' }}
-        >
-          {doc.categoryLabel}
-        </div>
-        <h2
-          id="sheet-doc-title"
-          style={{ margin: 0, fontSize: '1.85rem', fontFamily: 'var(--font-sans)' }}
-        >
-          {doc.title}
-        </h2>
-      </div>
-      <div
-        className="mono-timestamp"
-        style={{ color: 'var(--sheet-ink-secondary)', textAlign: 'right' }}
-      >
-        DATE: {doc.date}
-        <br />
-        REF: {doc.code}
-      </div>
-    </header>
-
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-        gap: '12px',
-        padding: '14px 16px',
-        backgroundColor: 'var(--sheet-paper-alt)',
-        border: '1px solid var(--sheet-rule)',
-        marginBottom: '24px',
-        fontSize: '0.9rem',
-      }}
+const Questionnaire: React.FC<{ doc: QuestionnaireDocument }> = ({ doc }) => (
+  <>
+    <Head
+      kicker={`Self-assessment · ${doc.respondentOrg}`}
+      title={doc.title}
+      meta={
+        <>
+          Sent {doc.date}
+          <br />
+          By {doc.author}
+        </>
+      }
     >
-      <div>
-        <strong>FROM:</strong> {doc.fromRole}
-      </div>
-      <div>
-        <strong>TO:</strong> {doc.toRole}
-      </div>
-    </div>
-
-    <table className="memo-grid">
+      <Line pin={doc.attestationPin} label={<strong>Statement: </strong>} />
+    </Head>
+    <table className="saq-table">
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Question</th>
+          <th>Answer</th>
+          <th>Supplier’s notes</th>
+        </tr>
+      </thead>
       <tbody>
-        {doc.metadataRows.map((row) => (
-          <tr key={row.valuePin.pinId}>
-            <th>{row.label}</th>
+        {doc.rows.map((row) => (
+          <tr key={row.rowId}>
             <td>
-              <Pinnable
-                pinId={row.valuePin.pinId}
-                isPinned={pinnedIds.has(row.valuePin.pinId)}
-                isJumpTarget={highlightPinId === row.valuePin.pinId}
-                onTogglePin={onTogglePin}
-              >
-                <Glossed text={row.valuePin.text} />
-              </Pinnable>
+              <strong>{row.refCode}</strong>
+              <br />
+              {row.domain}
+            </td>
+            <td data-label="Question">
+              <Line pin={row.questionPin} />
+            </td>
+            <td data-label="Answer">
+              <Line pin={row.answerPin} />
+            </td>
+            <td data-label="Supplier’s notes">
+              <Line pin={row.commentaryPin} />
             </td>
           </tr>
         ))}
       </tbody>
     </table>
-
-    <div className="doc-serif-prose" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {doc.paragraphs.map((p) => (
-        <Pinnable
-          key={p.pinId}
-          pinId={p.pinId}
-          isPinned={pinnedIds.has(p.pinId)}
-          isJumpTarget={highlightPinId === p.pinId}
-          onTogglePin={onTogglePin}
-        >
-          <Glossed text={p.text} />
-        </Pinnable>
-      ))}
-    </div>
-  </div>
+  </>
 );
 
-const QuestionnaireRenderer: React.FC<SubRendererProps<QuestionnaireDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        gap: '16px',
-        flexWrap: 'wrap',
-        borderBottom: '2px solid var(--sheet-ink)',
-        paddingBottom: '16px',
-        marginBottom: '20px',
-      }}
-    >
-      <div>
-        <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-          THIRD-PARTY SECURITY SELF-ASSESSMENT · {doc.respondentOrg}
-        </div>
-        <h2 id="sheet-doc-title" style={{ margin: '4px 0 0', fontSize: '1.7rem' }}>
-          {doc.title}
-        </h2>
-      </div>
-      <div className="mono-timestamp" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        SUBMITTED: {doc.date}
-        <br />
-        AUTHOR: {doc.author}
-      </div>
-    </div>
-
-    <div
-      style={{
-        backgroundColor: 'var(--sheet-paper-alt)',
-        border: '1px solid var(--sheet-ink)',
-        padding: '14px 18px',
-        marginBottom: '22px',
-        fontSize: '0.92rem',
-      }}
-    >
-      <Pinnable
-        pinId={doc.attestationPin.pinId}
-        isPinned={pinnedIds.has(doc.attestationPin.pinId)}
-        isJumpTarget={highlightPinId === doc.attestationPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Respondent Attestation: </strong>
-        <Glossed text={doc.attestationPin.text} />
-      </Pinnable>
-    </div>
-
-    <div className="saq-table-wrap">
-      <table className="saq-table">
-        <thead>
-          <tr>
-            <th style={{ width: '90px' }}>REF</th>
-            <th style={{ width: '34%' }}>CONTROL QUESTION</th>
-            <th>RESPONSE</th>
-            <th>SUPPLIER COMMENTARY &amp; EVIDENCE</th>
-          </tr>
-        </thead>
-        <tbody>
-          {doc.rows.map((row) => (
-            <tr key={row.rowId}>
-              <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 700 }}>
-                <div>{row.refCode}</div>
-                <div
-                  style={{
-                    fontSize: '0.68rem',
-                    fontWeight: 400,
-                    color: 'var(--sheet-ink-muted)',
-                    marginTop: '4px',
-                  }}
-                >
-                  {row.domain}
-                </div>
-              </td>
-              <td data-label="Control question">
-                <Pinnable
-                  pinId={row.questionPin.pinId}
-                  isPinned={pinnedIds.has(row.questionPin.pinId)}
-                  isJumpTarget={highlightPinId === row.questionPin.pinId}
-                  onTogglePin={onTogglePin}
-                >
-                  <Glossed text={row.questionPin.text} />
-                </Pinnable>
-              </td>
-              <td data-label="Response" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                <Pinnable
-                  pinId={row.answerPin.pinId}
-                  isPinned={pinnedIds.has(row.answerPin.pinId)}
-                  isJumpTarget={highlightPinId === row.answerPin.pinId}
-                  onTogglePin={onTogglePin}
-                >
-                  <Glossed text={row.answerPin.text} />
-                </Pinnable>
-              </td>
-              <td data-label="Supplier commentary">
-                <Pinnable
-                  pinId={row.commentaryPin.pinId}
-                  isPinned={pinnedIds.has(row.commentaryPin.pinId)}
-                  isJumpTarget={highlightPinId === row.commentaryPin.pinId}
-                  onTogglePin={onTogglePin}
-                >
-                  <Glossed text={row.commentaryPin.text} />
-                </Pinnable>
-              </td>
-            </tr>
+const Policy: React.FC<{ doc: PolicyDocument }> = ({ doc }) => (
+  <>
+    <Head kicker={`Policy · ${doc.code}`} title={doc.title} subtitle={doc.subtitle} />
+    <Facts
+      rows={[
+        { label: 'Version and date', pin: doc.docControl.versionPin },
+        { label: 'Owner', pin: doc.docControl.ownerPin },
+        { label: 'Review cycle', pin: doc.docControl.reviewCyclePin },
+        { label: 'Classification', pin: doc.docControl.classificationPin },
+      ]}
+    />
+    {doc.sections.map((sec) => (
+      <section key={sec.number}>
+        <h3>
+          {sec.number} {sec.heading}
+        </h3>
+        <div className="sheet-prose">
+          {sec.clauses.map((clause) => (
+            <Line key={clause.pinId} pin={clause} />
           ))}
-        </tbody>
-      </table>
-    </div>
-  </div>
-);
-
-const PolicyRenderer: React.FC<SubRendererProps<PolicyDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div style={{ borderBottom: '2px solid var(--sheet-ink)', paddingBottom: '14px', marginBottom: '20px' }}>
-      <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        CONTROLLED GOVERNANCE POLICY · {doc.code}
-      </div>
-      <h2 id="sheet-doc-title" style={{ margin: '6px 0 4px', fontSize: '1.8rem' }}>
-        {doc.title}
-      </h2>
-      <div style={{ color: 'var(--sheet-ink-secondary)', fontSize: '0.95rem' }}>{doc.subtitle}</div>
-    </div>
-
-    <table className="memo-grid">
-      <tbody>
-        <tr>
-          <th>Version &amp; Date</th>
-          <td>
-            <Pinnable
-              pinId={doc.docControl.versionPin.pinId}
-              isPinned={pinnedIds.has(doc.docControl.versionPin.pinId)}
-              isJumpTarget={highlightPinId === doc.docControl.versionPin.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={doc.docControl.versionPin.text} />
-            </Pinnable>
-          </td>
-          <th>Policy Owner</th>
-          <td>
-            <Pinnable
-              pinId={doc.docControl.ownerPin.pinId}
-              isPinned={pinnedIds.has(doc.docControl.ownerPin.pinId)}
-              isJumpTarget={highlightPinId === doc.docControl.ownerPin.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={doc.docControl.ownerPin.text} />
-            </Pinnable>
-          </td>
-        </tr>
-        <tr>
-          <th>Review Cycle</th>
-          <td>
-            <Pinnable
-              pinId={doc.docControl.reviewCyclePin.pinId}
-              isPinned={pinnedIds.has(doc.docControl.reviewCyclePin.pinId)}
-              isJumpTarget={highlightPinId === doc.docControl.reviewCyclePin.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={doc.docControl.reviewCyclePin.text} />
-            </Pinnable>
-          </td>
-          <th>Classification</th>
-          <td>
-            <Pinnable
-              pinId={doc.docControl.classificationPin.pinId}
-              isPinned={pinnedIds.has(doc.docControl.classificationPin.pinId)}
-              isJumpTarget={highlightPinId === doc.docControl.classificationPin.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={doc.docControl.classificationPin.text} />
-            </Pinnable>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div className="doc-serif-prose">
-      {doc.sections.map((sec) => (
-        <section key={sec.number} style={{ marginBottom: '24px' }}>
-          <h3
-            style={{
-              fontFamily: 'var(--font-sans)',
-              fontSize: '1.15rem',
-              borderBottom: '1px solid var(--sheet-rule)',
-              paddingBottom: '6px',
-              marginBottom: '12px',
-            }}
-          >
-            {sec.number} {sec.heading}
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {sec.clauses.map((clause) => (
-              <Pinnable
-                key={clause.pinId}
-                pinId={clause.pinId}
-                isPinned={pinnedIds.has(clause.pinId)}
-                isJumpTarget={highlightPinId === clause.pinId}
-                onTogglePin={onTogglePin}
-              >
-                <Glossed text={clause.text} />
-              </Pinnable>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-
-    {doc.revisionNotes && doc.revisionNotes.length > 0 && (
-      <div
-        style={{
-          marginTop: '24px',
-          paddingTop: '14px',
-          borderTop: '1px solid var(--sheet-ink)',
-          fontSize: '0.88rem',
-          color: 'var(--sheet-ink-secondary)',
-        }}
-      >
-        <div className="mono-kicker" style={{ marginBottom: '8px' }}>
-          DOCUMENT REVISION HISTORY
         </div>
-        {doc.revisionNotes.map((rn) => (
-          <Pinnable
-            key={rn.pinId}
-            pinId={rn.pinId}
-            isPinned={pinnedIds.has(rn.pinId)}
-            isJumpTarget={highlightPinId === rn.pinId}
-            onTogglePin={onTogglePin}
-          >
-            <Glossed text={rn.text} />
-          </Pinnable>
+      </section>
+    ))}
+    {doc.revisionNotes && doc.revisionNotes.length > 0 && (
+      <div className="sheet-small">
+        <h3>Revision history</h3>
+        {doc.revisionNotes.map((note) => (
+          <Line key={note.pinId} pin={note} />
         ))}
       </div>
     )}
-  </div>
+  </>
 );
 
-const EmailRenderer: React.FC<SubRendererProps<EmailDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div style={{ borderBottom: '2px solid var(--sheet-ink)', paddingBottom: '12px', marginBottom: '20px' }}>
-      <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        EXPORTED MAIL ARCHIVE · {doc.messages.length} MESSAGE(S)
-      </div>
-      <h2 id="sheet-doc-title" style={{ margin: '4px 0 0', fontSize: '1.65rem' }}>
-        {doc.title}
-      </h2>
-    </div>
-
+const Emails: React.FC<{ doc: EmailDocument }> = ({ doc }) => (
+  <>
+    <Head
+      kicker={`${doc.messages.length} message${doc.messages.length === 1 ? '' : 's'}`}
+      title={doc.title}
+    />
     {doc.messages.map((msg) => (
       <article key={msg.messageId} className="email-card">
-        <div className="email-card__header">
-          <Pinnable
-            pinId={msg.headerPin.pinId}
-            isPinned={pinnedIds.has(msg.headerPin.pinId)}
-            isJumpTarget={highlightPinId === msg.headerPin.pinId}
-            onTogglePin={onTogglePin}
-          >
-            <div>
-              <strong>From:</strong> {msg.from}
-            </div>
-            <div>
-              <strong>To:</strong> {msg.to}
-            </div>
-            {msg.cc && (
-              <div>
-                <strong>Cc:</strong> {msg.cc}
-              </div>
-            )}
-            <div>
-              <strong>Sent:</strong> {msg.sentAt}
-            </div>
-            <div>
-              <strong>Subject:</strong> {msg.subject}
-            </div>
-          </Pinnable>
-        </div>
-        <div className="email-card__body">
-          {msg.bodyParagraphs.map((p) => (
-            <Pinnable
-              key={p.pinId}
-              pinId={p.pinId}
-              isPinned={pinnedIds.has(p.pinId)}
-              isJumpTarget={highlightPinId === p.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={p.text} />
-            </Pinnable>
-          ))}
-          {msg.signature && (
-            <div
-              style={{
-                marginTop: '8px',
-                paddingTop: '10px',
-                borderTop: '1px dashed var(--sheet-rule)',
-                color: 'var(--sheet-ink-muted)',
-                fontSize: '0.86rem',
-              }}
-            >
-              -- {msg.signature}
-            </div>
+        <Line pin={msg.headerPin} className="email-card__header">
+          <span>
+            <b>From</b> {msg.from}
+          </span>
+          <span>
+            <b>To</b> {msg.to}
+          </span>
+          {msg.cc && (
+            <span>
+              <b>Cc</b> {msg.cc}
+            </span>
           )}
+          <span>
+            <b>Sent</b> {msg.sentAt}
+          </span>
+          <span>
+            <b>Subject</b> <strong>{msg.subject}</strong>
+          </span>
+        </Line>
+        <div className="sheet-prose">
+          {msg.bodyParagraphs.map((p) => (
+            <Line key={p.pinId} pin={p} />
+          ))}
+          {msg.signature && <p className="email-card__signature">{msg.signature}</p>}
         </div>
       </article>
     ))}
-  </div>
+  </>
 );
 
-const LogRenderer: React.FC<SubRendererProps<LogDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div style={{ marginBottom: '16px' }}>
-      <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        SYSTEM TELEMETRY EXPORT · {doc.systemName}
-      </div>
-      <h2 id="sheet-doc-title" style={{ margin: '4px 0 8px', fontSize: '1.6rem' }}>
-        {doc.title}
-      </h2>
-      <div
-        style={{
-          backgroundColor: 'var(--sheet-paper-alt)',
-          border: '1px solid var(--sheet-ink)',
-          padding: '10px 14px',
-          fontFamily: 'var(--font-mono)',
-          fontSize: '0.78rem',
-        }}
-      >
-        <Pinnable
-          pinId={doc.queryWindowPin.pinId}
-          isPinned={pinnedIds.has(doc.queryWindowPin.pinId)}
-          isJumpTarget={highlightPinId === doc.queryWindowPin.pinId}
-          onTogglePin={onTogglePin}
-        >
-          <Glossed text={doc.queryWindowPin.text} />
-        </Pinnable>
-      </div>
-    </div>
-
+const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
+  <>
+    <Head kicker={`Printout · ${doc.systemName}`} title={doc.title}>
+      <Line pin={doc.queryWindowPin} />
+    </Head>
     <div className="log-table-wrap">
       <div className="log-row log-row--header">
         <div className="log-row__primary">
-          <span>TIMESTAMP (UTC)</span>
-          <span>ACTOR</span>
-          <span>SOURCE IP</span>
-          <span>ACTION</span>
-          <span>TARGET / OUTCOME</span>
+          <span>Time (UTC)</span>
+          <span>Actor</span>
+          <span>Source IP</span>
+          <span>Action</span>
+          <span>Target and outcome</span>
         </div>
       </div>
       {doc.entries.map((entry) => (
-        <Pinnable
-          key={entry.pinId}
-          pinId={entry.pinId}
-          isPinned={pinnedIds.has(entry.pinId)}
-          isJumpTarget={highlightPinId === entry.pinId}
-          onTogglePin={onTogglePin}
-          className="log-row"
-        >
+        <Line key={entry.pinId} pin={entry} className="log-row">
           <div className="log-row__primary">
             <span data-label="Time">{entry.timestamp}</span>
-            <span data-label="Actor" style={{ wordBreak: 'break-all' }}>{entry.actor}</span>
+            <span data-label="Actor">{entry.actor}</span>
             <span data-label="Source IP">{entry.sourceIp}</span>
             <span data-label="Action">{entry.action}</span>
             <span data-label="Target">
-              {entry.target} · <strong>[{entry.outcome}]</strong>
+              {entry.target} <strong>[{entry.outcome}]</strong>
             </span>
           </div>
           <div className="log-row__detail">{entry.detail}</div>
-        </Pinnable>
+        </Line>
       ))}
     </div>
-  </div>
+  </>
 );
 
-const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => {
-  const nodeMap = new Map(doc.nodes.map((n) => [n.id, n]));
+/** The largest type, up to `size`, at which a label fits its box. The letters are about half as wide. */
+const fitType = (text: string, width: number, size: number) =>
+  Math.min(size, width / (text.length * 0.51));
 
-  const handleSvgKey = (e: React.KeyboardEvent, pinId: string) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onTogglePin(pinId);
-    }
-  };
+const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
+  const { pinnedIds, highlightPinId, onTogglePin } = useContext(PinContext);
+  const nodes = new Map(doc.nodes.map((n) => [n.id, n]));
+  const shape = (pinId: string, name: string) => ({
+    ...pinProps(pinId, pinnedIds.has(pinId), onTogglePin),
+    className: highlightPinId === pinId ? 'is-jump-target' : undefined,
+    'aria-label': name,
+  });
+  const tick = (pinId: string) => (pinnedIds.has(pinId) ? ' ✓' : '');
 
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '14px',
-        }}
-      >
-        <div>
-          <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-            {doc.isSitePlan
-              ? 'SITE PLAN · SELECT ANY PART TO PIN IT'
-              : 'ARCHITECTURE SCHEMATIC · SELECT ANY ZONE, HOST OR FLOW TO PIN IT'}
-          </div>
-          <h2 id="sheet-doc-title" style={{ margin: '4px 0 0', fontSize: '1.65rem' }}>
-            {doc.title}
-          </h2>
-        </div>
-        <div className="mono-timestamp" style={{ color: 'var(--sheet-ink-secondary)' }}>
-          DRAWN BY: {doc.author} · {doc.date}
-        </div>
-      </div>
-
-      <div
-        style={{
-          border: '2px solid var(--sheet-ink)',
-          backgroundColor: '#fbfbf8',
-          overflowX: 'auto',
-          marginBottom: '16px',
-        }}
-      >
+    <>
+      <Head
+        kicker={doc.isSitePlan ? 'Site plan' : 'Network drawing'}
+        title={doc.title}
+        meta={
+          <>
+            {doc.date}
+            <br />
+            Drawn by {doc.author}
+          </>
+        }
+      />
+      <div className="plan">
         <svg
           viewBox={`0 0 ${doc.viewBoxWidth} ${doc.viewBoxHeight}`}
-          width="100%"
-          style={{ minWidth: '680px', display: 'block' }}
           role="group"
           aria-label={doc.title}
         >
@@ -809,63 +493,38 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#131313" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#14261f" />
             </marker>
           </defs>
 
-          {/* Zones */}
-          {doc.zones.map((zone) => {
-            const pinned = pinnedIds.has(zone.pinId);
-            return (
-              <g
-                key={zone.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={pinned}
-                aria-label={`${zone.label} (${zone.sublabel})`}
-                data-pin-id={zone.pinId}
-                onClick={() => onTogglePin(zone.pinId)}
-                onKeyDown={(e) => handleSvgKey(e, zone.pinId)}
-                style={{ cursor: 'pointer' }}
+          <g className="plan__zones">
+          {doc.zones.map((zone) => (
+            <g key={zone.id} {...shape(zone.pinId, `${zone.label} (${zone.sublabel})`)}>
+              <rect x={zone.x} y={zone.y} width={zone.width} height={zone.height} rx="6" />
+              <text
+                x={zone.x + 14}
+                y={zone.y + 20}
+                fontSize={fitType(zone.label, zone.width - 34, 13)}
+                fontWeight="700"
               >
-                <rect
-                  x={zone.x}
-                  y={zone.y}
-                  width={zone.width}
-                  height={zone.height}
-                  rx="8"
-                  fill={pinned ? '#e3fff6' : '#f2f2ec'}
-                  stroke={pinned ? '#0e6f56' : '#575757'}
-                  strokeWidth={pinned ? 2.5 : 1.5}
-                  strokeDasharray="6 4"
-                />
-                <text
-                  x={zone.x + 14}
-                  y={zone.y + 24}
-                  fontFamily="Space Mono, monospace"
-                  fontSize="11"
-                  fontWeight="700"
-                  fill="#131313"
-                >
-                  {zone.label} {pinned ? '✓' : ''}
-                </text>
-                <text
-                  x={zone.x + 14}
-                  y={zone.y + 40}
-                  fontFamily="Space Mono, monospace"
-                  fontSize="9.5"
-                  fill="#424242"
-                >
-                  {zone.sublabel}
-                </text>
-              </g>
-            );
-          })}
+                {zone.label}
+                {tick(zone.pinId)}
+              </text>
+              <text
+                x={zone.x + 14}
+                y={zone.y + 34}
+                fontSize={fitType(zone.sublabel, zone.width - 26, 11.5)}
+              >
+                {zone.sublabel}
+              </text>
+            </g>
+          ))}
+          </g>
 
-          {/* Edges */}
+          <g className="plan__flows">
           {doc.edges.map((edge) => {
-            const from = nodeMap.get(edge.fromNodeId);
-            const to = nodeMap.get(edge.toNodeId);
+            const from = nodes.get(edge.fromNodeId);
+            const to = nodes.get(edge.toNodeId);
             if (!from || !to) return null;
             const x1 = from.x + from.width;
             const y1 = from.y + from.height / 2;
@@ -873,515 +532,171 @@ const DiagramRenderer: React.FC<SubRendererProps<DiagramDocument>> = ({
             const y2 = to.y + to.height / 2;
             const midX = (x1 + x2) / 2;
             const midY = (y1 + y2) / 2;
-            const pinned = pinnedIds.has(edge.pinId);
-
+            const width = Math.max(edge.label.length * 5.8, edge.protocol.length * 5.2) + 18;
             return (
-              <g
-                key={edge.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={pinned}
-                aria-label={`Flow ${edge.label} (${edge.protocol})`}
-                data-pin-id={edge.pinId}
-                onClick={() => onTogglePin(edge.pinId)}
-                onKeyDown={(e) => handleSvgKey(e, edge.pinId)}
-                style={{ cursor: 'pointer' }}
-              >
-                <line
-                  x1={x1}
-                  y1={y1}
-                  x2={x2}
-                  y2={y2}
-                  stroke={pinned ? '#0e6f56' : '#131313'}
-                  strokeWidth={pinned ? 3 : 1.8}
-                  markerEnd="url(#arch-arrow)"
-                />
-                <rect
-                  x={midX - 58}
-                  y={midY - 18}
-                  width="116"
-                  height="32"
-                  rx="4"
-                  fill={pinned ? '#131313' : '#ffffff'}
-                  stroke="#131313"
-                  strokeWidth="1.2"
-                />
-                <text
-                  x={midX}
-                  y={midY - 4}
-                  textAnchor="middle"
-                  fontFamily="Space Grotesk, sans-serif"
-                  fontSize="10"
-                  fontWeight="700"
-                  fill={pinned ? '#3cffd0' : '#131313'}
-                >
+              <g key={edge.id} {...shape(edge.pinId, `Flow ${edge.label} (${edge.protocol})`)}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} markerEnd="url(#arch-arrow)" />
+                <rect x={midX - width / 2} y={midY - 18} width={width} height="33" rx="3" />
+                <text x={midX} y={midY - 4} textAnchor="middle" fontSize="11" fontWeight="700">
                   {edge.label}
                 </text>
-                <text
-                  x={midX}
-                  y={midY + 9}
-                  textAnchor="middle"
-                  fontFamily="Space Mono, monospace"
-                  fontSize="8.5"
-                  fill={pinned ? '#ffffff' : '#424242'}
-                >
+                <text x={midX} y={midY + 9} textAnchor="middle" fontSize="10">
                   {edge.protocol}
                 </text>
               </g>
             );
           })}
+          </g>
 
-          {/* Nodes */}
-          {doc.nodes.map((node) => {
-            const pinned = pinnedIds.has(node.pinId);
-            const isTarget = highlightPinId === node.pinId;
-            return (
-              <g
-                key={node.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={pinned}
-                aria-label={`${node.label}: ${node.sublabel}`}
-                data-pin-id={node.pinId}
-                onClick={() => onTogglePin(node.pinId)}
-                onKeyDown={(e) => handleSvgKey(e, node.pinId)}
-                style={{ cursor: 'pointer' }}
+          <g className="plan__nodes">
+          {doc.nodes.map((node) => (
+            <g key={node.id} {...shape(node.pinId, `${node.label}: ${node.sublabel}`)}>
+              <rect x={node.x} y={node.y} width={node.width} height={node.height} rx="4" />
+              <path
+                d={`M${node.x + 4} ${node.y}h${node.width - 8}a4 4 0 0 1 4 4v15h${-node.width}v-15a4 4 0 0 1 4 -4z`}
+              />
+              <text x={node.x + 11} y={node.y + 14} fontSize="11" fontWeight="700">
+                {doc.isSitePlan
+                  ? ''
+                  : node.nodeType[0].toUpperCase() + node.nodeType.slice(1)}
+                {tick(node.pinId)}
+              </text>
+              <text
+                x={node.x + 12}
+                y={node.y + 41}
+                fontSize={fitType(node.label, node.width - 22, 15)}
+                fontWeight="700"
               >
-                <rect
-                  x={node.x}
-                  y={node.y}
-                  width={node.width}
-                  height={node.height}
-                  rx="6"
-                  fill={pinned ? '#e3fff6' : '#ffffff'}
-                  stroke={isTarget || pinned ? '#0e6f56' : '#131313'}
-                  strokeWidth={pinned || isTarget ? 2.8 : 1.8}
-                />
-                <rect
-                  x={node.x}
-                  y={node.y}
-                  width={node.width}
-                  height="20"
-                  rx="5"
-                  fill="#131313"
-                />
-                <text
-                  x={node.x + 10}
-                  y={node.y + 14}
-                  fontFamily="Space Mono, monospace"
-                  fontSize="9"
-                  fontWeight="700"
-                  fill={pinned ? '#3cffd0' : '#ffffff'}
-                >
-                  {doc.isSitePlan ? '' : node.nodeType.toUpperCase()} {pinned ? '· PINNED' : ''}
-                </text>
-                <text
-                  x={node.x + 12}
-                  y={node.y + 42}
-                  fontFamily="Space Grotesk, sans-serif"
-                  fontSize="13"
-                  fontWeight="700"
-                  fill="#131313"
-                >
-                  {node.label}
-                </text>
-                <text
-                  x={node.x + 12}
-                  y={node.y + 60}
-                  fontFamily="Space Mono, monospace"
-                  fontSize="10"
-                  fill="#424242"
-                >
-                  {node.sublabel}
-                </text>
-              </g>
-            );
-          })}
+                {node.label}
+              </text>
+              <text
+                x={node.x + 12}
+                y={node.y + 59}
+                fontSize={fitType(node.sublabel, node.width - 22, 12)}
+              >
+                {node.sublabel}
+              </text>
+            </g>
+          ))}
+          </g>
         </svg>
       </div>
-
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-          borderTop: '1px solid var(--sheet-ink)',
-          paddingTop: '12px',
-          fontSize: '0.88rem',
-        }}
-      >
-        <Pinnable
-          pinId={doc.revisionPin.pinId}
-          isPinned={pinnedIds.has(doc.revisionPin.pinId)}
-          isJumpTarget={highlightPinId === doc.revisionPin.pinId}
-          onTogglePin={onTogglePin}
-        >
-          <strong>Title Block:</strong> <Glossed text={doc.revisionPin.text} />
-        </Pinnable>
-        {doc.notes.map((n) => (
-          <Pinnable
-            key={n.pinId}
-            pinId={n.pinId}
-            isPinned={pinnedIds.has(n.pinId)}
-            isJumpTarget={highlightPinId === n.pinId}
-            onTogglePin={onTogglePin}
-          >
-            <Glossed text={n.text} />
-          </Pinnable>
+      <div className="sheet-small">
+        <Line pin={doc.revisionPin} label={<strong>Title block: </strong>} />
+        {doc.notes.map((note) => (
+          <Line key={note.pinId} pin={note} />
         ))}
       </div>
-    </div>
+    </>
   );
 };
 
-const CertificateRenderer: React.FC<SubRendererProps<CertificateDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
+const Certificate: React.FC<{ doc: CertificateDocument }> = ({ doc }) => (
   <div className="certificate-frame">
     <CertificateSealSvg />
-    <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-      {doc.issuerName}
-    </div>
-    <h2
-      id="sheet-doc-title"
-      style={{
-        fontFamily: 'var(--font-serif)',
-        fontSize: '2rem',
-        margin: '10px 0 6px',
-      }}
-    >
-      {doc.standardTitle}
-    </h2>
-    <div style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '24px' }}>{doc.subtitle}</div>
-
-    <div
-      style={{
-        maxWidth: '680px',
-        margin: '0 auto',
-        textAlign: 'left',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-        borderTop: '1px solid var(--sheet-rule)',
-        borderBottom: '1px solid var(--sheet-rule)',
-        padding: '20px 0',
-      }}
-    >
-      <Pinnable
-        pinId={doc.certificateNumberPin.pinId}
-        isPinned={pinnedIds.has(doc.certificateNumberPin.pinId)}
-        isJumpTarget={highlightPinId === doc.certificateNumberPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Certificate / Registration No.:</strong> <Glossed text={doc.certificateNumberPin.text} />
-      </Pinnable>
-      <Pinnable
-        pinId={doc.registeredEntityPin.pinId}
-        isPinned={pinnedIds.has(doc.registeredEntityPin.pinId)}
-        isJumpTarget={highlightPinId === doc.registeredEntityPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Registered Legal Entity:</strong> <Glossed text={doc.registeredEntityPin.text} />
-      </Pinnable>
-      <Pinnable
-        pinId={doc.scopeStatementPin.pinId}
-        isPinned={pinnedIds.has(doc.scopeStatementPin.pinId)}
-        isJumpTarget={highlightPinId === doc.scopeStatementPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Certified Scope:</strong> <Glossed text={doc.scopeStatementPin.text} />
-      </Pinnable>
-      <Pinnable
-        pinId={doc.coveredLocationsPin.pinId}
-        isPinned={pinnedIds.has(doc.coveredLocationsPin.pinId)}
-        isJumpTarget={highlightPinId === doc.coveredLocationsPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Covered Sites &amp; Locations:</strong> <Glossed text={doc.coveredLocationsPin.text} />
-      </Pinnable>
-      <Pinnable
-        pinId={doc.validityDatesPin.pinId}
-        isPinned={pinnedIds.has(doc.validityDatesPin.pinId)}
-        isJumpTarget={highlightPinId === doc.validityDatesPin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Validity Window:</strong> <Glossed text={doc.validityDatesPin.text} />
-      </Pinnable>
-      <Pinnable
-        pinId={doc.accreditationNotePin.pinId}
-        isPinned={pinnedIds.has(doc.accreditationNotePin.pinId)}
-        isJumpTarget={highlightPinId === doc.accreditationNotePin.pinId}
-        onTogglePin={onTogglePin}
-      >
-        <strong>Accreditation &amp; Statement of Applicability:</strong>{' '}
-        <Glossed text={doc.accreditationNotePin.text} />
-      </Pinnable>
-    </div>
-
-    <div
-      style={{
-        marginTop: '20px',
-        fontFamily: 'var(--font-serif)',
-        fontStyle: 'italic',
-        color: 'var(--sheet-ink-secondary)',
-      }}
-    >
-      Authorised Signatory: {doc.signatory} · {doc.date}
-    </div>
+    <Head kicker={doc.issuerName} title={doc.standardTitle} subtitle={doc.subtitle} />
+    <Facts
+      rows={[
+        { label: 'Certificate number', pin: doc.certificateNumberPin },
+        { label: 'Registered company', pin: doc.registeredEntityPin },
+        { label: 'What it covers', pin: doc.scopeStatementPin },
+        { label: 'Sites', pin: doc.coveredLocationsPin },
+        { label: 'Valid', pin: doc.validityDatesPin },
+        { label: 'Accreditation', pin: doc.accreditationNotePin },
+      ]}
+    />
+    <p className="certificate-frame__signed">
+      <span className="signature">{doc.signatory}</span>
+      <span className="mono-timestamp">Signed {doc.date}</span>
+    </p>
   </div>
 );
 
-const OrgChartRenderer: React.FC<SubRendererProps<OrgChartDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => {
+const OrgChart: React.FC<{ doc: OrgChartDocument }> = ({ doc }) => {
   const tiers = Array.from(new Set(doc.nodes.map((n) => n.tier))).sort((a, b) => a - b);
   return (
-    <div>
-      <div style={{ borderBottom: '2px solid var(--sheet-ink)', paddingBottom: '12px', marginBottom: '18px' }}>
-        <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-          CORPORATE &amp; GOVERNANCE STRUCTURE · {doc.date}
-        </div>
-        <h2 id="sheet-doc-title" style={{ margin: '4px 0 8px', fontSize: '1.65rem' }}>
-          {doc.title}
-        </h2>
-        <Pinnable
-          pinId={doc.entityHeaderPin.pinId}
-          isPinned={pinnedIds.has(doc.entityHeaderPin.pinId)}
-          isJumpTarget={highlightPinId === doc.entityHeaderPin.pinId}
-          onTogglePin={onTogglePin}
-        >
-          <Glossed text={doc.entityHeaderPin.text} />
-        </Pinnable>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <>
+      <Head kicker="Who reports to whom" title={doc.title} meta={doc.date}>
+        <Line pin={doc.entityHeaderPin} />
+      </Head>
+      <div className="org">
         {tiers.map((tier) => (
-          <div key={tier}>
-            <div
-              className="mono-timestamp"
-              style={{ color: 'var(--sheet-ink-muted)', marginBottom: '8px' }}
-            >
-              REPORTING TIER {tier + 1}
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              {doc.nodes
-                .filter((n) => n.tier === tier)
-                .map((node) => (
-                  <div
-                    key={node.id}
-                    style={{
-                      border: '1.5px solid var(--sheet-ink)',
-                      borderRadius: '6px',
-                      padding: '12px',
-                      backgroundColor: 'var(--sheet-paper-alt)',
-                    }}
-                  >
-                    <Pinnable
-                      pinId={node.pinId}
-                      isPinned={pinnedIds.has(node.pinId)}
-                      isJumpTarget={highlightPinId === node.pinId}
-                      onTogglePin={onTogglePin}
-                    >
-                      <div
-                        className="mono-timestamp"
-                        style={{ color: 'var(--sheet-ink-secondary)' }}
-                      >
-                        {node.department}
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '1.02rem', marginTop: '2px' }}>
-                        {node.roleTitle}
-                      </div>
-                      <div style={{ fontSize: '0.94rem' }}>{node.holderName}</div>
-                      <div
-                        style={{
-                          fontSize: '0.8rem',
-                          color: 'var(--sheet-ink-muted)',
-                          marginTop: '4px',
-                        }}
-                      >
-                        {node.meta}
-                      </div>
-                    </Pinnable>
-                  </div>
-                ))}
-            </div>
+          <div key={tier} className="org__tier" role="group" aria-label={`Level ${tier + 1}`}>
+            {doc.nodes
+              .filter((n) => n.tier === tier)
+              .map((node) => (
+                <Line key={node.id} pin={node} className="org__post">
+                  <strong>{node.roleTitle}</strong>
+                  <span>{node.holderName}</span>
+                  <small>{node.department}</small>
+                  <small>{node.meta}</small>
+                </Line>
+              ))}
           </div>
         ))}
       </div>
-
       {doc.footnotes.length > 0 && (
-        <div
-          style={{
-            marginTop: '24px',
-            paddingTop: '14px',
-            borderTop: '1px solid var(--sheet-rule)',
-            fontSize: '0.88rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          {doc.footnotes.map((fn) => (
-            <Pinnable
-              key={fn.pinId}
-              pinId={fn.pinId}
-              isPinned={pinnedIds.has(fn.pinId)}
-              isJumpTarget={highlightPinId === fn.pinId}
-              onTogglePin={onTogglePin}
-            >
-              <Glossed text={fn.text} />
-            </Pinnable>
+        <div className="sheet-small">
+          {doc.footnotes.map((note) => (
+            <Line key={note.pinId} pin={note} />
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 };
 
-const NotesRenderer: React.FC<SubRendererProps<MeetingNotesDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div style={{ borderBottom: '2px solid var(--sheet-ink)', paddingBottom: '12px', marginBottom: '18px' }}>
-      <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        MEETING MINUTES · {doc.meetingLocation} · {doc.date}
-      </div>
-      <h2 id="sheet-doc-title" style={{ margin: '4px 0 6px', fontSize: '1.7rem' }}>
-        {doc.title}
-      </h2>
-      <div
-        style={{
-          backgroundColor: 'var(--sheet-paper-alt)',
-          padding: '10px 14px',
-          border: '1px solid var(--sheet-rule)',
-          fontSize: '0.9rem',
-        }}
-      >
-        <Pinnable
-          pinId={doc.attendeesPin.pinId}
-          isPinned={pinnedIds.has(doc.attendeesPin.pinId)}
-          isJumpTarget={highlightPinId === doc.attendeesPin.pinId}
-          onTogglePin={onTogglePin}
-        >
-          <strong>Attendees:</strong> <Glossed text={doc.attendeesPin.text} />
-        </Pinnable>
-      </div>
-    </div>
-
-    <div className="doc-serif-prose">
-      {doc.agendaItems.map((ag, idx) => (
-        <section key={ag.heading} style={{ marginBottom: '20px' }}>
-          <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: '1.1rem', marginBottom: '10px' }}>
-            {idx + 1}. {ag.heading}
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingLeft: '12px' }}>
-            {ag.entries.map((entry) => (
-              <Pinnable
-                key={entry.pinId}
-                pinId={entry.pinId}
-                isPinned={pinnedIds.has(entry.pinId)}
-                isJumpTarget={highlightPinId === entry.pinId}
-                onTogglePin={onTogglePin}
-              >
-                • <Glossed text={entry.text} />
-              </Pinnable>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-
-    {doc.actionItems.length > 0 && (
-      <div
-        style={{
-          marginTop: '20px',
-          backgroundColor: 'var(--sheet-paper-alt)',
-          border: '1px solid var(--sheet-ink)',
-          padding: '16px',
-        }}
-      >
-        <div className="mono-kicker" style={{ marginBottom: '10px' }}>
-          RECORDED ACTIONS
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.92rem' }}>
-          {doc.actionItems.map((act) => (
-            <Pinnable
-              key={act.pinId}
-              pinId={act.pinId}
-              isPinned={pinnedIds.has(act.pinId)}
-              isJumpTarget={highlightPinId === act.pinId}
-              onTogglePin={onTogglePin}
-            >
-              [ACTION] <Glossed text={act.text} />
-            </Pinnable>
+const Notes: React.FC<{ doc: MeetingNotesDocument }> = ({ doc }) => (
+  <>
+    <Head kicker={`Minutes · ${doc.meetingLocation}`} title={doc.title} meta={doc.date}>
+      <Line pin={doc.attendeesPin} label={<strong>Present: </strong>} />
+    </Head>
+    {doc.agendaItems.map((item, i) => (
+      <section key={item.heading}>
+        <h3>{/^\d+[.)]/.test(item.heading) ? item.heading : `${i + 1}. ${item.heading}`}</h3>
+        <div className="sheet-prose">
+          {item.entries.map((entry) => (
+            <Line key={entry.pinId} pin={entry} />
           ))}
         </div>
-      </div>
+      </section>
+    ))}
+    {doc.actionItems.length > 0 && (
+      <section className="notes-actions">
+        <h3>To do</h3>
+        {doc.actionItems.map((act) => (
+          <Line key={act.pinId} pin={act} />
+        ))}
+      </section>
     )}
-  </div>
+  </>
 );
 
-const RegisterRenderer: React.FC<SubRendererProps<RegisterDocument>> = ({
-  doc,
-  pinnedIds,
-  highlightPinId,
-  onTogglePin,
-}) => (
-  <div>
-    <div style={{ borderBottom: '2px solid var(--sheet-ink)', paddingBottom: '12px', marginBottom: '18px' }}>
-      <div className="mono-kicker" style={{ color: 'var(--sheet-ink-secondary)' }}>
-        STRUCTURED REGISTER · {doc.code} · {doc.date}
-      </div>
-      <h2 id="sheet-doc-title" style={{ margin: '4px 0 8px', fontSize: '1.65rem' }}>
-        {doc.title}
-      </h2>
-      <Pinnable
-        pinId={doc.headerNotePin.pinId}
-        isPinned={pinnedIds.has(doc.headerNotePin.pinId)}
-        isJumpTarget={highlightPinId === doc.headerNotePin.pinId}
-        onTogglePin={onTogglePin}
+const Register: React.FC<{ doc: RegisterDocument }> = ({ doc }) => {
+  const { pinnedIds, highlightPinId } = useContext(PinContext);
+  return (
+    <>
+      <Head kicker={`Register · ${doc.code}`} title={doc.title} meta={doc.date}>
+        <Line pin={doc.headerNotePin} />
+      </Head>
+      {/* A row is one pin, as in the logs. A pin from an older save can be any cell of its row. */}
+      <div
+        className="register"
+        style={{ '--columns': doc.columns.length } as React.CSSProperties}
       >
-        <Glossed text={doc.headerNotePin.text} />
-      </Pinnable>
-    </div>
-
-    {/* A row is one pin, as in the logs. A pin from an older save can be any cell of its row. */}
-    <div
-      className="register"
-      style={{ '--columns': doc.columns.length } as React.CSSProperties}
-    >
-      <div className="register__row register__row--header" aria-hidden="true">
-        {doc.columns.map((col) => (
-          <span key={col}>{col}</span>
-        ))}
-      </div>
-      {doc.rows.map((row) => {
-        const { pinId } =
-          row.cells.find((cell) => cell.pinId === highlightPinId) ??
-          row.cells.find((cell) => pinnedIds.has(cell.pinId)) ??
-          row.cells[0];
-        return (
-          <Pinnable
+        <div className="register__row register__row--header" aria-hidden="true">
+          {doc.columns.map((col) => (
+            <span key={col}>{col}</span>
+          ))}
+        </div>
+        {doc.rows.map((row) => (
+          <Line
             key={row.rowId}
-            pinId={pinId}
-            isPinned={pinnedIds.has(pinId)}
-            isJumpTarget={highlightPinId === pinId}
-            onTogglePin={onTogglePin}
+            pin={
+              row.cells.find((cell) => cell.pinId === highlightPinId) ??
+              row.cells.find((cell) => pinnedIds.has(cell.pinId)) ??
+              row.cells[0]
+            }
             className="register__row"
           >
             {row.cells.map((cell, idx) => (
@@ -1390,9 +705,9 @@ const RegisterRenderer: React.FC<SubRendererProps<RegisterDocument>> = ({
                 <Glossed text={cell.text} />
               </span>
             ))}
-          </Pinnable>
-        );
-      })}
-    </div>
-  </div>
-);
+          </Line>
+        ))}
+      </div>
+    </>
+  );
+};

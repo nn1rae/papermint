@@ -123,6 +123,7 @@ const gameState = shape(
     aftermathCaseId: text,
     aftermathRead: flag,
     midweek: oneOf('pending', 'unread', 'read'),
+    hasTea: flag,
   }
 );
 
@@ -177,6 +178,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
           ambience: flag,
           reduceMotion: flag,
           largeText: flag,
+          light: oneOf('follow', 'morning', 'evening'),
         }
       )
     ),

@@ -20,8 +20,8 @@ interface AftermathEmailProps {
 
 export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news }) => (
   <article className="aftermath-email paper-surface">
-    <p className="mono-timestamp" style={{ margin: 0, color: 'var(--sheet-ink-muted)' }}>
-      FROM {caseDef.managerName}, {caseDef.clientOrganisation}
+    <p className="mono-timestamp">
+      From {caseDef.managerName}, {caseDef.clientOrganisation}
     </p>
     <h2 id="aftermath-subject" className="aftermath-email__subject">
       {news.subject}
@@ -66,7 +66,7 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
   return (
     <dialog
       ref={ref}
-      className="aftermath-dialog"
+      className="aftermath-dialog paper-surface"
       aria-labelledby={labelledBy}
       onClose={onClose}
     >
@@ -79,7 +79,7 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
       <div className="aftermath-dialog__footer">
         <span>{note}</span>
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
-          BACK TO WORK
+          Back to work
         </button>
       </div>
     </dialog>
@@ -90,7 +90,6 @@ interface EmailBarProps {
   inert: boolean;
   kicker: string;
   subject: string;
-  accent: 'coral' | 'amber';
   onRead: () => void;
   onDismiss: () => void;
 }
@@ -99,21 +98,20 @@ export const EmailBar: React.FC<EmailBarProps> = ({
   inert,
   kicker,
   subject,
-  accent,
   onRead,
   onDismiss,
 }) => (
-  <div className={`aftermath-bar color-tile--${accent}`} role="status" inert={inert}>
+  <div className="aftermath-bar paper-surface" role="status" inert={inert}>
     <span>
       <span className="mono-timestamp">{kicker}</span>
       <strong className="aftermath-bar__subject">{subject}</strong>
     </span>
     <span className="aftermath-bar__actions">
-      <button type="button" className="btn-slate" onClick={onRead}>
-        READ EMAIL
+      <button type="button" className="btn-mint" onClick={onRead}>
+        Read email
       </button>
       <button type="button" className="btn-slate" onClick={onDismiss}>
-        LATER
+        Later
       </button>
     </span>
   </div>

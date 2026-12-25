@@ -103,7 +103,7 @@ describe('Clean supplier', () => {
           />
         )
       );
-      const stamp = [...container.querySelectorAll('button')].find((b) => b.textContent === 'STAMP IT');
+      const stamp = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Stamp it');
       act(() => stamp?.click());
       expect(container.querySelector('.review__notes')?.textContent).toContain(explanation);
       act(() => root.unmount());

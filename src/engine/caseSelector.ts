@@ -178,13 +178,17 @@ export function pickRandomCase(
 export function pickNextCase(
   pool: readonly CaseSummary[],
   current: CaseSummary,
-  completedIds: readonly string[]
+  completedIds: readonly string[],
+  /** Out of 100, for the case that just ended. */
+  score = 100
 ): CaseSummary | null {
   const at = pool.findIndex((c) => c.id === current.id);
   const left = [...pool.slice(at + 1), ...pool.slice(0, at)].filter(
     (c) => !completedIds.includes(c.id)
   );
-  return left.find((c) => Boolean(c.isShort) === Boolean(current.isShort)) ?? left[0] ?? null;
+  // After a hard week, a short day.
+  const short = Boolean(current.isShort) || score < 40;
+  return left.find((c) => Boolean(c.isShort) === short) ?? left[0] ?? null;
 }
 
 /** The case to resume on page load, or null when the player should choose one. */

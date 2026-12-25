@@ -1,0 +1,107 @@
+import { expect, type Page } from '@playwright/test';
+import { CSF_FUNCTION_NAMES } from '../../src/engine/frameworks';
+import type { Confidence, NistCsfFunction, RiskLevel } from '../../src/engine/types';
+
+/** The moves that most tests make. */
+
+export const startWork = (page: Page) => page.getByRole('button', { name: 'Start work' }).click();
+
+export const openTab = (page: Page, name: 'Desk' | 'Board' | 'Interviews' | 'Report') =>
+  page.locator('.nav-tab', { hasText: name }).click();
+
+export const deskHeading = (page: Page) => page.getByRole('heading', { name: 'On your desk' });
+
+/** A phone shows the board as a list from the start. */
+export async function showBoardAsList(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Evidence board' })).toBeVisible();
+  const button = page.getByRole('button', { name: 'Show as a list' });
+  if (await button.isVisible()) await button.click();
+}
+
+/** On phones, Brief, Terms, Export, Settings and All cases are inside the menu. */
+export async function openMenu(page: Page) {
+  const menu = page.getByRole('button', { name: 'More', exact: true });
+  if (await menu.isVisible()) await menu.click();
+}
+
+export async function leaveCase(page: Page) {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'All cases' }).click();
+}
+
+export const requestFile = (page: Page) =>
+  page.getByRole('button', { name: 'Request file' }).first().click();
+
+export async function bookMeeting(page: Page, personName?: string) {
+  if (personName) await page.locator('.visitor', { hasText: personName }).click();
+  await page.getByRole('button', { name: /^Book a meeting/ }).click();
+}
+
+/** Puts a pinned line on the table. A pin is known by its text. */
+export const showPaper = (page: Page, text: string) =>
+  page.locator('.show .strip').filter({ hasText: text }).first().click();
+
+/** Fills one gap of the finding with the strip that says exactly this. */
+export async function fillGap(page: Page, gap: 'claim' | 'evidence' | 'impact', text: string) {
+  await page.locator(`#gap-${gap}`).click();
+  await page.locator('.tray .strip').filter({ has: page.getByText(text, { exact: true }) }).click();
+}
+
+/** Clips the first pins that are still free. */
+export async function clipPins(page: Page, count = 2) {
+  await page.locator('#gap-pins').click();
+  for (let i = 0; i < count; i++) {
+    await page.locator('.tray .strip[aria-pressed="false"]').first().click();
+  }
+}
+
+/** Fills everything that a finding asks for below its sentence and its pins. */
+export async function rateFinding(
+  page: Page,
+  likelihood: RiskLevel = 'high',
+  impact: RiskLevel = 'high',
+  control: NistCsfFunction = 'PR',
+  confidence: Confidence = 'likely'
+) {
+  await page.getByRole('button', { name: `Likelihood ${likelihood}, impact ${impact}` }).click();
+  await page
+    .getByRole('group', { name: 'Which kind of control failed?' })
+    .getByRole('button', { name: CSF_FUNCTION_NAMES[control] })
+    .click();
+  await page
+    .getByRole('group', { name: 'How sure are you?' })
+    .getByRole('button', { name: confidence })
+    .click();
+}
+
+export const saveFinding = (page: Page) =>
+  page.getByRole('button', { name: 'Add to the report' }).click();
+
+/** Turns to the last page of the report and picks a verdict: 0 approve, 1 with conditions, 2 reject. */
+export async function chooseVerdict(page: Page, index = 0) {
+  await openTab(page, 'Report');
+  await page.locator('.report__tab--verdict').click();
+  await page.getByRole('radio').nth(index).click();
+}
+
+export async function fileReport(page: Page) {
+  await page.getByRole('button', { name: 'File the report' }).click();
+  await page.getByRole('button', { name: 'Yes, file it' }).click();
+}
+
+export const hearCommittee = (page: Page) =>
+  page.getByRole('button', { name: 'Hear what the committee says' }).click();
+
+/** Goes from the filed report to the debrief, and gives its score. */
+export async function readScore(page: Page): Promise<number> {
+  await expect(page.getByRole('heading', { name: 'Report filed' })).toBeVisible();
+  await hearCommittee(page);
+  const skip = page.getByRole('button', { name: 'Skip to the score' });
+  await expect(skip.or(page.getByTestId('debrief-screen'))).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.getByTestId('debrief-screen')).toBeVisible();
+  const text = (await page.getByTestId('debrief-score').textContent()) ?? '';
+  const match = /Score: (\d+) \/ 100/.exec(text);
+  if (!match) throw new Error(`Unexpected score format: ${text}`);
+  return Number(match[1]);
+}

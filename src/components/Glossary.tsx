@@ -96,7 +96,7 @@ export const GlossaryTip: React.FC = () => {
   return (
     <div
       role="tooltip"
-      className="glossary-tip"
+      className="glossary-tip paper-surface"
       style={{
         width: TIP_WIDTH,
         left: Math.max(8, Math.min(box.left, window.innerWidth - TIP_WIDTH - 8)),
@@ -116,12 +116,12 @@ export const GlossaryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
   return (
     <dialog
       ref={ref}
-      className="aftermath-dialog"
+      className="aftermath-dialog paper-surface"
       aria-labelledby="glossary-title"
       onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <div style={{ padding: '28px 28px 8px' }}>
+      <div className="aftermath-dialog__body">
         <h2 id="glossary-title" className="section-title">
           Terms
         </h2>
@@ -139,7 +139,7 @@ export const GlossaryDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =
       </div>
       <div className="aftermath-dialog__footer">
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
-          CLOSE
+          Close
         </button>
       </div>
     </dialog>

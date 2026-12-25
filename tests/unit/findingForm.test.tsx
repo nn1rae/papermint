@@ -19,6 +19,7 @@ const finding: PlayerFinding = {
 let root: Root;
 let page: HTMLDivElement;
 const onSave = vi.fn();
+const onAskFirst = vi.fn();
 
 const Form = ({ start }: { start: Partial<GameState> }) => {
   const [state, setState] = useState<GameState>({
@@ -28,29 +29,37 @@ const Form = ({ start }: { start: Partial<GameState> }) => {
     <FindingsAndVerdict
       caseDef={DEMO_CASE}
       state={state}
-      onAskFirst={() => {}}
+      onAskFirst={onAskFirst}
       onSaveFinding={onSave}
       onDeleteFinding={() => {}}
       onUpdateDraft={(patch) => setState((prev) => ({ ...prev, ...patch }))}
       onSubmitFinalReport={() => {}}
-      onGoToBoard={() => {}}
+      onNeedPins={() => {}}
     />
   );
 };
 const open = (start: Partial<GameState> = {}) => act(() => root.render(<Form start={start} />));
-const selects = () =>
-  ['claim-part-select', 'evidence-part-select', 'impact-part-select', 'csf-function-select'].map(
-    (id) => page.querySelector<HTMLSelectElement>(`#${id}`)!.value
+const click = (el: Element | null | undefined) =>
+  act(() => (el as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true })));
+const button = (text: string) =>
+  [...page.querySelectorAll('button')].find((b) => b.textContent === text);
+const gaps = () =>
+  ['claim', 'evidence', 'impact'].map(
+    (name) => page.querySelector(`#gap-${name} .strip`)?.textContent ?? ''
   );
-const pressed = () =>
-  [...page.querySelectorAll('form [aria-pressed="true"]')].map((b) => b.textContent);
+const openGap = () => page.querySelector('.gap[aria-expanded="true"]')?.id;
+const strips = () => [...page.querySelectorAll('.tray .strip__text')].map((s) => s.textContent);
 const submit = () => page.querySelector<HTMLButtonElement>('form [type="submit"]')!;
+const { claims, evidence, impacts } = DEMO_CASE.statementParts;
+const textOf = (parts: typeof claims, id: string) => parts.find((part) => part.id === id)!.text;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom does not scroll.
   Element.prototype.scrollIntoView = () => {};
+  window.scrollTo = () => {};
   onSave.mockClear();
+  onAskFirst.mockClear();
   page = document.body.appendChild(document.createElement('div'));
   root = createRoot(page);
 });
@@ -60,70 +69,84 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Finding form', () => {
+describe('Finding page', () => {
   it('lists pins by source and line, whatever order they were pinned in', () => {
     const ids = [...buildPinRegistry(DEMO_CASE).keys()].slice(0, 12);
     open({ pins: [...ids].reverse().map(pin) });
-    const list = page.querySelectorAll('[aria-labelledby="attach-pins-label"] button');
-    expect([...list].map((b) => b.lastElementChild!.textContent)).toEqual(ids);
+    click(page.querySelector('#gap-pins'));
+    expect(strips()).toEqual(ids);
   });
 
   it('starts blank, cannot be saved, and names every missing part', () => {
     open();
-    expect(selects()).toEqual(['', '', '', '']);
-    expect(pressed()).toEqual([]);
+    expect(gaps()).toEqual(['', '', '']);
+    expect(page.querySelectorAll('form [aria-pressed="true"]')).toHaveLength(0);
     expect(submit().disabled).toBe(true);
     expect(page.querySelector('form')!.textContent).toContain(
-      'Still needed: 2 more pins (1), what was claimed (2A), what the evidence shows (2B), why it matters (2C), likelihood (3A), impact (3B), NIST CSF function (3C), how sure you are (4).'
+      'Still needed: “They told us”, “The evidence shows”, “It matters because”, 2 more pins, the risk, the kind of control, how sure you are.'
     );
   });
 
-  it('keeps what a saved draft holds and asks only for the rest', () => {
+  it('keeps what a saved draft holds, opens its first empty gap and asks only for the rest', () => {
+    // An older version could save an impact without a likelihood.
     const draftFinding: FindingDraft = { pinIds: ['a'], claimPartId: 'c-02', impact: 'high' };
     open({ draftFinding });
-    expect(selects()).toEqual(['c-02', '', '', '']);
-    expect(pressed()).toHaveLength(2);
+    expect(gaps()).toEqual([textOf(claims, 'c-02'), '', '']);
+    expect(openGap()).toBe('gap-evidence');
     expect(submit().disabled).toBe(true);
     expect(page.querySelector('form')!.textContent).toContain(
-      'Still needed: 1 more pin (1), what the evidence shows (2B), why it matters (2C), likelihood (3A), NIST CSF function (3C), how sure you are (4).'
+      'Still needed: “The evidence shows”, “It matters because”, 1 more pin, the risk, the kind of control, how sure you are.'
     );
   });
 
-  it('filters a long list by word, keeps the current choice, and clears after a new one', () => {
-    open({ draftFinding: { claimPartId: 'c-02' } });
-    const select = page.querySelector<HTMLSelectElement>('#claim-part-select')!;
-    const box = page.querySelector<HTMLInputElement>('input[aria-label^="Filter by word: 2A"]')!;
-    const ids = () => [...select.options].map((o) => o.value).filter(Boolean);
-    const all = ids();
-    const set = (el: HTMLInputElement | HTMLSelectElement, value: string, event: string) =>
-      act(() => {
-        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value);
-        el.dispatchEvent(new Event(event, { bubbles: true }));
-      });
-    const { claims } = DEMO_CASE.statementParts;
+  it('shows every strip in the alphabet’s order, filters by word, fills the gap and opens the next', () => {
+    open({ findings: [finding] });
+    const all = claims.map((c) => c.text).sort((a, b) => a.localeCompare(b, 'en'));
+    expect(strips()).toEqual(all);
+    expect(page.querySelectorAll('.strip__used')).toHaveLength(1);
     const target = claims.find((c) => c.id !== 'c-02')!;
-    set(box, target.text.toUpperCase(), 'input');
-    expect(ids().sort()).toEqual(['c-02', target.id].sort());
-    set(select, target.id, 'change');
-    expect(select.value).toBe(target.id);
-    expect(box.value).toBe('');
-    expect(ids()).toEqual(all);
+    act(() => {
+      const box = page.querySelector<HTMLInputElement>('.tray input')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        target.text.toUpperCase()
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(strips()).toEqual([target.text]);
+    click(page.querySelector('.tray .strip'));
+    expect(gaps()).toEqual([target.text, '', '']);
+    expect(openGap()).toBe('gap-evidence');
+    expect(strips()).toHaveLength(evidence.length);
   });
 
-  it('loads a saved finding for editing and saves it under the same id', () => {
+  it('opens a saved finding, changes it and saves it under the same id', () => {
     open({ findings: [finding] });
-    const edit = [...page.querySelectorAll('button')].find((b) => b.textContent === 'EDIT')!;
-    act(() => edit.click());
-    expect(selects()).toEqual(['c-02', 'e-02', 'm-02', 'DE']);
+    click(button('Finding 1'));
+    expect(page.querySelector('form')).toBeNull();
+    click(button('Change'));
+    expect(gaps()).toEqual([textOf(claims, 'c-02'), textOf(evidence, 'e-02'), textOf(impacts, 'm-02')]);
     expect(page.textContent).not.toContain('Still needed');
-    expect(submit().disabled).toBe(false);
+    click(page.querySelector('[aria-label="Likelihood high, impact medium"]'));
     act(() => submit().click());
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining(finding));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ ...finding, likelihood: 'high', impact: 'medium' })
+    );
+  });
+
+  it('asks before a new finding takes the place of a change that is not saved', () => {
+    open({ findings: [finding], draftFinding: finding });
+    expect(gaps()[0]).toBe(textOf(claims, 'c-02'));
+    click(button('New finding'));
+    expect(gaps()).toEqual(['', '', '']);
+    click(page.querySelector('.tray .strip'));
+    expect(onAskFirst).toHaveBeenCalledTimes(1);
+    expect(gaps()).toEqual(['', '', '']);
   });
 
   it('keeps the note on conditions open when its text is cleared', () => {
     open({ draftVerdict: 'approve_with_conditions', draftConditions: 'x' });
-    act(() => [...page.querySelectorAll('button')].find((b) => b.textContent === '2. VERDICT')!.click());
+    click(button('Verdict'));
     const note = page.querySelector<HTMLTextAreaElement>('#conditions-textarea')!;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(note, '');

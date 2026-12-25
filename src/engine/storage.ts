@@ -54,15 +54,16 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
         id: 'log-init-01',
         slotIndex: 0,
         timestampLabel: startLabel,
-        kicker: 'ASSIGNMENT LOGGED',
+        kicker: 'Assignment logged',
         headline: `${caseDef.supplierName} assessment opened`,
-        detail: `${caseDef.initialDocumentIds.length} initial submission files placed on desk. Decision due ${caseDef.decisionDeadlineSummary}.`,
+        detail: `${caseDef.initialDocumentIds.length} files placed on your desk. Decision due ${caseDef.decisionDeadlineSummary}.`,
         accent: 'mint',
       },
     ],
     draftConditions: '',
     draftRationale: '',
     submission: null,
+    hasTea: true,
     ...(caseDef.midweek && { midweek: 'pending' }),
   };
 }
@@ -135,10 +136,19 @@ export interface Settings {
   ambience: boolean;
   reduceMotion: boolean;
   largeText: boolean;
+  /** 'follow' goes with the working day of the open case. */
+  light: 'follow' | 'morning' | 'evening';
 }
 
 export function loadSettings(): Settings {
-  const defaults = { soundOn: true, volume: 1, ambience: true, reduceMotion: false, largeText: false };
+  const defaults: Settings = {
+    soundOn: true,
+    volume: 1,
+    ambience: true,
+    reduceMotion: false,
+    largeText: false,
+    light: 'follow',
+  };
   try {
     return {
       ...defaults,

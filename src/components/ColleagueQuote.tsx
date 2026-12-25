@@ -1,17 +1,21 @@
 import React from 'react';
 import type { ColleagueNote } from '../engine/career';
+import { Portrait } from './Portrait';
 import { HiddenButton } from './Secrets';
 
 export const ColleagueQuote: React.FC<{ note: ColleagueNote }> = ({ note }) => (
-  <figure className="colleague-quote">
-    <blockquote>{note.text}</blockquote>
-    <figcaption>
-      <span className="signature">
-        <HiddenButton secret="signature" clicks={3}>
+  <figure className="colleague-quote paper-surface">
+    <div className="colleague-quote__face">
+      <Portrait look={note.from.look} />
+    </div>
+    <div>
+      <blockquote>{note.text}</blockquote>
+      <figcaption>
+        <HiddenButton secret="signature" clicks={3} className="signature">
           {note.from.name}
         </HiddenButton>
-      </span>
-      <span className="mono-timestamp">{note.from.role}</span>
-    </figcaption>
+        , {note.from.role.charAt(0).toLowerCase() + note.from.role.slice(1)}
+      </figcaption>
+    </div>
   </figure>
 );

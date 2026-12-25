@@ -28,6 +28,14 @@ describe('Next case and desk tools', () => {
     expect(pickNextCase(PLAYABLE_CASES, full[0], ids([...PLAYABLE_CASES]))).toBeNull();
   });
 
+  it('offers a short case after a full one that went badly', () => {
+    const short = PLAYABLE_CASES.filter((c) => c.isShort);
+    const full = PLAYABLE_CASES.filter((c) => !c.isShort);
+    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 39)).toBe(short[0]);
+    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 40)).toBe(full[1]);
+    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id, ...short.map((c) => c.id)], 0)).toBe(full[1]);
+  });
+
   it('gives every tool once, with the promotion that brings it', () => {
     expect(readCareer(PLAYABLE_CASES, finished(1)).tools).toEqual([]);
     expect(readCareer(PLAYABLE_CASES, finished(PLAYABLE_CASES.length)).tools).toEqual(Object.keys(DESK_TOOLS));

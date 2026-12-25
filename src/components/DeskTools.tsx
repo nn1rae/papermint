@@ -32,7 +32,7 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
     <section className="desk-tools" aria-label="Desk tools">
       {tools.includes('search') && (
         <div>
-          <label className="mono-kicker" htmlFor="file-search">
+          <label htmlFor="file-search">
             {DESK_TOOLS.search.name}
           </label>
           <input
@@ -55,7 +55,7 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
                       found.length > MAX_RESULTS ? `. These are the first ${MAX_RESULTS}` : ''
                     }.`}
               </p>
-              <ul className="desk-tools__lines">
+              <ul className="desk-tools__lines paper-surface">
                 {found.slice(0, MAX_RESULTS).map((line) => (
                   <li key={line.pinId}>
                     <button type="button" onClick={() => onOpenLine(line)}>
@@ -72,10 +72,10 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
 
       {tools.includes('timeline') && (
         <details>
-          <summary className="mono-kicker">
-            {DESK_TOOLS.timeline.name} · {dates.length} date{dates.length === 1 ? '' : 's'}
+          <summary>
+            {DESK_TOOLS.timeline.name}: {dates.length} date{dates.length === 1 ? '' : 's'}
           </summary>
-          <ul className="desk-tools__lines">
+          <ul className="desk-tools__lines paper-surface">
             {dates.map(({ day, yearAssumed, line }) => (
               <li key={`${day}:${line.pinId}`}>
                 <button type="button" onClick={() => onOpenLine(line)}>

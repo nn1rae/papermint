@@ -1,0 +1,534 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type {
+  BoardPin,
+  CaseDefinition,
+  Confidence,
+  FindingDraft,
+  NistCsfFunction,
+  PlayerFinding,
+  RiskLevel,
+  StatementOption,
+} from '../engine/types';
+import { soundEngine } from '../engine/audio';
+import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
+import { CONFIDENCE_STAKES } from '../engine/evaluator';
+import { flyFrom } from '../engine/motion';
+import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
+import { Fold } from './Fold';
+import { Term } from './Glossary';
+import { Tray, usePinStrips } from './Tray';
+
+/** The three gaps in the sentence. `id` marks the gap on the page. */
+export const GAPS = [
+  { key: 'claimPartId', list: 'claims', id: 'gap-claim', lead: 'They told us' },
+  { key: 'evidencePartId', list: 'evidence', id: 'gap-evidence', lead: 'The evidence shows' },
+  { key: 'impactPartId', list: 'impacts', id: 'gap-impact', lead: 'It matters because' },
+] as const;
+type Gap = (typeof GAPS)[number];
+
+const LEVELS: RiskLevel[] = ['low', 'medium', 'high'];
+
+// The same in every case, so the scale never hints at an answer.
+const LIKELIHOOD_SCALE: Record<RiskLevel, string> = {
+  low: 'unlikely as things are',
+  medium: 'it could happen, but not every time',
+  high: 'it is happening, or nothing would stop it',
+};
+const IMPACT_SCALE: Record<RiskLevel, string> = {
+  low: 'a nuisance',
+  medium: 'real harm, but limited or able to be put right',
+  high: 'people in danger, a loss that cannot be undone, or a failure at the main job',
+};
+
+const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
+  { value: 'hunch', odds: 'under 50% sure' },
+  { value: 'likely', odds: '50 to 80% sure' },
+  { value: 'certain', odds: 'over 80% sure' },
+];
+
+const RESIDUAL_LEVELS = { low: 'Low', medium: 'Medium', high: 'High' } as const;
+
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1);
+
+/** One optional choice in the treatment plan. */
+function PlanSelect<Key extends string>({
+  id,
+  term,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  term?: string;
+  label: string;
+  value?: Key;
+  options: Record<Key, string>;
+  onChange: (value?: Key) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor={id}>{term ? <Term name={term}>{label}</Term> : label}</label>
+      <select
+        id={id}
+        className="dd-select"
+        value={value ?? ''}
+        onChange={(e) => onChange((e.target.value || undefined) as Key | undefined)}
+      >
+        <option value="">Not decided</option>
+        {(Object.keys(options) as Key[]).map((key) => (
+          <option key={key} value={key}>
+            {options[key]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+// Cases list parts in matching topic order, so showing file order would hint at which parts belong together.
+const alphabetical = (options: StatementOption[]) =>
+  [...options].sort((a, b) => a.text.localeCompare(b.text, 'en'));
+
+/** A finding while it is being written: a page with gaps, and the strips that could fill them. */
+export const FindingForm: React.FC<{
+  caseDef: CaseDefinition;
+  number: number;
+  pins: BoardPin[];
+  findings: PlayerFinding[];
+  draft?: FindingDraft;
+  onChange: (draft?: FindingDraft) => void;
+  onSave: (finding: PlayerFinding) => void;
+  onNeedPins: () => void;
+}> = ({ caseDef, number, pins, findings, draft = {}, onChange, onSave, onNeedPins }) => {
+  const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
+  const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
+  const pinStrips = usePinStrips(caseDef, pins);
+  const parts = useMemo(
+    () => ({
+      claims: alphabetical(caseDef.statementParts.claims),
+      evidence: alphabetical(caseDef.statementParts.evidence),
+      impacts: alphabetical(caseDef.statementParts.impacts),
+    }),
+    [caseDef]
+  );
+
+  const firstGap = (from: FindingDraft): string =>
+    GAPS.find((gap) => !from[gap.key])?.id ?? 'gap-pins';
+  const [openGap, setOpenGap] = useState(() => firstGap(draft));
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The next gap opens by itself. On a computer the cursor waits in its filter.
+  const moved = useRef(false);
+  const goToGap = (id: string) => {
+    moved.current = true;
+    setOpenGap(id);
+  };
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    const gap = formRef.current?.querySelector<HTMLElement>(`#${openGap}`);
+    const canType = window.matchMedia?.('(hover: hover)').matches;
+    const field = formRef.current?.querySelector<HTMLElement>('.tray input');
+    (canType ? field : gap)?.focus({ preventScroll: true });
+    gap?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [openGap]);
+
+  // A chosen strip flies from the tray to the page.
+  const flight = useRef<{ target: string; from: DOMRect } | null>(null);
+  useLayoutEffect(() => {
+    const landing = flight.current;
+    flight.current = null;
+    if (!landing) return;
+    const strip = formRef.current?.querySelector<HTMLElement>(landing.target);
+    if (strip) flyFrom(strip, landing.from);
+  });
+
+  const usedIn = (editing: string | undefined, uses: (f: PlayerFinding) => boolean) => {
+    const numbers = findings.flatMap((f, i) => (f.id !== editing && uses(f) ? [i + 1] : []));
+    return numbers.length === 0
+      ? ''
+      : `In finding${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}`;
+  };
+
+  const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
+    if (!parts[gap.list].some((part) => part.id === partId)) return;
+    soundEngine.playCardDrop();
+    if (strip) {
+      flight.current = { target: `#${gap.id} .strip`, from: strip.getBoundingClientRect() };
+    }
+    const next = { ...draft, [gap.key]: partId };
+    onChange(next);
+    goToGap(firstGap(next));
+  };
+
+  const togglePin = (pinId: string, strip?: HTMLElement) => {
+    if (!pinStrips.some((pin) => pin.id === pinId)) return;
+    const adding = !pinIds.includes(pinId);
+    soundEngine.playPin(adding);
+    if (adding && strip) {
+      flight.current = {
+        target: `[data-clip="${CSS.escape(pinId)}"]`,
+        from: strip.getBoundingClientRect(),
+      };
+    }
+    update({ pinIds: adding ? [...pinIds, pinId] : pinIds.filter((id) => id !== pinId) });
+  };
+
+  const pinsNeeded = 2 - pinIds.length;
+  const stillNeeded = [
+    ...GAPS.filter((gap) => !draft[gap.key]).map((gap) => `“${gap.lead}”`),
+    pinsNeeded > 0 && `${pinsNeeded} more pin${pinsNeeded === 1 ? '' : 's'}`,
+    (!likelihood || !impact) && 'the risk',
+    !csfFunction && 'the kind of control',
+    !confidence && 'how sure you are',
+  ].filter(Boolean);
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const { claimPartId, evidencePartId, impactPartId } = draft;
+    if (stillNeeded.length > 0 || !claimPartId || !evidencePartId || !impactPartId) return;
+    if (!likelihood || !impact || !csfFunction || !confidence) return;
+    onSave({
+      id: editingId ?? `finding-${Date.now()}`,
+      pinIds,
+      claimPartId,
+      evidencePartId,
+      impactPartId,
+      likelihood,
+      impact,
+      csfFunction,
+      confidence,
+      treatment: draft.treatment,
+      owner: draft.owner,
+      due: draft.due,
+      residual: draft.residual,
+    });
+  };
+
+  const isTouched = Object.values(draft).some((v) => (Array.isArray(v) ? v.length > 0 : v));
+
+  return (
+    <form ref={formRef} className="finding paper-surface" onSubmit={handleSave}>
+      <header className="finding__head">
+        <h2>Finding {number}</h2>
+        <span className="mono-timestamp">{editingId ? 'Being changed' : 'Not in the report yet'}</span>
+      </header>
+
+      {GAPS.map((gap) => {
+        const part = parts[gap.list].find((p) => p.id === draft[gap.key]);
+        const isOpen = openGap === gap.id;
+        return (
+          <div key={gap.id} className="gap-row">
+            <span className="gap-row__lead" id={`${gap.id}-lead`}>
+              {gap.lead}
+            </span>
+            <button
+              id={gap.id}
+              type="button"
+              className="gap"
+              aria-expanded={isOpen}
+              aria-describedby={`${gap.id}-lead`}
+              onClick={() => goToGap(gap.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                place(gap, e.dataTransfer.getData('text/plain'));
+              }}
+            >
+              {part ? (
+                <span className="strip">{part.text}</span>
+              ) : (
+                <span className="gap__empty">{isOpen ? 'Pick a strip' : 'Choose…'}</span>
+              )}
+            </button>
+            {isOpen && (
+              <Tray
+                title={gap.lead}
+                strips={parts[gap.list]}
+                chosen={part ? [part.id] : []}
+                usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
+                onChoose={(id, strip) => place(gap, id, strip)}
+              />
+            )}
+          </div>
+        );
+      })}
+
+      <div className="gap-row">
+        <span className="gap-row__lead" id="gap-pins-lead">
+          The proof
+        </span>
+        <div className="clips">
+          {pinStrips
+            .filter((pin) => pinIds.includes(pin.id))
+            .map((pin) => (
+              <button
+                key={pin.id}
+                type="button"
+                className="clip"
+                data-clip={pin.id}
+                aria-label={`Take off ${pin.source}`}
+                onClick={() => togglePin(pin.id)}
+              >
+                <span className="strip__source">{pin.source}</span>
+                <span className="clip__text">{pin.text}</span>
+              </button>
+            ))}
+          <button
+            id="gap-pins"
+            type="button"
+            className="gap"
+            aria-expanded={openGap === 'gap-pins'}
+            aria-describedby="gap-pins-lead"
+            onClick={() => goToGap('gap-pins')}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const pinId = e.dataTransfer.getData('text/plain');
+              if (!pinIds.includes(pinId)) togglePin(pinId);
+            }}
+          >
+            <span className="gap__empty">
+              {pinIds.length === 0 ? 'Clip two or more pins here' : 'Clip another pin'}
+            </span>
+          </button>
+        </div>
+        {openGap === 'gap-pins' &&
+          (pins.length > 0 ? (
+            <Tray
+              title="Your pins"
+              strips={pinStrips}
+              chosen={pinIds}
+              usedIn={(id) => usedIn(editingId, (f) => f.pinIds.includes(id))}
+              onChoose={togglePin}
+            />
+          ) : (
+            <div className="tray">
+              <div className="tray__box">
+                <p className="tray__none">
+                  You have no pins yet. Open a file on your desk and select the lines that matter.
+                </p>
+                <button type="button" className="btn-slate" onClick={onNeedPins}>
+                  Go to the desk
+                </button>
+              </div>
+            </div>
+          ))}
+      </div>
+
+      <div className="finding__block" role="group" aria-labelledby="risk-label">
+        <h3 id="risk-label">How big is the risk?</h3>
+        <div className="matrix">
+          <span className="matrix__corner">
+            <Term name="likelihood">Likelihood</Term>
+          </span>
+          {[...LEVELS].reverse().map((l) => (
+            <React.Fragment key={l}>
+              <span className="matrix__row">
+                <b>{capital(l)}</b>
+                <small>{LIKELIHOOD_SCALE[l]}</small>
+              </span>
+              {LEVELS.map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`matrix__cell matrix__cell--${riskLevel(l, i)}`}
+                  aria-pressed={likelihood === l && impact === i}
+                  aria-label={`Likelihood ${l}, impact ${i}`}
+                  onClick={() => {
+                    soundEngine.playPencil(LEVELS.indexOf(riskLevel(l, i)) + 1);
+                    update({ likelihood: l, impact: i });
+                  }}
+                >
+                  {capital(riskLevel(l, i))}
+                </button>
+              ))}
+            </React.Fragment>
+          ))}
+          <span className="matrix__corner">
+            <Term name="impact">Impact</Term>
+          </span>
+          {LEVELS.map((i) => (
+            <span key={i} className="matrix__column">
+              <b>{capital(i)}</b>
+              <small>{IMPACT_SCALE[i]}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="finding__block" role="group" aria-labelledby="csf-label">
+        <h3 id="csf-label">
+          Which kind of control failed? <Term name="NIST CSF">NIST CSF 2.0</Term>
+        </h3>
+        <div className="choices choices--pairs">
+          {(Object.keys(CSF_FUNCTION_NAMES) as NistCsfFunction[]).map((code) => (
+            <button
+              key={code}
+              type="button"
+              className="choice"
+              aria-pressed={csfFunction === code}
+              onClick={() => {
+                soundEngine.playPencil(1);
+                update({ csfFunction: code });
+              }}
+            >
+              <b>{CSF_FUNCTION_NAMES[code]}</b>
+              <small>{CSF_FUNCTION_SCOPE[code]}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="finding__block" role="group" aria-labelledby="confidence-label">
+        <h3 id="confidence-label">How sure are you?</h3>
+        <div className="choices choices--rows">
+          {CONFIDENCE_LEVELS.map(({ value, odds }, idx) => (
+            <button
+              key={value}
+              type="button"
+              className="choice"
+              aria-pressed={confidence === value}
+              onClick={() => {
+                soundEngine.playPencil(idx + 1);
+                update({ confidence: value });
+              }}
+            >
+              <b>{capital(value)}</b>
+              <small>
+                {odds}. Right +{CONFIDENCE_STAKES[value].right}, wrong −
+                {CONFIDENCE_STAKES[value].wrong}
+              </small>
+            </button>
+          ))}
+        </div>
+        <p className="finding__hint">
+          A partly right finding earns a few points, and fewer the surer you were.
+        </p>
+      </div>
+
+      <Fold
+        summary="What should happen next? (Optional, not scored)"
+        filled={Boolean(draft.treatment || draft.owner || draft.due || draft.residual)}
+      >
+        <p className="finding__hint">
+          Your plan goes into the risk register in your report. The debrief comments on it.
+        </p>
+        <div className="plan-grid">
+          <PlanSelect
+            id="treatment-select"
+            term="risk treatment"
+            label="Treatment"
+            value={draft.treatment}
+            options={TREATMENTS}
+            onChange={(treatment) => update({ treatment })}
+          />
+          <PlanSelect
+            id="owner-select"
+            term="risk owner"
+            label="Risk owner"
+            value={draft.owner}
+            options={RISK_OWNERS}
+            onChange={(owner) => update({ owner })}
+          />
+          <PlanSelect
+            id="due-select"
+            label="Done by"
+            value={draft.due}
+            options={DUE_DATES}
+            onChange={(due) => update({ due })}
+          />
+          <PlanSelect
+            id="residual-select"
+            term="residual risk"
+            label="Residual risk"
+            value={draft.residual}
+            options={RESIDUAL_LEVELS}
+            onChange={(residual) => update({ residual })}
+          />
+        </div>
+      </Fold>
+
+      <footer className="finding__foot">
+        <button type="submit" className="btn-mint" disabled={stillNeeded.length > 0}>
+          {editingId ? 'Save the change' : 'Add to the report'}
+        </button>
+        {isTouched && (
+          <button type="button" className="btn-slate" onClick={() => onChange(undefined)}>
+            {editingId ? 'Cancel the change' : 'Clear the page'}
+          </button>
+        )}
+        {stillNeeded.length > 0 && <p>Still needed: {stillNeeded.join(', ')}.</p>}
+      </footer>
+    </form>
+  );
+};
+
+/** A finding that is in the report. */
+export const FindingSheet: React.FC<{
+  caseDef: CaseDefinition;
+  number: number;
+  finding: PlayerFinding;
+  pins: BoardPin[];
+  notice?: React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ caseDef, number, finding, pins, notice, children }) => {
+  const strips = usePinStrips(caseDef, pins).filter((pin) => finding.pinIds.includes(pin.id));
+  const { likelihood, impact, confidence, treatment } = finding;
+  return (
+    <article className="finding paper-surface">
+      <header className="finding__head">
+        <h2>Finding {number}</h2>
+        <span className="finding__stamp" aria-hidden="true">
+          In the report
+        </span>
+      </header>
+      {notice}
+      {GAPS.map((gap) => (
+        <p key={gap.id} className="gap-row">
+          <span className="gap-row__lead">{gap.lead}</span>
+          <span className="strip">
+            {caseDef.statementParts[gap.list].find((p) => p.id === finding[gap.key])?.text}
+          </span>
+        </p>
+      ))}
+      <div className="gap-row">
+        <span className="gap-row__lead">The proof</span>
+        <div className="clips">
+          {strips.map((pin) => (
+            <div key={pin.id} className="clip">
+              <span className="strip__source">{pin.source}</span>
+              <span className="clip__text">{pin.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <dl className="finding__facts">
+        <div>
+          <dt>Risk</dt>
+          <dd>
+            {capital(riskLevel(likelihood, impact))} (likelihood {likelihood}, impact {impact})
+          </dd>
+        </div>
+        <div>
+          <dt>Control</dt>
+          <dd>{CSF_FUNCTION_NAMES[finding.csfFunction]}</dd>
+        </div>
+        {confidence && (
+          <div>
+            <dt>Sure?</dt>
+            <dd>{capital(confidence)}</dd>
+          </div>
+        )}
+        {treatment && (
+          <div>
+            <dt>Next</dt>
+            <dd>{TREATMENTS[treatment]}</dd>
+          </div>
+        )}
+      </dl>
+      {children}
+    </article>
+  );
+};

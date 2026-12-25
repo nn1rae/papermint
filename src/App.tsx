@@ -7,7 +7,9 @@ import { CaseSelect, readTile } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { DamagedSave } from './components/DamagedSave';
+import { DayCard } from './components/DayCard';
 import { DebriefScreen } from './components/DebriefScreen';
+import { DeskClock } from './components/DeskClock';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
@@ -23,7 +25,6 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { StartupLeaf } from './components/StartupLeaf';
 import { useScreenFocus } from './components/useScreenFocus';
 import {
-  PixelMintLeaf,
   PixelMintLogo,
   PixelMintTea,
 } from './components/PixelMintIcons';
@@ -39,6 +40,7 @@ import {
   readAftermath,
 } from './engine/aftermath';
 import { soundEngine, type Paper } from './engine/audio';
+import { freePlace } from './engine/board';
 import { takeLinkedCaseId } from './engine/caseLink';
 import { readCareer } from './engine/career';
 import {
@@ -59,10 +61,12 @@ import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek'
 import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
+import { gossipFor } from './engine/office';
 import {
   clearSavedData,
   createInitialGameState,
   formatSlotTimestamp,
+  getDayIndex,
   getTotalSlots,
   isNewSession,
   loadGameState,
@@ -75,6 +79,7 @@ import {
   STORAGE_PREFIX,
   type Settings,
 } from './engine/storage';
+import { clockAt, lightAt, readable, readableTime, shortTime, type Light } from './engine/workday';
 import type {
   BoardGroup,
   BoardPin,
@@ -103,7 +108,15 @@ const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
   register: 'stack',
 };
 
+/** What the open case asks for, and what the player has chosen instead. */
+const light: { day: Light; fixed?: Light } = { day: 'morning' };
+function showLight(change: Partial<typeof light>): void {
+  Object.assign(light, change);
+  document.documentElement.dataset.light = light.fixed ?? light.day;
+}
+
 function applySettings(settings: Settings): void {
+  showLight({ fixed: settings.light === 'follow' ? undefined : settings.light });
   soundEngine.setEnabled(settings.soundOn);
   soundEngine.setVolume(settings.volume);
   soundEngine.setAmbience(settings.ambience);
@@ -193,6 +206,37 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.submission]
   );
+
+  const filing = showSealTheatre || reviewing;
+  const dayLight = state.submission
+    ? // The committee meets in the evening. The debrief is the next morning.
+      filing
+      ? 'evening'
+      : 'morning'
+    : lightAt(caseDef.schedule, state.hasCompletedIntro ? state.slotsSpent : 0);
+  useEffect(() => {
+    showLight({ day: dayLight });
+    return () => showLight({ day: 'morning' });
+  }, [dayLight]);
+
+  // The deadline counts as one more day.
+  const day =
+    state.slotsSpent >= totalSlots
+      ? caseDef.schedule.days.length
+      : getDayIndex(caseDef.schedule, state.slotsSpent);
+  const lastDay = useRef(day);
+  const [newDay, setNewDay] = useState<number | null>(null);
+  useEffect(() => {
+    const isLater = day > lastDay.current;
+    lastDay.current = day;
+    if (!isLater || state.submission || prefersReducedMotion()) return;
+    // A requested file lands on the desk first.
+    const timer = window.setTimeout(() => {
+      soundEngine.playSheetOpen('card');
+      setNewDay(day);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [day, state.submission]);
 
   const unsaved = useRef(false);
   /** The state that another copy of the game saved. Saving it again could undo something newer. */
@@ -322,7 +366,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
             'Its links on the board will be deleted.',
           ...state.findings.map(
-            (f, idx) => f.pinIds.includes(pinId) && `Finding #${idx + 1} will lose this evidence.`
+            (f, idx) => f.pinIds.includes(pinId) && `Finding ${idx + 1} will lose this evidence.`
           ),
         ].filter(Boolean);
         if (losses.length === 0) {
@@ -331,7 +375,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           onAskFirst({
             title: 'Unpin this evidence?',
             detail: losses.join(' '),
-            action: 'UNPIN',
+            action: 'Unpin it',
             onConfirm: unpin,
           });
         }
@@ -340,9 +384,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       soundEngine.playPin(true);
       setState((prev) => {
-        const idx = prev.pins.length;
-        const col = idx % 4;
-        const row = Math.floor(idx / 4);
         const newPin: BoardPin = {
           pinId,
           sourceId: meta.sourceId,
@@ -350,8 +391,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           sourceTitle: meta.sourceTitle,
           contextLabel: meta.contextLabel,
           text: meta.text,
-          x: 52 + col * 316,
-          y: 82 + row * 272,
+          ...freePlace(prev.pins, prev.groups),
           groupId: null,
           note: '',
           pinnedAtSlot: prev.slotsSpent,
@@ -384,7 +424,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             id: `log-midweek-${Date.now()}`,
             slotIndex,
             timestampLabel: formatSlotTimestamp(caseDef.schedule, slotIndex),
-            kicker: 'EMAIL',
+            kicker: 'Email',
             headline: midweekEvent.email.subject,
             detail: `From ${caseDef.managerName}.`,
             accent: 'amber',
@@ -409,7 +449,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     emitFloatingChip(
       window.innerWidth * 0.5,
       110,
-      `-${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
+      `${req.slotCost} slot${req.slotCost === 1 ? '' : 's'} spent`,
       'amber'
     );
     const news = newsAfterSpending(req.slotCost);
@@ -430,11 +470,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             id: `log-req-${Date.now()}`,
             slotIndex: nextSlots,
             timestampLabel: ts,
-            kicker: `${req.isPublicSearch ? 'PUBLIC SEARCH' : 'DATA ROOM'} · −${req.slotCost} SLOT${req.slotCost === 1 ? '' : 'S'}`,
+            kicker: `${req.isPublicSearch ? 'Public search' : 'Data room'}, ${req.slotCost} slot${req.slotCost === 1 ? '' : 's'}`,
             headline: `${req.isPublicSearch ? 'Searched' : 'Obtained'} ${req.title}`,
             detail: req.isPublicSearch
-              ? 'Results placed on your Evidence Desk.'
-              : `Delivered by ${req.providerName} and placed on your Evidence Desk.`,
+              ? 'Results placed on your desk.'
+              : `Delivered by ${req.providerName} and placed on your desk.`,
             accent: 'mint',
           },
           ...midweekLog(news, nextSlots),
@@ -454,7 +494,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     emitFloatingChip(
       window.innerWidth * 0.5,
       110,
-      `-${person.slotCost} SLOT${person.slotCost === 1 ? '' : 'S'}`,
+      `${person.slotCost} slot${person.slotCost === 1 ? '' : 's'} spent`,
       'amber'
     );
     const news = newsAfterSpending(person.slotCost, person.id);
@@ -472,7 +512,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             id: `log-int-${Date.now()}`,
             slotIndex: nextSlots,
             timestampLabel: ts,
-            kicker: `INTERVIEW · −${person.slotCost} SLOT${person.slotCost === 1 ? '' : 'S'}`,
+            kicker: `Interview, ${person.slotCost} slot${person.slotCost === 1 ? '' : 's'}`,
             headline: `Met with ${person.name}`,
             detail: `${person.role}, ${person.organisation}`,
             accent: 'ultraviolet',
@@ -525,6 +565,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       soundEngine.playNewStatement();
     } else {
       soundEngine.playNoteTaking();
+      // They read first, and then they drink.
+      if (state.hasTea) window.setTimeout(() => soundEngine.playTeaClink(), 900);
     }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev, cellIds);
@@ -597,7 +639,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           id: `log-submit-${Date.now()}`,
           slotIndex: prev.slotsSpent,
           timestampLabel: ts,
-          kicker: 'REPORT FILED',
+          kicker: 'Report filed',
           headline: `Submitted recommendation: ${submission.verdict.replace(/_/g, ' ').toUpperCase()}`,
           accent: 'mint',
         },
@@ -635,6 +677,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         {dialogs}
         <OpeningCurtain
           caseDef={caseDef}
+          folder={folderColour(PLAYABLE_CASES, caseDef)}
           onShowSettings={onShowSettings}
           onShowCases={onShowCases}
           onStartInvestigation={handleStartInvestigation}
@@ -651,9 +694,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         <ReportFiled
           colour={folderColour(PLAYABLE_CASES, caseDef)}
           verdict={state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
-          summary={`${caseDef.supplierName} · ${state.findings.length} finding${
+          summary={`${caseDef.supplierName}. ${state.findings.length} finding${
             state.findings.length === 1 ? '' : 's'
-          } · ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'} · Sent to committee`}
+          }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
           onReveal={() => {
             soundEngine.playGlassTap();
             setShowSealTheatre(false);
@@ -698,7 +741,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               title: 'Play this case again?',
               detail:
                 'This deletes your board, findings, notes and this debrief. Your first score stays in your track record. To keep your notes, export them first.',
-              action: 'DELETE AND PLAY AGAIN',
+              action: 'Delete and play again',
               onConfirm: onRestartCase,
             })
           }
@@ -711,12 +754,40 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   }
 
   const remainingSlots = Math.max(0, totalSlots - state.slotsSpent);
-  const slotRatio = totalSlots > 0 ? Math.max(0, Math.min(1, remainingSlots / totalSlots)) : 0;
+  const slotsLeft = `${remainingSlots} slot${remainingSlots === 1 ? '' : 's'} left`;
+  const now = readableTime(formatSlotTimestamp(caseDef.schedule, state.slotsSpent));
+  const views: { tab: WorkspaceTab; name: string; count: string }[] = [
+    { tab: 'desk', name: 'Desk', count: `${state.unlockedDocumentIds.length}` },
+    { tab: 'board', name: 'Board', count: `${state.pins.length}` },
+    {
+      tab: 'interviews',
+      name: 'Interviews',
+      count: `${state.unlockedPersonIds.length}/${caseDef.people.length}`,
+    },
+    { tab: 'findings', name: 'Report', count: `${state.findings.length}` },
+  ];
 
-  // 4. Main Investigation Workspace (Streamlined Single-Bar Liquid Glass Header)
+  // 4. Main Investigation Workspace
   return (
     <>
       {dialogs}
+      {newDay !== null && (
+        <DayCard
+          yesterday={readable(caseDef.schedule.days[newDay - 1])}
+          today={
+            newDay < caseDef.schedule.days.length
+              ? readable(caseDef.schedule.days[newDay])
+              : 'Time is up'
+          }
+          detail={
+            newDay < caseDef.schedule.days.length
+              ? `Day ${newDay + 1} of ${caseDef.schedule.days.length}. ${slotsLeft}.`
+              : 'All your slots are spent. Your report is due.'
+          }
+          gossip={gossipFor(caseDef.id, newDay, newDay === caseDef.schedule.days.length)}
+          onDone={() => setNewDay(null)}
+        />
+      )}
       <header className="app-header" inert={covered}>
         <div className="app-header__inner">
           <div className="brand-cluster">
@@ -726,56 +797,25 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               title="Rustle the PaperMint leaves"
               onClick={handleRustleLogo}
             >
-              <PixelMintLogo size={19} />
-              PAPERMINT
+              <PixelMintLogo size={22} />
+              PaperMint
             </button>
 
             <nav className="nav-tabs" aria-label="Investigation views">
-              <button
-                type="button"
-                className={`nav-tab ${activeTab === 'desk' ? 'nav-tab--active' : ''}`}
-                aria-current={activeTab === 'desk' ? 'page' : undefined}
-                onClick={() => switchTab('desk')}
-              >
-                <span className="nav-tab__rest">EVIDENCE </span>DESK
-                <span key={`desk-${state.unlockedDocumentIds.length}`} className="nav-count counter-balloon-pop">
-                  {state.unlockedDocumentIds.length}
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${activeTab === 'board' ? 'nav-tab--active' : ''}`}
-                aria-current={activeTab === 'board' ? 'page' : undefined}
-                onClick={() => switchTab('board')}
-              >
-                <PixelMintLeaf size={12} />
-                <span className="nav-tab__rest">EVIDENCE </span>BOARD
-                <span key={`board-${state.pins.length}`} className="nav-count counter-balloon-pop">
-                  {state.pins.length}
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${activeTab === 'interviews' ? 'nav-tab--active' : ''}`}
-                aria-current={activeTab === 'interviews' ? 'page' : undefined}
-                onClick={() => switchTab('interviews')}
-              >
-                INTERVIEWS
-                <span key={`int-${state.unlockedPersonIds.length}`} className="nav-count counter-balloon-pop">
-                  {state.unlockedPersonIds.length}/{caseDef.people.length}
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${activeTab === 'findings' ? 'nav-tab--active' : ''}`}
-                aria-current={activeTab === 'findings' ? 'page' : undefined}
-                onClick={() => switchTab('findings')}
-              >
-                FINDINGS<span className="nav-tab__rest"> &amp; VERDICT</span>
-                <span key={`find-${state.findings.length}`} className="nav-count counter-balloon-pop">
-                  {state.findings.length}
-                </span>
-              </button>
+              {views.map(({ tab, name, count }) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`nav-tab ${activeTab === tab ? 'nav-tab--active' : ''}`}
+                  aria-current={activeTab === tab ? 'page' : undefined}
+                  onClick={() => switchTab(tab)}
+                >
+                  {name}
+                  <span key={count} className="nav-count counter-balloon-pop">
+                    {count}
+                  </span>
+                </button>
+              ))}
             </nav>
           </div>
 
@@ -788,7 +828,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             <div
               className="slot-meter"
               role="group"
-              aria-label={`${remainingSlots} of ${totalSlots} time slots remaining`}
+              aria-label={`${now}. ${remainingSlots} of ${totalSlots} time slots remaining`}
             >
               <button
                 type="button"
@@ -797,22 +837,19 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                 title="Fresh mint tea on your desk"
                 onClick={handleSipTea}
               >
-                <PixelMintTea size={16} />
+                <PixelMintTea size={20} />
               </button>
-              <div className="slot-bar-track" aria-hidden="true">
-                <div
-                  className="slot-bar-fill"
-                  style={{ width: `${Math.round(slotRatio * 100)}%` }}
-                />
-              </div>
-              <span
-                key={`slots-${remainingSlots}`}
-                className="mono-timestamp counter-balloon-pop"
-                style={{ color: 'var(--accent-mint)' }}
-              >
-                {remainingSlots}/{totalSlots}
-                <span className="nav-tab__rest"> LEFT</span>
+              <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent)} />
+              <span className="slot-meter__when">
+                {shortTime(caseDef.schedule, state.slotsSpent)}
               </span>
+              <strong key={remainingSlots} className="counter-balloon-pop">
+                {remainingSlots}
+                <span className="slot-meter__rest">
+                  {' '}
+                  slot{remainingSlots === 1 ? '' : 's'} left
+                </span>
+              </strong>
             </div>
 
             <button
@@ -823,10 +860,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               aria-controls="header-menu"
               onClick={() => setMenuOpen(!menuOpen)}
             >
-              MORE
+              More
             </button>
 
-            {/* On phones these fold into the menu. Choosing one closes it. */}
+            {/* On narrow screens these fold into the menu. Choosing one closes it. */}
             <div
               id="header-menu"
               className={`header-menu${menuOpen ? ' header-menu--open' : ''}`}
@@ -835,32 +872,24 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className="quiet-header-btn"
-                onClick={onShowSettings}
-              >
-                SETTINGS
-              </button>
-
-              <button
-                type="button"
-                className="quiet-header-btn"
-                onClick={handleExportMarkdown}
-              >
-                EXPORT
-              </button>
-
-              <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
-                TERMS
-              </button>
-
-              <button
-                type="button"
-                className="quiet-header-btn"
                 onClick={() => {
                   soundEngine.playGlassTap();
                   setShowBrief(true);
                 }}
               >
-                BRIEF
+                Brief
+              </button>
+              <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
+                Terms
+              </button>
+              <button type="button" className="quiet-header-btn" onClick={handleExportMarkdown}>
+                Export
+              </button>
+              <button type="button" className="quiet-header-btn" onClick={onShowSettings}>
+                Settings
+              </button>
+              <button type="button" className="quiet-header-btn" onClick={onShowCases}>
+                All cases
               </button>
             </div>
           </div>
@@ -884,6 +913,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'board' && (
           <EvidenceBoard
+            caseDef={caseDef}
             pins={state.pins}
             groups={state.groups}
             connections={state.connections}
@@ -922,7 +952,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                 const idx = prev.groups.length;
                 const newGrp: BoardGroup = {
                   id: `grp-${Date.now()}`,
-                  title: `CLUSTER ${idx + 1}`,
+                  title: `Group ${idx + 1}`,
                   accent: idx % 2 === 0 ? 'mint' : 'amber',
                   x: 32 + (idx % 2) * 660,
                   y: 22 + Math.floor(idx / 2) * 330,
@@ -984,7 +1014,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                       id: `conn-${Date.now()}`,
                       fromPinId,
                       toPinId,
-                      label: 'CONTRADICTS',
+                      label: 'Contradicts',
                     },
                   ],
                 };
@@ -1039,7 +1069,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onAskFirst={onAskFirst}
             onSaveFinding={(finding: PlayerFinding) => {
               soundEngine.playFindingSaved();
-              emitFloatingChip(window.innerWidth * 0.5, 130, 'FINDING LOGGED', 'mint');
+              emitFloatingChip(window.innerWidth * 0.5, 130, 'In the report', 'mint');
               emitMintBurst(window.innerWidth * 0.5, 140, 'spark');
               setState((prev) => {
                 const exists = prev.findings.some((f) => f.id === finding.id);
@@ -1068,7 +1098,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               draftRationale?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
-            onGoToBoard={() => goToTab('desk')}
+            onNeedPins={() => goToTab('desk')}
           />
         )}
       </main>
@@ -1077,9 +1107,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       {midweekEvent && state.midweek === 'unread' && !readingEmail ? (
         <EmailBar
           inert={covered}
-          kicker="EMAIL ABOUT THIS CASE"
+          kicker="Email about this case"
           subject={midweekEvent.email.subject}
-          accent="amber"
           onRead={() => {
             soundEngine.playSheetOpen();
             setReadingEmail('midweek');
@@ -1093,9 +1122,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         !readingEmail && (
           <EmailBar
             inert={covered}
-            kicker="EMAIL ABOUT AN EARLIER CASE"
+            kicker="Email about an earlier case"
             subject={aftermathNews.subject}
-            accent="coral"
             onRead={() => {
               soundEngine.playSheetOpen();
               setReadingEmail('aftermath');
@@ -1151,6 +1179,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                 )
               : undefined
           }
+          nextUnread={caseDef.documents.find(
+            (d) =>
+              state.unlockedDocumentIds.includes(d.id) && !state.openedDocumentIds.includes(d.id)
+          )}
+          onOpenNext={(doc) => handleOpenDocument(doc)}
           onTogglePin={handleTogglePin}
           onClose={() => {
             soundEngine.playSheetClose();
@@ -1321,7 +1354,7 @@ export const App: React.FC = () => {
             ? `Your progress is not being saved, so you would lose your work on “${active.title}”.`
             : `Your work on “${active.title}” stays saved, and you can return to it from the case list.`
         }`,
-        action: 'LEAVE IT',
+        action: 'Leave it',
         onConfirm: follow,
       });
     } else {
@@ -1354,7 +1387,7 @@ export const App: React.FC = () => {
               title: 'Clear all your data?',
               detail:
                 'This deletes every case in progress, your scores, your track record and your settings from this browser. You cannot undo it.',
-              action: 'DELETE EVERYTHING',
+              action: 'Delete everything',
               onConfirm: () => {
                 clearSavedData();
                 window.location.reload();

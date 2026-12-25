@@ -6,8 +6,8 @@ export const MidweekEmail: React.FC<{ caseDef: CaseDefinition; event: MidweekEve
   event,
 }) => (
   <article className="aftermath-email paper-surface">
-    <p className="mono-timestamp" style={{ margin: 0, color: 'var(--sheet-ink-muted)' }}>
-      FROM {caseDef.managerName}, {caseDef.clientOrganisation}
+    <p className="mono-timestamp">
+      From {caseDef.managerName}, {caseDef.clientOrganisation}
     </p>
     <h2 id="midweek-subject" className="aftermath-email__subject">
       {event.email.subject}

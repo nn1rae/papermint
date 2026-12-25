@@ -1,5 +1,6 @@
 import type { CaseResult } from './caseSelector';
 import type { CaseSummary } from './caseSummary';
+import type { Look } from './types';
 
 export type DeskTool = 'search' | 'compare' | 'timeline';
 
@@ -89,11 +90,24 @@ export const formatPounds = (amount: number) => `£${amount.toLocaleString('en-G
 export interface Colleague {
   name: string;
   role: string;
+  look: Look;
 }
 
-const SELWYN: Colleague = { name: 'Selwyn Mint', role: 'Founder' };
-const NOOR: Colleague = { name: 'Noor Haddad', role: 'Office Manager' };
-const WILBUR: Colleague = { name: 'Wilbur Rook', role: 'Analyst, at the next desk' };
+export const SELWYN: Colleague = {
+  name: 'Selwyn Mint',
+  role: 'Founder',
+  look: { skin: 1, hair: 'fringe', tone: 'white', top: 'waistcoat', colour: 'green', specs: 'half', bowTie: true, lines: true },
+};
+export const NOOR: Colleague = {
+  name: 'Noor Haddad',
+  role: 'Office Manager',
+  look: { skin: 3, hair: 'waves', tone: 'black', top: 'cardigan', colour: 'mustard', extra: 'earrings' },
+};
+export const WILBUR: Colleague = {
+  name: 'Wilbur Rook',
+  role: 'Analyst, at the next desk',
+  look: { skin: 5, hair: 'short', tone: 'black', top: 'shirt', colour: 'blue', specs: 'round', extra: 'pencil' },
+};
 
 export interface ColleagueNote {
   from: Colleague;

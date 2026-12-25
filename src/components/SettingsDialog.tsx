@@ -53,7 +53,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
       onAskFirst({
         title: 'Replace your progress?',
         detail: `This replaces every case in progress, your scores, your track record and your settings with the ones in “${file.name}”. You cannot undo it.`,
-        action: 'REPLACE EVERYTHING',
+        action: 'Replace everything',
         onConfirm: () => {
           try {
             restoreBackup(data);
@@ -96,13 +96,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   return (
     <dialog
       ref={ref}
-      className="aftermath-dialog"
+      className="aftermath-dialog paper-surface"
       aria-labelledby="settings-title"
       onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <div style={{ padding: '28px 28px 8px' }}>
-        <h2 id="settings-title" className="section-title" style={{ marginBottom: '16px' }}>
+      <div className="aftermath-dialog__body">
+        <h2 id="settings-title" className="section-title">
           Settings
         </h2>
         {toggle('soundOn', 'Sound', 'Paper, pens and stamps.')}
@@ -129,6 +129,23 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           </>,
           !settings.soundOn
         )}
+        <div className="settings-row">
+          <div>
+            <label htmlFor="setting-light">Light in the office</label>
+            <p id="setting-light-hint">As a day gets late, the lamp comes on and the room turns dark.</p>
+          </div>
+          <select
+            id="setting-light"
+            className="dd-select"
+            aria-describedby="setting-light-hint"
+            value={settings.light}
+            onChange={(e) => onChange({ light: e.target.value as Settings['light'] })}
+          >
+            <option value="follow">Follow the day</option>
+            <option value="morning">Always daylight</option>
+            <option value="evening">Always lamplight</option>
+          </select>
+        </div>
         {toggle(
           'reduceMotion',
           'Reduce motion',
@@ -141,10 +158,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <p>Keep all your progress in one file, or bring it back from one.</p>
           </div>
           <button type="button" className="btn-slate" onClick={handleSaveBackup}>
-            SAVE A BACKUP
+            Save a backup
           </button>
           <button type="button" className="btn-slate" onClick={() => fileRef.current?.click()}>
-            RESTORE A BACKUP
+            Restore a backup
           </button>
           <input
             ref={fileRef}
@@ -169,13 +186,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             <p>Your cases, scores and settings are saved only in this browser.</p>
           </div>
           <button type="button" className="btn-slate settings-clear" onClick={onClearData}>
-            CLEAR DATA
+            Clear data
           </button>
         </div>
       </div>
       <div className="aftermath-dialog__footer">
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
-          CLOSE
+          Close
         </button>
       </div>
     </dialog>

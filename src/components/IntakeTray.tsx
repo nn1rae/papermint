@@ -10,10 +10,12 @@ import {
   rulesAfter,
   saveIntakeBest,
 } from '../engine/intake';
-import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
+import { PixelMintLogo } from './PixelMintIcons';
+import { emitMintBurst } from './ReactiveWorldLayer';
 import { HiddenButton } from './Secrets';
 
-const NEXT_FILE_MS = 650;
+/** The stamp lands, then the form slides away. Must match intake-gone in theme.css. */
+const NEXT_FILE_MS = 720;
 
 function startShift() {
   const today = pickToday();
@@ -83,10 +85,10 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
       soundEngine.playSealReport();
       return;
     }
+    soundEngine.playSealReport();
     soundEngine.playScoreEscalationTick(score % 15);
     const { left, top, width } = target.getBoundingClientRect();
     emitMintBurst(left + width / 2, top, 'spark');
-    emitFloatingChip(left + width / 2, top - 10, choice ? 'GOOD CATCH' : 'FILED', 'mint');
     if (score + 1 > best) {
       setBest(score + 1);
       saveIntakeBest(score + 1);
@@ -101,24 +103,36 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   };
 
   return (
-    <main className="opening-curtain intake" aria-labelledby="intake-title">
-      <header className="opening-topbar">
-        <h1 id="intake-title" className="section-title">
-          The Intake Tray
-        </h1>
-        <div className="opening-topbar__actions">
-          <button type="button" className="btn-slate" onClick={onShowSettings}>
-            SETTINGS
-          </button>
+    <main className="home intake" aria-labelledby="intake-title">
+      <header className="home__head home__head--small">
+        <div className="home__sign">
+          <PixelMintLogo size={34} />
+          <span className="home__name">PaperMint</span>
+        </div>
+        <div className="home__actions">
           <button type="button" className="btn-slate" onClick={onLeave}>
-            ALL CASES →
+            All cases
+          </button>
+          <button type="button" className="btn-slate" onClick={onShowSettings}>
+            Settings
           </button>
         </div>
       </header>
 
+      <div className="intake__top">
+        <h1 id="intake-title" className="section-title">
+          The intake tray
+        </h1>
+        {!over && (
+          <p>
+            Sorted <strong>{score}</strong>, best {best}. Mistakes: {mistakes} of {MAX_MISTAKES}.
+          </p>
+        )}
+      </div>
+
       {over ? (
-        <section className="intake__end" role="status">
-          <p className="mono-kicker">SHIFT OVER</p>
+        <section className="intake__end paper-surface" role="status">
+          <h2>Shift over</h2>
           <p className="display-hero">{score}</p>
           <p>
             file{score === 1 ? '' : 's'} sorted correctly.{' '}
@@ -131,28 +145,18 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 : `Your best is ${bestBefore}.`}
           </p>
           <button type="button" className="btn-mint" autoFocus onClick={startAgain}>
-            START ANOTHER SHIFT
+            Start another shift
           </button>
         </section>
       ) : (
         <>
-          <div className="intake__status">
-            <span className="pill-tag pill-tag--mint">SORTED: {score}</span>
-            <span className="pill-tag pill-tag--outline">BEST: {best}</span>
-            <span className="pill-tag pill-tag--coral">
-              MISTAKES: {mistakes} OF {MAX_MISTAKES}
-            </span>
-          </div>
-
           <div className="intake__desk">
-            <section className="intake__rules" aria-labelledby="intake-rules-title">
-              <h2 id="intake-rules-title" className="mono-kicker">
-                HOUSE RULES
-              </h2>
+            <section className="intake__rules paper-surface" aria-labelledby="intake-rules-title">
+              <h2 id="intake-rules-title">House rules</h2>
               <ol>
                 {rules.map((rule) => (
                   <li key={rule.id} className={rule === newRule ? 'intake__rule--new' : undefined}>
-                    {rule === newRule && <strong className="mono-timestamp">NEW RULE </strong>}
+                    {rule === newRule && <strong>New rule: </strong>}
                     {rule.text}
                   </li>
                 ))}
@@ -166,8 +170,11 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
               </span>
             </section>
 
-            <article key={done} className="intake__form paper-surface">
-              <p className="mono-timestamp">TODAY IS {formatDay(today)}</p>
+            <article
+              key={done}
+              className={`intake__form paper-surface${answeredRight ? ' intake__form--gone' : ''}`}
+            >
+              <p className="mono-timestamp">Today is {formatDay(today)}</p>
               <h2>{file.supplier}</h2>
               <p>{file.service}</p>
               <ul>
@@ -201,15 +208,23 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 aria-disabled={Boolean(answer)}
                 onClick={(e) => choose(null, e.currentTarget)}
               >
-                PASS THIS FILE
+                Pass this file
               </button>
               {answer?.mistake && (
                 <div className="intake__mistake" role="alert">
                   <p>{answer.mistake}</p>
                   <button type="button" className="btn-slate" autoFocus onClick={nextFile}>
-                    {mistakes === MAX_MISTAKES ? 'END OF SHIFT →' : 'NEXT FILE →'}
+                    {mistakes === MAX_MISTAKES ? 'End the shift' : 'Next file'}
                   </button>
                 </div>
+              )}
+              {answeredRight && (
+                <span
+                  className={`intake__stamp${answer?.choice ? ' intake__stamp--back' : ''}`}
+                  aria-hidden="true"
+                >
+                  {answer?.choice ? 'Sent back' : 'Passed'}
+                </span>
               )}
               <HiddenButton
                 secret="doodle"

@@ -12,11 +12,18 @@ import {
   MIN_PARTIAL_POINTS,
   tallyConfidence,
 } from '../../src/engine/evaluator';
-import { listEarlyShowings, replyToPin } from '../../src/engine/interview';
+import { listEarlyShowings, replyToPin, sipsLeft, TEA_SIPS } from '../../src/engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
 import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { CaseDefinition, Confidence, PlayerFinding, RiskLevel, VerdictChoice } from '../../src/engine/types';
+import type {
+  CaseDefinition,
+  Confidence,
+  PlayerFinding,
+  RiskLevel,
+  TranscriptEntry,
+  VerdictChoice,
+} from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 
 /** A flawless finding for every real problem in a case. */
@@ -483,6 +490,23 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       ]);
       expect(showings([early.key, full.key])).toMatchObject([{ recovered: true }]);
     }
+  });
+
+  it('takes a sip of tea for a paper that leads nowhere, and brings a new cup every morning', () => {
+    const { schedule } = CASE_POOL.find((c) => !c.isShort)!;
+    const showing = (slotIndex: number, responsePinId?: string) => ({
+      id: 'x', personId: 'p', speakerPrompt: '', response: '', presentedPinId: 'pin', responsePinId, slotIndex,
+    });
+    const question = { ...showing(0, 'said'), presentedPinId: undefined };
+    const left = (slotsSpent: number, entries: TranscriptEntry[]) =>
+      sipsLeft(schedule, { hasTea: true, slotsSpent, transcripts: { p: entries } }, 'p');
+
+    expect(left(0, [])).toBe(TEA_SIPS);
+    expect(left(1, [question, showing(0), showing(1, 'said'), showing(1)])).toBe(TEA_SIPS - 2);
+    expect(left(0, Array.from({ length: 9 }, () => showing(0)))).toBe(0);
+    expect(left(schedule.slotsPerDay, [showing(0), showing(schedule.slotsPerDay)])).toBe(TEA_SIPS - 1);
+    // Cases started before the rule go on without it.
+    expect(sipsLeft(schedule, { slotsSpent: 0, transcripts: { p: [showing(0)] } }, 'p')).toBeUndefined();
   });
 
   it('answers for their own work with a line of its own, and never a clue', () => {

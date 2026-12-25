@@ -65,7 +65,7 @@ export const NewSouvenir: React.FC<{ caseId: string }> = ({ caseId }) => {
   const [open, setOpen] = useState(false);
   if (!SOUVENIRS[caseId]) return null;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+    <div className="new-souvenir">
       <Souvenir id={caseId} open={open} onToggle={() => setOpen(!open)} />
       <span role="status">{open ? SOUVENIRS[caseId].line : SOUVENIRS[caseId].name}</span>
     </div>
@@ -264,7 +264,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
       <p id="souvenir-help" className="souvenir-shelf__help">
         Click one to open it, and again to put it back. Drag it, throw it, or move it with the arrow keys.{' '}
         <strong>
-          FRIENDS FOUND: {met.length} OF {FRIENDS.length}
+          Friends found: {met.length} of {FRIENDS.length}.
         </strong>
       </p>
     </div>

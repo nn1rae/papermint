@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { chooseVerdict, fileReport, hearCommittee, showBoardAsList } from './play';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import type { CaseSummary } from '../../src/engine/caseSummary';
 
@@ -15,7 +16,7 @@ async function start(page: Page, { id }: CaseSummary = caseDef) {
   await page.goto('/');
   await press(page.locator(`[data-case-id="${id}"]`));
   await page.keyboard.press('Escape');
-  await press(page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }));
+  await press(page.getByRole('button', { name: 'Start work' }));
 }
 
 async function pinTwoLines(page: Page) {
@@ -60,59 +61,82 @@ test('an open document takes the focus, keeps it, and gives it back', async ({ p
   await expect(tile).toBeFocused();
 
   await pinTwoLines(page);
-  await press(tab(page, /BOARD/));
-  const source = page.getByRole('button', { name: /^SOURCE/ }).first();
+  await press(tab(page, /Board/));
+  await showBoardAsList(page);
+  const source = page.getByRole('button', { name: 'Source' }).first();
   await press(source);
   await expect(sheet.locator('.is-jump-target')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(source).toBeFocused();
 });
 
+test('moving backwards never hides the focus under the header', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await start(page);
+  await page.getByRole('button', { name: 'Request file' }).last().focus();
+  const covered = () =>
+    page.evaluate(() => {
+      const header = document.querySelector('.app-header')!;
+      const now = document.activeElement!;
+      return !header.contains(now) && now.getBoundingClientRect().top < header.getBoundingClientRect().bottom;
+    });
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press(`Shift+${tabKey(browserName)}`);
+    await expect.poll(covered).toBe(false);
+  }
+});
+
 test('each new screen puts the focus on its heading', async ({ page }) => {
   await page.goto('/');
   await press(page.locator(`[data-case-id="${caseDef.id}"]`));
   await page.keyboard.press('Escape');
-  await expect(page.locator('#opening-hero-title')).toBeFocused();
-  await press(page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }));
+  await expect(page.locator('main h1')).toBeFocused();
+  await press(page.getByRole('button', { name: 'Start work' }));
   await expect(page.locator('main h2').first()).toBeFocused();
   await pinTwoLines(page);
   await press(page.locator('[data-doc-id]').first());
-  await press(page.getByRole('button', { name: 'BOARD', exact: true }));
-  await expect(heading(page, 'Evidence Board')).toBeFocused();
-  // A phone shows the board as a list.
-  const unpin = page.getByRole('button', { name: /^(Unpin|REMOVE PIN)/ });
+  await press(page.getByRole('button', { name: 'Board', exact: true }));
+  await expect(heading(page, 'Evidence board')).toBeFocused();
+  await showBoardAsList(page);
+  const unpin = page.getByRole('button', { name: /^Unpin/ });
   await press(unpin.first());
   await expect(unpin).toHaveCount(1);
-  await expect(heading(page, 'Evidence Board')).toBeFocused();
+  await expect(heading(page, 'Evidence board')).toBeFocused();
 
   // A control that is still there keeps the focus.
-  await press(tab(page, /FINDINGS/));
-  await expect(tab(page, /FINDINGS/)).toBeFocused();
-  await press(page.getByRole('button', { name: /GO ON TO THE VERDICT/ }));
-  await expect(heading(page, /Supplier Verdict/)).toBeFocused();
+  await press(tab(page, /Report/));
+  await expect(tab(page, /Report/)).toBeFocused();
+  await press(page.locator('.report__tab--verdict'));
+  await expect(page.locator('.report__tab--verdict')).toBeFocused();
+  await expect(heading(page, /^Our advice on/)).toBeVisible();
   await page.getByRole('radio').first().press('Space');
-  await press(page.getByRole('button', { name: /SUBMIT FINAL REPORT/ }));
-  await press(page.getByRole('button', { name: /CONFIRM & SEAL/ }));
+  await press(page.getByRole('button', { name: 'File the report' }));
+  await press(page.getByRole('button', { name: 'Yes, file it' }));
   // Its heading stays hidden until the stamp has landed.
-  await expect(page.getByRole('main', { name: 'REPORT FILED' })).toBeFocused();
-  await press(page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/ }));
-  await expect(heading(page, 'CASE DEBRIEF')).toBeFocused();
-  await press(page.getByRole('button', { name: /ALL CASES/ }));
-  await expect(heading(page, 'PAPERMINT')).toBeFocused();
+  await expect(page.getByRole('main', { name: 'Report filed' })).toBeFocused();
+  await press(page.getByRole('button', { name: 'Hear what the committee says' }));
+  await expect(page.getByTestId('debrief-screen').locator('h1')).toBeFocused();
+  await press(page.getByRole('button', { name: 'All cases' }));
+  await expect(heading(page, 'PaperMint')).toBeFocused();
 });
 
 test('requests and interviews keep the focus, and replies are read out', async ({ page }) => {
   await start(page);
   const files = page.locator('[data-doc-id]');
   const before = await files.count();
-  await press(page.getByRole('button', { name: /REQUEST FILE/ }).first());
+  const ask = page.getByRole('button', { name: 'Request file' });
+  const asked = await ask.count();
+  await press(ask.first());
   await expect(files).toHaveCount(before + 1);
-  await expect(files.last()).toBeFocused();
+  // The button keeps its place and its focus, and now opens the file.
+  await expect(ask).toHaveCount(asked - 1);
+  await expect(page.getByRole('button', { name: 'Open file' })).toBeFocused();
 
-  await press(tab(page, /INTERVIEWS/));
-  await press(page.getByRole('button', { name: /^BOOK INTERVIEW \(/ }).first());
+  await press(tab(page, /Interviews/));
+  await press(page.getByRole('button', { name: /^Book a meeting/ }));
   const [person] = caseDef.people;
-  await expect(heading(page, `${person.name} — ${person.role}`)).toBeFocused();
+  await expect(page.locator('#active-interview-heading')).toHaveText(person.name);
+  await expect(page.locator('#active-interview-heading')).toBeFocused();
   const question = page.getByRole('button', { name: person.questions[0].prompt });
   await press(question);
   await expect(question).toBeFocused();
@@ -128,8 +152,8 @@ test('the verdict works with arrow keys, and filing asks with the focus on the s
   page,
 }) => {
   await start(page);
-  await press(tab(page, /FINDINGS/));
-  await press(page.getByRole('button', { name: '2. VERDICT' }));
+  await press(tab(page, /Report/));
+  await press(page.locator('.report__tab--verdict'));
   const verdicts = page.getByRole('radio');
   await verdicts.first().focus();
   await page.keyboard.press('ArrowRight');
@@ -141,9 +165,9 @@ test('the verdict works with arrow keys, and filing asks with the focus on the s
   // One stop for Tab, as in any group of radio buttons.
   await expect(page.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
 
-  const submit = page.getByRole('button', { name: /SUBMIT FINAL REPORT/ });
+  const submit = page.getByRole('button', { name: 'File the report' });
   await press(submit);
-  const back = page.getByRole('group', { name: /LOCK & FILE REPORT/ }).getByRole('button', { name: 'BACK' });
+  const back = page.getByRole('group', { name: /File it now/ }).getByRole('button', { name: 'Not yet' });
   await expect(back).toBeFocused();
   await expect(back).toBeInViewport({ ratio: 0.9 });
   await press(back);
@@ -154,15 +178,20 @@ test('a screen reader hears which view is open and what each group is', async ({
   await start(page);
   await pinTwoLines(page);
   await expect(page.getByRole('group', { name: /time slots remaining/ })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Working days progress' })).toBeVisible();
-  for (const name of [/BOARD/, /INTERVIEWS/, /FINDINGS/, /DESK/]) {
+  await expect(page.locator('.planner [aria-current="date"]')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: /slots spent$/ }).first()).toBeVisible();
+  for (const name of [/Board/, /Interviews/, /Report/, /Desk/]) {
     await tab(page, name).click();
     await expect(page.locator('.nav-tabs [aria-current="page"]')).toHaveText(name);
   }
-  await tab(page, /FINDINGS/).click();
-  await expect(
-    page.getByRole('group', { name: /ATTACH SUPPORTING PINS/ }).getByRole('button')
-  ).toHaveCount(2);
+  await tab(page, /Report/).click();
+  // Each gap says what it is for, and its strips are a group with the same name.
+  const gap = page.locator('#gap-claim');
+  await expect(gap).toHaveAccessibleDescription('They told us');
+  await expect(gap).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('group', { name: 'They told us' }).getByRole('button')).not.toHaveCount(0);
+  await page.locator('#gap-pins').click();
+  await expect(page.getByRole('group', { name: 'Your pins' }).getByRole('button')).toHaveCount(2);
 });
 
 test('pin cards and focus rings stand out from the paper', async ({ page }) => {
@@ -178,13 +207,12 @@ test('pin cards and focus rings stand out from the paper', async ({ page }) => {
   expect(await contrast(page, ring, paper)).toBeGreaterThanOrEqual(3);
 
   await page.keyboard.press('Escape');
-  await press(tab(page, /BOARD/));
-  // Away from the cards, which show at full strength under the pointer or the focus.
-  await page.mouse.move(0, 0);
-  const row = page.locator('.pin-card-secondary').first();
-  await expect(row).toHaveCSS('opacity', '0.9');
-  for (const button of await row.getByRole('button').all()) {
-    const text = await contrast(page, await style(button, 'color'), paper, Number(await style(row, 'opacity')));
+  await press(tab(page, /Board/));
+  const note = page.locator('.note').first();
+  await note.hover();
+  for (const button of await note.locator('.note__tool').all()) {
+    await expect(button).toBeVisible();
+    const text = await contrast(page, await style(button, 'color'), await style(button, 'backgroundColor'));
     expect(text).toBeGreaterThanOrEqual(4.5);
   }
 });
@@ -211,18 +239,16 @@ test.describe('with less motion', () => {
     // With nothing to find, approving is right, so the score is above zero.
     await start(page, CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).findings.length === 0));
     await pinTwoLines(page);
-    await tab(page, /BOARD/).click();
-    await page.getByRole('button', { name: /^SOURCE/ }).first().click();
+    await tab(page, /Board/).click();
+    await showBoardAsList(page);
+    await page.getByRole('button', { name: 'Source' }).first().click();
     await expect(page.locator('.is-jump-target')).toBeInViewport();
     await page.keyboard.press('Escape');
     expect((await seen()).smooth).toBe(0);
 
-    await tab(page, /FINDINGS/).click();
-    await page.getByRole('button', { name: '2. VERDICT' }).click();
-    await page.getByRole('radio').first().click();
-    await page.getByRole('button', { name: /SUBMIT FINAL REPORT/ }).click();
-    await page.getByRole('button', { name: /CONFIRM & SEAL/ }).click();
-    await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/ }).click();
+    await chooseVerdict(page);
+    await fileReport(page);
+    await hearCommittee(page);
     await expect(page.locator('.debrief-score__number')).not.toHaveText('0');
     // Longer than the count takes.
     await page.waitForTimeout(1200);
@@ -238,12 +264,12 @@ test.describe('on a touch screen', () => {
     await pinTwoLines(page);
     const sizes = () =>
       page
-        .locator('main :is(select, textarea, input[type="text"])')
+        .locator('main :is(select, textarea, input)')
         .evaluateAll((all) => all.map((el) => parseFloat(getComputedStyle(el).fontSize)));
     const screens = [
-      () => tab(page, /BOARD/).click(),
-      () => tab(page, /FINDINGS/).click(),
-      () => page.getByRole('button', { name: '2. VERDICT' }).click(),
+      () => tab(page, /Board/).click(),
+      () => tab(page, /Report/).click(),
+      () => page.locator('.report__tab--verdict').click(),
     ];
     for (const open of screens) {
       await open();

@@ -668,8 +668,7 @@ export const DEMO_CASE: CaseDefinition = {
       role: 'Commercial Director',
       organisation: 'Kestrel Archive Systems Ltd',
       location: 'Reading, UK',
-      tileAccent: 'ultraviolet',
-      portraitVariant: 1,
+      look: { skin: 2, hair: 'side', tone: 'grey', top: 'suit', colour: 'navy', lines: true },
       slotCost: 2,
       bio: 'Signed Kestrel’s security questionnaire. Owns commercial bids and enterprise client relationships.',
       openingLine:
@@ -719,8 +718,7 @@ export const DEMO_CASE: CaseDefinition = {
       role: 'Senior Infrastructure Engineer',
       organisation: 'Kestrel Archive Systems Ltd',
       location: 'Slough, UK',
-      tileAccent: 'mint',
-      portraitVariant: 2,
+      look: { skin: 6, hair: 'bob', tone: 'black', top: 'blazer', colour: 'violet' },
       slotCost: 2,
       bio: 'Maintains the Slough WORM storage cluster, HSM key rings, and Manchester DR replication.',
       openingLine:
@@ -786,8 +784,7 @@ export const DEMO_CASE: CaseDefinition = {
       role: 'Procurement Category Manager',
       organisation: 'Severn Mutual Building Society',
       location: 'Bristol, UK',
-      tileAccent: 'amber',
-      portraitVariant: 3,
+      look: { skin: 1, hair: 'short', tone: 'auburn', top: 'polo', colour: 'green', extra: 'lanyard' },
       slotCost: 3,
       bio: 'Internal commercial lead sponsoring the Kestrel contract to cut branch archive lease costs.',
       openingLine:

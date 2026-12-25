@@ -327,14 +327,39 @@ export interface InterviewPinReaction {
   };
 }
 
+/** How a person is drawn. Nothing in it says anything about the case. */
+export interface Look {
+  /** From the lightest to the darkest */
+  skin: 1 | 2 | 3 | 4 | 5 | 6;
+  hair:
+    | 'afro' | 'badger' | 'bald' | 'bob' | 'bun' | 'crop' | 'curls' | 'fringe' | 'long' | 'plait'
+    | 'short' | 'side' | 'waves';
+  tone?: 'black' | 'brown' | 'auburn' | 'blond' | 'grey' | 'white';
+  top:
+    | 'apron' | 'blazer' | 'cardigan' | 'coat' | 'hivis' | 'jumper' | 'overalls' | 'polo' | 'shirt'
+    | 'suit' | 'uniform' | 'waistcoat';
+  colour:
+    | 'black' | 'blue' | 'brown' | 'cream' | 'green' | 'grey' | 'mint' | 'mustard' | 'navy'
+    | 'orange' | 'pink' | 'red' | 'violet';
+  face?: 'round' | 'long' | 'square';
+  beard?: 'full' | 'goatee' | 'moustache' | 'stubble';
+  specs?: 'round' | 'square' | 'half';
+  hat?: 'beanie' | 'cap' | 'flat' | 'hard' | 'peaked' | 'straw';
+  extra?:
+    | 'earrings' | 'flower' | 'headset' | 'lanyard' | 'neckerchief' | 'parrot' | 'pearls'
+    | 'pencil' | 'pendant';
+  bowTie?: true;
+  /** The lines of an older face */
+  lines?: true;
+}
+
 export interface CasePerson {
   id: string;
   name: string;
   role: string;
   organisation: string;
   location: string;
-  tileAccent: Exclude<TileAccent, 'slate'>;
-  portraitVariant: 1 | 2 | 3 | 4 | 5 | 6;
+  look: Look;
   slotCost: number;
   bio: string;
   openingLine: string;
@@ -617,4 +642,6 @@ export interface GameState {
   aftermathRead?: boolean;
   /** Missing in cases without an event, and in cases started before events existed. */
   midweek?: 'pending' | 'unread' | 'read';
+  /** People stop looking at papers when their tea is gone. Missing in cases started before that rule. */
+  hasTea?: true;
 }

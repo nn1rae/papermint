@@ -11,6 +11,7 @@ import {
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
   tallyConfidence,
+  VERDICT_LABELS,
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
@@ -18,20 +19,15 @@ import { prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
-import type {
-  CaseDefinition,
-  Confidence,
-  GameState,
-  PlayerFinding,
-  VerdictChoice,
-} from '../engine/types';
+import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, readTile } from './CaseSelect';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CopyNote, useCopyText } from './CopyText';
 import { Glossed, Term } from './Glossary';
-import { PixelMintLogo, PixelMintSparkle } from './PixelMintIcons';
+import { PixelMintLogo } from './PixelMintIcons';
+import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
 import { NewSouvenir } from './Souvenirs';
 
@@ -47,18 +43,26 @@ interface DebriefScreenProps {
   onOpenIntake: () => void;
 }
 
-const VERDICT_DISPLAY: Record<VerdictChoice, string> = {
-  approve: 'APPROVE',
-  approve_with_conditions: 'APPROVE WITH CONDITIONS',
-  reject: 'REJECT',
-};
+/** A stamp in the margin. The words match the ones the committee used while it read. */
+const MARKS = {
+  held: 'Held up',
+  partly: 'Not quite',
+  missed: 'Missed',
+  wrong: 'False alarm',
+  again: 'Said already',
+  recommended: 'Right call',
+  arguable: 'Arguable',
+  misaligned: 'Wrong call',
+} as const;
 
 function scoreGrade(score: number): string {
-  if (score >= 90) return 'OUTSTANDING';
-  if (score >= 70) return 'SOLID WORK';
-  if (score >= 40) return 'SOME GAPS';
-  return 'LOOK AGAIN';
+  if (score >= 90) return 'Outstanding';
+  if (score >= 70) return 'Solid work';
+  if (score >= 40) return 'Some gaps';
+  return 'Look again';
 }
+
+const outOf = (points: number, most: number) => `${points} of ${most}`;
 
 export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   cases,
@@ -80,11 +84,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const reg = buildPinRegistry(caseDef);
     return { solution: sol, evaluation: ev, pinRegistry: reg };
   }, [caseDef, state.findings, submission]);
+  const { caught, misjudged, missed, wronglyAccused, duplicates, normalizedScore } = evaluation;
 
   const isClean = solution.findings.length === 0;
   const results = loadCaseResults();
   const completedIds = loadCompletedCaseIds();
-  const nextCase = pickNextCase(cases, caseDef, completedIds);
+  const nextCase = pickNextCase(cases, caseDef, completedIds, normalizedScore);
   const firstResult = results[caseDef.id];
   const step = readCareerStep(cases, results, caseDef.id);
   const summary = cases.find((c) => c.id === caseDef.id);
@@ -92,98 +97,53 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
   const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));
-
-  const clauseText = new Map((caseDef.clauses ?? []).map((c) => [c.id, c.text]));
-  const clauseGroups = submission.clauseIds
-    ? [
-        {
-          title: 'STRONG PICKS',
-          color: 'var(--accent-mint)',
-          clauses: solution.clauses?.filter(
-            (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
-          ),
-        },
-        {
-          title: 'WEAK PICKS',
-          color: 'var(--accent-amber)',
-          clauses: solution.clauses?.filter(
-            (c) => !c.findingId && submission.clauseIds?.includes(c.clauseId)
-          ),
-        },
-        {
-          title: 'STRONG CLAUSES YOU LEFT OUT',
-          color: 'var(--text-secondary)',
-          clauses: solution.clauses?.filter(
-            (c) => c.findingId && !submission.clauseIds?.includes(c.clauseId)
-          ),
-        },
-      ]
-    : [];
-
-  const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
-  const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
-
   const sourceNames = new Map([
-    ...caseDef.documents.map((d) => [d.id, `${d.code} · ${d.title}`] as const),
+    ...caseDef.documents.map((d) => [d.id, `${d.code}, ${d.title}`] as const),
     ...caseDef.people.map((p) => [`interview:${p.id}`, `Interview with ${p.name}`] as const),
   ]);
+  const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
+  const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
+  const ownWords = (finding: PlayerFinding) => (
+    <p className="marked__own">
+      <strong>You wrote:</strong> “{claimMap.get(finding.claimPartId)}” But “
+      {evidenceMap.get(finding.evidencePartId)}”
+    </p>
+  );
 
-  // Says why the verdict line lost points. Each reason matches one deduction in the evaluator.
-  const [strongPicks, , strongLeftOut] = clauseGroups.map((group) => group.clauses ?? []);
+  const wrongVerdict = evaluation.verdictAlignment === 'misaligned';
+  const nothingReal = caught.length + misjudged.length === 0;
+  const clauseText = new Map((caseDef.clauses ?? []).map((c) => [c.id, c.text]));
+  const picked = (clauseId: string) => submission.clauseIds?.includes(clauseId);
+  const clauses = submission.clauseIds ? (solution.clauses ?? []) : [];
+  const strongLeftOut = clauses.filter((c) => c.findingId && !picked(c.clauseId));
+  const clauseGroups = [
+    {
+      title: wrongVerdict ? 'Strong clauses, on the wrong verdict' : 'Strong picks',
+      clauses: clauses.filter((c) => c.findingId && picked(c.clauseId)),
+    },
+    { title: 'Weak picks', clauses: clauses.filter((c) => !c.findingId && picked(c.clauseId)) },
+    { title: 'Strong clauses you left out', clauses: strongLeftOut },
+  ].filter((group) => group.clauses.length > 0);
+
+  // Says why the verdict lost points. Each reason matches one deduction in the evaluator.
   const verdictNotes: string[] = [];
   if (evaluation.verdictAlignment !== 'recommended') {
     verdictNotes.push(
-      `Strongest case for ${VERDICT_DISPLAY[solution.verdict.recommended]}: ${solution.verdict.caseForRecommended}`
+      `The strongest case for “${VERDICT_LABELS[solution.verdict.recommended]}”: ${solution.verdict.caseForRecommended}`
     );
   }
-  if (!isClean && evaluation.verdictAlignment !== 'misaligned') {
-    if (strongPicks && strongPicks.length < MAX_CLAUSES) {
+  if (!isClean && !wrongVerdict) {
+    if (submission.clauseIds && clauses.filter((c) => c.findingId && picked(c.clauseId)).length < MAX_CLAUSES) {
       verdictNotes.push(
         `Strong conditions you left out: ${strongLeftOut.map((c) => `“${clauseText.get(c.clauseId)}”`).join(' ')}`
       );
     }
-    if (evaluation.caught.length + evaluation.misjudged.length === 0) {
+    if (nothingReal) {
       verdictNotes.push('With no real problem in your findings, 3 is the most that a verdict can earn.');
     }
   }
 
-  const outOf = (points: number, most: number) => `${points} of ${most}`;
-  const pointLines = [
-    ...evaluation.caught.map((f) => ({
-      key: f.playerFinding.id,
-      text: `Caught: ${f.solutionFinding.title}`,
-      points: outOf(f.pointsAwarded, MAX_FINDING_POINTS),
-      notes: f.notes,
-    })),
-    ...evaluation.misjudged.map((f) => ({
-      key: f.playerFinding.id,
-      text: `Not quite: ${f.solutionFinding.title}`,
-      points: outOf(f.pointsAwarded, MAX_FINDING_POINTS),
-      notes: f.issues,
-    })),
-    ...evaluation.missed.map((f) => ({
-      key: f.id,
-      text: `Missed: ${f.title}`,
-      points: outOf(0, MAX_FINDING_POINTS),
-      notes: [],
-    })),
-    ...evaluation.wronglyAccused.map((f) => ({
-      key: f.playerFinding.id,
-      text: `False alarm: ${evidenceMap.get(f.playerFinding.evidencePartId)}`,
-      points: `−${f.penaltyPoints}`,
-      notes: [],
-    })),
-    {
-      key: 'verdict',
-      text: submission.clauseIds ? 'Verdict and conditions' : 'Verdict',
-      points: outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints),
-      notes: verdictNotes,
-    },
-  ];
-
-  const [shownScore, setShownScore] = useState(() =>
-    prefersReducedMotion() ? evaluation.normalizedScore : 0
-  );
+  const [shownScore, setShownScore] = useState(() => (prefersReducedMotion() ? normalizedScore : 0));
   const [stamped, setStamped] = useState(prefersReducedMotion);
 
   const { copied, copy } = useCopyText();
@@ -191,13 +151,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   // The score counts up in time with the rising ticks, then the committee stamps it.
   useEffect(() => {
     const timers: number[] = [];
-    const steps = Math.min(8, Math.max(4, evaluation.caught.length + 3));
+    const steps = Math.min(8, Math.max(4, caught.length + 3));
     for (let i = 0; i < steps; i++) {
       timers.push(
         window.setTimeout(() => {
           soundEngine.playScoreEscalationTick(i);
           if (prefersReducedMotion()) return;
-          setShownScore(Math.round((evaluation.normalizedScore * (i + 1)) / steps));
+          setShownScore(Math.round((normalizedScore * (i + 1)) / steps));
         }, 90 + i * 85)
       );
     }
@@ -210,96 +170,104 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [evaluation.caught.length, evaluation.normalizedScore]);
+  }, [caught.length, normalizedScore]);
 
   return (
-    <main
-      className="opening-curtain"
-      aria-labelledby="debrief-hero-title"
-      data-testid="debrief-screen"
-    >
+    <main className="home debrief" aria-labelledby="debrief-hero-title" data-testid="debrief-screen">
       <RiskReport caseDef={caseDef} state={state} submission={submission} />
 
-      {/* Theatrical Debrief Masthead */}
-      <header className="opening-masthead">
-        <p className="whisper-eyebrow">
-          PaperMint Risk Committee Review · {caseDef.supplierName}
-        </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <PixelMintLogo size={54} />
-          <h1 id="debrief-hero-title" className="display-hero">
-            CASE DEBRIEF
-          </h1>
-          <PixelMintSparkle size={18} />
+      <header className="home__head home__head--small">
+        <div className="home__sign">
+          <PixelMintLogo size={34} />
+          <span className="home__name">PaperMint</span>
         </div>
+        <div className="home__actions">
+          <button type="button" className="btn-slate" onClick={onShowTerms}>
+            Terms
+          </button>
+          <button type="button" className="btn-slate" onClick={onShowCases}>
+            All cases
+          </button>
+        </div>
+      </header>
+
+      <section className="cover paper-surface" aria-labelledby="debrief-hero-title">
+        <div className="cover__words">
+          <p className="cover__eyebrow">The committee has marked your report on {caseDef.supplierName}.</p>
+          <h1 id="debrief-hero-title">{caseDef.title}</h1>
+          <p className="cover__count">
+            {isClean
+              ? 'There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.'
+              : `You caught ${caught.length} of ${solution.findings.length} problem${solution.findings.length === 1 ? '' : 's'}${
+                  misjudged.length > 0 ? `, and were close on ${misjudged.length} more` : ''
+                }.`}{' '}
+            {wronglyAccused.length > 0 &&
+              (wronglyAccused.length === 1
+                ? '1 finding was a false alarm.'
+                : `${wronglyAccused.length} findings were false alarms.`)}
+          </p>
+          <ConfidenceTallyTags tally={tallyConfidence(evaluation)} />
+          <dl className="cover__verdicts">
+            <div>
+              <dt>Your verdict</dt>
+              <dd>{VERDICT_LABELS[submission.verdict]}</dd>
+            </div>
+            <div>
+              <dt>The committee’s verdict</dt>
+              <dd>{VERDICT_LABELS[solution.verdict.recommended]}</dd>
+            </div>
+          </dl>
+          {evaluation.cappedFrom !== undefined && (
+            <p data-testid="score-cap" className="cover__cap">
+              <strong>Your score was capped at {MISALIGNED_CAP}.</strong> Your report earned{' '}
+              {evaluation.cappedFrom}, but the evidence does not support your verdict. The verdict is
+              what the client acts on, so a wrong one limits the whole report.
+            </p>
+          )}
+        </div>
+
         <div className="debrief-score" data-testid="debrief-score">
           <span className="visually-hidden">
-            SCORE: {evaluation.normalizedScore} / 100. {scoreGrade(evaluation.normalizedScore)}
+            Score: {normalizedScore} / 100. {scoreGrade(normalizedScore)}
           </span>
           <span className="debrief-score__number" aria-hidden="true">
             {shownScore}
           </span>
           <span className="debrief-score__total" aria-hidden="true">
-            / 100
+            of 100
           </span>
           <span
             className={`debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
             aria-hidden="true"
           >
-            {scoreGrade(evaluation.normalizedScore)}
+            {scoreGrade(normalizedScore)}
           </span>
         </div>
-        {evaluation.cappedFrom !== undefined && (
-          <p data-testid="score-cap" style={{ margin: 0, maxWidth: '60ch', lineHeight: 1.5 }}>
-            <strong>Your score was capped at {MISALIGNED_CAP}.</strong> Your report earned{' '}
-            {evaluation.cappedFrom}, but the evidence does not support your verdict. The verdict is
-            what the client acts on, so a wrong one limits the whole report.
-          </p>
-        )}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            flexWrap: 'wrap',
-            marginTop: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="pill-tag pill-tag--uv">
-              YOUR VERDICT: {VERDICT_DISPLAY[submission.verdict]}
-            </span>
-            <span className="pill-tag pill-tag--outline">
-              REFERENCE VERDICT: {VERDICT_DISPLAY[solution.verdict.recommended]}
-            </span>
-          </div>
 
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {nextCase && (
-              <button type="button" className="btn-mint" onClick={() => onChooseCase(nextCase)}>
-                NEXT CASE →
-              </button>
-            )}
-            <button type="button" className="btn-slate" onClick={() => window.print()}>
-              PRINT OR SAVE REPORT (PDF)
+        <div className="cover__actions">
+          {nextCase && (
+            <button type="button" className="btn-mint" onClick={() => onChooseCase(nextCase)}>
+              Next case
             </button>
-            <button type="button" className="btn-slate" onClick={onExportMarkdown}>
-              EXPORT MY NOTES (.MD)
+          )}
+          <button type="button" className="btn-slate" onClick={onRestartCase}>
+            Play again
+          </button>
+          <span className="cover__papers">
+            <button type="button" className="quiet-text-btn" onClick={() => window.print()}>
+              Print or save the report (PDF)
             </button>
-            <button type="button" className="btn-slate" onClick={() => copy(buildShareText(caseDef.title, evaluation))}>
-              COPY MY RESULT
+            <button type="button" className="quiet-text-btn" onClick={onExportMarkdown}>
+              Export my notes (.md)
             </button>
-            <button type="button" className="btn-slate" onClick={onShowTerms}>
-              TERMS
+            <button
+              type="button"
+              className="quiet-text-btn"
+              onClick={() => copy(buildShareText(caseDef.title, evaluation))}
+            >
+              Copy my result
             </button>
-            <button type="button" className="btn-slate" onClick={onRestartCase}>
-              PLAY AGAIN
-            </button>
-            <button type="button" className="btn-slate" onClick={onShowCases}>
-              ALL CASES →
-            </button>
-          </div>
+          </span>
         </div>
         <CopyNote
           copied={copied}
@@ -307,555 +275,261 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           label="Your result, to copy by hand"
           rows={5}
         />
-      </header>
+      </section>
+
+      {step && (
+        <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
+          <ColleagueQuote note={step.note} />
+          <div className="payslip paper-surface">
+            <h2 id="career-heading">
+              {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
+            </h2>
+            <p>
+              Salary {formatPounds(step.career.salary)}
+              {step.raise > 0 && (
+                <strong> (+{formatPounds(step.raise)} for this case)</strong>
+              )}
+            </p>
+            {step.newTool && (
+              <p>
+                <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
+                {DESK_TOOLS[step.newTool].text}
+              </p>
+            )}
+            <NewSouvenir caseId={caseDef.id} />
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="points-heading" data-testid="debrief-points">
-        <h2 id="points-heading" className="section-title" style={{ marginBottom: '14px' }}>
-          Where Your Points Went
+        <h2 id="points-heading" className="section-title">
+          Your report, marked
         </h2>
-        <ul className="points-list">
-          {pointLines.map(({ key, text, points, notes }) => (
-            <li key={key}>
-              <span>
-                {text}
-                {notes.map((note) => (
-                  <small key={note}>{note}</small>
-                ))}
-              </span>
-              <strong>{points}</strong>
-            </li>
+        <ul className="marks paper-surface">
+          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes }) => (
+            <Marked
+              key={playerFinding.id}
+              mark="held"
+              points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+              said={playerFinding.confidence}
+              title={solutionFinding.title}
+              notes={notes}
+            >
+              <Explained
+                finding={solutionFinding}
+                playerFinding={playerFinding}
+                verdict={submission.verdict}
+                sourceNames={sourceNames}
+              />
+            </Marked>
           ))}
-          <li className="points-list__total">
-            <span>
-              Total
-              <small>
+          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues }) => (
+            <Marked
+              key={playerFinding.id}
+              mark="partly"
+              points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+              said={playerFinding.confidence}
+              title={solutionFinding.title}
+              notes={issues}
+            >
+              {ownWords(playerFinding)}
+              <Explained
+                finding={solutionFinding}
+                playerFinding={playerFinding}
+                verdict={submission.verdict}
+                sourceNames={sourceNames}
+              />
+            </Marked>
+          ))}
+          {missed.map((finding) => (
+            <Marked key={finding.id} mark="missed" points={outOf(0, MAX_FINDING_POINTS)} title={finding.title}>
+              <Explained finding={finding} verdict={submission.verdict} sourceNames={sourceNames} />
+            </Marked>
+          ))}
+          {wronglyAccused.map(({ playerFinding, penaltyPoints, reason }) => (
+            <Marked
+              key={playerFinding.id}
+              mark="wrong"
+              points={`−${penaltyPoints}`}
+              said={playerFinding.confidence}
+              title={evidenceMap.get(playerFinding.evidencePartId)}
+            >
+              {ownWords(playerFinding)}
+              <p>{reason}</p>
+              <p className="marked__pins">
+                Your pins:{' '}
+                {playerFinding.pinIds
+                  .map((id) => {
+                    const meta = pinRegistry.get(id);
+                    return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : id;
+                  })
+                  .join('; ')}
+              </p>
+            </Marked>
+          ))}
+          {duplicates.map(({ solutionFinding, playerFinding }) => (
+            <Marked key={playerFinding.id} mark="again" points="0" title={solutionFinding.title}>
+              <p>
+                Another of your findings already covers this, so this one neither earned nor cost
+                points.
+              </p>
+            </Marked>
+          ))}
+
+          <Marked
+            mark={evaluation.verdictAlignment}
+            points={outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints)}
+            title={`Your verdict: ${VERDICT_LABELS[submission.verdict]}`}
+            notes={verdictNotes}
+          >
+            {submission.clauseIds && (
+              <div data-testid="debrief-clauses" className="marked__clauses">
+                <p>
+                  You used {submission.clauseIds.length} of {MAX_CLAUSES} conditions.
+                  {isClean && ' There was no real problem to fix, so your picks cost nothing.'}
+                  {wrongVerdict &&
+                    ' Conditions were the wrong verdict here, so no pick could earn anything.'}
+                </p>
+                {clauseGroups.map(({ title, clauses: group }) => (
+                  <div key={title}>
+                    <h4>{title}</h4>
+                    <ul>
+                      {group.map((c) => (
+                        <li key={c.clauseId}>
+                          <strong>{clauseText.get(c.clauseId)}</strong> {c.explanation}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Marked>
+
+          <li className="marked marked--total">
+            <strong className="marked__points">
+              {outOf(evaluation.totalScore, evaluation.maxPossibleScore)}
+            </strong>
+            <div className="marked__text">
+              <h3>Total</h3>
+              <p>
                 Shown as a score out of 100
                 {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}.
                 {evaluation.totalScore === 0 && ' A total never goes below 0.'}
-              </small>
-            </span>
-            <strong>
-              {evaluation.totalScore} of {evaluation.maxPossibleScore}
-            </strong>
+              </p>
+            </div>
           </li>
         </ul>
       </section>
 
-      {/* Summary Colour Tile Strip */}
-      <section
-        aria-label="Outcome counts"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: '16px',
-        }}
-      >
-        <div className="color-tile color-tile--mint debrief-tile-pop" style={{ '--pop-delay': '60ms' } as React.CSSProperties}>
-          <div className="mono-kicker">CAUGHT CLEANLY</div>
-          <div className="display-section" style={{ marginTop: '6px' }}>
-            {evaluation.caught.length}
-          </div>
-          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
-            Corroborated across independent sources
-          </div>
-        </div>
-
-        <div className="color-tile color-tile--amber debrief-tile-pop" style={{ '--pop-delay': '150ms' } as React.CSSProperties}>
-          <div className="mono-kicker">MISJUDGED</div>
-          <div className="display-section" style={{ marginTop: '6px' }}>
-            {evaluation.misjudged.length}
-          </div>
-          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
-            Spotted issue with partial proof or misrating
-          </div>
-        </div>
-
-        <div className="color-tile color-tile--ultraviolet debrief-tile-pop" style={{ '--pop-delay': '240ms' } as React.CSSProperties}>
-          <div className="mono-kicker">MISSED</div>
-          <div className="display-section" style={{ marginTop: '6px' }}>
-            {evaluation.missed.length}
-          </div>
-          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
-            Undisclosed gaps not included in report
-          </div>
-        </div>
-
-        <div className="color-tile color-tile--coral debrief-tile-pop" style={{ '--pop-delay': '330ms' } as React.CSSProperties}>
-          <div className="mono-kicker">WRONGLY ACCUSED</div>
-          <div className="display-section" style={{ marginTop: '6px' }}>
-            {evaluation.wronglyAccused.length}
-          </div>
-          <div style={{ fontSize: '0.88rem', marginTop: '6px' }}>
-            False alarms or unsupported accusations
-          </div>
-        </div>
-      </section>
-
-      <ConfidenceTallyTags tally={tallyConfidence(evaluation)} />
-
-      {step && (
-        <section
-          aria-labelledby="career-heading"
-          data-testid="debrief-career"
-          style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-        >
-          <h2 id="career-heading" className="section-title">
-            Your Career
-          </h2>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="pill-tag pill-tag--mint">
-              {step.promotedTo ? 'PROMOTED TO' : 'JOB'}: {step.career.title}
-            </span>
-            <span className="pill-tag pill-tag--outline">
-              SALARY: {formatPounds(step.career.salary)}
-              {step.raise > 0 && ` (+${formatPounds(step.raise)})`}
-            </span>
-          </div>
-          {step.newTool && (
-            <p className="new-tool">
-              <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
-              {DESK_TOOLS[step.newTool].text}
-            </p>
-          )}
-          <ColleagueQuote note={step.note} />
-          <NewSouvenir caseId={caseDef.id} />
-        </section>
-      )}
-
-      {news && firstResult.verdict && (
-        <section aria-labelledby="aftermath-heading">
-          <h2 id="aftermath-heading" className="section-title" style={{ marginBottom: '18px' }}>
-            What Happened After Your First Report
-          </h2>
-          <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
-        </section>
-      )}
-
       {earlyShowings.length > 0 && (
         <section aria-labelledby="early-evidence-heading" data-testid="debrief-early-evidence">
-          <h2 id="early-evidence-heading" className="section-title" style={{ marginBottom: '8px' }}>
-            Evidence You Showed Too Early
+          <h2 id="early-evidence-heading" className="section-title">
+            Papers you showed too early
           </h2>
-          <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
-            Ask first, so the person commits to an answer. Then show the document that contradicts
-            it.
+          <p className="section-subtitle">
+            Ask first, so the person commits to an answer. Then show the paper that says something
+            else.
           </p>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '18px',
-            }}
-          >
+          <div className="early-papers">
             {earlyShowings.map(({ person, reaction, question, documentIds, recovered }) => (
-              <article
-                key={`${person.id}:${reaction.id}`}
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-card)',
-                  padding: '24px',
-                  backgroundColor: 'var(--bg-surface)',
-                  lineHeight: 1.5,
-                }}
-              >
-                <h3 style={{ margin: '0 0 10px', fontSize: '1.15rem' }}>{person.name}</h3>
-                <p style={{ margin: '0 0 8px', color: 'var(--text-muted)' }}>
-                  <strong>You showed:</strong>{' '}
-                  {documentIds.map((id) => documentTitle.get(id) ?? id).join(' · ')}
-                </p>
-                <p style={{ margin: '0 0 8px', color: 'var(--text-muted)' }}>
-                  <strong>Before asking:</strong> {question.prompt}
-                </p>
-                <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                  <strong>
-                    {recovered ? 'You recovered with another document:' : 'What you did not hear:'}
-                  </strong>{' '}
-                  “{reaction.reaction}”
-                </p>
+              <article key={`${person.id}:${reaction.id}`} className="early-paper paper-surface">
+                <div className="early-paper__face">
+                  <Portrait look={person.look} mood="reading" />
+                </div>
+                <div>
+                  <h3>{person.name}</h3>
+                  <p>
+                    You showed {documentIds.map((id) => documentTitle.get(id) ?? id).join(' and ')}{' '}
+                    before you asked: “{question.prompt}”
+                  </p>
+                  <p>
+                    <strong>
+                      {recovered ? 'You recovered with another document:' : 'What you did not hear:'}
+                    </strong>{' '}
+                    “{reaction.reaction}”
+                  </p>
+                </div>
               </article>
             ))}
           </div>
         </section>
       )}
 
-      {submission.clauseIds && (
-        <section aria-labelledby="clauses-heading" data-testid="debrief-clauses">
-          <h2 id="clauses-heading" className="section-title" style={{ marginBottom: '8px' }}>
-            Your Conditions
+      {news && firstResult.verdict && (
+        <section aria-labelledby="aftermath-heading">
+          <h2 id="aftermath-heading" className="section-title debrief__post">
+            What happened after your first report
           </h2>
-          <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
-            You used {submission.clauseIds.length} of {MAX_CLAUSES} picks. Verdict and conditions
-            together: {evaluation.verdictPoints} of {evaluation.maxVerdictPoints} points.
-            {isClean && ' There was no real problem to fix, so your picks cost nothing.'}
-            {evaluation.verdictAlignment === 'misaligned' &&
-              ' Conditions were the wrong verdict here, so no pick could earn anything.'}
-            {!isClean &&
-              evaluation.verdictAlignment !== 'misaligned' &&
-              evaluation.caught.length + evaluation.misjudged.length === 0 &&
-              ' With no real problem in your findings, 3 is the most that they can earn.'}
-          </p>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '18px',
-            }}
-          >
-            {clauseGroups.map(
-              ({ title, color, clauses }) =>
-                clauses &&
-                clauses.length > 0 && (
-                  <div
-                    key={title}
-                    style={{
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-card)',
-                      padding: '24px',
-                      backgroundColor: 'var(--bg-surface)',
-                    }}
-                  >
-                    <h3 className="mono-kicker" style={{ margin: 0, color }}>
-                      {title}
-                    </h3>
-                    {clauses.map((c) => (
-                      <div key={c.clauseId} style={{ marginTop: '14px', lineHeight: 1.5 }}>
-                        <strong>{clauseText.get(c.clauseId)}</strong>
-                        <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
-                          {c.explanation}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )
-            )}
-          </div>
+          <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
         </section>
       )}
 
-      {/* Arguable Verdict & Side-by-Side Rationale Comparison */}
-      <section
-        aria-labelledby="rationale-comparison-heading"
-        style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
-      >
-        <h2 id="rationale-comparison-heading" className="section-title">
-          Verdict Debate &amp; Rationale Comparison
-        </h2>
+      <section className="debrief__more" aria-label="More about this case">
         <details className="fold">
-          <summary>COMPARE YOUR REASONS WITH THE MODEL ANSWER</summary>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-              gap: '18px',
-            }}
-          >
-            <div
-              style={{
-                border: '1px solid var(--border-hairline)',
-                borderRadius: 'var(--radius-card)',
-                padding: '24px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <div className="mono-kicker" style={{ color: 'var(--accent-mint)', marginBottom: '8px' }}>
-                STRONGEST CASE FOR {VERDICT_DISPLAY[solution.verdict.recommended]}
-              </div>
-              <p style={{ margin: '0 0 16px', lineHeight: 1.55 }}>
-                {solution.verdict.caseForRecommended}
+          <summary>Compare your reasons with the model answer</summary>
+          <div className="reasons">
+            <article className="paper-surface">
+              <h3>What you wrote</h3>
+              {submission.conditions.trim() && (
+                <p>
+                  <strong>{submission.clauseIds ? 'Your note' : 'Your conditions'}:</strong>{' '}
+                  {submission.conditions}
+                </p>
+              )}
+              <p className="reasons__words">
+                {submission.rationale.trim() || 'You gave no reasons in writing.'}
               </p>
+              <p className="reasons__small">Nobody marks this part. Compare it yourself.</p>
+            </article>
+            <article className="paper-surface">
+              <h3>What a senior analyst wrote</h3>
+              <p className="reasons__words">{solution.verdict.modelRationale}</p>
+            </article>
+            <article className="paper-surface">
+              <h3>The strongest case for “{VERDICT_LABELS[solution.verdict.recommended]}”</h3>
+              <p>{solution.verdict.caseForRecommended}</p>
               {solution.verdict.expectedConditions.length > 0 && (
                 <>
-                  <div
-                    className="mono-timestamp"
-                    style={{ color: 'var(--text-secondary)', marginBottom: '6px' }}
-                  >
-                    KEY REMEDIATION CONDITIONS
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                  <h4>The conditions that matter most</h4>
+                  <ul>
                     {solution.verdict.expectedConditions.map((c) => (
                       <li key={c}>{c}</li>
                     ))}
                   </ul>
                 </>
               )}
-            </div>
-
-            <div
-              style={{
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-card)',
-                padding: '24px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <div className="mono-kicker" style={{ color: 'var(--accent-amber)', marginBottom: '8px' }}>
+            </article>
+            <article className="paper-surface">
+              <h3>
                 {solution.verdict.arguableAlternative
-                  ? `COUNTER-CASE FOR ${VERDICT_DISPLAY[solution.verdict.arguableAlternative]}`
-                  : 'WHY THE OTHER VERDICTS FAIL'}
-              </div>
-              <p style={{ margin: 0, lineHeight: 1.55 }}>{solution.verdict.caseAgainstRecommended}</p>
-            </div>
-          </div>
-
-          {/* Side-by-side Your Rationale vs Model Rationale */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-              gap: '18px',
-            }}
-          >
-            <div
-              style={{
-                border: '1px solid var(--border-hairline)',
-                borderRadius: 'var(--radius-card)',
-                padding: '24px',
-                backgroundColor: 'var(--bg-canvas)',
-              }}
-            >
-              <div className="mono-kicker" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
-                YOUR WRITTEN RATIONALE (SELF-COMPARISON — NOT AUTO-MARKED)
-              </div>
-              <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '10px' }}>
-                VERDICT FILED: {VERDICT_DISPLAY[submission.verdict]}
-              </div>
-              {submission.conditions.trim() && (
-                <p style={{ margin: '0 0 12px', fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-                  <strong>{submission.clauseIds ? 'Your Note' : 'Your Conditions'}:</strong> {submission.conditions}
-                </p>
-              )}
-              <p
-                style={{
-                  margin: 0,
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '1.04rem',
-                  lineHeight: 1.6,
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {submission.rationale.trim() || 'No written rationale entered.'}
-              </p>
-            </div>
-
-            <div
-              className="paper-surface"
-              style={{
-                border: '1px solid #cfc8b6',
-                boxShadow: '0 3px 0 #dfd9c8, 0 6px 0 #c8c0ab',
-                borderRadius: 'var(--radius-card)',
-                padding: '24px',
-              }}
-            >
-              <div
-                className="mono-kicker"
-                style={{ color: 'var(--sheet-ink-secondary)', marginBottom: '8px' }}
-              >
-                MODEL ANALYST RATIONALE
-              </div>
-              <div
-                className="mono-timestamp"
-                style={{ color: 'var(--sheet-ink-muted)', marginBottom: '10px' }}
-              >
-                REFERENCE CALL: {VERDICT_DISPLAY[solution.verdict.recommended]}
-              </div>
-              <p
-                style={{
-                  margin: 0,
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '1.04rem',
-                  lineHeight: 1.6,
-                }}
-              >
-                {solution.verdict.modelRationale}
-              </p>
-            </div>
+                  ? `The case for “${VERDICT_LABELS[solution.verdict.arguableAlternative]}”`
+                  : 'Why the other verdicts fail'}
+              </h3>
+              <p>{solution.verdict.caseAgainstRecommended}</p>
+            </article>
           </div>
         </details>
-      </section>
 
-      {/* Detailed Findings Trail: Caught, Misjudged, Missed */}
-      <section
-        aria-labelledby="findings-trail-heading"
-        style={{ overflowWrap: 'anywhere', display: 'flex', flexDirection: 'column', gap: '18px' }}
-      >
-        <h2 id="findings-trail-heading" className="section-title">
-          Findings &amp; Trail of Evidence
-        </h2>
-
-        {isClean && (
-          <p style={{ margin: 0, lineHeight: 1.55 }}>
-            There was nothing to find. This supplier’s paperwork holds up, and a report with no
-            findings was the right one.
-          </p>
-        )}
-
-        {evaluation.caught.map(({ solutionFinding: sf, playerFinding, notes }) => (
-          <FindingDebriefCard
-            key={sf.id}
-            badgeLabel="CAUGHT"
-            badgeClass="pill-tag--mint"
-            finding={sf}
-            playerFinding={playerFinding}
-            verdict={submission.verdict}
-            sourceNames={sourceNames}
-            extraNotes={notes}
-          />
-        ))}
-
-        {evaluation.misjudged.map(({ solutionFinding: sf, playerFinding, issues }) => (
-          <FindingDebriefCard
-            key={sf.id}
-            badgeLabel="MISJUDGED"
-            badgeClass="pill-tag--amber"
-            finding={sf}
-            playerFinding={playerFinding}
-            verdict={submission.verdict}
-            sourceNames={sourceNames}
-            extraNotes={issues}
-          />
-        ))}
-
-        {evaluation.missed.map((sf) => (
-          <FindingDebriefCard
-            key={sf.id}
-            badgeLabel="MISSED"
-            badgeClass="pill-tag--uv"
-            finding={sf}
-            verdict={submission.verdict}
-            sourceNames={sourceNames}
-            extraNotes={[]}
-          />
-        ))}
-      </section>
-
-      {/* Wrongly Accused */}
-      {evaluation.wronglyAccused.length > 0 && (
-        <section
-          aria-labelledby="wrongly-accused-heading"
-          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-        >
-          <h2 id="wrongly-accused-heading" className="section-title">
-            Wrongly Accused ({evaluation.wronglyAccused.length})
-          </h2>
-          {evaluation.wronglyAccused.map((wa, idx) => (
-            <article
-              key={wa.playerFinding.id}
-              style={{
-                border: '1px solid var(--accent-coral)',
-                borderRadius: 'var(--radius-card)',
-                padding: '20px 24px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
-                <span className="pill-tag pill-tag--coral">FALSE ACCUSATION #{idx + 1}</span>
-                <ConfidenceTag confidence={wa.playerFinding.confidence} />
-                <span className="mono-timestamp" style={{ color: 'var(--text-secondary)' }}>
-                  −{wa.penaltyPoints} PTS
-                </span>
-              </div>
-              <p style={{ margin: '0 0 8px', fontSize: '0.93rem', color: 'var(--text-muted)' }}>
-                <strong>Your claim:</strong> {claimMap.get(wa.playerFinding.claimPartId)} /{' '}
-                {evidenceMap.get(wa.playerFinding.evidencePartId)}
-              </p>
-              <p style={{ margin: '0 0 8px', lineHeight: 1.5 }}>{wa.reason}</p>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {wa.playerFinding.pinIds.map((pid) => {
-                  const meta = pinRegistry.get(pid);
-                  return (
-                    <span key={pid} className="pill-tag pill-tag--outline">
-                      {meta ? `${meta.sourceCode} · ${pinPlace(meta)}` : pid}
-                    </span>
-                  );
-                })}
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
-
-      {evaluation.duplicates.length > 0 && (
-        <section
-          aria-labelledby="duplicates-heading"
-          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-        >
-          <h2 id="duplicates-heading" className="section-title">
-            Reported More Than Once ({evaluation.duplicates.length})
-          </h2>
-          {evaluation.duplicates.map(({ solutionFinding, playerFinding }) => (
-            <article
-              key={playerFinding.id}
-              style={{
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-card)',
-                padding: '20px 24px',
-                backgroundColor: 'var(--bg-surface)',
-              }}
-            >
-              <span className="pill-tag pill-tag--outline">DUPLICATE · 0 PTS</span>
-              <p style={{ margin: '10px 0 0', lineHeight: 1.5 }}>
-                Another of your findings already covers <strong>{solutionFinding.title}</strong>, so
-                this one neither earned nor cost points.
-              </p>
-            </article>
-          ))}
-        </section>
-      )}
-
-      {/* Benign Red Herrings & Working Controls */}
-      <section
-        aria-labelledby="controls-herrings-heading"
-        style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-      >
-        <h2 id="controls-herrings-heading" className="section-title">
-          What Turned Out Fine &amp; Controls That Work
-        </h2>
         <details className="fold">
           <summary>
-            SHOW ALL {solution.falseAlarms.length + solution.workingControls.length}
+            See what looked bad but was fine, and the controls that work (
+            {solution.falseAlarms.length + solution.workingControls.length})
           </summary>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '16px',
-            }}
-          >
+          <div className="reasons">
             {solution.falseAlarms.map((fa) => (
-              <div
-                key={fa.id}
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-card)',
-                  padding: '20px',
-                  backgroundColor: 'var(--bg-surface)',
-                }}
-              >
-                <span className="pill-tag pill-tag--amber">LOOKED BAD · TURNED OUT FINE</span>
-                <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{fa.title}</h3>
-                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                  {fa.explanation}
-                </p>
-              </div>
+              <article key={fa.id} className="paper-surface">
+                <span className="pill-tag pill-tag--amber">Looked bad, was fine</span>
+                <h3>{fa.title}</h3>
+                <p>{fa.explanation}</p>
+              </article>
             ))}
-
             {solution.workingControls.map((wc) => (
-              <div
-                key={wc.id}
-                style={{
-                  border: '1px solid var(--accent-mint)',
-                  borderRadius: 'var(--radius-card)',
-                  padding: '20px',
-                  backgroundColor: 'var(--bg-surface)',
-                }}
-              >
-                <span className="pill-tag pill-tag--mint">VERIFIED WORKING CONTROL</span>
-                <h3 style={{ margin: '10px 0 8px', fontSize: '1.15rem' }}>{wc.title}</h3>
-                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
-                  {wc.explanation}
-                </p>
-              </div>
+              <article key={wc.id} className="paper-surface">
+                <span className="pill-tag pill-tag--mint">A control that works</span>
+                <h3>{wc.title}</h3>
+                <p>{wc.explanation}</p>
+              </article>
             ))}
           </div>
         </details>
@@ -865,28 +539,30 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         {nextCase ? (
           <>
             <h2 id="next-case-heading" className="section-title">
-              Next on Your Desk
+              Next on your desk
             </h2>
-            <p className="next-case__hook">{nextCase.briefLeadText}</p>
-            <ul className="case-drawer">
-              <li>
-                <CaseFolder
-                  tile={readTile(cases, nextCase, completedIds, results)}
-                  onChooseCase={onChooseCase}
-                />
-              </li>
-            </ul>
+            <div className="next-case__pair">
+              <ul className="case-drawer case-drawer--desk">
+                <li>
+                  <CaseFolder
+                    tile={readTile(cases, nextCase, completedIds, results)}
+                    onChooseCase={onChooseCase}
+                  />
+                </li>
+              </ul>
+              <p className="next-case__hook">“{nextCase.briefLeadText}”</p>
+            </div>
           </>
         ) : (
           <>
             <h2 id="next-case-heading" className="section-title">
-              The Cabinet Is Empty
+              The cabinet is empty
             </h2>
-            <p className="next-case__hook">
+            <p className="section-subtitle">
               You have finished every case. The intake tray, on the other hand, is never empty.
             </p>
             <button type="button" className="btn-mint" onClick={onOpenIntake}>
-              START A SHIFT AT THE TRAY
+              Start a shift at the tray
             </button>
           </>
         )}
@@ -895,164 +571,106 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
 };
 
-const ConfidenceTag: React.FC<{ confidence?: Confidence }> = ({ confidence }) =>
-  confidence ? (
-    <span className="pill-tag pill-tag--outline">YOU SAID: {confidence.toUpperCase()}</span>
-  ) : null;
+/** One line of the marked report: the stamp and the points in the margin, and the reasons beside them. */
+const Marked: React.FC<{
+  mark: keyof typeof MARKS;
+  points: string;
+  said?: Confidence;
+  title: React.ReactNode;
+  notes?: readonly string[];
+  children?: React.ReactNode;
+}> = ({ mark, points, said, title, notes = [], children }) => (
+  <li className="marked">
+    <div className="marked__margin">
+      <span className={`marked__stamp marked__stamp--${mark}`}>{MARKS[mark]}</span>
+      <strong className="marked__points">{points}</strong>
+      {said && <span className="marked__said">You said: {said}</span>}
+    </div>
+    <div className="marked__text">
+      <h3>{title}</h3>
+      {notes.map((note) => (
+        <p key={note} className="marked__note">
+          {note}
+        </p>
+      ))}
+      {children}
+    </div>
+  </li>
+);
 
-const FindingDebriefCard: React.FC<{
-  badgeLabel: string;
-  badgeClass: string;
+const Explained: React.FC<{
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
   playerFinding?: PlayerFinding;
   verdict: VerdictChoice;
   sourceNames: ReadonlyMap<string, string>;
-  extraNotes: string[];
-}> = ({
-  badgeLabel,
-  badgeClass,
-  finding,
-  playerFinding,
-  verdict,
-  sourceNames,
-  extraNotes,
-}) => {
+}> = ({ finding, playerFinding, verdict, sourceNames }) => {
   const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
+  const guide = CSF_GUIDE[finding.csfSubcategoryId];
   return (
-  <article
-    style={{
-      border: '1px solid var(--border-hairline)',
-      borderRadius: 'var(--radius-card)',
-      padding: '24px',
-      backgroundColor: 'var(--bg-surface)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '14px',
-    }}
-  >
-    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-      <span className={`pill-tag ${badgeClass}`}>{badgeLabel}</span>
-      <ConfidenceTag confidence={playerFinding?.confidence} />
-      <span className="pill-tag pill-tag--outline">
-        RISK: {finding.likelihood.toUpperCase()} / {finding.impact.toUpperCase()}
-      </span>
-      <span className="pill-tag pill-tag--uv">
-        NIST CSF 2.0 · {finding.csfSubcategoryId}
-      </span>
-    </div>
-
-    <h3 style={{ margin: 0, fontSize: '1.35rem' }}>{finding.title}</h3>
-
-    <p style={{ margin: 0, lineHeight: 1.55 }}><Glossed text={finding.debriefNarrative} /></p>
-
-    {extraNotes.length > 0 && (
-      <ul
-        style={{
-          margin: 0,
-          paddingLeft: '20px',
-          color: 'var(--accent-amber)',
-          fontSize: '0.9rem',
-        }}
-      >
-        {extraNotes.map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
-    )}
-
-    <details className="fold">
-      <summary>THE EVIDENCE, THE RATING AND THE CONTROLS</summary>
-      <div
-        style={{
-          padding: '12px 16px',
-          backgroundColor: 'var(--bg-canvas)',
-          borderLeft: '3px solid var(--accent-mint)',
-          fontSize: '0.9rem',
-        }}
-      >
-        <strong>{finding.csfSubcategoryId}:</strong> {finding.csfSubcategoryText}
-      </div>
-
-      <dl className="debrief-reasons">
-        <div>
-          <dt>
-            <Term name="likelihood">LIKELIHOOD</Term>
-          </dt>
-          <dd>
-            <Glossed text={finding.likelihoodReason} />
-          </dd>
-        </div>
-        <div>
-          <dt>
-            <Term name="impact">IMPACT</Term>
-          </dt>
-          <dd>
-            <Glossed text={finding.impactReason} />
-          </dd>
-        </div>
-        <div>
-          <dt>WHY {CSF_FUNCTION_NAMES[finding.csfFunction].toUpperCase()}</dt>
-          <dd>{CSF_GUIDE[finding.csfSubcategoryId].why}</dd>
-        </div>
-        <div>
-          <dt>
-            CLOSEST <Term name="ISO 27001">ISO 27001:2022</Term> CONTROLS
-          </dt>
-          <dd>{CSF_GUIDE[finding.csfSubcategoryId].iso.join('; ')}</dd>
-        </div>
-        {finding.ukGdpr && (
+    <>
+      <p>
+        <Glossed text={finding.debriefNarrative} />
+      </p>
+      <details className="fold">
+        <summary>The evidence, the rating and the controls</summary>
+        <h4>Where it showed</h4>
+        <ul className="marked__trail">
+          {finding.evidenceGroups.map((grp) => (
+            <li key={grp.sourceId}>
+              <strong>{sourceNames.get(grp.sourceId) ?? grp.sourceId}</strong> {grp.explanation}
+            </li>
+          ))}
+        </ul>
+        <dl className="debrief-reasons">
           <div>
             <dt>
-              <Term name="UK GDPR">UK GDPR</Term>
-            </dt>
-            <dd>{finding.ukGdpr}</dd>
-          </div>
-        )}
-        {playerFinding && treatmentNotes.length > 0 && (
-          <div>
-            <dt>
-              YOUR <Term name="risk treatment">PLAN</Term>
+              <Term name="likelihood">Likelihood</Term>: {finding.likelihood}
             </dt>
             <dd>
-              {playerFinding.treatment && `${TREATMENTS[playerFinding.treatment]}. `}
-              {treatmentNotes.join(' ')}
+              <Glossed text={finding.likelihoodReason} />
             </dd>
           </div>
-        )}
-      </dl>
-
-      <div>
-        <div className="mono-timestamp" style={{ color: 'var(--text-secondary)', marginBottom: '8px' }}>
-          INDEPENDENT EVIDENCE TRAIL
-        </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-            gap: '10px',
-          }}
-        >
-          {finding.evidenceGroups.map((grp) => (
-            <div
-              key={grp.sourceId}
-              style={{
-                padding: '12px',
-                borderRadius: '12px',
-                border: '1px solid var(--border-quiet)',
-                backgroundColor: 'var(--bg-canvas)',
-                fontSize: '0.86rem',
-                lineHeight: 1.45,
-              }}
-            >
-              <div className="mono-timestamp" style={{ color: 'var(--accent-mint)', marginBottom: '4px' }}>
-                {sourceNames.get(grp.sourceId) ?? grp.sourceId}
-              </div>
-              {grp.explanation}
+          <div>
+            <dt>
+              <Term name="impact">Impact</Term>: {finding.impact}
+            </dt>
+            <dd>
+              <Glossed text={finding.impactReason} />
+            </dd>
+          </div>
+          <div>
+            <dt>Why {CSF_FUNCTION_NAMES[finding.csfFunction]}</dt>
+            <dd>
+              {guide.why} ({finding.csfSubcategoryId}: {finding.csfSubcategoryText})
+            </dd>
+          </div>
+          <div>
+            <dt>
+              Closest <Term name="ISO 27001">ISO 27001:2022</Term> controls
+            </dt>
+            <dd>{guide.iso.join('; ')}</dd>
+          </div>
+          {finding.ukGdpr && (
+            <div>
+              <dt>
+                <Term name="UK GDPR">UK GDPR</Term>
+              </dt>
+              <dd>{finding.ukGdpr}</dd>
             </div>
-          ))}
-        </div>
-      </div>
-    </details>
-  </article>
+          )}
+          {playerFinding && treatmentNotes.length > 0 && (
+            <div>
+              <dt>
+                Your <Term name="risk treatment">plan</Term>
+              </dt>
+              <dd>
+                {playerFinding.treatment && `${TREATMENTS[playerFinding.treatment]}. `}
+                {treatmentNotes.join(' ')}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </details>
+    </>
   );
 };

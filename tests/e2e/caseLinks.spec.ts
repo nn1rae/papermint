@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { chooseVerdict, deskHeading as desk, fileReport, hearCommittee, startWork } from './play';
 
 const [mine, linked] = CASE_POOL;
 const tile = (page: Page, id: string) => page.locator(`[data-case-id="${id}"]`);
-const brief = (page: Page) => page.locator('.opening-quote');
-const desk = (page: Page) => page.getByRole('heading', { name: 'Evidence on Your Desk' });
+const brief = (page: Page) => page.locator('.brief__words');
 const savedPins = (page: Page) =>
   page.evaluate(
     (id) => JSON.parse(localStorage.getItem(`due-diligence:state:v1:${id}`)!).pins.length,
@@ -22,7 +22,7 @@ async function startMine(page: Page) {
   await page.goto('/');
   await tile(page, mine.id).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+  await startWork(page);
   await page.locator('[data-doc-id]').first().click();
   await page.locator('.white-sheet [data-pin-id]').first().click();
   await page.keyboard.press('Escape');
@@ -44,8 +44,8 @@ for (const width of [360, 1280]) {
         browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']
       );
       await page.goto('/');
-      await page.getByRole('button', { name: 'SHARE A CASE' }).click();
-      const menu = page.getByRole('dialog', { name: 'Share a Case' });
+      await page.getByRole('button', { name: 'Share a case' }).click();
+      const menu = page.getByRole('dialog', { name: 'Share a case' });
       const choose = (title: string) => menu.getByRole('button', { name: title }).click();
       await expect(menu.getByRole('listitem')).toHaveCount(CASE_POOL.length);
       await shoot(page, `menu-${width}`);
@@ -76,7 +76,7 @@ for (const width of [360, 1280]) {
       await choose(mine.title);
       await expect(byHand).toHaveValue(link.replace(linked.id, mine.id));
       await expect(byHand).toBeFocused();
-      await menu.getByRole('button', { name: 'CLOSE' }).click();
+      await menu.getByRole('button', { name: 'Close' }).click();
       await expect(menu).toHaveCount(0);
 
       const friend = await context.newPage();
@@ -97,7 +97,7 @@ for (const width of [360, 1280]) {
       await shoot(page, `bad-link-${width}`);
       await tile(page, linked.id).click();
       await expect(brief(page)).toContainText(linked.briefLeadText);
-      await page.getByRole('button', { name: /ALL CASES/i }).click();
+      await page.getByRole('button', { name: 'All cases' }).click();
       await expect(tile(page, linked.id)).toBeVisible();
       await expect(message).toHaveCount(0);
 
@@ -118,24 +118,24 @@ for (const width of [360, 1280]) {
       await expect(question).toContainText(`“${mine.title}” stays saved`);
       await fits(page);
       await shoot(page, `question-${width}`);
-      await question.getByRole('button', { name: 'KEEP IT' }).click();
+      await question.getByRole('button', { name: 'Keep it' }).click();
       await expect(desk(page)).toBeVisible();
       await page.reload();
       await expect(desk(page)).toBeVisible();
       await expect(question).toHaveCount(0);
 
       await pasteLink(page, linked.id);
-      await question.getByRole('button', { name: 'LEAVE IT' }).click();
+      await question.getByRole('button', { name: 'Leave it' }).click();
       await expect(brief(page)).toContainText(linked.briefLeadText);
       expect(await savedPins(page)).toBe(1);
 
       // The linked case has only its brief open, so there is nothing to ask about.
       await pasteLink(page, mine.id);
       await expect(desk(page)).toBeVisible();
-      await expect(page.getByRole('button', { name: /BOARD/ }).first()).toContainText('1');
+      await expect(page.locator('.nav-tab', { hasText: 'Board' })).toContainText('1');
       await pasteLink(page, 'no-such-case');
       await expect(page.getByText('That link does not match any case.')).toBeVisible();
-      await expect(tile(page, mine.id)).toContainText('IN PROGRESS');
+      await expect(tile(page, mine.id)).toContainText('In progress');
       expect(await savedPins(page)).toBe(1);
     });
   });
@@ -152,7 +152,7 @@ test('a link asks before leaving a case that the browser refuses to save', async
   for (const id of [linked.id, 'no-such-case']) {
     await pasteLink(page, id);
     await expect(question).toContainText('you would lose your work');
-    await question.getByRole('button', { name: 'KEEP IT' }).click();
+    await question.getByRole('button', { name: 'Keep it' }).click();
     // Off the page, and not only hidden, before the next link.
     await expect(page.locator('dialog')).toHaveCount(0);
     await expect(desk(page)).toBeVisible();
@@ -172,30 +172,23 @@ test('the question from a link waits for the startup animation', async ({ page }
 
 test('a link to a finished case shows its debrief, and a replay leaves the first score alone', async ({ page }) => {
   const results = () => page.evaluate(() => localStorage.getItem('papermint:case-results:v1'));
-  const submit = async () => {
-    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
-    await page.getByRole('button', { name: /FINDINGS & VERDICT/i }).click();
-    await page.getByRole('button', { name: '2. VERDICT' }).click();
-  };
-  const seal = async (verdict: number) => {
-    await page.getByRole('radio').nth(verdict).click();
-    await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
-    await page.getByRole('button', { name: /CONFIRM & SEAL REPORT/i }).click();
-    await page.getByRole('button', { name: /REVEAL COMMITTEE DEBRIEF/i }).click();
+  const file = async (verdict: number) => {
+    await startWork(page);
+    await chooseVerdict(page, verdict);
+    await fileReport(page);
+    await hearCommittee(page);
     await expect(page.getByTestId('debrief-screen')).toBeVisible();
   };
   await page.goto(`/#case=${linked.id}`);
-  await submit();
-  await seal(0);
+  await file(0);
   const first = await results();
   expect(first).toContain(linked.id);
 
-  await page.getByRole('button', { name: /ALL CASES/i }).click();
+  await page.getByRole('button', { name: 'All cases' }).click();
   await pasteLink(page, linked.id);
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'PLAY AGAIN', exact: true }).click();
-  await page.getByRole('button', { name: 'DELETE AND PLAY AGAIN' }).click();
-  await submit();
-  await seal(2);
+  await page.getByRole('button', { name: 'Play again', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete and play again' }).click();
+  await file(2);
   expect(await results()).toBe(first);
 });

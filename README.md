@@ -13,19 +13,19 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 1. **Read.** Questionnaires, policies, emails, logs, network diagrams and certificates. Reading is free.
 2. **Pin.** Any line, table row or diagram node can go on your evidence board.
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
-4. **Interview.** Ask questions, or put a pinned item in front of someone and see how they react.
-5. **Write findings.** Join at least two pieces of evidence to a statement, then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
+4. **Interview.** Ask questions, or put a pinned line on the table and see how they react. A paper that brings out nothing new costs a sip of their tea, and when the cup is empty they look at no more papers that day.
+5. **Write findings.** Fill the gaps in a sentence with strips of paper, and clip at least two pins to it as proof. Then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
 6. **Decide.** You submit your report once. The committee stamps your findings one at a time. The debrief then shows what you caught, missed and got wrong, why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
 
 You can also give each finding a treatment, an owner, a date and a residual risk. They are not scored, but they fill the risk register in the report that you can print or save as a PDF.
 
-Words with a dotted underline explain themselves when you point at them. **TERMS** lists them all.
+Words with a dotted underline explain themselves when you point at them. **Terms** lists them all.
 
-**SETTINGS** has the sound, the volume, the room atmosphere, less motion, larger text and a button that clears your saved data.
+The office starts each day in daylight and ends it by lamplight. **Settings** can keep it light or dark, and has the sound, the volume, the room atmosphere, less motion, larger text and a button that clears your saved data.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
-![The evidence desk with ten unread documents](docs/desk.png)
+![The desk with a planner for the week and ten unread files](docs/desk.png)
 
 Promotions bring tools for your desk: a file search, then a side-by-side view, then a timeline of every date. They only cover files you have already opened, so they save effort without giving hints.
 
@@ -33,7 +33,7 @@ Between cases there is **the intake tray**, an endless pile of one-page forms. P
 
 Choose any of the sixteen full cases or eighteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
-To send someone a case, select **SHARE A CASE** at the bottom of the case list and choose it. This copies its link. The [facilitator guide](docs/FACILITATOR_GUIDE.md) has a session plan and discussion questions for teachers and security teams.
+To send someone a case, select **Share a case** at the bottom of the case list and choose it. This copies its link. The [facilitator guide](docs/FACILITATOR_GUIDE.md) has a session plan and discussion questions for teachers and security teams.
 
 > [!WARNING]
 > **Spoilers:** the files in `case/` hold the full case text. The solutions are encoded so you don't read them by accident, but that is not security. Play first.
@@ -76,11 +76,11 @@ It is built with React, TypeScript, Vite and plain CSS.
 
 ## Add a definition
 
-Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the word wherever it appears and adds it to the **TERMS** window. Say only what the word means, never what to look for.
+Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the word wherever it appears and adds it to the **Terms** window. Say only what the word means, never what to look for.
 
 ## Add a case
 
-1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
+1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Every person in it needs a `look`, which is how the game draws them. Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
 4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.
@@ -93,6 +93,6 @@ Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.ym
 
 ## Credits and licence
 
-The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Newsreader, Space Grotesk and Space Mono) are under the [SIL Open Font License](public/fonts-OFL.txt). The rain is [Rain on Window Loop](https://opengameart.org/content/rain-on-window-loop) by alxl, under CC0.
+The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Cabin, Courier Prime and Newsreader) are under the [SIL Open Font License](public/fonts-OFL.txt). The rain is [Rain on Window Loop](https://opengameart.org/content/rain-on-window-loop) by alxl, under CC0.
 
-The visual style started from the Verge-inspired reference in [awesome-design-md](https://github.com/VoltAgent/awesome-design-md).
+The first version's look started from the Verge-inspired reference in [awesome-design-md](https://github.com/VoltAgent/awesome-design-md).
