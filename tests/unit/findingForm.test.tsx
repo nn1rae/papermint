@@ -112,4 +112,16 @@ describe('Finding form', () => {
     act(() => submit().click());
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining(finding));
   });
+
+  it('keeps the note on conditions open when its text is cleared', () => {
+    open({ draftVerdict: 'approve_with_conditions', draftConditions: 'x' });
+    act(() => [...page.querySelectorAll('button')].find((b) => b.textContent === '2. VERDICT')!.click());
+    const note = page.querySelector<HTMLTextAreaElement>('#conditions-textarea')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(note, '');
+      note.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(note.value).toBe('');
+    expect(note.closest('details')!.open).toBe(true);
+  });
 });

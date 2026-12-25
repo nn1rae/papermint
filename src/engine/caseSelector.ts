@@ -52,33 +52,45 @@ export function markCaseCompleted(caseId: string): void {
 export function loadCaseResults(): Record<string, CaseResult> {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(CASE_RESULTS_STORAGE_KEY) ?? '{}');
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    // One damaged result would otherwise leave the whole case list blank.
+    return Object.fromEntries(
+      Object.entries<CaseResult>(parsed ?? {}).filter(
+        ([, r]) =>
+          Number.isFinite(r?.score) &&
+          r.confidence?.hunch &&
+          r.confidence.likely &&
+          r.confidence.certain
+      )
+    );
   } catch {
     return {};
   }
 }
 
-export function saveCaseResult(caseId: string, result: CaseResult): void {
+/** Returns false when the browser refuses to store the result. */
+export function saveCaseResult(caseId: string, result: CaseResult): boolean {
   try {
     window.localStorage.setItem(
       CASE_RESULTS_STORAGE_KEY,
       JSON.stringify({ ...loadCaseResults(), [caseId]: result })
     );
+    return true;
   } catch {
-    // Ignore storage errors
+    return false;
   }
 }
 
 /**
  * Stores the result of a first run. Replays are ignored, because the debrief has already
- * given the answers away. Call before `markCaseCompleted`.
+ * given the answers away. Call before `markCaseCompleted`, and only call that when this returns
+ * true: it returns false when the browser refuses to store the result.
  */
 export function recordFirstResult(
   caseId: string,
   evaluation: DebriefEvaluation,
   submission: PlayerSubmission
-): void {
-  if (loadCompletedCaseIds().includes(caseId)) return;
+): boolean {
+  if (loadCompletedCaseIds().includes(caseId) || loadCaseResults()[caseId]) return true;
   const result: CaseResult = {
     score: evaluation.normalizedScore,
     caught: evaluation.caught.length,
@@ -94,7 +106,7 @@ export function recordFirstResult(
     })),
     judgements: listJudgements(evaluation),
   };
-  saveCaseResult(caseId, result);
+  return saveCaseResult(caseId, result);
 }
 
 const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;

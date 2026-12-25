@@ -153,6 +153,22 @@ function PlanSelect<Key extends string>({
   );
 }
 
+/** Opens once it holds something. It then stays open, so clearing a field does not hide it. */
+const Fold: React.FC<{ summary: string; filled: boolean; children: React.ReactNode }> = ({
+  summary,
+  filled,
+  children,
+}) => {
+  const [wasFilled, setWasFilled] = useState(filled);
+  if (filled && !wasFilled) setWasFilled(true);
+  return (
+    <details className="fold" open={wasFilled}>
+      <summary>{summary}</summary>
+      {children}
+    </details>
+  );
+};
+
 // Clauses are sentences, so they drop the button font's capitals and centring.
 const CLAUSE_BUTTON_STYLE: React.CSSProperties = {
   justifyContent: 'flex-start',
@@ -763,8 +779,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   </div>
                 </div>
 
-                <details className="fold" open={Boolean(treatment || owner || due || residual)}>
-                  <summary>5. WHAT SHOULD HAPPEN NEXT? (OPTIONAL, NOT SCORED)</summary>
+                <Fold
+                  summary="5. WHAT SHOULD HAPPEN NEXT? (OPTIONAL, NOT SCORED)"
+                  filled={Boolean(treatment || owner || due || residual)}
+                >
                   <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                     Your plan goes into the risk register in your report. The debrief comments on it.
                   </p>
@@ -807,7 +825,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       onChange={(value) => updateDraft({ residual: value })}
                     />
                   </div>
-                </details>
+                </Fold>
 
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                   <button type="submit" className="btn-mint" disabled={stillNeeded.length > 0}>
@@ -1000,8 +1018,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   </div>
                 </div>
               )}
-              <details className="fold" open={Boolean(state.draftConditions)}>
-                <summary>NOTE ON CONDITIONS (OPTIONAL, NOT SCORED)</summary>
+              <Fold
+                summary="NOTE ON CONDITIONS (OPTIONAL, NOT SCORED)"
+                filled={Boolean(state.draftConditions)}
+              >
                 <textarea
                   id="conditions-textarea"
                   aria-label="Note on conditions"
@@ -1012,7 +1032,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   value={state.draftConditions}
                   onChange={(e) => onUpdateDraft({ draftConditions: e.target.value })}
                 />
-              </details>
+              </Fold>
             </div>
           )}
 
@@ -1067,7 +1087,12 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     )}
                     LOCK &amp; FILE REPORT? CANNOT BE UNDONE.
                   </span>
-                  <button type="button" className="btn-mint" onClick={onSubmitFinalReport}>
+                  <button
+                    type="button"
+                    className="btn-mint"
+                    // This appears where the last button was, so a double click must not file.
+                    onClick={(e) => e.detail < 2 && onSubmitFinalReport()}
+                  >
                     CONFIRM &amp; SEAL REPORT
                   </button>
                   <button

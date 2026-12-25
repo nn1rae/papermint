@@ -67,20 +67,55 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
   };
 }
 
+const LISTS = [
+  'unlockedDocumentIds',
+  'openedDocumentIds',
+  'completedRequestIds',
+  'unlockedPersonIds',
+  'askedQuestionIds',
+  'triggeredReactionKeys',
+  'groups',
+  'connections',
+  'findings',
+  'timelineLog',
+] as const;
+const isList = (value: unknown) => Array.isArray(value) && value.every((item) => item != null);
+
 /** The saved game of a case, or null when there is none that can be used. */
 export function loadSavedGame(caseId: string): GameState | null {
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
-    return parsed?.caseId === caseId && Array.isArray(parsed.pins) ? parsed : null;
+    // Only what would crash the game counts as damage. `loadGameState` fills in missing parts.
+    const usable =
+      parsed?.caseId === caseId &&
+      isList(parsed.pins) &&
+      LISTS.every((key) => parsed[key] === undefined || isList(parsed[key])) &&
+      parsed.transcripts !== null;
+    return usable ? parsed : null;
   } catch {
     return null;
   }
 }
 
-export const loadGameState = (caseDef: CaseDefinition): GameState =>
-  loadSavedGame(caseDef.id) ?? createInitialGameState(caseDef);
+/** The save of a case as the browser stored it, when there is one that cannot be used. */
+export function readDamagedSave(caseId: string): string | null {
+  try {
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseId}`);
+    return raw && !loadSavedGame(caseId) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Fills in anything that the save is missing, or the case could not be opened at all. */
+export function loadGameState(caseDef: CaseDefinition): GameState {
+  const fresh = createInitialGameState(caseDef);
+  const saved = loadSavedGame(caseDef.id);
+  // A save without `midweek` is from before events, and must not get one.
+  return saved ? { ...fresh, midweek: undefined, ...saved } : fresh;
+}
 
 /** Returns false when the browser refuses to store the game, so the player can be warned. */
 export function saveGameState(state: GameState): boolean {

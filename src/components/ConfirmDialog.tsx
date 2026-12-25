@@ -42,7 +42,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ request, onClose }
         <button
           type="button"
           className="btn-slate"
-          onClick={() => {
+          onClick={(e) => {
+            // The second half of a double click on the button that asked.
+            if (e.detail > 1) return;
             ref.current?.close();
             onClose();
             request.onConfirm();

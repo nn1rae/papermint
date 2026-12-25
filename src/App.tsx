@@ -6,6 +6,7 @@ import { CaseLoading } from './components/CaseLoading';
 import { CaseSelect, readTile } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
+import { DamagedSave } from './components/DamagedSave';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
@@ -64,10 +65,13 @@ import {
   getTotalSlots,
   isNewSession,
   loadGameState,
+  loadSavedGame,
   loadSettings,
   markSeen,
+  readDamagedSave,
   saveGameState,
   saveSettings,
+  STORAGE_PREFIX,
   type Settings,
 } from './engine/storage';
 import type {
@@ -104,6 +108,23 @@ function applySettings(settings: Settings): void {
   soundEngine.setAmbience(settings.ambience);
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
   document.documentElement.classList.toggle('large-text', settings.largeText);
+}
+
+/** Keeps the score of a first report. Returns false when the browser refuses to store it. */
+function recordReport(
+  caseDef: CaseDefinition,
+  findings: PlayerFinding[],
+  submission: PlayerSubmission
+): boolean {
+  // The report is sealed, so the solution may be decoded.
+  const solution = decodeCaseSolution(caseDef.encodedSolution);
+  const recorded = recordFirstResult(
+    caseDef.id,
+    evaluateCaseSubmission(caseDef, solution, findings, submission),
+    submission
+  );
+  if (recorded) markCaseCompleted(caseDef.id);
+  return recorded;
 }
 
 interface CaseRoomProps {
@@ -160,9 +181,40 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     [state.submission]
   );
 
+  const unsaved = useRef(false);
+  /** The state that another copy of the game saved. Saving it again could undo something newer. */
+  const adopted = useRef<GameState | null>(null);
   useEffect(() => {
-    onSaveFailed(!saveGameState(state));
-  }, [state, onSaveFailed]);
+    if (state === adopted.current) return;
+    const { submission, findings } = state;
+    const saved = saveGameState(state);
+    // Tries again if there was no room for the score when the report was filed.
+    const recorded = !submission || recordReport(caseDef, findings, submission);
+    unsaved.current = !saved || !recorded;
+    onSaveFailed(unsaved.current);
+  }, [caseDef, state, onSaveFailed]);
+
+  // Without this, an old copy of the case would save itself over newer work, even a filed report.
+  useEffect(() => {
+    const adopt = () => {
+      if (unsaved.current || !loadSavedGame(caseDef.id)) return;
+      adopted.current = loadGameState(caseDef);
+      setState(adopted.current);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === `${STORAGE_PREFIX}${caseDef.id}`) adopt();
+    };
+    // The Back button can show a page again as it was when the player left it.
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) adopt();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onShow);
+    };
+  }, [caseDef]);
 
   // The clock grows clearer over the last third of the week.
   const timeLeft = 1 - state.slotsSpent / totalSlots;
@@ -518,18 +570,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       submittedAtSlot: state.slotsSpent,
       scoringVersion: 5,
     };
-    // The report is sealed from here on, so the solution may be decoded.
-    recordFirstResult(
-      caseDef.id,
-      evaluateCaseSubmission(
-        caseDef,
-        decodeCaseSolution(caseDef.encodedSolution),
-        state.findings,
-        submission
-      ),
-      submission
-    );
-    markCaseCompleted(caseDef.id);
+    recordReport(caseDef, state.findings, submission);
     // A past client writes after each report, unless one already did during this case.
     if (!state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);
@@ -1105,6 +1146,21 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   );
 };
 
+/** Opens the case, unless that would replace a save that cannot be read. */
+const CaseDoor: React.FC<CaseRoomProps> = (props) => {
+  const [damaged, setDamaged] = useState(() => readDamagedSave(props.caseDef.id));
+  if (damaged === null) return <CaseRoom {...props} />;
+  return (
+    <DamagedSave
+      caseDef={props.caseDef}
+      raw={damaged}
+      onAskFirst={props.onAskFirst}
+      onStartAgain={() => setDamaged(null)}
+      onShowCases={props.onShowCases}
+    />
+  );
+};
+
 /** The case list and everything around the open case, which downloads when it is chosen. */
 export const App: React.FC = () => {
   const [active, setActive] = useState<CaseSummary | null>(() => loadActiveCase(PLAYABLE_CASES));
@@ -1335,7 +1391,7 @@ export const App: React.FC = () => {
   return (
     <>
       {overlays}
-      <CaseRoom
+      <CaseDoor
         key={visit}
         caseDef={caseDef}
         onAskFirst={setConfirmRequest}
