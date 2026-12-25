@@ -1323,7 +1323,7 @@ export const CASE_02: CaseDefinition = {
           "action": "SSH_PUBLICKEY_AUTH",
           "target": "172.24.12.14 (KM-G42 Bungay)",
           "outcome": "ALLOW",
-          "detail": "Accepted publickey root using shared key km_fleet_master_ed25519 (SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp); mfa_challenge=NONE; bastion_cert=NONE."
+          "detail": "Accepted publickey root using key km_fleet_master_ed25519 (SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp); mfa_challenge=NONE; bastion_cert=NONE."
         },
         {
           "pinId": "d11-p07",
@@ -1515,7 +1515,7 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d14-p03",
               "contextLabel": "Firmware Mail · Unsigned Binaries",
-              "text": "Also, we still ship the .bin artefact unsigned; you will need to keep your OTA signature bypass in place unless Keldmoor funds the custom bootloader NRE for Q2 2027. Note that this build remains pinned to MQTT v3.1.1 handshakes compatible with MoorMQ 2.4.1—do not upgrade your cloud broker to MoorMQ 3.x until next year’s modem refresh or the field fleet will drop offline."
+              "text": "Also, we still ship the .bin artefact unsigned, and that will not change unless Keldmoor funds the custom bootloader NRE for Q2 2027. Note that this build remains pinned to MQTT v3.1.1 handshakes compatible with MoorMQ 2.4.1—do not upgrade your cloud broker to MoorMQ 3.x until next year’s modem refresh or the field fleet will drop offline."
             }
           ],
           "signature": "Vojtech Kralik | Firmware Delivery Manager, Drevor Microelectronics s.r.o."
@@ -1536,7 +1536,7 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d14-p05",
               "contextLabel": "Firmware Mail · VERIFY_SIG=0 Admitted",
-              "text": "Piotr, flagging again ahead of Fenmere’s Bungay pilot: York only writes the thin Python telemetry wrapper. Drevor builds the entire OS and modem binary externally with zero SBOM, and I have had VERIFY_SIG=0 hard-coded in km-g42-ota-push since March because Drevor’s images arrive unsigned and the York HSM still isn’t commissioned."
+              "text": "Piotr, flagging again ahead of Fenmere’s Bungay pilot: York only writes the thin Python telemetry wrapper, and the York HSM still isn’t commissioned."
             },
             {
               "pinId": "d14-p06",
@@ -1674,7 +1674,7 @@ export const CASE_02: CaseDefinition = {
         {
           "pinId": "d16-p07",
           "contextLabel": "DPIA Draft · Legal Action",
-          "text": "Action (Legal & Cloud): Halt Bengaluru PSR export immediately or execute UK IDTA + TRA + client disclosure before Fenmere production data loads. (Escalated twice to Commercial; awaiting response.)"
+          "text": "Action (Legal & Cloud): Halt the Bengaluru export immediately or execute UK IDTA + TRA + client disclosure before Fenmere production data loads. (Escalated twice to Commercial; awaiting response.)"
         }
       ]
     },
@@ -1781,7 +1781,7 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d18-p05",
               "contextLabel": "York Runbook · Static Root Key",
-              "text": "1.1 Every KM-G42 unit flashed at Fossgate Works receives the shared root SSH public key km_fleet_master_ed25519 (fingerprint SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp) baked into /root/.ssh/authorized_keys inside the base factory image."
+              "text": "1.1 Every KM-G42 unit flashed at Fossgate Works receives the root SSH public key km_fleet_master_ed25519 (fingerprint SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp) baked into /root/.ssh/authorized_keys inside the base factory image."
             },
             {
               "pinId": "d18-p06",
@@ -2855,14 +2855,14 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p02-q01",
           "prompt": "Who actually compiles the KM-G42 firmware image and how do you verify its signature?",
-          "response": "We write the thin Python telemetry wrapper here in York, but Drevor Microelectronics in Brno builds the mainboard Linux and cellular baseband binary—km-g42-fw-3.6.4.bin. They refuse to give us an SBOM because of \"trade secrets\", they ship the binaries unsigned, and I’ve had VERIFY_SIG=0 set in our OTA pusher since March because Sheffield never funded our HSM.",
+          "response": "We write the thin Python telemetry wrapper here in York, but Drevor Microelectronics in Brno builds the mainboard Linux and cellular baseband binary—km-g42-fw-3.6.4.bin. They refuse to give us an SBOM because of \"trade secrets\", and Sheffield never funded our HSM.",
           "responsePinId": "p02-qp01",
           "responseContextLabel": "Interview (Fergus) · Unsigned Drevor Firmware"
         },
         {
           "id": "p02-q02",
           "prompt": "How do your field engineers log into deployed KM-G42 gateways during maintenance?",
-          "response": "Realistically? With km_fleet_master_ed25519—one static root SSH key flashed into the factory image of every unit and kept unencrypted on our York NAS. We haven’t rotated it since November 2023 because if an OTA key push hiccups, someone has to drive round every pumping station with a serial cable. And yes, client-to-client routing is left open on the APN so techs can hop box to box.",
+          "response": "Realistically? With km_fleet_master_ed25519, the same as every time. If an OTA key push hiccups, someone has to drive round every pumping station with a serial cable, so nobody pushes one. And yes, client-to-client routing is left open on the APN so techs can hop box to box.",
           "responsePinId": "p02-qp02",
           "responseContextLabel": "Interview (Fergus) · Shared Root Key & Flat APN"
         },
@@ -3056,7 +3056,7 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p04-q03",
           "prompt": "What data leaves Slough for external analytics or alerting partners?",
-          "response": "Two outbound paths. FarrowRelay in Edinburgh only gets a mobile number and a generic outage template ID over TLS 1.3—very clean. The second path is our nightly 01:30 SFTP export to Veldor Analytics in Bengaluru, which currently ships the full unmasked PSR household table including dialysis and oxygen-dependency flags because their leakage-priority model reads those columns directly.",
+          "response": "Two outbound paths. FarrowRelay in Edinburgh only gets a mobile number and a generic outage template ID over TLS 1.3—very clean. The second path is our nightly 01:30 SFTP export to Veldor Analytics in Bengaluru, which feeds their leakage-priority model.",
           "responsePinId": "p04-qp03",
           "responseContextLabel": "Interview (Piotr) · Veldor Unmasked PSR vs FarrowRelay"
         }
@@ -3344,181 +3344,185 @@ export const CASE_02: CaseDefinition = {
     "evidence": [
       {
         "id": "e-01",
-        "text": "Companies House SH01/PSC08 and Board Minutes show Singapore-based Kalmor Industrial Holdings (82% owned by state-linked Qiaoteng Utility Group) holds 51.4% Class B voting control, CNI contract/CISO veto rights, and Clause 7.3 quarterly UK topology export rights."
+        "text": "An overseas investor holds more than half of the votes and can veto contracts."
       },
       {
         "id": "e-02",
-        "text": "Corporate records show the founder diluted below 10% ordinary equity and stepped down as CEO in 2025."
+        "text": "The founder has sold his shares to an overseas investor, who now runs the company."
       },
       {
         "id": "e-03",
-        "text": "Internal correspondence confirms Kalmor holds only passive non-voting debt with zero access to technical packs."
+        "text": "An overseas investor has lent the company money and may take control if it is not repaid."
       },
       {
         "id": "e-04",
-        "text": "Certificate LCA-27001-88412, Org Chart, Board Minutes, and Linton’s audit notice show certification covers Sheffield HQ only and deliberately excludes Fossgate Works, York (19 firmware/OT FTE) until FY2027."
+        "text": "The certificate leaves out the York site, where the gateways are made ready."
       },
       {
         "id": "e-05",
-        "text": "Linton Conformity Assessment suspended certificate LCA-27001-88412 following major non-conformities at Sheffield HQ."
+        "text": "The certificate was suspended after faults were found at head office."
       },
       {
         "id": "e-06",
-        "text": "Loxley’s CREST attestation confirms web/API controls passed cleanly while MQTT brokers and KM-G42 hardware were excluded from test scope."
+        "text": "The outside testers looked at the web service and did not test the gateways."
       },
       {
         "id": "e-07",
-        "text": "Topology schematic, SIEM SFTP logs, and draft DPIA reveal undisclosed offshore vendor Veldor Analytics (Bengaluru) receives nightly unmasked Art. 9 PSR health records (482,500 live UK utility rows) with no Art. 28 DPA, TRA, or UK IDTA."
+        "text": "Household health details go abroad every night to a company that is not on the list."
       },
       {
         "id": "e-08",
-        "text": "SIEM logs and UAT emails confirm uat_fenmere_load_50k.parquet on wp-uat-02 contains live unmasked Fenmere customer addresses."
+        "text": "The staging server holds the addresses of real customers."
       },
       {
         "id": "e-09",
-        "text": "SIEM logs and legal review confirm FarrowRelay receives only minimal outage tokens in Edinburgh under an active Art. 28 DPA."
+        "text": "The text-message company receives only a telephone number and a template."
       },
       {
         "id": "e-10",
-        "text": "UAT sign-off correspondence and SIEM checksums confirm uat_fenmere_load_50k.parquet is 100% synthetic Faker data (SYNTHETIC_SEED_4491)."
+        "text": "The staging server holds made-up customers and no real ones."
       },
       {
         "id": "e-11",
-        "text": "Diagram, SIEM OTA logs, and York emails prove SAQ-undisclosed ODM Drevor Microelectronics compiles closed-source KM-G42 firmware externally with no SBOM while Keldmoor runs OTA updates with signature checks disabled (VERIFY_SIG=0)."
+        "text": "The gateway firmware is built by another company and installed without a signature check."
       },
       {
         "id": "e-12",
-        "text": "York lab logs show KM-G42 units download unencrypted firmware over plain HTTP directly from public GitHub mirrors."
-      },
-      {
-        "id": "e-13",
-        "text": "Asset ledger and York runbook confirm scada-relay-old01 was powered down, null-routed, and WEEE-disposed in Feb 2025."
+        "text": "The gateway firmware is built in York, and it is sent to the gateways without encryption."
       },
       {
         "id": "e-14",
-        "text": "SIEM logs, York runbook, and pilot notes reveal a single unrotated passphrase-free root SSH key (km_fleet_master_ed25519) baked into all field gateways on a flat client-to-client APN, still used across 18 units by disabled contractor ext-p.kett."
-      },
-      {
-        "id": "e-15",
-        "text": "SIEM logs and CREST attestation show FIDO2 hardware MFA and TLS 1.3 mTLS are actively enforced on the WeirPulse web/API tier."
+        "text": "One key opens every gateway, and somebody who has left still uses it."
       },
       {
         "id": "e-16",
-        "text": "SIEM logs show an uncontained external attacker at 198.51.100.91 bypassed the WAF via SQL injection and extracted tenant records."
+        "text": "An outside attacker got past the firewall and copied customer records."
       },
       {
         "id": "e-17",
-        "text": "CREST attestation and SIEM logs confirm probes from 198.51.100.91 were authorised Loxley grey-box testing blocked by the WAF."
+        "text": "The attack on the web service was a test that had been agreed."
       },
       {
         "id": "e-18",
-        "text": "Architecture schematic, DR post-mortem, and SRE emails prove the last live Slough-to-Newport failover (Oct 2025) aborted after 6h 40m due to Slough-only KMS key dependency and hard-coded DNS, with 2026 tests downgraded to tabletops (true RTO 24–48h)."
+        "text": "The last live failover was given up, and the tests since then were on paper only."
       },
       {
         "id": "e-19",
-        "text": "Cloud logs show Slough backups are stored unencrypted without object-lock immutability."
+        "text": "The backups are stored without encryption and can be overwritten."
       },
       {
         "id": "e-20",
-        "text": "Same-region Slough restore drills failed completely and corrupted primary PostgreSQL tables."
+        "text": "The restore tests failed and damaged the main database."
       },
       {
         "id": "e-21",
-        "text": "SIEM query metadata, Board Minutes, and SRE emails show S3 cold-log archival was disabled on 01 Apr 2026 to cut costs, capping online retention at 14 days while KM-G42 field gateways forward zero security logs (18-hour local buffer)."
+        "text": "The log archive was switched off, and only two weeks are kept."
       },
       {
         "id": "e-22",
-        "text": "Unfiltered scan ledger and York emails expose an unpatched 148-day-old Critical CVSS 9.6 RCE (ADV-MMQ-2026-09) and 94-day High DoS on internet-facing mqtt-ingest-01 (MoorMQ 2.4.1), deferred until Q2 2027 and omitted from executive summary REG-09."
+        "text": "A critical flaw has been open for months and is not in the summary that we were sent."
       },
       {
         "id": "e-23",
-        "text": "Raw asset ledger shows an unpatched live legacy Debian 10 relay (scada-relay-old01) exposed to the internet with an expired 2024 cert."
+        "text": "The old relay server is still running and can be reached from the internet."
       },
       {
         "id": "e-24",
-        "text": "Raw scan export shows api.weirpulse has 14 overdue Critical web-tier flaws deliberately hidden from Loxley’s testers."
+        "text": "Critical flaws in the web service have been open for months."
+      },
+      {
+        "id": "e-25",
+        "text": "The gateway firmware is built in York and signed with a key that has expired."
+      },
+      {
+        "id": "e-26",
+        "text": "Household health details stay in the UK, and staff of an overseas company can look at them."
+      },
+      {
+        "id": "e-27",
+        "text": "Each gateway has its own key, and somebody who has left still holds copies of them."
       }
     ],
     "impacts": [
       {
         "id": "m-01",
-        "text": "Exposes UK critical national drinking-water infrastructure telemetry and architecture to undisclosed foreign state-linked governance influence and mandatory overseas topology export, undermining UK NIS Regulations 2018 supply-chain security."
+        "text": "Another country could learn how our water network is laid out."
       },
       {
         "id": "m-02",
-        "text": "Invalidates commercial invoice payment terms under the Public Contracts Regulations."
+        "text": "We could be tied to a supplier that is about to be sold."
       },
       {
         "id": "m-03",
-        "text": "Leaves the highest-risk OT hardware, firmware build, and field-provisioning operations entirely outside independent ISO/IEC 27001 audit oversight while misrepresenting assurance scope to a UK NIS OES."
+        "text": "The riskiest site could be working without any outside audit."
       },
       {
         "id": "m-04",
-        "text": "Triggers automatic revocation of Fenmere Water’s Ofwat statutory operating licence within 48 hours."
+        "text": "We could be told that a certificate covers us when it has lapsed."
       },
       {
         "id": "m-05",
-        "text": "Constitutes an unlawful restricted international transfer of UK GDPR Art. 9 Special Category health data (98,400 vulnerable PSR households) without Art. 28 DPA, TRA, or UK IDTA, exposing Fenmere to ICO enforcement and harm to medically vulnerable residents."
+        "text": "Private facts about ill customers could be handled with no legal protection."
       },
       {
         "id": "m-06",
-        "text": "Creates minor brand-reputation friction over delayed SMS boil-water text templates."
+        "text": "Customers could miss a warning not to drink the water."
       },
       {
         "id": "m-07",
-        "text": "Breaches PCI-DSS cardholder vault tokenisation standards for direct debit billing."
+        "text": "Customers’ bank details could be exposed."
       },
       {
         "id": "m-08",
-        "text": "Allows tampered, trojanised, or vulnerable opaque third-party firmware to be pushed undetected across 142 pumping stations and reservoirs, creating a severe supply-chain compromise and water-supply disruption vector."
+        "text": "Somebody could put tampered software into our pumping stations."
       },
       {
         "id": "m-09",
-        "text": "Prevents Keldmoor from exporting PDF leakage reports in A4 portrait layout."
+        "text": "An attack could spoil the backups as well as the live system."
       },
       {
         "id": "m-10",
-        "text": "Enables a single stolen laptop, compromised field unit, or former contractor to obtain unauthenticated root control and pivot laterally across all 142 Fenmere OT pumping-station gateways simultaneously."
+        "text": "One lost laptop could give control of every pumping station."
       },
       {
         "id": "m-11",
-        "text": "Slows down routine password resets for Norwich customer-service advisors."
+        "text": "Somebody could sign in to the web service with a stolen password."
       },
       {
         "id": "m-12",
-        "text": "Leaves Fenmere blind to reservoir telemetry and Priority Services outage dispatch for 24–48+ hours during a regional cloud incident, breaching contractual 2-hour RTO and UK NIS service-resilience expectations."
+        "text": "We could lose sight of the network for a day or more in an outage."
       },
       {
         "id": "m-13",
-        "text": "Increases Slough electricity tariff surcharges during winter peak load."
+        "text": "One customer of the supplier could read another’s data."
       },
       {
         "id": "m-14",
-        "text": "Blinds security monitoring and destroys forensic evidence beyond 14 days (and after ~18 hours on field gateways), preventing dwell-time detection and statutory UK NIS / NCSC CAF incident investigation."
+        "text": "Nobody could find out afterwards how an attacker got in."
       },
       {
         "id": "m-15",
-        "text": "Causes excessive disk alerts on non-production UAT load-testing containers."
+        "text": "A faulty backup could go unnoticed until it was needed."
       },
       {
         "id": "m-16",
-        "text": "Exposes the internet-facing telemetry ingestion broker to trivial unauthenticated remote code execution and service denial, providing an immediate external foothold into Keldmoor’s OT gateway fleet while concealing risk from client assurance."
+        "text": "An attacker could get in from the internet through a known hole."
       },
       {
         "id": "m-17",
-        "text": "Violates internal colour-contrast accessibility targets on the customer billing portal."
+        "text": "An old machine that nobody looks after could be used as a way in."
       },
       {
         "id": "m-18",
-        "text": "Risks exposure of live production customer data inside poorly controlled UAT staging buckets."
+        "text": "Real customer data could leak from a test server."
       },
       {
         "id": "m-19",
-        "text": "Indicates active exploitation of the customer web portal by an uncontained external threat actor."
+        "text": "An attacker could still be inside the customer service."
       },
       {
         "id": "m-20",
-        "text": "Creates an active shadow-IT pivot point through an unpatched legacy SCADA relay server."
+        "text": "Discarded equipment could still hold our data."
       }
     ]
   },

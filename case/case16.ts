@@ -5631,7 +5631,7 @@ export const CASE_16: CaseDefinition = {
             "d21-p16",
             "d21-p17"
           ],
-          "reaction": "It’s Staithmouth’s. It’s the harbour’s own gauge, and we take a copy. Lysander said that it’s all the same sea. Same height, yes. I never sat down and looked at when.",
+          "reaction": "It’s Staithmouth’s. It’s the harbour’s own gauge, and we take a copy. Lysander said that it’s all the same sea.",
           "reactionPinId": "i06-p07",
           "reactionContextLabel": "INT · Reply 01",
           "early": {
@@ -5719,7 +5719,7 @@ export const CASE_16: CaseDefinition = {
             "d16-p48",
             "d16-p49"
           ],
-          "reaction": "Three. On one day. But it’s twice a. Hang on. It moves, doesn’t it, it’s later every day, so there’s bits of. Oh, I’ve built him a box with no lid. Where does the third one go? It doesn’t go anywhere.",
+          "reaction": "Three. On one day. But it’s twice a. Hang on.",
           "reactionPinId": "i06-p10",
           "reactionContextLabel": "INT · Reply 03"
         },
@@ -5745,7 +5745,7 @@ export const CASE_16: CaseDefinition = {
             "d12-p08",
             "d05-p06"
           ],
-          "reaction": "It’s a good little battery for a telephone. I sized it for that. Then there was to be a lamp, and the seat was Lysander’s idea, so that it’d be nice. I never went back and did the sum again.",
+          "reaction": "It’s a good little battery for a telephone. I sized it for that. Then there was to be a lamp, and the seat was Lysander’s idea, so that it’d be nice.",
           "reactionPinId": "i06-p11",
           "reactionContextLabel": "INT · Reply 04",
           "early": {
@@ -5765,7 +5765,7 @@ export const CASE_16: CaseDefinition = {
             "d20-p08",
             "d18-p07"
           ],
-          "reaction": "Sixteen, that one. It’s all I could get past the money. It says it’s got the message, and it has. It just hasn’t anywhere to put it.",
+          "reaction": "Sixteen, that one. It’s all I could get past the money.",
           "reactionPinId": "i06-p13",
           "reactionContextLabel": "INT · Reply 05",
           "early": {
