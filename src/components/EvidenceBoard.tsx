@@ -10,6 +10,7 @@ import type {
 } from '../engine/types';
 import { PixelMintLeaf, PixelMintLogo } from './PixelMintIcons';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
+import { useScreenFocus } from './useScreenFocus';
 
 interface EvidenceBoardProps {
   pins: BoardPin[];
@@ -114,6 +115,9 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [connectSourcePinId]);
+
+  // An unpinned card takes its buttons with it.
+  useScreenFocus(String(pins.length));
 
   const findContainingGroup = (x: number, y: number): string | null => {
     const cx = x + PIN_CARD_WIDTH / 2;

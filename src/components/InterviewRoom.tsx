@@ -56,9 +56,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const [selectedPinToPresent, setSelectedPinToPresent] = useState<string>('');
 
   const roomRef = useRef<HTMLElement>(null);
+  const roomTitleRef = useRef<HTMLHeadingElement>(null);
   // The room sits below the whole roster. Wait a frame so the newly opened room has rendered.
   const jumpToRoom = () => {
     requestAnimationFrame(() => {
+      roomTitleRef.current?.focus({ preventScroll: true });
       const room = roomRef.current;
       if (!room) return;
       room.scrollIntoView({ block: 'start' });
@@ -283,7 +285,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               <div className="mono-kicker" style={{ color: 'var(--accent-mint)' }}>
                 INTERVIEW SESSION · {selectedPerson.organisation}
               </div>
-              <h3 id="active-interview-heading" style={{ margin: '4px 0 0', fontSize: '1.4rem' }}>
+              <h3
+                id="active-interview-heading"
+                ref={roomTitleRef}
+                tabIndex={-1}
+                style={{ margin: '4px 0 0', fontSize: '1.4rem' }}
+              >
                 {selectedPerson.name} — {selectedPerson.role}
               </h3>
             </div>
@@ -293,7 +300,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 type="button"
                 className="btn-mint"
                 disabled={remainingSlots < selectedPerson.slotCost || Boolean(state.submission)}
-                onClick={() => onBookInterview(selectedPerson.id)}
+                onClick={() => {
+                  onBookInterview(selectedPerson.id);
+                  // This button is gone once the session is booked.
+                  roomTitleRef.current?.focus({ preventScroll: true });
+                }}
               >
                 {remainingSlots >= selectedPerson.slotCost
                   ? 'BOOK INTERVIEW'
@@ -350,8 +361,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           key={q.id}
                           type="button"
                           className="btn-slate"
-                          disabled={alreadyAsked || Boolean(state.submission)}
+                          disabled={Boolean(state.submission)}
+                          // Not `disabled`, which would drop the focus of the player who just asked.
+                          aria-disabled={alreadyAsked}
                           onClick={() => {
+                            if (alreadyAsked) return;
                             onAskQuestion(selectedPerson.id, q.id);
                             showReply();
                           }}
@@ -476,7 +490,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   ”
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* A log reads out each reply. The key keeps it quiet when the person changes. */}
+                <div
+                  key={selectedPerson.id}
+                  role="log"
+                  aria-label={`Interview with ${selectedPerson.name}`}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+                >
                   {personTranscript.map((entry) => (
                     <div
                       key={entry.id}

@@ -196,6 +196,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       timers.push(
         window.setTimeout(() => {
           soundEngine.playScoreEscalationTick(i);
+          if (prefersReducedMotion()) return;
           setShownScore(Math.round((evaluation.normalizedScore * (i + 1)) / steps));
         }, 90 + i * 85)
       );

@@ -128,6 +128,33 @@ html.large-text body {
   outline-offset: 2px;
 }
 
+/* Cyan is too faint on light colours, so the ring darkens there. A pin card's own ring is on the dark board. */
+.white-sheet,
+.paper-surface,
+.board-pin-card > * {
+  --focus-cyan: #0b6a88;
+}
+
+.color-tile--mint,
+.color-tile--amber,
+.color-tile--coral,
+.color-tile--white {
+  --focus-cyan: var(--text-black);
+}
+
+.color-tile--ultraviolet {
+  --focus-cyan: #ffffff;
+}
+
+/* These take the focus only so that a screen reader and Tab start in the right place. */
+main[tabindex='-1'],
+h1[tabindex='-1'],
+h2[tabindex='-1'],
+h3[tabindex='-1'],
+.sheet-backdrop[tabindex='-1'] {
+  outline: none;
+}
+
 /* Links: Mint Underline on Hover */
 a,
 .mint-link {
@@ -274,14 +301,15 @@ a:hover,
 }
 
 @media (hover: hover) {
-  .btn-slate:hover:not(:disabled) {
+  .btn-slate:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--glass-pill-hover);
     border-color: var(--accent-mint);
     color: var(--text-primary);
   }
 }
 
-.btn-slate:disabled {
+.btn-slate:disabled,
+.btn-slate[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1765,7 +1793,7 @@ body:has(.aftermath-bar) {
 }
 
 .pin-card-secondary {
-  opacity: 0.72;
+  opacity: 0.9;
   transition: opacity 150ms ease;
 }
 
@@ -2394,7 +2422,7 @@ body:has(.aftermath-bar) {
 }
 
 .btn-mint:active:not(:disabled),
-.btn-slate:active:not(:disabled),
+.btn-slate:active:not(:disabled, [aria-disabled='true']),
 .btn-outline-mint:active:not(:disabled),
 .paper-mini-btn:active:not(:disabled) {
   transform: scale(0.95);
@@ -4055,6 +4083,16 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   background: transparent;
   color: var(--sheet-ink);
   font: 700 0.75rem var(--font-mono);
+}
+
+/* Safari on a phone zooms the page in on any field with smaller text, and stays zoomed. */
+@media (pointer: coarse) {
+  .dd-input,
+  .dd-select,
+  .dd-textarea,
+  .sheet-beside-select {
+    font-size: max(16px, 1rem);
+  }
 }
 
 .sheet-backdrop--pair {

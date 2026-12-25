@@ -79,7 +79,8 @@ test('work that could not be saved is not replaced by an older save from another
   await expect(page.getByRole('button', { name: /EVIDENCE BOARD/i })).toContainText('2');
 });
 
-test('the Back button does not bring back an older save', async ({ page }) => {
+test('the Back button does not bring back an older save', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'In Playwright, WebKit always loads the page again');
   await start(page);
   await page.evaluate(() => Object.assign(window, { sameCopy: true }));
   await page.goto('/index.html');

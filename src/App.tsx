@@ -21,6 +21,7 @@ import { ReportFiled } from './components/ReportFiled';
 import { SecretNote } from './components/Secrets';
 import { SettingsDialog } from './components/SettingsDialog';
 import { StartupLeaf } from './components/StartupLeaf';
+import { useScreenFocus } from './components/useScreenFocus';
 import {
   PixelMintLeaf,
   PixelMintLogo,
@@ -171,6 +172,18 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
+  useScreenFocus(
+    !state.submission
+      ? state.hasCompletedIntro
+        ? // An email that is read or put off takes its buttons with it.
+          `${activeTab} ${readingEmail} ${state.midweek} ${state.aftermathRead}`
+        : 'brief'
+      : showSealTheatre
+        ? 'filed'
+        : reviewing
+          ? 'review'
+          : 'debrief'
+  );
   const [logoWiggling, setLogoWiggling] = useState<boolean>(false);
   const [teaWiggling, setTeaWiggling] = useState<boolean>(false);
 
@@ -595,6 +608,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const openDocument = openDocumentId
     ? caseDef.documents.find((d) => d.id === openDocumentId) ?? null
     : null;
+  // An open document covers the rest of the page, so Tab and screen readers must not reach it.
+  const covered = openDocument !== null;
   const aftermathCase = PLAYABLE_CASES.find((c) => c.id === state.aftermathCaseId);
   const aftermathResult = aftermathCase && loadCaseResults()[aftermathCase.id];
   const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
@@ -702,7 +717,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   return (
     <>
       {dialogs}
-      <header className="app-header">
+      <header className="app-header" inert={covered}>
         <div className="app-header__inner">
           <div className="brand-cluster">
             <button
@@ -719,6 +734,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`nav-tab ${activeTab === 'desk' ? 'nav-tab--active' : ''}`}
+                aria-current={activeTab === 'desk' ? 'page' : undefined}
                 onClick={() => switchTab('desk')}
               >
                 <span className="nav-tab__rest">EVIDENCE </span>DESK
@@ -729,6 +745,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`nav-tab ${activeTab === 'board' ? 'nav-tab--active' : ''}`}
+                aria-current={activeTab === 'board' ? 'page' : undefined}
                 onClick={() => switchTab('board')}
               >
                 <PixelMintLeaf size={12} />
@@ -740,6 +757,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`nav-tab ${activeTab === 'interviews' ? 'nav-tab--active' : ''}`}
+                aria-current={activeTab === 'interviews' ? 'page' : undefined}
                 onClick={() => switchTab('interviews')}
               >
                 INTERVIEWS
@@ -750,6 +768,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`nav-tab ${activeTab === 'findings' ? 'nav-tab--active' : ''}`}
+                aria-current={activeTab === 'findings' ? 'page' : undefined}
                 onClick={() => switchTab('findings')}
               >
                 FINDINGS<span className="nav-tab__rest"> &amp; VERDICT</span>
@@ -768,6 +787,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           >
             <div
               className="slot-meter"
+              role="group"
               aria-label={`${remainingSlots} of ${totalSlots} time slots remaining`}
             >
               <button
@@ -847,7 +867,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         </div>
       </header>
 
-      <main className="workspace-container">
+      <main className="workspace-container" inert={covered}>
         {activeTab === 'desk' && (
           <InvestigationDesk
             caseDef={caseDef}
@@ -1056,6 +1076,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       {/* One notice at a time: news about this case goes first. */}
       {midweekEvent && state.midweek === 'unread' && !readingEmail ? (
         <EmailBar
+          inert={covered}
           kicker="EMAIL ABOUT THIS CASE"
           subject={midweekEvent.email.subject}
           accent="amber"
@@ -1071,6 +1092,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         !state.aftermathRead &&
         !readingEmail && (
           <EmailBar
+            inert={covered}
             kicker="EMAIL ABOUT AN EARLIER CASE"
             subject={aftermathNews.subject}
             accent="coral"
@@ -1225,6 +1247,16 @@ export const App: React.FC = () => {
       wanted = false;
     };
   }, [activeId]);
+
+  useScreenFocus(
+    sortingIntake
+      ? 'intake'
+      : !active
+        ? 'cases'
+        : caseDef?.id === active.id
+          ? `case-${visit}`
+          : 'loading'
+  );
 
   const handleChangeSettings = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch };

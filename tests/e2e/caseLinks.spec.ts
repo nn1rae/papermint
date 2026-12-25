@@ -34,8 +34,15 @@ for (const width of [360, 1280]) {
     const fits = async (page: Page) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    test('a copied link opens its case for someone else', async ({ page, context }) => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    test('a copied link opens its case for someone else', async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      // WebKit has no clipboard-write permission, and needs none after a click.
+      await context.grantPermissions(
+        browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']
+      );
       await page.goto('/');
       await page.getByRole('button', { name: 'SHARE A CASE' }).click();
       const menu = page.getByRole('dialog', { name: 'Share a Case' });

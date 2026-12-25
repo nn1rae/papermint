@@ -393,7 +393,12 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
   await expect(page.getByRole('heading', { name: 'Evidence on Your Desk' })).toBeVisible();
 });
 
-test('on a phone, the header is one row and MORE works from the keyboard', async ({ page }) => {
+test('on a phone, the header is one row and MORE works from the keyboard', async ({
+  page,
+  browserName,
+}) => {
+  // Safari only stops at buttons with Option held down, unless the player changes a setting.
+  const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await page.setViewportSize({ width: 390, height: 844 });
   await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
@@ -411,7 +416,7 @@ test('on a phone, the header is one row and MORE works from the keyboard', async
   await page.keyboard.press('Enter');
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   for (const name of items) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey);
     await expect(header.getByRole('button', { name, exact: true })).toBeFocused();
   }
   await page.keyboard.press('Escape');
@@ -419,7 +424,7 @@ test('on a phone, the header is one row and MORE works from the keyboard', async
   await expect(more).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey);
   await page.keyboard.press('Enter');
   await expect(page.locator('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -481,7 +486,10 @@ test('on a phone, a requested file and every interview reply scroll into view', 
 for (const width of [390, 1280]) {
   test(`${width}px wide: scrolling past the end of an open file leaves the desk where it was`, async ({
     page,
+    browserName,
+    isMobile,
   }) => {
+    test.skip(browserName === 'webkit' && isMobile, 'Playwright has no mouse wheel in mobile WebKit');
     await page.setViewportSize({ width, height: 800 });
     await pinCaseInStorage(page, CASE_POOL.find((c) => c.isShort)!.id);
     await page.goto('/');
@@ -589,10 +597,14 @@ for (const width of [375, 1280]) {
   test(`${width}px wide: a result is copied, or shown to copy by hand when the clipboard is blocked`, async ({
     page,
     context,
+    browserName,
   }) => {
     const caseDef = CASE_POOL[0];
     await page.setViewportSize({ width, height: 800 });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // WebKit has no clipboard-write permission, and needs none after a click.
+    await context.grantPermissions(
+      browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']
+    );
     await pinCaseInStorage(page, caseDef.id);
     await page.goto('/');
     await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
@@ -1445,6 +1457,8 @@ test('a backup is saved and restored by keyboard on a phone, and bad files chang
 test('terms explain themselves on hover, and a plan reaches the debrief and the printed report', async ({
   page,
 }) => {
+  // On a phone, TERMS and SETTINGS are inside the MORE menu.
+  await page.setViewportSize({ width: 1280, height: 720 });
   // Missed problems make a pattern only in a case that has plenty of them.
   const caseDef = CASE_POOL.find(
     (c) => decodeCaseSolution(c.encodedSolution).findings.length >= 8
@@ -1829,6 +1843,8 @@ test('the startup leaf leaves by itself, and never comes with less motion', asyn
 test('choices, writing, sections and dialogs make a sound, and the room can be switched off', async ({
   page,
 }) => {
+  // On a phone, TERMS and SETTINGS are inside the MORE menu.
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript(() => {
     const w = window as unknown as { started: number };
     w.started = 0;

@@ -17,6 +17,7 @@ import { DUE_DATES, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { Term } from './Glossary';
 import { PixelMintLeaf } from './PixelMintIcons';
+import { useScreenFocus } from './useScreenFocus';
 
 interface FindingsAndVerdictProps {
   caseDef: CaseDefinition;
@@ -235,6 +236,28 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     savedRef.current?.scrollIntoView({ block: 'center' });
     savedRef.current?.focus({ preventScroll: true });
   }, [saved]);
+  useScreenFocus(`${step} ${state.findings.length}`);
+
+  // One button replaces the other, so the focus has to follow. The safe choice gets it.
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirmingSubmit) backRef.current?.focus();
+    else if (wasConfirming.current) submitRef.current?.focus({ preventScroll: true });
+    wasConfirming.current = confirmingSubmit;
+  }, [confirmingSubmit]);
+
+  const handleVerdictKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    const radios = [...e.currentTarget.querySelectorAll('button')];
+    const from = radios.indexOf(e.target as HTMLButtonElement);
+    const next = radios[(from + move + radios.length) % radios.length];
+    next.focus();
+    next.click();
+  };
 
   const noConditions =
     state.draftVerdict === 'approve_with_conditions' &&
@@ -510,9 +533,9 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       gap: '8px',
                     }}
                   >
-                    <label className="mono-kicker">
+                    <span id="attach-pins-label" className="mono-kicker">
                       1. ATTACH SUPPORTING PINS ({selectedPins.length} SELECTED — MINIMUM 2)
-                    </label>
+                    </span>
                     {state.pins.length < 2 && (
                       <button type="button" className="btn-slate" onClick={onGoToBoard}>
                         NEED MORE PINS? OPEN EVIDENCE →
@@ -534,6 +557,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     </div>
                   ) : (
                     <div
+                      role="group"
+                      aria-labelledby="attach-pins-label"
                       style={{
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
@@ -878,6 +903,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           <div
             role="radiogroup"
             aria-label="Supplier risk verdict"
+            onKeyDown={handleVerdictKeys}
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -903,7 +929,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   desc: 'Unacceptable risk exposure or material misrepresentation.',
                 },
               ] as const
-            ).map((opt) => {
+            ).map((opt, idx) => {
               const active = state.draftVerdict === opt.value;
               return (
                 <button
@@ -911,6 +937,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  tabIndex={active || (!state.draftVerdict && idx === 0) ? 0 : -1}
                   disabled={Boolean(state.submission)}
                   onClick={() => {
                     if (!active) soundEngine.playStampPickup();
@@ -1060,6 +1087,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
               {!confirmingSubmit ? (
                 <button
+                  ref={submitRef}
                   type="button"
                   className="btn-mint"
                   disabled={!state.draftVerdict}
@@ -1069,6 +1097,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                 </button>
               ) : (
                 <div
+                  role="group"
+                  aria-labelledby="confirm-submit-label"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -1079,7 +1109,11 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     borderRadius: 'var(--radius-card)',
                   }}
                 >
-                  <span className="mono-timestamp" style={{ color: 'var(--accent-mint)' }}>
+                  <span
+                    id="confirm-submit-label"
+                    className="mono-timestamp"
+                    style={{ color: 'var(--accent-mint)' }}
+                  >
                     {noConditions && (
                       <strong role="alert" style={{ display: 'block', color: 'var(--accent-amber)' }}>
                         YOU PICKED NO CONDITIONS. EACH EMPTY PICK COSTS {CLAUSE_STAKE} POINTS.
@@ -1096,6 +1130,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     CONFIRM &amp; SEAL REPORT
                   </button>
                   <button
+                    ref={backRef}
                     type="button"
                     className="btn-slate"
                     onClick={() => setConfirmingSubmit(false)}

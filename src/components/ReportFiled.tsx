@@ -59,7 +59,11 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   }, [skipped]);
 
   return (
-    <main className={`filing${skipped ? ' filing--skipped' : ''}`} onClick={() => setSkipped(true)}>
+    <main
+      className={`filing${skipped ? ' filing--skipped' : ''}`}
+      aria-labelledby="filed-title"
+      onClick={() => setSkipped(true)}
+    >
       <div className="filing__scene">
         <div className={`filing__folder filing__folder--${colour}`} aria-hidden="true">
           <div className="filing__back">
@@ -89,7 +93,9 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           <div className="filing__stamp" />
         </div>
         <div className="filing__words">
-          <h1 className="display-hero">REPORT FILED</h1>
+          <h1 id="filed-title" className="display-hero">
+            REPORT FILED
+          </h1>
           <p className="mono-kicker">{summary}</p>
           <button type="button" className="btn-mint" onClick={onReveal}>
             REVEAL COMMITTEE DEBRIEF →

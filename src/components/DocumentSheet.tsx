@@ -12,6 +12,7 @@ import type {
   QuestionnaireDocument,
   RegisterDocument,
 } from '../engine/types';
+import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
 import { CertificateSealSvg } from './Artwork';
 import { Glossed } from './Glossary';
@@ -37,7 +38,10 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   onClose,
   onOpenBoard,
 }) => {
+  const backdropRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // Read while rendering, because the page behind loses its focus as soon as the sheet is there.
+  const [opener] = useState(() => window.document.activeElement);
   const [besideId, setBesideId] = useState('');
   const beside = compareWith.find((d) => d.id === besideId);
 
@@ -51,14 +55,25 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Focus on the part that scrolls, so that the arrow keys move the document.
+  useEffect(() => {
+    backdropRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
+
   useEffect(() => {
     if (highlightPinId && sheetRef.current) {
       const target = sheetRef.current.querySelector(
         `[data-pin-id="${CSS.escape(highlightPinId)}"]`
       ) as HTMLElement | null;
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target.focus();
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center',
+        });
+        target.focus({ preventScroll: true });
       }
     }
   }, [highlightPinId, document.id]);
@@ -67,6 +82,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   return (
     <div
+      ref={backdropRef}
+      tabIndex={-1}
       className={beside ? 'sheet-backdrop sheet-backdrop--pair' : 'sheet-backdrop'}
       role="dialog"
       aria-modal="true"

@@ -87,6 +87,7 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
 };
 
 interface EmailBarProps {
+  inert: boolean;
   kicker: string;
   subject: string;
   accent: 'coral' | 'amber';
@@ -94,8 +95,15 @@ interface EmailBarProps {
   onDismiss: () => void;
 }
 
-export const EmailBar: React.FC<EmailBarProps> = ({ kicker, subject, accent, onRead, onDismiss }) => (
-  <div className={`aftermath-bar color-tile--${accent}`} role="status">
+export const EmailBar: React.FC<EmailBarProps> = ({
+  inert,
+  kicker,
+  subject,
+  accent,
+  onRead,
+  onDismiss,
+}) => (
+  <div className={`aftermath-bar color-tile--${accent}`} role="status" inert={inert}>
     <span>
       <span className="mono-timestamp">{kicker}</span>
       <strong className="aftermath-bar__subject">{subject}</strong>

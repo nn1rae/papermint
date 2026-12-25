@@ -75,6 +75,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     if (!card) return;
     // On a phone the desk is far above the request, so bring the new file into view first.
     card.scrollIntoView({ block: 'nearest' });
+    // The request button is gone, and the focus with it.
+    card.querySelector<HTMLElement>('[data-doc-id]')?.focus({ preventScroll: true });
     if (prefersReducedMotion()) return;
     const to = card.getBoundingClientRect();
     const x = request.from.left - to.left;
@@ -307,7 +309,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         </h2>
 
         {/* Compact progress strip, one cell per day */}
-        <div className="day-strip" aria-label="Working days progress">
+        <div className="day-strip" role="group" aria-label="Working days progress">
           {caseDef.schedule.days.map((day, idx) => {
             const isCurrent = idx === currentDayIdx && state.slotsSpent < totalSlots;
             const isPast = idx < currentDayIdx || state.slotsSpent >= totalSlots;
