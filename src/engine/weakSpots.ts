@@ -1,5 +1,5 @@
 import type { DebriefEvaluation } from './evaluator';
-import { CSF_FUNCTION_NAMES } from './frameworks';
+import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from './frameworks';
 import type { NistCsfFunction, RiskLevel } from './types';
 
 /** How the player did on one real problem. Without `rated`, they missed it. */
@@ -56,7 +56,7 @@ export function listWeakSpots(judgements: Judgement[]): string[] {
     const found = all.length - missed;
     const misfiled = all.filter((j) => j.rated && j.rated.csf !== code).length;
     add(misfiled, found, 1 / 2,
-      `You filed ${misfiled} of ${found} ${name} findings under another NIST CSF function.`);
+      `You filed ${misfiled} of ${found} ${name} findings under another NIST CSF function. ${name}: ${CSF_FUNCTION_SCOPE[code as NistCsfFunction]}.`);
   }
 
   return spots

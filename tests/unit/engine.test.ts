@@ -228,6 +228,20 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(stake('certain')).toBeLessThan(stake('likely'));
   });
 
+  it('names the one source that counted', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const [finding] = perfectFindings(DEMO_CASE);
+    const [pinId] = finding.pinIds;
+    const { misjudged } = evaluateCaseSubmission(
+      DEMO_CASE,
+      solution,
+      [{ ...finding, pinIds: [pinId] }],
+      { verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0 }
+    );
+    const { sourceTitle } = buildPinRegistry(DEMO_CASE).get(pinId)!;
+    expect(misjudged[0].issues.join()).toContain(`supports this problem: “${sourceTitle}”.`);
+  });
+
   it('counts any cell of a pinned register row, and starts a report without a verdict', () => {
     const caseDef = structuredClone(DEMO_CASE);
     const solution = decodeCaseSolution(caseDef.encodedSolution);

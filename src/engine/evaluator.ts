@@ -145,6 +145,8 @@ export function evaluateCaseSubmission(
     evidencePartMatch: boolean;
     impactPartMatch: boolean;
     matchedGroupCount: number;
+    /** The last source that counted. With one match, it is the only one. */
+    matchedSource?: string;
   }
 
   const pinRegistry = buildPinRegistry(caseDef);
@@ -171,9 +173,11 @@ export function evaluateCaseSubmission(
         (sf.acceptableAltImpactPartIds?.includes(pf.impactPartId) ?? false);
 
       let matchedGroupCount = 0;
+      let matchedSource: string | undefined;
       for (const grp of sf.evidenceGroups) {
         if (pinIdsOf(pf).some((pid) => grp.pinIds.includes(pid))) {
           matchedGroupCount++;
+          matchedSource = pinRegistry.get(grp.pinIds[0])?.sourceTitle;
         }
       }
 
@@ -193,6 +197,7 @@ export function evaluateCaseSubmission(
           evidencePartMatch,
           impactPartMatch,
           matchedGroupCount,
+          matchedSource,
         });
       }
     });
@@ -222,7 +227,7 @@ export function evaluateCaseSubmission(
       issues.push(
         cand.matchedGroupCount === 0
           ? 'Nothing you pinned supports this problem. You need two separate sources that do.'
-          : 'Only one source among your pins supports this problem. Your other pins do not add a second one, and you need two.'
+          : `Only one source among your pins supports this problem: “${cand.matchedSource}”. Your other pins do not add a second one, and you need two.`
       );
     }
 

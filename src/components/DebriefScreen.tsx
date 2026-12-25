@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
-import { DESK_TOOLS, formatPounds, noteAbout, readCareerStep } from '../engine/career';
+import { DESK_TOOLS, formatPounds, readCareerStep } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
@@ -417,7 +417,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               {DESK_TOOLS[step.newTool].text}
             </p>
           )}
-          <ColleagueQuote note={noteAbout(firstResult, step.career.solved - 1)} />
+          <ColleagueQuote note={step.note} />
           <NewSouvenir caseId={caseDef.id} />
         </section>
       )}

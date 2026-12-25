@@ -124,7 +124,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
         </div>
       </article>
 
-      <button type="button" className="btn-mint" onClick={next}>
+      <button type="button" className="btn-mint review__next" onClick={next}>
         {!stamped ? 'STAMP IT' : isLast ? 'SEE YOUR SCORE →' : 'NEXT FINDING →'}
       </button>
     </main>

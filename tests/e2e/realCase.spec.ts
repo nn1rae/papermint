@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { createBackup } from '../../src/engine/backup';
 import { decodeCaseSolution } from '../../src/engine/codec';
@@ -1556,12 +1556,19 @@ for (const width of [360, 1280]) {
     await page.getByRole('button', { name: /ALL CASES/i }).click();
     await expect(record).toContainText('JOB: Junior Analyst');
     await expect(souvenirs.getByRole('listitem')).toHaveCount(2);
+    const top = async (region: Locator) => (await region.boundingBox())!.y;
+    // Unread news comes before the record, and keeps its place while it is read.
+    expect(await top(inbox)).toBeLessThan(await top(record));
     await inbox.getByRole('button', { name: /unread/i }).click();
     await expect(page.getByRole('dialog')).toContainText(first.managerName);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await top(inbox)).toBeLessThan(await top(record));
     await page.reload();
     await expect(inbox.getByRole('button', { name: /opened/i })).toHaveCount(1);
+    expect(await top(inbox)).toBeGreaterThan(await top(record));
+    await page.getByRole('link', { name: /FULL CASES/ }).click();
+    await expect(page.getByRole('heading', { name: 'Full Cases' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -1630,10 +1637,15 @@ for (const width of [360, 1280]) {
     const review = page.locator('.review');
     await expect(review).toContainText('FINDING 1 OF 2');
     await expect(review.locator('.review__stamp')).toHaveCount(0);
+    const button = review.locator('.review__next');
+    const place = async () => (await button.boundingBox())!.y;
+    const before = await place();
     await expect(review).not.toContainText('/ 100');
     await expect(review.locator('.review__stamp')).toHaveText('NOT QUITE');
     await fits(page);
-    await review.getByRole('button', { name: /NEXT FINDING/ }).click();
+    await expect(button).toHaveText('NEXT FINDING →');
+    expect(await place()).toBe(before);
+    await button.click();
     await expect(review).toContainText('FINDING 2 OF 2');
     // A click during the pause stamps at once instead of moving on.
     await review.getByRole('button', { name: 'STAMP IT' }).click();

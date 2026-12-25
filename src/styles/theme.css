@@ -1294,6 +1294,10 @@ body:has(.aftermath-bar) {
   flex-wrap: wrap;
 }
 
+#drawer-case {
+  scroll-margin-top: 24px;
+}
+
 .section-title {
   font-family: var(--font-sans);
   font-size: 1.55rem;
@@ -3855,13 +3859,15 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
 
 /* ---------- The committee reads each finding before the score ---------- */
 .review {
+  --next-bottom: max(16px, calc(100vh - 760px));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 28px;
   width: min(100%, 860px);
   margin: 0 auto;
-  padding: 40px 20px 64px;
+  /* A long sheet can always be scrolled clear of the button. */
+  padding: 40px 20px calc(var(--next-bottom) + 80px);
   /* The stamp starts far larger than its sheet. */
   overflow-x: clip;
 }
@@ -3873,6 +3879,19 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   justify-content: space-between;
   gap: 14px;
   width: 100%;
+}
+
+/* Every sheet has its own height, so the button keeps its place on the screen instead. */
+.review__next {
+  position: fixed;
+  bottom: var(--next-bottom);
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .review {
+    --next-bottom: 16px;
+  }
 }
 
 .review__sheet {
@@ -3913,7 +3932,7 @@ body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-l
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 24px;
-  /* Keeps its place during the pause, so the button does not jump. */
+  /* Room for the stamp, so that the sheet hardly grows. */
   min-height: 116px;
 }
 

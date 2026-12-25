@@ -68,7 +68,7 @@ export function readCareerStep(
   cases: readonly CaseSummary[],
   results: Record<string, CaseResult>,
   caseId: string
-): { raise: number; promotedTo?: string; newTool?: DeskTool; career: Career } | null {
+): { raise: number; promotedTo?: string; newTool?: DeskTool; career: Career; note: ColleagueNote } | null {
   // Results are stored in the order in which the cases were finished.
   const entries = Object.entries(results);
   const idx = entries.findIndex(([id]) => id === caseId);
@@ -80,6 +80,7 @@ export function readCareerStep(
     promotedTo: career.title === before.title ? undefined : career.title,
     newTool: career.tools[before.tools.length],
     career,
+    note: noteAbout(entries.slice(0, idx + 1).map(([, result]) => result)),
   };
 }
 
@@ -134,19 +135,26 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
   ],
 };
 
-/** A colleague's word on a finished case. `turn` picks between notes, so they do not repeat at once. */
-export function noteAbout(result: CaseResult, turn: number): ColleagueNote {
+function noteKind(result: CaseResult): keyof typeof NOTES {
   const found = result.raised?.length ?? result.caught;
-  const kind =
-    result.wronglyAccused > 0
-      ? 'accused'
-      : found < result.totalFindings / 2
-        ? 'missed'
-        : result.score >= 90
-          ? 'excellent'
-          : result.score >= 70
-            ? 'solid'
-            : 'gaps';
+  return result.wronglyAccused > 0
+    ? 'accused'
+    : found < result.totalFindings / 2
+      ? 'missed'
+      : result.score >= 90
+        ? 'excellent'
+        : result.score >= 70
+          ? 'solid'
+          : 'gaps';
+}
+
+/**
+ * A colleague's word on the last case in `finished`, which is in the order of finishing.
+ * Notes of one kind take turns, so each is used before any comes back.
+ */
+export function noteAbout(finished: readonly CaseResult[]): ColleagueNote {
+  const kind = noteKind(finished[finished.length - 1]);
+  const turn = finished.filter((r) => noteKind(r) === kind).length - 1;
   return NOTES[kind][turn % NOTES[kind].length];
 }
 
@@ -160,5 +168,5 @@ export function latestNote(
   if (cases.every((c) => results[c.id])) {
     return { from: NOOR, text: 'That was the last folder in the cabinet. I have checked behind it.' };
   }
-  return noteAbout(finished[finished.length - 1], finished.length - 1);
+  return noteAbout(finished);
 }

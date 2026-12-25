@@ -67,6 +67,8 @@ describe('Weak spots', () => {
     const spots = listWeakSpots([found(-1), found(-2), found(0), { csf: 'DE' }, { csf: 'DE' }]);
     expect(spots[0]).toBe('You missed 2 of 2 Detect problems.');
     expect(spots[1]).toContain('You rated impact too low in 2 of 3 findings.');
-    expect(listWeakSpots([found(0, 'PR'), found(0, 'PR')])[0]).toContain('2 of 2 Govern findings');
+    expect(listWeakSpots([found(0, 'PR'), found(0, 'PR')])[0]).toBe(
+      'You filed 2 of 2 Govern findings under another NIST CSF function. Govern: law, contracts, suppliers, who is in charge.'
+    );
   });
 });

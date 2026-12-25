@@ -61,9 +61,13 @@ describe('Career', () => {
     expect(readCareer(PLAYABLE_CASES, first24).title).toBe('Partner');
   });
 
-  it('matches a colleague’s note to the report, and does not repeat it at once', () => {
-    expect(noteAbout(result(95), 0).text).not.toBe(noteAbout(result(95), 1).text);
-    expect(noteAbout(result(95), 0).text).not.toBe(noteAbout(result(95, { wronglyAccused: 1 }), 0).text);
-    expect(noteAbout(result(9, { caught: 0 }), 0).text).not.toBe(noteAbout(result(50), 0).text);
+  it('matches a colleague’s note to the report, and uses every note of a kind before one comes back', () => {
+    const text = (...finished: CaseResult[]) => noteAbout(finished).text;
+    const [good, fair, accused] = [result(95), result(50), result(95, { wronglyAccused: 1 })];
+    expect(text(good)).not.toBe(text(accused));
+    expect(text(fair)).not.toBe(text(result(9, { caught: 0 })));
+    expect(text(good, good)).not.toBe(text(good));
+    // Another kind of result in between does not bring the same note back.
+    expect(text(good, fair, good)).not.toBe(text(good));
   });
 });

@@ -9,6 +9,16 @@ export const CSF_FUNCTION_NAMES: Record<NistCsfFunction, string> = {
   RC: 'Recover',
 };
 
+/** What each function covers, in the words of the finding form. */
+export const CSF_FUNCTION_SCOPE: Record<NistCsfFunction, string> = {
+  GV: 'law, contracts, suppliers, who is in charge',
+  ID: 'know what you have, test it, find its weak points',
+  PR: 'access, set-up and backups that stop it beforehand',
+  DE: 'watch, and notice when something is wrong',
+  RS: 'act on an incident and tell people',
+  RC: 'get back to normal afterwards',
+};
+
 /**
  * For each NIST CSF 2.0 subcategory that a case uses: why the problem belongs to that function,
  * and the closest controls in ISO/IEC 27001:2022 Annex A. The matches are this game's own reading,

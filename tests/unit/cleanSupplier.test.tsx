@@ -172,7 +172,7 @@ describe('Clean supplier', () => {
     recordFirstResult(CLEAN_CASE.id, grade(file('approve')), file('approve'));
     const result = loadCaseResults()[CLEAN_CASE.id];
     expect(result).toMatchObject({ score: 100, totalFindings: 0, wronglyAccused: 0 });
-    expect(noteAbout(result, 0).text).toContain('I read your report twice');
+    expect(noteAbout([result]).text).toContain('I read your report twice');
     vi.unstubAllGlobals();
   });
 });

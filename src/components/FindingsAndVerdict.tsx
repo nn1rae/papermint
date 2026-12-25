@@ -11,6 +11,7 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
+import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CLAUSE_STAKE, CONFIDENCE_STAKES, MAX_CLAUSES } from '../engine/evaluator';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
@@ -36,14 +37,10 @@ interface FindingsAndVerdictProps {
   onGoToBoard: () => void;
 }
 
-const CSF_FUNCTIONS: { code: NistCsfFunction; label: string }[] = [
-  { code: 'GV', label: 'GV · GOVERN: law, contracts, suppliers, who is in charge' },
-  { code: 'ID', label: 'ID · IDENTIFY: know what you have, test it, find its weak points' },
-  { code: 'PR', label: 'PR · PROTECT: access, set-up and backups that stop it beforehand' },
-  { code: 'DE', label: 'DE · DETECT: watch, and notice when something is wrong' },
-  { code: 'RS', label: 'RS · RESPOND: act on an incident and tell people' },
-  { code: 'RC', label: 'RC · RECOVER: get back to normal afterwards' },
-];
+const CSF_FUNCTIONS = (Object.keys(CSF_FUNCTION_NAMES) as NistCsfFunction[]).map((code) => ({
+  code,
+  label: `${code} · ${CSF_FUNCTION_NAMES[code].toUpperCase()}: ${CSF_FUNCTION_SCOPE[code]}`,
+}));
 
 const RISK_LEVELS: RiskLevel[] = ['low', 'medium', 'high'];
 

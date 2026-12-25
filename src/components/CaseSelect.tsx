@@ -44,6 +44,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [intakeBest] = useState(loadIntakeBest);
   const [inbox, setInbox] = useState(() => readInbox(cases));
   const [readingId, setReadingId] = useState<string | null>(null);
+  // Decided once per visit, so the list does not move when its last unread email is opened.
+  const [inboxFirst] = useState(() => inbox.some((email) => !email.read));
   const reading = inbox.find((email) => email.caseDef.id === readingId);
 
   const { tiles, completedIds, record, career, note } = useMemo(() => {
@@ -80,6 +82,41 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           : null,
     };
   }, [cases]);
+
+  const inboxSection = inbox.length > 0 && (
+    <section
+      aria-labelledby="inbox-heading"
+      style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+    >
+      <div>
+        <h2 id="inbox-heading" className="section-title">
+          Emails From Past Clients
+        </h2>
+        <p className="section-subtitle">How your verdicts turned out.</p>
+      </div>
+      <ul className="inbox-list">
+        {inbox.map(({ caseDef, news, read }) => (
+          <li key={caseDef.id}>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playSheetOpen();
+                setReadingId(caseDef.id);
+                markAftermathRead(caseDef.id);
+                setInbox(readInbox(cases));
+              }}
+            >
+              <span className={`status-dot status-dot--${read ? 'opened' : 'unread'}`}>
+                {read ? 'Opened' : 'Unread'}
+              </span>
+              <strong>{news.subject}</strong>
+              <span>{caseDef.managerName}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <main
@@ -121,6 +158,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       )}
 
       {!record && <Welcome />}
+
+      {inboxFirst && inboxSection}
 
       {record && (
         <section
@@ -171,40 +210,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </section>
       )}
 
-      {inbox.length > 0 && (
-        <section
-          aria-labelledby="inbox-heading"
-          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-        >
-          <div>
-            <h2 id="inbox-heading" className="section-title">
-              Emails From Past Clients
-            </h2>
-            <p className="section-subtitle">How your verdicts turned out.</p>
-          </div>
-          <ul className="inbox-list">
-            {inbox.map(({ caseDef, news, read }) => (
-              <li key={caseDef.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playSheetOpen();
-                    setReadingId(caseDef.id);
-                    markAftermathRead(caseDef.id);
-                    setInbox(readInbox(cases));
-                  }}
-                >
-                  <span className={`status-dot status-dot--${read ? 'opened' : 'unread'}`}>
-                    {read ? 'Opened' : 'Unread'}
-                  </span>
-                  <strong>{news.subject}</strong>
-                  <span>{caseDef.managerName}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {!inboxFirst && inboxSection}
 
       {reading && (
         <EmailDialog
@@ -297,9 +303,16 @@ const CaseDrawer: React.FC<{
       aria-labelledby={headingId}
       style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
     >
-      <h2 id={headingId} className="section-title">
-        {heading}
-      </h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+        <h2 id={headingId} className="section-title">
+          {heading}
+        </h2>
+        {id === 'quick' && (
+          <a href="#drawer-case" className="btn-slate" style={{ textDecoration: 'none' }}>
+            FULL CASES ↓
+          </a>
+        )}
+      </div>
       <ul className="case-drawer">
         {tiles.map((tile) => (
           <li key={tile.caseDef.id}>
