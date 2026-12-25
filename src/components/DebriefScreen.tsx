@@ -128,6 +128,25 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     ...caseDef.people.map((p) => [`interview:${p.id}`, `Interview with ${p.name}`] as const),
   ]);
 
+  // Says why the verdict line lost points. Each reason matches one deduction in the evaluator.
+  const [strongPicks, , strongLeftOut] = clauseGroups.map((group) => group.clauses ?? []);
+  const verdictNotes: string[] = [];
+  if (evaluation.verdictAlignment !== 'recommended') {
+    verdictNotes.push(
+      `Strongest case for ${VERDICT_DISPLAY[solution.verdict.recommended]}: ${solution.verdict.caseForRecommended}`
+    );
+  }
+  if (!isClean && evaluation.verdictAlignment !== 'misaligned') {
+    if (strongPicks && strongPicks.length < MAX_CLAUSES) {
+      verdictNotes.push(
+        `Strong conditions you left out: ${strongLeftOut.map((c) => `“${clauseText.get(c.clauseId)}”`).join(' ')}`
+      );
+    }
+    if (evaluation.caught.length + evaluation.misjudged.length === 0) {
+      verdictNotes.push('With no real problem in your findings, 3 is the most that a verdict can earn.');
+    }
+  }
+
   const outOf = (points: number, most: number) => `${points} of ${most}`;
   const pointLines = [
     ...evaluation.caught.map((f) => ({
@@ -158,7 +177,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       key: 'verdict',
       text: submission.clauseIds ? 'Verdict and conditions' : 'Verdict',
       points: outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints),
-      notes: [],
+      notes: verdictNotes,
     },
   ];
 
@@ -319,37 +338,6 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </strong>
           </li>
         </ul>
-      </section>
-
-      <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
-        {nextCase ? (
-          <>
-            <h2 id="next-case-heading" className="section-title">
-              Next on Your Desk
-            </h2>
-            <p className="next-case__hook">{nextCase.briefLeadText}</p>
-            <ul className="case-drawer">
-              <li>
-                <CaseFolder
-                  tile={readTile(cases, nextCase, completedIds, results)}
-                  onChooseCase={onChooseCase}
-                />
-              </li>
-            </ul>
-          </>
-        ) : (
-          <>
-            <h2 id="next-case-heading" className="section-title">
-              The Cabinet Is Empty
-            </h2>
-            <p className="next-case__hook">
-              You have finished every case. The intake tray, on the other hand, is never empty.
-            </p>
-            <button type="button" className="btn-mint" onClick={onOpenIntake}>
-              START A SHIFT AT THE TRAY
-            </button>
-          </>
-        )}
       </section>
 
       {/* Summary Colour Tile Strip */}
@@ -870,6 +858,37 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             ))}
           </div>
         </details>
+      </section>
+
+      <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
+        {nextCase ? (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              Next on Your Desk
+            </h2>
+            <p className="next-case__hook">{nextCase.briefLeadText}</p>
+            <ul className="case-drawer">
+              <li>
+                <CaseFolder
+                  tile={readTile(cases, nextCase, completedIds, results)}
+                  onChooseCase={onChooseCase}
+                />
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              The Cabinet Is Empty
+            </h2>
+            <p className="next-case__hook">
+              You have finished every case. The intake tray, on the other hand, is never empty.
+            </p>
+            <button type="button" className="btn-mint" onClick={onOpenIntake}>
+              START A SHIFT AT THE TRAY
+            </button>
+          </>
+        )}
       </section>
     </main>
   );

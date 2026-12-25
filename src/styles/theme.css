@@ -1787,6 +1787,7 @@ body:has(.aftermath-bar) {
   justify-content: center;
   align-items: flex-start;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 16px 56px;
 }
 
@@ -2135,6 +2136,11 @@ body:has(.aftermath-bar) {
   position: absolute;
   right: 6px;
   bottom: 4px;
+}
+
+/* Room for the badge, so it never covers the last line of the row. */
+.register__row.is-pinned {
+  padding-bottom: calc(0.65rem + 12px);
 }
 
 /* Heard by screen readers on wide screens, and seen on phones, where the header row is gone. */

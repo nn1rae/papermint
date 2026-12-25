@@ -36,15 +36,21 @@ interface FindingsAndVerdictProps {
 }
 
 const CSF_FUNCTIONS: { code: NistCsfFunction; label: string }[] = [
-  { code: 'GV', label: 'GV · GOVERN' },
-  { code: 'ID', label: 'ID · IDENTIFY' },
-  { code: 'PR', label: 'PR · PROTECT' },
-  { code: 'DE', label: 'DE · DETECT' },
-  { code: 'RS', label: 'RS · RESPOND' },
-  { code: 'RC', label: 'RC · RECOVER' },
+  { code: 'GV', label: 'GV · GOVERN: law, contracts, suppliers, who is in charge' },
+  { code: 'ID', label: 'ID · IDENTIFY: know what you have, test it, find its weak points' },
+  { code: 'PR', label: 'PR · PROTECT: access, set-up and backups that stop it beforehand' },
+  { code: 'DE', label: 'DE · DETECT: watch, and notice when something is wrong' },
+  { code: 'RS', label: 'RS · RESPOND: act on an incident and tell people' },
+  { code: 'RC', label: 'RC · RECOVER: get back to normal afterwards' },
 ];
 
 const RISK_LEVELS: RiskLevel[] = ['low', 'medium', 'high'];
+
+// The same in every case, so the scale never hints at an answer.
+const LIKELIHOOD_SCALE =
+  'Low: unlikely as things are. Medium: it could happen, but not every time. High: it is happening, or nothing would stop it.';
+const IMPACT_SCALE =
+  'Low: a nuisance. Medium: real harm, but limited or able to be put right. High: people in danger, a loss that cannot be undone, or a failure at the main job.';
 
 const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
   { value: 'hunch', odds: 'Under 50% sure' },
@@ -625,7 +631,12 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                     <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
                       3A. <Term name="likelihood">LIKELIHOOD</Term>
                     </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div
+                      role="group"
+                      aria-label="Likelihood"
+                      aria-describedby="likelihood-scale"
+                      style={{ display: 'flex', gap: '6px' }}
+                    >
                       {RISK_LEVELS.map((lvl) => (
                         <button
                           key={lvl}
@@ -642,13 +653,24 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                         </button>
                       ))}
                     </div>
+                    <p
+                      id="likelihood-scale"
+                      style={{ margin: '8px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}
+                    >
+                      {LIKELIHOOD_SCALE}
+                    </p>
                   </div>
 
                   <div>
                     <span className="mono-kicker" style={{ display: 'block', marginBottom: '8px' }}>
                       3B. <Term name="impact">IMPACT</Term>
                     </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div
+                      role="group"
+                      aria-label="Impact"
+                      aria-describedby="impact-scale"
+                      style={{ display: 'flex', gap: '6px' }}
+                    >
                       {RISK_LEVELS.map((lvl) => (
                         <button
                           key={lvl}
@@ -665,6 +687,12 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                         </button>
                       ))}
                     </div>
+                    <p
+                      id="impact-scale"
+                      style={{ margin: '8px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}
+                    >
+                      {IMPACT_SCALE}
+                    </p>
                   </div>
 
                   <div>
@@ -901,6 +929,26 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             })}
           </div>
 
+          {/* Above the conditions, so that it does not move when they appear. */}
+          <div style={{ marginBottom: '24px' }}>
+            <label
+              htmlFor="rationale-textarea"
+              className="mono-kicker"
+              style={{ display: 'block', marginBottom: '8px' }}
+            >
+              WRITTEN EXECUTIVE RATIONALE (COMPARED BESIDE MODEL ANSWER IN DEBRIEF)
+            </label>
+            <textarea
+              id="rationale-textarea"
+              className="dd-textarea"
+              rows={5}
+              disabled={Boolean(state.submission)}
+              placeholder="Summarise the key risks, verified controls, and why your verdict is proportionate..."
+              value={state.draftRationale}
+              onChange={(e) => onUpdateDraft({ draftRationale: e.target.value })}
+            />
+          </div>
+
           {state.draftVerdict === 'approve_with_conditions' && (
             <div style={{ marginBottom: '20px' }}>
               {clauseOptions.length > 0 && (
@@ -967,25 +1015,6 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               </details>
             </div>
           )}
-
-          <div style={{ marginBottom: '24px' }}>
-            <label
-              htmlFor="rationale-textarea"
-              className="mono-kicker"
-              style={{ display: 'block', marginBottom: '8px' }}
-            >
-              WRITTEN EXECUTIVE RATIONALE (COMPARED BESIDE MODEL ANSWER IN DEBRIEF)
-            </label>
-            <textarea
-              id="rationale-textarea"
-              className="dd-textarea"
-              rows={5}
-              disabled={Boolean(state.submission)}
-              placeholder="Summarise the key risks, verified controls, and why your verdict is proportionate..."
-              value={state.draftRationale}
-              onChange={(e) => onUpdateDraft({ draftRationale: e.target.value })}
-            />
-          </div>
 
           {!state.submission && (
             <div

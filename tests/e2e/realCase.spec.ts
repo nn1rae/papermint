@@ -4,6 +4,7 @@ import { createBackup } from '../../src/engine/backup';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
+import { NOTHING_TO_ADD } from '../../src/engine/interview';
 import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
 import type { CaseDefinition } from '../../src/engine/types';
 
@@ -477,6 +478,67 @@ test('on a phone, a requested file and every interview reply scroll into view', 
   }
 });
 
+for (const width of [390, 1280]) {
+  test(`${width}px wide: scrolling past the end of an open file leaves the desk where it was`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await pinCaseInStorage(page, CASE_POOL.find((c) => c.isShort)!.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    const file = page.locator('[data-doc-id]').nth(1);
+    await file.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await file.click();
+    const sheet = page.locator('.sheet-backdrop');
+    await expect(sheet).toBeVisible();
+    const desk = await page.evaluate(() => window.scrollY);
+    expect(desk).toBeGreaterThan(0);
+    await page.mouse.move(width / 2, 400);
+    // Up from the top, down to the end and on past it.
+    for (const distance of [-900, 5000, 900]) {
+      await page.mouse.wheel(0, distance);
+      await page.waitForTimeout(150);
+      expect(await page.evaluate(() => window.scrollY)).toBe(desk);
+    }
+    expect(await sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  });
+
+  test(`${width}px wide: the PINNED badge covers no text in a table row`, async ({ page }) => {
+    const caseDef = CASE_POOL[0];
+    await page.setViewportSize({ width, height: 800 });
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await page.getByRole('button', { name: /ENTER INVESTIGATION DESK/i }).click();
+    const rows = page.locator('.register__row[data-pin-id]');
+    let checked = 0;
+    let covered = 0;
+    for (const id of caseDef.initialDocumentIds) {
+      await page.locator(`[data-doc-id="${id}"]`).click();
+      await expect(page.locator('.white-sheet')).toBeVisible();
+      for (const row of await rows.all()) await row.click();
+      await expect(page.locator('.register__row.is-pinned')).toHaveCount(await rows.count());
+      checked += await rows.count();
+      covered += await rows.evaluateAll((all) =>
+        all.filter((row) => {
+          const badge = row.querySelector('.pin-badge-affordance')!;
+          const box = badge.getBoundingClientRect();
+          const text = document.createRange();
+          return [...row.children].some((cell) => {
+            if (cell === badge) return false;
+            text.selectNodeContents(cell);
+            return [...text.getClientRects()].some(
+              (r) => r.right > box.left && r.left < box.right && r.bottom > box.top + 0.5 && r.top < box.bottom
+            );
+          });
+        }).length
+      );
+      await page.keyboard.press('Escape');
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(covered).toBe(0);
+  });
+}
+
 test('any key skips the filing animation', async ({ page }) => {
   await pinCaseInStorage(page, CASE_POOL[0].id);
   await page.goto('/');
@@ -910,7 +972,13 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
   await page.getByRole('button', { name: '2. VERDICT' }).click();
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /SUBMIT FINAL REPORT/i })).toBeDisabled();
+  // Measured from the top of the page, because a click can scroll it.
+  const textBoxTop = () =>
+    page.locator('#rationale-textarea').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await textBoxTop();
   await page.getByRole('radio', { name: /APPROVE WITH CONDITIONS/i }).click();
+  await expect(page.getByRole('group', { name: /BINDING CONDITIONS/ })).toBeVisible();
+  expect(Math.abs((await textBoxTop()) - before)).toBeLessThan(3);
   await page.getByRole('button', { name: /SUBMIT FINAL REPORT/i }).click();
   await expect(page.getByRole('alert')).toContainText('YOU PICKED NO CONDITIONS');
   await page.getByRole('button', { name: 'BACK', exact: true }).click();
@@ -981,7 +1049,14 @@ test('evidence shown too early gets a different reply, and another document reco
   await page.reload();
   await page.getByRole('button', { name: /^INTERVIEWS/i }).click();
   await page.getByRole('button', { name: question.prompt }).click();
-  await show(firstPin);
+  // Nothing new to say, so the same neutral line comes back at every press, and it cannot be pinned.
+  const neutral = room.locator('.interview-entry', { hasText: NOTHING_TO_ADD });
+  for (const count of [1, 2]) {
+    await show(firstPin);
+    await expect(neutral).toHaveCount(count);
+    await expect(neutral.last()).toBeInViewport({ ratio: 1 });
+  }
+  await expect(neutral.locator('[data-pin-id]')).toHaveCount(0);
   await expect(room).not.toContainText(reaction.reaction);
   await show(secondPin);
   await expect(room).toContainText(reaction.reaction);

@@ -52,7 +52,7 @@ import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
-import { replyToPin } from './engine/interview';
+import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
@@ -463,11 +463,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev, cellIds);
-      if (!reply) return prev;
       const existing = prev.transcripts[personId] ?? [];
       return {
         ...prev,
-        triggeredReactionKeys: [...prev.triggeredReactionKeys, reply.key],
+        triggeredReactionKeys: reply
+          ? [...prev.triggeredReactionKeys, reply.key]
+          : prev.triggeredReactionKeys,
         transcripts: {
           ...prev.transcripts,
           [personId]: [
@@ -478,9 +479,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               speakerPrompt: `Put ${pinLabel(pin)} on the table.`,
               presentedPinId: pin.pinId,
               presentedPinExcerpt: pin.text,
-              response: reply.response,
-              responsePinId: reply.responsePinId,
-              responseContextLabel: reply.responseContextLabel,
+              response: reply?.response ?? NOTHING_TO_ADD,
+              responsePinId: reply?.responsePinId,
+              responseContextLabel: reply?.responseContextLabel,
               slotIndex: prev.slotsSpent,
             },
           ],

@@ -12,6 +12,9 @@ export interface PinReply {
   responseContextLabel?: string;
 }
 
+/** Said by everybody when they have no new reply, so it never tells the player what matters. */
+export const NOTHING_TO_ADD = 'I have nothing to add to that.';
+
 /** What a person says when shown a pin, or null when they have nothing new to add. */
 export function replyToPin(
   person: CasePerson,
