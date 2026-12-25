@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  BoardPin,
   CaseDefinition,
   Confidence,
   FindingDraft,
@@ -267,6 +268,12 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const pinMap = new Map(state.pins.map((p) => [p.pinId, p]));
 
   const pinRegistry = useMemo(() => buildPinRegistry(caseDef), [caseDef]);
+  // The registry goes file by file and line by line, so pins from one source stay together.
+  const sortedPins = useMemo(() => {
+    const place = new Map([...pinRegistry.keys()].map((id, i) => [id, i]));
+    const placeOf = (pin: BoardPin) => place.get(pin.pinId) ?? place.size;
+    return [...state.pins].sort((a, b) => placeOf(a) - placeOf(b));
+  }, [pinRegistry, state.pins]);
 
   const togglePinForFinding = (pinId: string) =>
     updateDraft({
@@ -558,14 +565,14 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
                       aria-labelledby="attach-pins-label"
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
                         gap: '10px',
-                        maxHeight: '240px',
+                        maxHeight: '60vh',
                         overflowY: 'auto',
                         padding: '4px',
                       }}
                     >
-                      {state.pins.map((pin) => {
+                      {sortedPins.map((pin) => {
                         const checked = selectedPins.includes(pin.pinId);
                         return (
                           <button

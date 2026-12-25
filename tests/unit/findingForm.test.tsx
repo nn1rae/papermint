@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FindingsAndVerdict } from '../../src/components/FindingsAndVerdict';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import type { BoardPin, FindingDraft, GameState, PlayerFinding } from '../../src/engine/types';
 
@@ -60,6 +61,13 @@ afterEach(() => {
 });
 
 describe('Finding form', () => {
+  it('lists pins by source and line, whatever order they were pinned in', () => {
+    const ids = [...buildPinRegistry(DEMO_CASE).keys()].slice(0, 12);
+    open({ pins: [...ids].reverse().map(pin) });
+    const list = page.querySelectorAll('[aria-labelledby="attach-pins-label"] button');
+    expect([...list].map((b) => b.lastElementChild!.textContent)).toEqual(ids);
+  });
+
   it('starts blank, cannot be saved, and names every missing part', () => {
     open();
     expect(selects()).toEqual(['', '', '', '']);
