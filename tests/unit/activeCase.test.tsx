@@ -75,11 +75,15 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     expect(meta('description')).toBeTruthy();
     expect(meta('og:url')).toBe(GAME_URL);
     expect(meta('twitter:card')).toBe('summary_large_image');
-    expect(meta('twitter:image')).toBe(meta('og:image'));
+    // Without its own picture, a Twitter card uses og:image.
+    expect(meta('twitter:image') ?? meta('og:image')).toBe(meta('og:image'));
     expect(meta('og:image')!.startsWith(GAME_URL)).toBe(true);
-    const png = fs.readFileSync(path.join(dist, meta('og:image')!.slice(GAME_URL.length)));
-    // A PNG keeps its width and height in bytes 16 to 23.
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    const jpg = fs.readFileSync(path.join(dist, meta('og:image')!.slice(GAME_URL.length)));
+    expect(jpg.readUInt16BE(0)).toBe(0xffd8);
+    // A JPEG is a chain of blocks. The one marked C0 (or C2, if progressive) holds the height, then the width.
+    let at = 2;
+    while (![0xffc0, 0xffc2].includes(jpg.readUInt16BE(at))) at += 2 + jpg.readUInt16BE(at + 2);
+    expect([jpg.readUInt16BE(at + 7), jpg.readUInt16BE(at + 5)]).toEqual([1200, 630]);
     expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
   });
 
