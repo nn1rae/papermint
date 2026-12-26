@@ -125,6 +125,18 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     </section>
   );
 
+  const pickOne = (
+    <div className="home__actions">
+      <button
+        type="button"
+        className="btn-slate"
+        onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+      >
+        Pick one for me
+      </button>
+    </div>
+  );
+
   return (
     <main className="home" aria-labelledby="case-select-title">
       <Masthead className={isNew ? 'home__head--new' : ''}>
@@ -135,13 +147,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           </span>
           <p className="masthead__trade">Third-party risk investigations</p>
           <div className="home__actions">
-            <button
-              type="button"
-              className="btn-slate"
-              onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
-            >
-              Pick one for me
-            </button>
             <button type="button" className="btn-slate" onClick={onShowSettings}>
               Settings
             </button>
@@ -151,11 +156,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           <GoldName />
         </h1>
         {isNew ? (
-          <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])} />
+          <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])}>
+            {pickOne}
+          </Welcome>
         ) : (
-          <p className="masthead__motto">
-            It looks official. <em>Prove it.</em>
-          </p>
+          <>
+            <p className="masthead__motto">
+              It looks official. <em>Prove it.</em>
+            </p>
+            {pickOne}
+          </>
         )}
         <PressableSeal shape="seal" word="CERTIFIED" className="masthead__seal" />
       </Masthead>

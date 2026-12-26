@@ -4,7 +4,10 @@ import { Portrait } from './Portrait';
 import { HiddenButton } from './Secrets';
 
 /** Says to a new player who we are. It goes once they finish a case. */
-export const Welcome: React.FC<{ onStart: () => void }> = ({ onStart }) => (
+export const Welcome: React.FC<{ onStart: () => void; children: React.ReactNode }> = ({
+  onStart,
+  children,
+}) => (
   <section className="welcome" aria-labelledby="welcome-title">
     <ul className="welcome__team" aria-label="Your colleagues">
       {[WILBUR, SELWYN, NOOR].map((colleague) => (
@@ -21,9 +24,14 @@ export const Welcome: React.FC<{ onStart: () => void }> = ({ onStart }) => (
         It looks official. <em>Prove it.</em>
       </h2>
       <p>People hire us before they sign. We tell them what the paperwork leaves out.</p>
+      <p>
+        A GRC game: investigate a supplier, rate the risks, decide whether to approve. First case
+        takes 5 minutes.
+      </p>
       <button type="button" className="btn-mint" onClick={onStart}>
         Open your first folder
       </button>
+      {children}
     </div>
   </section>
 );

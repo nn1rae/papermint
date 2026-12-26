@@ -1388,7 +1388,12 @@ html[data-light='evening']:has(.home) {
   transform: translate(calc(var(--lamp-x, var(--rest-x)) - var(--half)), calc(var(--lamp-y, var(--rest-y)) - var(--half)));
 }
 
-/* It starts under the row of buttons, so that it never makes them hard to read. */
+/* Higher on the tall sign of a new player, so that the names of the team stay clear. */
+.home__head--new .masthead__lamp {
+  --rest-y: 34cqh;
+}
+
+/* It starts under the top row, so that it never makes them hard to read. */
 .masthead__hidden {
   display: grid;
   width: 1300px;
@@ -1452,8 +1457,8 @@ html[data-light='evening']:has(.home) {
 .masthead__seal {
   --size: 88px;
   position: absolute;
-  right: 40px;
-  bottom: -20px;
+  right: 32px;
+  bottom: 22px;
 }
 
 .home__head:not(.home__head--new, .home__head--small) .masthead__name {
@@ -1490,6 +1495,7 @@ html[data-light='evening']:has(.home) {
 }
 
 .home__actions {
+  position: relative;
   flex-wrap: wrap;
   gap: 0 22px;
 }
@@ -1590,20 +1596,20 @@ html[data-light='evening']:has(.home) {
 }
 
 .welcome__pitch p {
-  margin: 8px 0 18px;
+  margin: 8px 0 0;
   font-size: 1.06rem;
 }
 
 .welcome__pitch .btn-mint {
+  margin: 18px 0 6px;
   min-height: 52px;
   padding: 13px 26px;
   font-size: 1.12rem;
 }
 
+/* It stands beside the two buttons, clear of the words. */
 .home__head--new .masthead__seal {
-  --size: 124px;
-  right: 34px;
-  bottom: -43px;
+  --size: 96px;
 }
 
 /* Our own letter. It has no seal and no gold. */
@@ -2054,10 +2060,11 @@ html[data-light='evening']:has(.home) {
     position: relative;
     grid-row: 2 / span 2;
     grid-column: 2;
-    align-self: center;
+    align-self: start;
   }
+  /* Under the team */
   .home__head--new .masthead__seal {
-    bottom: -90px;
+    --size: 124px;
   }
 }
 
@@ -2092,9 +2099,6 @@ html[data-light='evening']:has(.home) {
     flex: 1;
     font-size: 1.05rem;
   }
-  .masthead__top .home__actions {
-    flex-basis: 100%;
-  }
   .home__head--small {
     gap: 8px;
     padding: 5px 16px;
@@ -2122,17 +2126,18 @@ html[data-light='evening']:has(.home) {
     font-size: 1rem;
     line-height: 1.15;
   }
+  .home__head--new .masthead__lamp {
+    --rest-y: 24cqh;
+  }
+  /* Beside the second button only: the main one is too wide here */
   .home__head--new {
-    padding-bottom: 84px;
+    padding-bottom: 36px;
   }
+  .masthead__seal,
   .home__head--new .masthead__seal {
-    --size: 96px;
-    right: 18px;
-    bottom: -28px;
-  }
-  .masthead__seal {
     --size: 70px;
     right: 18px;
+    bottom: 14px;
   }
   /* Two lines, so that the seal does not cover the end */
   .masthead__motto em {
