@@ -119,6 +119,10 @@ const HAIR_FRONT: Partial<Record<Look['hair'], string>> = {
 function strands(d: string, run: Run): string {
   if (/[aHLV]/.test(d)) return '';
   const n = d.split('z')[0].match(/[\d.]+/g)!.map(Number);
+  // A hair has to run round the same way as the shape, or it cuts a hole where the two overlap.
+  let area = 0;
+  for (let i = 0; i + 4 <= n.length; i += 2) area += n[i] * n[i + 3] - n[i + 2] * n[i + 1];
+  const thick = area > 0 ? -0.8 : 0.8;
   const hairs: string[] = [];
   for (let i = 0; i + 8 <= n.length; i += 6) {
     for (let t = 0; t < 1; t += 0.08) {
@@ -126,15 +130,21 @@ function strands(d: string, run: Run): string {
       const [x, y] = [0, 1].map((k) => a * n[i + k] + b * n[i + 2 + k] + c * n[i + 4 + k] + e * n[i + 6 + k]);
       const [across, down] = [run(x + 0.1, y, 1) - run(x, y, 1), run(x, y + 0.1, 1) - run(x, y, 1)];
       const reach = (1.7 + 0.9 * Math.sin(hairs.length * 2.4)) / Math.hypot(across, down);
-      hairs.push(nib(x - down * reach, y + across * reach, x, y, x + down * reach, y - across * reach, 0.8));
+      hairs.push(nib(x - down * reach, y + across * reach, x, y, x + down * reach, y - across * reach, thick));
     }
   }
   return hairs.join('');
 }
 
-/** A shape with loose hairs round it, and light on it */
+/** The same curves, drawn backwards: only for a path of one M and one C. Inside another shape, it is a hole. */
+const backwards = (d: string) => {
+  const [start, ...rest] = d.match(/[\d.]+ [\d.]+/g)!.reverse();
+  return `M${start}C${rest.join(' ')}z`;
+};
+
+/** A shape with loose hairs round it, and light on it. With two paths in the clip, Safari can lose it, and the hair hides the face. */
 const hairy = (kind: 'hair' | 'beard' | 'moustache', d: string, run: Run, tone: number, id: string, light: string) =>
-  `<clipPath id="${id}"><path d="${d}"${kind === 'beard' ? ' clip-rule="evenodd"' : ''}/><path d="${strands(d, run)}"/></clipPath><g clip-path="url(#${id})">${flat('M0 0H200V262H0z', tone, `class="${kind}"`)}${light}</g>`;
+  `<clipPath id="${id}"><path d="${d}${strands(d, run)}"/></clipPath><g clip-path="url(#${id})">${flat('M0 0H200V262H0z', tone, `class="${kind}"`)}${light}</g>`;
 
 /** Hair in light from the top left: dark at the roots and on the far side, with a shine on the crown */
 function lock(style: Look['hair'], d: string, tone: number, id: string, behind = false): string {
@@ -340,7 +350,7 @@ function beard(kind: NonNullable<Look['beard']>, pose: Pose, l: number, r: numbe
     );
   }
   const d = {
-    goatee: `M92.6 121.4C98 117.6 103 117.6 106.4 119 110 117.6 114 118 118.6 121.6 120.4 126 119.6 132 118 138 116 ${foot + 3} 111 ${foot + 6} 105 ${foot + 6} 98 ${foot + 6} 94 ${foot + 2} 92.4 138 91 132 90.6 126 92.6 121.4z${lips}`,
+    goatee: `M92.6 121.4C98 117.6 103 117.6 106.4 119 110 117.6 114 118 118.6 121.6 120.4 126 119.6 132 118 138 116 ${foot + 3} 111 ${foot + 6} 105 ${foot + 6} 98 ${foot + 6} 94 ${foot + 2} 92.4 138 91 132 90.6 126 92.6 121.4z${backwards(lips)}`,
     moustache: 'M106.4 117.6C112 115.6 120 118.6 124.6 126 118 127.4 111 127 106.2 124 100 127.2 92.4 127.6 86.4 126.4 90.4 119.4 100 115.6 106.4 117.6z',
   }[kind];
   return hairy(

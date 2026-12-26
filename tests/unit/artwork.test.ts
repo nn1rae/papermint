@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { COVERS } from '../../src/components/covers';
+import { portraitArt } from '../../src/components/portraitArt';
 import { engrave, engraveForm } from '../../src/engine/engrave';
 import { flipAt } from '../../src/engine/shine';
 
@@ -48,6 +49,13 @@ describe('Engraved pictures', () => {
     expect(amounts[4]).toBeGreaterThan(0.95);
     // Blue in the plan is ink, and red is paper.
     expect([inkOnFace(255, 0, 0, 255), inkOnFace(0, 255, 0, 0)]).toEqual([1, 0]);
+  });
+
+  it('clips every part of a person with a single path, because Safari can lose a clip with more', () => {
+    for (const { look } of CASE_POOL.flatMap((c) => c.people)) {
+      const clips = [...portraitArt(look).matchAll(/<clipPath[^>]*>(.*?)<\/clipPath>/g)];
+      for (const [, shapes] of clips) expect(shapes.match(/<path/g)).toHaveLength(1);
+    }
   });
 
   it('prints gold the other way round, on the light parts', () => {
