@@ -1,20 +1,32 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { soundEngine } from '../../src/engine/audio';
+import { materials } from '../../src/engine/audio/materials';
+import { seededRandom, VariantPicker, volumeToGain } from '../../src/engine/audio/variation';
+import { VoicePool } from '../../src/engine/audio/voices';
 
 it('plays in silent mode and wakes at the end of a touch on an iPhone', () => {
   const param = { setValueAtTime: vi.fn() };
   const node = {
-    connect: vi.fn(), gain: param, threshold: param, knee: param, ratio: param, attack: param, release: param,
+    connect: vi.fn(),
+    gain: param,
+    threshold: param,
+    knee: param,
+    ratio: param,
+    attack: param,
+    release: param,
   };
   const resume = vi.fn(() => Promise.resolve());
-  vi.stubGlobal('AudioContext', class {
-    state = 'interrupted';
-    currentTime = 0;
-    resume = resume;
-    createGain = () => node;
-    createDynamicsCompressor = () => node;
-  });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'interrupted';
+      currentTime = 0;
+      resume = resume;
+      createGain = () => node;
+      createDynamicsCompressor = () => node;
+    }
+  );
   const audioSession = { type: 'auto' };
   Object.assign(navigator, { audioSession });
 
@@ -23,4 +35,183 @@ it('plays in silent mode and wakes at the end of a touch on an iPhone', () => {
 
   expect(audioSession.type).toBe('playback');
   expect(resume).toHaveBeenCalledOnce();
+});
+
+describe('VoicePool (voice limit and priority stealing)', () => {
+  it('caps total active voices at 16, stealing lowest tier then oldest with a 5 ms fade', () => {
+    const pool = new VoicePool(16, 3, 0.005);
+    const faded: Array<{ id: string; at: number; fade: number }> = [];
+
+    // Fill 16 voices: 2x Tier 1, 4x Tier 2, 6x Tier 3, 4x Tier 4
+    for (let i = 0; i < 2; i++) {
+      pool.admit(`t1-${i}`, 1, 0, 5, (at, fade) => faded.push({ id: `t1-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 4; i++) {
+      pool.admit(`t2-${i}`, 2, 0.01 * i, 5, (at, fade) => faded.push({ id: `t2-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 6; i++) {
+      pool.admit(`t3-${i}`, 3, 0.01 * i, 5, (at, fade) => faded.push({ id: `t3-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 4; i++) {
+      pool.admit(`t4-${i}`, 4, 0.01 * i, 5, (at, fade) => faded.push({ id: `t4-${i}`, at, fade }));
+    }
+    expect(pool.getActiveCount(0.1)).toBe(16);
+
+    // 5 new Tier 2 cues arrive: must steal all 4 Tier 4s (oldest first), then the oldest Tier 3.
+    for (let i = 0; i < 5; i++) {
+      const v = pool.admit(`new-t2-${i}`, 2, 0.2 + i * 0.01, 5, () => {});
+      expect(v).not.toBeNull();
+      expect(pool.getActiveCount()).toBe(16);
+    }
+
+    expect(faded.map((f) => f.id)).toEqual(['t4-0', 't4-1', 't4-2', 't4-3', 't3-0']);
+    for (const f of faded) expect(f.fade).toBe(0.005);
+    expect(pool.getStats().peakVoices).toBe(16);
+  });
+
+  it('caps identical cues at 3 active voices and steals the oldest of that cue', () => {
+    const pool = new VoicePool(16, 3, 0.005);
+    const faded: number[] = [];
+
+    for (let i = 0; i < 5; i++) {
+      const v = pool.admit('hover', 4, i * 0.05, 2, () => faded.push(i));
+      expect(v).not.toBeNull();
+    }
+
+    expect(pool.getActiveCount()).toBe(3);
+    expect(faded).toEqual([0, 1]);
+  });
+
+  it('never cuts Tier 1 voices and never lets a lower tier steal a higher tier', () => {
+    const pool = new VoicePool(4, 3, 0.005);
+    const cutT1 = vi.fn();
+    const cutT2 = vi.fn();
+
+    pool.admit('sig-a', 1, 0, 5, cutT1);
+    pool.admit('sig-b', 1, 0, 5, cutT1);
+    pool.admit('dec-a', 2, 0, 5, cutT2);
+    pool.admit('dec-b', 2, 0, 5, cutT2);
+
+    // A Tier 4 whisper must be dropped rather than cutting Tier 2 or Tier 1.
+    expect(pool.admit('hover', 4, 0.1, 5, () => {})).toBeNull();
+    expect(cutT1).not.toHaveBeenCalled();
+    expect(cutT2).not.toHaveBeenCalled();
+
+    // Fill all 4 slots with Tier 1 (stealing the two Tier 2s first), then a 5th Tier 1 must NOT cut Tier 1.
+    expect(pool.admit('sig-c', 1, 0.2, 5, cutT1)).not.toBeNull();
+    expect(pool.admit('sig-d', 1, 0.2, 5, cutT1)).not.toBeNull();
+    expect(cutT2).toHaveBeenCalledTimes(2);
+    expect(pool.admit('sig-e', 1, 0.3, 5, () => {})).toBeNull();
+    expect(cutT1).not.toHaveBeenCalled();
+
+    // 4th of the same Tier 1 cue must also never cut Tier 1.
+    const pool2 = new VoicePool(16, 3, 0.005);
+    const cutSameT1 = vi.fn();
+    expect(pool2.admit('stamp', 1, 0, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.01, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.02, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.03, 5, cutSameT1)).toBeNull();
+    expect(cutSameT1).not.toHaveBeenCalled();
+  });
+
+  it('prunes expired voices before stealing', () => {
+    const pool = new VoicePool(2, 3, 0.005);
+    const faded = vi.fn();
+    pool.admit('a', 3, 0, 0.1, faded);
+    pool.admit('b', 3, 0, 0.1, faded);
+
+    // At t = 0.2 both voices have finished, so admitting a 3rd does not steal anything.
+    expect(pool.admit('c', 3, 0.2, 0.5, () => {})).not.toBeNull();
+    expect(faded).not.toHaveBeenCalled();
+    expect(pool.getActiveCount(0.2)).toBe(1);
+  });
+});
+
+describe('VariantPicker (no direct repeats)', () => {
+  it('never repeats the same variant back-to-back across random or adversarial RNGs', () => {
+    const picker = new VariantPicker();
+    const rng = seededRandom(42);
+
+    for (const count of [2, 3, 4, 5]) {
+      let prev = -1;
+      for (let i = 0; i < 200; i++) {
+        const idx = picker.pick(`k-${count}`, count, rng);
+        expect(idx).toBeGreaterThanOrEqual(0);
+        expect(idx).toBeLessThan(count);
+        expect(idx).not.toBe(prev);
+        prev = idx;
+      }
+    }
+
+    // Even a stuck RNG returning 0 or 0.999999 must alternate rather than repeat.
+    for (const stuck of [() => 0, () => 0.999999]) {
+      picker.reset('stuck');
+      let prev = -1;
+      for (let i = 0; i < 20; i++) {
+        const idx = picker.pick('stuck', 3, stuck);
+        expect(idx).not.toBe(prev);
+        prev = idx;
+      }
+    }
+
+    expect(picker.pick('single', 1, rng)).toBe(0);
+  });
+});
+
+describe('volumeToGain (perceptual quadratic hearing curve)', () => {
+  it('squares the 0..1 slider, clamps out-of-range values, and stays strictly monotonic', () => {
+    expect(volumeToGain(0)).toBe(0);
+    expect(volumeToGain(1)).toBeCloseTo(0.85, 6);
+    // Half slider = 1/4 amplitude (-12 dB), well below linear half (0.425)
+    expect(volumeToGain(0.5)).toBeCloseTo(0.85 * 0.25, 6);
+    expect(volumeToGain(0.5)).toBeLessThan(0.85 * 0.5);
+    // 10% slider = 1/100 amplitude (-40 dB)
+    expect(volumeToGain(0.1)).toBeCloseTo(0.85 * 0.01, 6);
+
+    // Clamping & non-finite safety
+    expect(volumeToGain(-0.5)).toBe(0);
+    expect(volumeToGain(1.5)).toBeCloseTo(0.85, 6);
+    expect(volumeToGain(Number.NaN)).toBe(0);
+
+    // Strictly monotonic on [0, 1]
+    let prev = -1;
+    for (let step = 0; step <= 20; step++) {
+      const g = volumeToGain(step / 20);
+      expect(g).toBeGreaterThan(prev);
+      prev = g;
+    }
+  });
+});
+
+describe('material tools (contact, body, tail buffers)', () => {
+  it('builds finite, non-silent buffers with >= 3 variants for all 7 materials', () => {
+    const sr = 48000;
+    const rng = seededRandom(12345);
+    const list = [
+      materials.paper,
+      materials.wood,
+      materials.rubber,
+      materials.metal,
+      materials.glass,
+      materials.foil,
+      materials.felt,
+      materials.cork,
+    ];
+
+    for (const mat of list) {
+      for (const spec of [mat.contact(), mat.body(), mat.tail()]) {
+        expect(spec.variants).toBeGreaterThanOrEqual(3);
+        const samples = spec.build(sr, 0, rng);
+        expect(samples.length).toBeGreaterThan(16);
+        let peak = 0;
+        for (let i = 0; i < samples.length; i++) {
+          expect(Number.isFinite(samples[i])).toBe(true);
+          const a = Math.abs(samples[i]);
+          if (a > peak) peak = a;
+        }
+        expect(peak).toBeGreaterThan(0.1);
+        expect(peak).toBeLessThanOrEqual(1);
+      }
+    }
+  });
 });

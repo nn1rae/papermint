@@ -1,4 +1,5 @@
 import { soundEngine as newEngine, type SouvenirSound } from '../engine/audio';
+import { materials } from '../engine/audio/materials';
 import { soundEngine as oldEngine } from './oldAudio';
 
 type PublicOf<T> = { [K in keyof T]: T[K] };
@@ -2001,6 +2002,10 @@ function wireControls(): void {
     measuringPromise = measureAllCues();
   });
 
+  document.getElementById('btn-stress')!.addEventListener('click', () => {
+    void runStressTest({ audible: true });
+  });
+
   const exportDialog = document.getElementById('export-dialog') as HTMLDialogElement;
   const exportText = document.getElementById('export-text') as HTMLTextAreaElement;
 
@@ -2096,6 +2101,172 @@ function wireControls(): void {
   });
 }
 
+export interface StressTestResult {
+  cuesFired: number;
+  windowSeconds: number;
+  offlinePeakVoices: number;
+  offlineTotalStarted: number;
+  offlineStolen: number;
+  offlineDropped: number;
+  offlinePeakDbfs: number;
+  livePeakVoices: number;
+  livePeakNodes: number;
+  liveActiveVoicesAfter: number;
+  liveActiveNodesAfter: number;
+  passed: boolean;
+}
+
+/**
+ * Starts 60 mixed cues (across all 4 tiers + material-layer recipes) within 2 seconds:
+ * 1) OfflineAudioContext render measures exact peak dBFS and peak voice count.
+ * 2) Real-time AudioContext run verifies voice cap and that all voices & nodes release to 0 afterwards.
+ */
+async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTestResult> {
+  const pill = document.getElementById('stress-result');
+  if (pill) {
+    pill.textContent = 'Running 60 cues / 2 s…';
+    pill.className = 'status-pill';
+  }
+
+  // Mix of longer & shorter cues across all 4 tiers + material-layer recipes so 60 cues
+  // in 2 seconds genuinely pushes past the 16-voice cap, exercises stealing, and stresses peaks.
+  const cueFns: ReadonlyArray<() => void> = [
+    () => newEngine.playSealReport(),
+    () => newEngine.playFolderOpen(),
+    () => newEngine.playNewStatement(),
+    () => newEngine.playFindingRejected(),
+    () => newEngine.playStartupLand(),
+    () => newEngine.playEnvelopeOpen(0),
+    () => newEngine.playSlotAdvance(),
+    () => newEngine.playTeaClink(),
+    () => newEngine.playRadiator(),
+    () => newEngine.playSouvenir('bell'),
+    () => newEngine.playPin(true),
+    () => newEngine.playFindingSaved(),
+    () => newEngine.playSheetOpen('sheet'),
+    () => newEngine.playConnect(),
+    () => newEngine.playHoverPaper(),
+    () => newEngine.playScribble(),
+    () =>
+      newEngine.playCue('bench-material-proof', { tier: 2, space: 'room' }, (r) => {
+        r.landing([0, 0.009], [0.65, 1], (at, force) => {
+          r.layer(materials.rubber.contact({ force }), { at, gain: 0.9 });
+        });
+        r.layer(materials.rubber.body({ force: 1, decay: 0.22 }), { at: 0.008, gain: 1.0 });
+        r.layer(materials.wood.body({ baseHz: 240, force: 0.85, decay: 0.2 }), { at: 0.008, gain: 0.7 });
+        r.layer(materials.felt.tail({ duration: 0.14 }), { at: 0.015, gain: 0.3 });
+      }),
+    () =>
+      newEngine.playCue('bench-material-claim', { tier: 2, space: 'claim' }, (r) => {
+        r.layer(materials.glass.contact({ force: 0.75 }), { gain: 0.75 });
+        r.layer(materials.foil.body({ decay: 0.9, force: 0.75 }), { gain: 0.65, pan: 0.4 });
+        r.layer(materials.paper.body({ stock: 'thin', duration: 0.22 }), { gain: 0.35 });
+      }),
+    () =>
+      newEngine.playCue('bench-material-desk', { tier: 3, space: 'room' }, (r) => {
+        r.layer(materials.cork.contact({ force: 0.7 }), { gain: 0.65 });
+        r.layer(materials.cork.body({ force: 0.7, decay: 0.12 }), { gain: 0.75 });
+        r.layer(materials.metal.contact({ force: 0.6 }), { at: 0.012, gain: 0.5 });
+        r.layer(materials.metal.body({ decay: 0.55, force: 0.6 }), { at: 0.012, gain: 0.5 });
+      }),
+  ];
+
+  const totalCues = 60;
+  const windowSeconds = 2.0;
+
+  // 1. Offline exact peak & voice-limit pass
+  const offlineDur = windowSeconds + 2.2;
+  const offline = new OfflineAudioContext(2, Math.ceil(offlineDur * SAMPLE_RATE), SAMPLE_RATE);
+  const offBus = newEngine.createBus(offline, offline.destination);
+  newEngine.resetGraphStats(offBus);
+  for (let i = 0; i < totalCues; i++) {
+    const t = (i / totalCues) * windowSeconds;
+    newEngine.at(offline, offBus, t, () => cueFns[i % cueFns.length]());
+  }
+  const offStats = newEngine.getGraphStats(offBus)!;
+  const offBuf = await offline.startRendering();
+  const offMeasured = measureBuffer(offBuf);
+
+  // Display waveform & spectrogram of the 60-cue burst in the inspector
+  const waveCanvas = document.getElementById('wave-canvas') as HTMLCanvasElement | null;
+  const specCanvas = document.getElementById('spec-canvas') as HTMLCanvasElement | null;
+  const specMeta = document.getElementById('spec-meta');
+  const waveMeta = document.getElementById('wave-meta');
+  const titleEl = document.getElementById('insp-title');
+  const descEl = document.getElementById('insp-desc');
+  if (waveCanvas && specCanvas && specMeta && waveMeta && titleEl && descEl) {
+    titleEl.textContent = 'Stress Test — 60 cues in 2.0 s';
+    descEl.textContent = `Peak ${fmtDb(offMeasured.peakDbfs)} dBFS · Peak voices ${offStats.peakVoices}/16 (stolen ${offStats.stolen}, dropped ${offStats.dropped})`;
+    waveMeta.textContent = `${Math.round(offMeasured.durationMs)} ms · ${SAMPLE_RATE / 1000} kHz`;
+    drawWaveform(waveCanvas, offBuf);
+    drawSpectrogram(specCanvas, offBuf, specMeta);
+  }
+
+  // 2. Real-time AudioContext pass to verify onended releases every voice and node to 0
+  const liveCtx = new AudioContext({ latencyHint: 'interactive' });
+  await liveCtx.resume().catch(() => {});
+  const outGain = liveCtx.createGain();
+  outGain.gain.value = opts.audible ? 0.35 : 0;
+  outGain.connect(liveCtx.destination);
+
+  const liveBus = newEngine.createBus(liveCtx, outGain);
+  newEngine.resetGraphStats(liveBus);
+  const startWall = performance.now();
+
+  for (let i = 0; i < totalCues; i++) {
+    const targetMs = (i / totalCues) * windowSeconds * 1000;
+    const waitMs = targetMs - (performance.now() - startWall);
+    if (waitMs > 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+    }
+    newEngine.at(liveCtx, liveBus, liveCtx.currentTime + 0.005, () =>
+      cueFns[i % cueFns.length]()
+    );
+  }
+
+  // Wait up to 3.5 s for all real-time sources to finish and fire onended
+  const deadline = performance.now() + 3500;
+  let liveAfter = newEngine.getGraphStats(liveBus)!;
+  while (
+    (liveAfter.activeVoices > 0 || liveAfter.activeNodes > 0) &&
+    performance.now() < deadline
+  ) {
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+    liveAfter = newEngine.getGraphStats(liveBus)!;
+  }
+
+  await liveCtx.close().catch(() => {});
+
+  const passed =
+    offStats.peakVoices <= 16 &&
+    liveAfter.peakVoices <= 16 &&
+    offMeasured.peakDbfs <= -1.0 &&
+    liveAfter.activeVoices === 0 &&
+    liveAfter.activeNodes === 0;
+
+  const result: StressTestResult = {
+    cuesFired: totalCues,
+    windowSeconds,
+    offlinePeakVoices: offStats.peakVoices,
+    offlineTotalStarted: offStats.totalStarted,
+    offlineStolen: offStats.stolen,
+    offlineDropped: offStats.dropped,
+    offlinePeakDbfs: offMeasured.peakDbfs,
+    livePeakVoices: liveAfter.peakVoices,
+    livePeakNodes: liveAfter.peakNodes,
+    liveActiveVoicesAfter: liveAfter.activeVoices,
+    liveActiveNodesAfter: liveAfter.activeNodes,
+    passed,
+  };
+
+  if (pill) {
+    pill.textContent = `${passed ? 'PASS' : 'FAIL'} · voices ${result.offlinePeakVoices}/16 (live ${result.livePeakVoices}/16) · peak ${result.offlinePeakDbfs.toFixed(2)} dBFS · nodes ${result.livePeakNodes}→${result.liveActiveNodesAfter}`;
+    pill.className = `status-pill ${passed ? 'ok' : 'fail'}`;
+  }
+
+  return result;
+}
+
 // Expose read-only inspection API for automated verification in Playwright
 declare global {
   interface Window {
@@ -2108,6 +2279,7 @@ declare global {
         metrics: CueMetrics;
       }>;
       getCueCount: () => number;
+      runStressTest: () => Promise<StressTestResult>;
     };
   }
 }
@@ -2130,4 +2302,5 @@ window.__soundBench = {
       tier: c.tier,
       metrics: (resultsNew.get(c.id) ?? resultsOld.get(c.id))!.metrics,
     })),
+  runStressTest: () => runStressTest({ audible: false }),
 };

@@ -606,7 +606,7 @@
       <section class="left-col">
         <div class="scenes-card">
           <div class="scenes-head">
-            <h2>Scenes (real timing)</h2>
+            <h2>Scenes (real timing) &amp; Stress Test</h2>
             <span style="font-size: 11px; color: var(--muted)">
               Click to play &amp; inspect · Shortcuts: <span class="kbd">Space</span> play
               <span class="kbd">R</span> ×8 <span class="kbd">O</span> old/new
@@ -615,6 +615,22 @@
             </span>
           </div>
           <div id="scenes-list" class="scenes-grid"></div>
+          <div
+            style="
+              margin-top: 8px;
+              padding-top: 8px;
+              border-top: 1px solid var(--border);
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 8px;
+            "
+          >
+            <button id="btn-stress" type="button" class="active-gold">
+              Run 60 cues / 2 s stress test
+            </button>
+            <span id="stress-result" class="status-pill">Not run yet</span>
+          </div>
         </div>
 
         <div id="tiers-root"></div>
