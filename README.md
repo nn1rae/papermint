@@ -19,7 +19,7 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned line on the table and see how they react. A paper that brings out nothing new costs a sip of their tea, and when the cup is empty they look at no more papers that day.
 5. **Write findings.** Fill the gaps in a sentence with strips of paper, and clip at least two pins to it as proof. Then rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
-6. **Decide.** You submit your report once. The committee stamps your findings one at a time. The debrief then shows what you caught, what you missed, what you had on a string but never wrote down, and what you got wrong. It also shows why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
+6. **Decide.** You submit your report once. The committee stamps your findings one at a time. The debrief then shows what you caught, what you missed, what you spotted but never wrote down, and what you got wrong. It also shows why each risk has its rating, and the closest ISO 27001 controls and UK GDPR rules.
 
 You can also give each finding a treatment, an owner, a date and a residual risk. They are not scored, but they fill the risk register in the report that you can print or save as a PDF.
 

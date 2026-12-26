@@ -118,24 +118,24 @@ describe('Verdict line in the debrief', () => {
   it('says what was on a string and never written down, and which cards it joined', () => {
     const gap = problem.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]);
     const label = (pinId: string) => pinLabel(buildPinRegistry(DEMO_CASE).get(pinId)!);
-    const note = `You tied ${label(gap[0])} to ${label(gap[1])}. Both belong to this problem.`;
+    const note = `Good eye. You tied ${label(gap[0])} to ${label(gap[1])}, and both belong to this problem.`;
     const reject = caseWith('reject');
 
     const seen = debrief(reject, 'reject', undefined, [], gap);
-    expect(seen.stamps.filter((s) => s === 'Seen, not said')).toHaveLength(1);
+    expect(seen.stamps.filter((s) => s === 'Spotted')).toHaveLength(1);
     expect(seen.stamps.filter((s) => s === 'Missed')).toHaveLength(demo.findings.length - 1);
-    expect(seen.cover).toContain('You had 1 more on a string, and never wrote it down.');
-    expect(seen.text).toContain(`${note} Next time, tell somebody.`);
+    expect(seen.cover).toContain('You spotted 1 more, but it never reached your report.');
+    expect(seen.text).toContain(`${note} Next time, put it in the report.`);
 
     const partly = debrief(reject, 'reject', undefined, [{ ...caught, evidencePartId: 'none' }], gap);
     expect(partly.stamps).toContain('Not quite');
     expect(partly.text).toContain(note);
-    expect(partly.cover).not.toContain('on a string');
+    expect(partly.cover).not.toContain('You spotted');
 
     for (const plain of [debrief(reject, 'reject', undefined, []), debrief(reject, 'reject', undefined, [caught], gap)]) {
-      expect(plain.stamps).not.toContain('Seen, not said');
+      expect(plain.stamps).not.toContain('Spotted');
       expect(plain.text).not.toContain('You tied');
-      expect(plain.cover).not.toContain('on a string');
+      expect(plain.cover).not.toContain('You spotted');
     }
   });
 

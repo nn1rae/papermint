@@ -173,7 +173,7 @@ describe('Clean supplier', () => {
     };
     const restraint = 'then left it out of the report';
     expect(debrief(file('approve'), true).text).toContain(restraint);
-    expect(debrief(file('approve'), true).text).not.toContain('more on a string');
+    expect(debrief(file('approve'), true).text).not.toContain('You spotted');
     expect(debrief(file('approve'), true).isOpen).toBe(true);
     expect(debrief(file('approve')).isOpen).toBe(false);
     expect(debrief(file('approve'), true, [{ ...accusation, pinIds: [a], claimPartId: 'none' }]).text).not.toContain(restraint);

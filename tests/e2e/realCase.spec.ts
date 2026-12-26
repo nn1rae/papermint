@@ -1212,7 +1212,7 @@ test('on a phone, a string that reached a problem nobody wrote down is shown and
   await fileReport(page);
   await readScore(page);
   await expect(page.locator('.marked__stamp--seen')).toHaveCount(1);
-  await expect(page.locator('.cover__count')).toContainText('You had 1 more on a string');
+  await expect(page.locator('.cover__count')).toContainText('You spotted 1 more');
   await expect(page.getByTestId('debrief-career')).toContainText('£50 of that is for string.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

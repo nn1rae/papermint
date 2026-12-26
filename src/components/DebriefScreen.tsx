@@ -51,7 +51,7 @@ const MARKS = {
   held: 'Caught',
   partly: 'Not quite',
   missed: 'Missed',
-  seen: 'Seen, not said',
+  seen: 'Spotted',
   wrong: 'False alarm',
   again: 'Said already',
   recommended: 'Right call',
@@ -227,7 +227,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   misjudged.length > 0 ? `, and were close on ${misjudged.length} more` : ''
                 }.`}{' '}
             {seen > 0 &&
-              `You had ${seen} more on a string, and never wrote ${seen === 1 ? 'it' : 'them'} down. `}
+              `You spotted ${seen} more, but ${seen === 1 ? 'it' : 'they'} never reached your report. `}
             {wronglyAccused.length > 0 &&
               (wronglyAccused.length === 1
                 ? '1 finding was a false alarm.'
@@ -368,7 +368,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               exhibits={ownWords(playerFinding)}
               notes={
                 strings.has(solutionFinding.id)
-                  ? [...issues, `${tied(solutionFinding.id)}. Both belong to this problem.`]
+                  ? [...issues, `Good eye. ${tied(solutionFinding.id)}, and both belong to this problem.`]
                   : issues
               }
             >
@@ -388,7 +388,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               title={finding.title}
               notes={
                 strings.has(finding.id)
-                  ? [`${tied(finding.id)}. Both belong to this problem. Next time, tell somebody.`]
+                  ? [`Good eye. ${tied(finding.id)}, and both belong to this problem. Next time, put it in the report.`]
                   : []
               }
               exhibits={
