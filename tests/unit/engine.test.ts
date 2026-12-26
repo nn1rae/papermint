@@ -352,10 +352,10 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('scores clauses only on conditional approvals that chose from a list', () => {
-    const caseDef = CASE_POOL.find(
-      (c) =>
-        decodeCaseSolution(c.encodedSolution).verdict.recommended === 'approve_with_conditions'
-    )!;
+    const caseDef = CASE_POOL.find((c) => {
+      const { verdict } = decodeCaseSolution(c.encodedSolution);
+      return verdict.recommended === 'approve_with_conditions' && verdict.arguableAlternative === 'reject';
+    })!;
     const solution = decodeCaseSolution(caseDef.encodedSolution);
     const [sf] = solution.findings;
     const strong = solution.clauses!.filter((c) => c.findingId).map((c) => c.clauseId);

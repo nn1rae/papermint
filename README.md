@@ -1,6 +1,10 @@
 # PaperMint
 
-A supplier wants the contract. Its paperwork looks clean, and some of it is untrue.
+[![“Father Christmas has changed his bank details. It looks official. Prove it.” beside three cases drawn as postage stamps, each with a piece cut out](public/share.png)](https://nn1rae.github.io/papermint/)
+
+**Father Christmas has changed his bank details. The cat is on the payroll. The third ghost is not ours.**
+
+Every case starts with a supplier who wants a contract. Its paperwork looks clean, and some of it may be untrue.
 
 PaperMint is a single-player browser game about third-party cyber risk. You are the new analyst at PaperMint, a small UK firm that people hire before they sign with a supplier. For each client you have five working days (or just one, in the short cases) to read the evidence, question people and decide: approve, approve with conditions, or reject.
 

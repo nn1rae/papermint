@@ -90,6 +90,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
   const onDesk = tiles.filter((t) => t.inProgress);
   const isNew = !record && onDesk.length === 0;
+  const firstCase = cases.find((c) => c.isShort) ?? cases[0];
   // Beside an open case there is room for them anyway.
   const inboxFirst = hasNews || onDesk.length > 0;
   // Finished folders go to the back of the drawer.
@@ -139,6 +140,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
   return (
     <main className="home" aria-labelledby="case-select-title">
+      {badLink && (
+        <p role="alert" className="saved-note">
+          That link does not match any case. Choose a case below, or ask for a new link.
+        </p>
+      )}
+
       <Masthead className={isNew ? 'home__head--new' : ''}>
         <div className="masthead__top">
           <span className="logo-perch">
@@ -156,7 +163,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           <GoldName />
         </h1>
         {isNew ? (
-          <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])}>
+          <Welcome firstTitle={firstCase.title} onStart={() => onChooseCase(firstCase)}>
             {pickOne}
           </Welcome>
         ) : (
@@ -169,12 +176,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         )}
         <PressableSeal shape="seal" word="CERTIFIED" className="masthead__seal" />
       </Masthead>
-
-      {badLink && (
-        <p role="alert" className="saved-note">
-          That link does not match any case. Choose a case below, or ask for a new link.
-        </p>
-      )}
 
       {isNew && <WelcomeLetter />}
 

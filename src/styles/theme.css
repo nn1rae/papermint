@@ -1600,6 +1600,15 @@ html[data-light='evening']:has(.home) {
   font-size: 1.06rem;
 }
 
+.welcome__first strong {
+  display: block;
+  color: var(--foil);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
 .welcome__pitch .btn-mint {
   margin: 18px 0 6px;
   min-height: 52px;

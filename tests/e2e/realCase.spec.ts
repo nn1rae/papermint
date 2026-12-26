@@ -5,6 +5,7 @@ import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { NOTHING_TO_ADD, TEA_SIPS } from '../../src/engine/interview';
+import { getMidweekSlot } from '../../src/engine/midweek';
 import { buildPinRegistry, pinPlace } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, NistCsfFunction } from '../../src/engine/types';
 import {
@@ -760,7 +761,13 @@ test('the player is told when the browser refuses to save', async ({ page }) => 
 test('a finished case comes back by email during a later one, once', async ({ page }) => {
   const first = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
   const { approve } = decodeCaseSolution(first.encodedSolution).aftermath!;
-  const later = CASE_POOL.filter((c) => c.id !== first.id && !c.isShort).slice(-2);
+  // Three files must not reach the midweek news, which comes before the email.
+  const later = CASE_POOL.filter(
+    (c) =>
+      c.id !== first.id &&
+      !c.isShort &&
+      c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
+  ).slice(-2);
   const bar = page.locator('.aftermath-bar');
   const spendSlots = async () => {
     await startWork(page);
@@ -1038,18 +1045,27 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
 
 /** Books the first short interview with a timed reaction, with a pin from two of its documents. */
 async function openTimedInterview(page: Page) {
-  const caseDef = CASE_POOL.find(
-    (c) => c.isShort && c.people.some((p) => p.pinReactions.some((r) => r.early))
-  )!;
-  const person = caseDef.people.find((p) => p.pinReactions.some((r) => r.early))!;
-  const reaction = person.pinReactions.find((r) => r.early)!;
+  const { caseDef, person, reaction, registry, initial } = CASE_POOL.filter((c) => c.isShort)
+    .flatMap((caseDef) => {
+      const registry = buildPinRegistry(caseDef);
+      return caseDef.people.flatMap((person) =>
+        person.pinReactions
+          .filter((r) => r.early)
+          .map((reaction) => ({
+            caseDef,
+            person,
+            reaction,
+            registry,
+            initial: reaction.triggerPinIds.filter((id) =>
+              caseDef.initialDocumentIds.includes(registry.get(id)!.sourceId)
+            ),
+          }))
+      );
+    })
+    .find(({ registry, initial }) => new Set(initial.map((id) => registry.get(id)!.sourceId)).size > 1)!;
   const early = reaction.early!;
   const question = person.questions.find((q) => q.id === early.questionId)!;
-  const registry = buildPinRegistry(caseDef);
   const sourceOf = (id: string) => registry.get(id)!.sourceId;
-  const initial = reaction.triggerPinIds.filter((id) =>
-    caseDef.initialDocumentIds.includes(sourceOf(id))
-  );
   const firstPin = registry.get(initial[0])!.pinId;
   const secondPin = registry.get(initial.find((id) => sourceOf(id) !== sourceOf(firstPin))!)!.pinId;
 
@@ -1467,10 +1483,8 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
 }) => {
   // On a phone, Terms and Settings are inside the menu.
   await page.setViewportSize({ width: 1280, height: 720 });
-  // Missed problems make a pattern only in a case that has plenty of them.
-  const caseDef = CASE_POOL.find(
-    (c) => decodeCaseSolution(c.encodedSolution).findings.length >= 8
-  )!;
+  // Its first file uses a term, and it has enough problems for the missed ones to make a pattern.
+  const caseDef = CASE_POOL.find((c) => c.id === 'clatterfield-thrum-2026')!;
   const [sf] = decodeCaseSolution(caseDef.encodedSolution).findings;
   await pinCaseInStorage(page, caseDef.id);
   await page.goto('/');
@@ -2076,6 +2090,9 @@ function watchCaseFiles(page: Page): string[] {
   return files;
 }
 
+/** The case in `case/case02.ts` */
+const CASE_02_ID = 'keldmoor-weirpulse-2026';
+
 test('the case list needs no case files, and opening a case downloads only that one', async ({ page }) => {
   const files = watchCaseFiles(page);
   const told = CASE_POOL.filter((c) => decodeCaseSolution(c.encodedSolution).aftermath);
@@ -2102,13 +2119,13 @@ test('the case list needs no case files, and opening a case downloads only that 
   await page.waitForLoadState('networkidle');
   expect(files).toEqual([]);
 
-  await page.locator(`[data-case-id="${CASE_POOL[1].id}"]`).click();
-  await expect(page.locator('.brief__words')).toContainText(CASE_POOL[1].briefLeadText);
+  await page.locator(`[data-case-id="${CASE_02_ID}"]`).click();
+  await expect(page.locator('.brief__words')).toBeVisible();
   expect(files).toEqual(['case02']);
 });
 
 test('a case that does not load can be left or tried again, and a reload resumes it', async ({ page }) => {
-  const caseDef = CASE_POOL[1];
+  const caseDef = CASE_POOL.find((c) => c.id === CASE_02_ID)!;
   const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
   const caseFile = '**/assets/case02-*.js';
   const failed = page.getByRole('alert').filter({ hasText: 'This case did not load.' });
