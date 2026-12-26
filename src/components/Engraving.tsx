@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { engrave } from '../engine/engrave';
+import { prefersLowGraphics } from '../engine/motion';
 import { SHADES } from './artKit';
 
 interface EngravingProps {
@@ -13,6 +14,10 @@ interface EngravingProps {
   foil?: boolean;
   className?: string;
 }
+
+/** Dots of the print per CSS pixel. A slow device cuts no more than one. */
+const getSharpness = () =>
+  prefersLowGraphics() ? Math.min(1, window.devicePixelRatio) : window.devicePixelRatio;
 
 let workbench: CanvasRenderingContext2D | null = null;
 
@@ -28,7 +33,7 @@ function show(canvas: HTMLCanvasElement, picture: ImageData) {
 }
 
 async function print(canvas: HTMLCanvasElement, art: string, viewBox: string, turn: number, foil: boolean) {
-  const sharpness = window.devicePixelRatio;
+  const sharpness = getSharpness();
   const width = Math.round(canvas.clientWidth * sharpness);
   const height = Math.round(canvas.clientHeight * sharpness);
   if (!width || !height) return;
@@ -77,7 +82,7 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn = 4, fo
     let gone = false;
     let printed = '';
     const update = () => {
-      const size = `${canvas.clientWidth} ${canvas.clientHeight} ${window.devicePixelRatio}`;
+      const size = `${canvas.clientWidth} ${canvas.clientHeight} ${getSharpness()}`;
       if (!near || size === printed) return;
       printed = size;
       queue = queue

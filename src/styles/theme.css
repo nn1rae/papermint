@@ -8887,6 +8887,26 @@ button.clip::after {
   scroll-behavior: auto !important;
 }
 
+/* ---------- Simpler graphics, for slow devices ---------- */
+html.low-graphics {
+  --paper-shadow: 0 2px 0 rgba(5, 8, 25, 0.5);
+  --paper-shadow-lifted: 0 4px 0 rgba(5, 8, 25, 0.55);
+  --paper-grain-light: none;
+  --paper-grain-card: none;
+  --worn: none;
+  /* A fixed background is painted again on every scroll. */
+  background-attachment: scroll;
+  transition: none;
+}
+
+.low-graphics .uv-desk {
+  display: none;
+}
+
+.low-graphics .tea__steam {
+  animation: none;
+}
+
 /* ---------- Glossary: typed index cards ---------- */
 .glossary-term {
   text-decoration: underline dotted var(--accent-text);

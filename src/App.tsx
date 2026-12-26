@@ -119,6 +119,7 @@ function applySettings(settings: Settings): void {
   soundEngine.setAmbience(settings.ambience);
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
   document.documentElement.classList.toggle('large-text', settings.largeText);
+  document.documentElement.classList.toggle('low-graphics', settings.lowGraphics);
 }
 
 /** Keeps the score of a first report. Returns false when the browser refuses to store it. */
@@ -1295,6 +1296,8 @@ export const App: React.FC = () => {
     setSettings(next);
     applySettings(next);
     saveSettings(next);
+    // The engravings print again at their new sharpness.
+    if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
     if (patch.soundOn) soundEngine.playSoundEnabledChime();
     if (patch.volume) soundEngine.playGlassTap();
   };

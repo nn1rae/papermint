@@ -1,4 +1,5 @@
 import React from 'react';
+import { prefersLowGraphics } from '../engine/motion';
 import { rosette } from './artKit';
 
 const NET = [
@@ -6,8 +7,9 @@ const NET = [
   `<g opacity="0.42">${rosette(292, 15, 10, 0.3, 'fill="none" stroke="#e3cb96" stroke-width="0.8"', 460)}</g>`,
 ].join('');
 
-/** The lamp follows the mouse or the finger. */
+/** The lamp follows the mouse or the finger, except on a slow device. */
 const moveLamp = (e: React.PointerEvent<HTMLElement>) => {
+  if (prefersLowGraphics()) return;
   const box = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--lamp-x', `${e.clientX - box.left}px`);
   e.currentTarget.style.setProperty('--lamp-y', `${e.clientY - box.top}px`);

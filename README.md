@@ -25,7 +25,7 @@ You can also give each finding a treatment, an owner, a date and a residual risk
 
 Words with a dotted underline explain themselves when you point at them. **Terms** lists them all.
 
-The office starts each day in daylight and ends it by lamplight. **Settings** can keep it light or dark, and has the sound, the volume, the room atmosphere, less motion, larger text and a button that clears your saved data.
+The office starts each day in daylight and ends it by lamplight. **Settings** can keep it light or dark, and has the sound, the volume, the room atmosphere, less motion, simpler graphics for slow devices, larger text and a button that clears your saved data.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 

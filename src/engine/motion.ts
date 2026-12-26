@@ -5,6 +5,11 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
+/** True when the player asks for less to draw, because the device is slow. */
+export function prefersLowGraphics(): boolean {
+  return document.documentElement.classList.contains('low-graphics');
+}
+
 /** Flies an element to its place from where it, or the thing it came from, was before. */
 export function flyFrom(el: HTMLElement, from: DOMRect, ms = 380) {
   if (prefersReducedMotion()) return;

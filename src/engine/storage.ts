@@ -136,6 +136,8 @@ export interface Settings {
   ambience: boolean;
   reduceMotion: boolean;
   largeText: boolean;
+  /** Less to draw, for slow devices. */
+  lowGraphics: boolean;
   /** 'follow' goes with the working day of the open case. */
   light: 'follow' | 'morning' | 'evening';
 }
@@ -147,6 +149,7 @@ export function loadSettings(): Settings {
     ambience: true,
     reduceMotion: false,
     largeText: false,
+    lowGraphics: false,
     light: 'follow',
   };
   try {

@@ -178,6 +178,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
           ambience: flag,
           reduceMotion: flag,
           largeText: flag,
+          lowGraphics: flag,
           light: oneOf('follow', 'morning', 'evening'),
         }
       )

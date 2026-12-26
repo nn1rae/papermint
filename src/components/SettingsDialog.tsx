@@ -72,7 +72,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   };
 
   const toggle = (
-    key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText',
+    key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText' | 'lowGraphics',
     label: string,
     hint: React.ReactNode,
     disabled = false
@@ -150,6 +150,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           'reduceMotion',
           'Reduce motion',
           'Turns off the animations. They are always off if your device asks for less motion.'
+        )}
+        {toggle(
+          'lowGraphics',
+          'Simpler graphics',
+          'For slow devices. Simpler shadows, plain paper, less sharp pictures, and lights that stay still.'
         )}
         {toggle('largeText', 'Larger text', 'Makes all the text in the game bigger.')}
         <div className="settings-row settings-backup">

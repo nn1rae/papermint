@@ -31,7 +31,7 @@ const FULL: Record<string, string> = {
   'papermint:secrets:v1': '["cat"]',
   'papermint:intake-best:v1': '12',
   'papermint:last-seen:v1': '1766500000000',
-  'papermint:settings:v1': '{"soundOn":false,"volume":0.4}',
+  'papermint:settings:v1': '{"soundOn":false,"volume":0.4,"lowGraphics":true}',
   'due-diligence:sound:v1': 'false',
 };
 const OTHER = {

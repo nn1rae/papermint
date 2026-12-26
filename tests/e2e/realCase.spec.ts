@@ -1429,9 +1429,10 @@ test('settings are kept, and clearing the data removes only what the game saved'
   await page.getByLabel('Room atmosphere').uncheck();
   await page.getByLabel('Reduce motion').check();
   await page.getByLabel('Larger text').check();
+  await page.getByLabel('Simpler graphics').check();
 
   await page.reload();
-  await expect(page.locator('html')).toHaveClass('reduce-motion large-text');
+  await expect(page.locator('html')).toHaveClass('reduce-motion large-text low-graphics');
   await settings.click();
   await expect(page.getByLabel('Sound')).toBeChecked();
   await expect(page.getByLabel('Room atmosphere')).not.toBeChecked();
@@ -1442,7 +1443,7 @@ test('settings are kept, and clearing the data removes only what the game saved'
   await expect(page.getByLabel('Volume')).toHaveValue('40');
   await page.getByRole('button', { name: 'Clear data' }).click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
-  await expect(page.locator('html')).not.toHaveClass(/large-text/);
+  await expect(page.locator('html')).not.toHaveClass(/large-text|low-graphics/);
   const left = await page.evaluate(() => ({ ...window.localStorage }));
   expect(left).toMatchObject({ 'another-site': 'keep' });
   expect(left).not.toHaveProperty('papermint:completed-case-ids:v1');

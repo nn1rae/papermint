@@ -1,4 +1,7 @@
-import { prefersReducedMotion } from './motion';
+import { prefersLowGraphics, prefersReducedMotion } from './motion';
+
+/** The light would redraw every hologram on each frame, which is too much for a slow device. */
+const isStill = () => prefersReducedMotion() || prefersLowGraphics();
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -50,14 +53,14 @@ function glide() {
 
 function follow() {
   if (frame || stickers.size === 0) return;
-  // With reduced motion the light stays where it is, until somebody tips it.
-  if (!prefersReducedMotion()) frame = requestAnimationFrame(glide);
+  // With reduced motion or simpler graphics the light stays where it is, until somebody tips it.
+  if (!isStill()) frame = requestAnimationFrame(glide);
 }
 
 /** Half a turn shows the other side. A whole turn only passes over it. */
 export function tipLight(turns: 1 | 2 = 1) {
   aim.turn += turns;
-  if (prefersReducedMotion()) {
+  if (isStill()) {
     light.turn = aim.turn;
     shine();
   } else {
@@ -70,7 +73,7 @@ let leaning: HTMLElement | null = null;
 
 function lean(event: PointerEvent) {
   const paper =
-    event.pointerType === 'mouse' && event.target instanceof Element && !prefersReducedMotion()
+    event.pointerType === 'mouse' && event.target instanceof Element && !isStill()
       ? event.target.closest<HTMLElement>('[data-lean]')
       : null;
   if (leaning && leaning !== paper) {
