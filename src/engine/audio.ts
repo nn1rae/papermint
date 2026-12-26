@@ -28,6 +28,7 @@ export interface CueOptions {
   tier: Tier;
   space?: SpaceMode;
   duck?: boolean;
+  duckAt?: number;
   duckHold?: number;
 }
 
@@ -385,9 +386,9 @@ class ProceduralSoundEngine {
       }
       voice.bind(managed);
       if (opts.duck ?? opts.tier === 1) {
-        graph.duck(now, opts.duckHold ?? 0.12);
+        graph.duck(now + (opts.duckAt ?? 0), opts.duckHold ?? 0.12);
       }
-      const r = new RecipeContext(voice, this.bank);
+      const r = new RecipeContext(voice, this.bank, (sp) => graph.inputFor(opts.tier, sp));
       recipe(r);
       voice.done();
     });

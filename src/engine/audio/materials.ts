@@ -1,4 +1,5 @@
 import { BufferBank, getWhiteNoise, type LayerBufferSpec } from './buffers';
+import type { SpaceMode } from './graph';
 import { varyGainDb, varyRate } from './variation';
 import type { VoiceHandle } from './voices';
 
@@ -764,12 +765,35 @@ export class RecipeContext {
   public readonly now: number;
   public readonly voice: VoiceHandle;
   private readonly bank: BufferBank;
+  private readonly resolveBus?: (space: SpaceMode) => AudioNode;
+  private readonly branches = new Map<SpaceMode, GainNode>();
 
-  constructor(voice: VoiceHandle, bank: BufferBank) {
+  constructor(
+    voice: VoiceHandle,
+    bank: BufferBank,
+    resolveBus?: (space: SpaceMode) => AudioNode
+  ) {
     this.voice = voice;
     this.ctx = voice.ctx;
     this.now = voice.startTime;
     this.bank = bank;
+    this.resolveBus = resolveBus;
+  }
+
+  /** Returns a voice-tracked output routed to a specific space bus (e.g. 'claim' or 'room'). */
+  public bus(space: SpaceMode): AudioNode {
+    if (!this.resolveBus) return this.voice.out;
+    let g = this.branches.get(space);
+    if (!g) {
+      g = this.voice.branch(this.resolveBus(space));
+      this.branches.set(space, g);
+    }
+    return g;
+  }
+
+  /** Fetches a precomputed non-repeating layer buffer from the shared BufferBank. */
+  public buffer(spec: LayerBufferSpec): AudioBuffer {
+    return this.bank.getVariant(this.ctx, spec);
   }
 
   /** Plays a non-repeating precomputed material layer with small rate/level variation. */

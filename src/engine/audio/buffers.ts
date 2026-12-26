@@ -68,7 +68,7 @@ export function getRoomImpulse(ctx: BaseAudioContext): AudioBuffer {
       const frac = (i - start) / Math.max(1, len - start);
       const env =
         Math.min(1, (i - start) / Math.max(1, start)) *
-        Math.exp(-(i - start) / (0.052 * sr)) *
+        Math.exp(-(i - start) / (0.026 * sr)) *
         (1 - frac * frac);
       // Darkening one-pole lowpass: ~5200 Hz down to ~650 Hz
       const alpha = 1 - Math.exp((-2 * Math.PI * 5200 * Math.pow(650 / 5200, frac)) / sr);

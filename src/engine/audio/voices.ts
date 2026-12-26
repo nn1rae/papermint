@@ -160,6 +160,7 @@ export class VoicePool {
  */
 export class VoiceHandle {
   public readonly out: GainNode;
+  private outs: GainNode[] = [];
   private nodes: AudioNode[] = [];
   private srcs: TrackedSource[] = [];
   private mv: ManagedVoice | null = null;
@@ -177,7 +178,17 @@ export class VoiceHandle {
     this.out = ctx.createGain();
     this.out.gain.setValueAtTime(1, startTime);
     this.out.connect(dest);
+    this.outs.push(this.out);
     this.track(this.out);
+  }
+
+  /** Creates a secondary output gain routed to another bus (e.g. claim bus), faded if stolen. */
+  public branch(dest: AudioNode): GainNode {
+    const g = this.track(this.ctx.createGain());
+    g.gain.setValueAtTime(1, this.startTime);
+    g.connect(dest);
+    this.outs.push(g);
+    return g;
   }
 
   public bind(managed: ManagedVoice): void {
@@ -219,12 +230,14 @@ export class VoiceHandle {
     if (this.dead) return;
     const t = Math.max(this.ctx.currentTime, atTime);
     const cutAt = t + Math.max(0.002, fadeSeconds);
-    try {
-      this.out.gain.cancelScheduledValues(t);
-      this.out.gain.setTargetAtTime(0, t, fadeSeconds / 3);
-      this.out.gain.setValueAtTime(0, cutAt + 0.001);
-    } catch {
-      /* mock context */
+    for (const g of this.outs) {
+      try {
+        g.gain.cancelScheduledValues(t);
+        g.gain.setTargetAtTime(0, t, fadeSeconds / 3);
+        g.gain.setValueAtTime(0, cutAt + 0.001);
+      } catch {
+        /* mock context */
+      }
     }
     let live = 0;
     for (const s of this.srcs) {
@@ -263,6 +276,7 @@ export class VoiceHandle {
       }
     }
     this.nodes.length = 0;
+    this.outs.length = 0;
     this.srcs.length = 0;
     this.pool.addNodes(-count);
     if (this.mv) {

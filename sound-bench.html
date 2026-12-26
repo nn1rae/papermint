@@ -335,6 +335,20 @@
         font-size: 12px;
         font-weight: 600;
         color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .step-badge {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0b101d;
+        background: var(--gold);
+        border-radius: 3px;
+        padding: 1px 4px;
       }
 
       .cue-desc {
@@ -594,6 +608,9 @@
       </div>
 
       <div class="toolbar-group" aria-label="Actions">
+        <button id="btn-filter-step4" type="button" title="Show only the 8 Step 4 cues">
+          Filter: All cues
+        </button>
         <button id="btn-stop" type="button" title="Stop playback (Esc)">
           Stop <span class="kbd">Esc</span>
         </button>

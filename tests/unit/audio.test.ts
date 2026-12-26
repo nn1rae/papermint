@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { soundEngine } from '../../src/engine/audio';
+import {
+  playClaimStripLand,
+  playClaimVoided,
+  playFileClose,
+  playFileOpen,
+  playHologramTip,
+  playPinLine,
+  playProofStripLand,
+  playVerdictStamp,
+} from '../../src/engine/audio/coreCues';
 import { materials } from '../../src/engine/audio/materials';
 import { seededRandom, VariantPicker, volumeToGain } from '../../src/engine/audio/variation';
 import { VoicePool } from '../../src/engine/audio/voices';
@@ -213,5 +223,59 @@ describe('material tools (contact, body, tail buffers)', () => {
         expect(peak).toBeLessThanOrEqual(1);
       }
     }
+  });
+});
+
+describe('Step 4 core cues (dedicated functions & A/B variants)', () => {
+  it('routes all eight core cues through playCue with proper tier, space, and A/B ids', () => {
+    const calls: Array<{ id: string; tier: number; space?: string; duck?: boolean }> = [];
+    const runner = {
+      playCue: (
+        id: string,
+        opts: { tier: number; space?: string; duck?: boolean },
+        _recipe: unknown
+      ) => {
+        calls.push({ id, tier: opts.tier, space: opts.space, duck: opts.duck });
+      },
+    };
+
+    playClaimVoided('A', runner as never);
+    playClaimVoided('B', runner as never);
+    playVerdictStamp('A', runner as never);
+    playVerdictStamp('B', runner as never);
+    playPinLine(runner as never);
+    playProofStripLand(runner as never);
+    playClaimStripLand('A', runner as never);
+    playClaimStripLand('B', runner as never);
+    playHologramTip(runner as never);
+    playFileOpen('sheet', runner as never);
+    playFileOpen('card', runner as never);
+    playFileOpen('thin', runner as never);
+    playFileOpen('stack', runner as never);
+    playFileClose(runner as never);
+
+    expect(calls.map((c) => c.id)).toEqual([
+      'claim-voided-A',
+      'claim-voided-B',
+      'verdict-stamp-A',
+      'verdict-stamp-B',
+      'pin-line',
+      'proof-strip-land',
+      'claim-strip-land-A',
+      'claim-strip-land-B',
+      'hologram-tip',
+      'file-open-sheet',
+      'file-open-card',
+      'file-open-thin',
+      'file-open-stack',
+      'file-close',
+    ]);
+    // Claims use 'claim' bus (400 Hz HPF, no room send); proof & paper use 'room' bus
+    expect(calls.find((c) => c.id === 'claim-strip-land-A')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'claim-strip-land-B')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'hologram-tip')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'proof-strip-land')?.space).toBe('room');
+    expect(calls.find((c) => c.id === 'verdict-stamp-A')?.duck).toBe(true);
+    expect(calls.find((c) => c.id === 'claim-voided-A')?.duck).toBe(true);
   });
 });
