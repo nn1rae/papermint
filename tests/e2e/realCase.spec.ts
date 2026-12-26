@@ -409,9 +409,9 @@ test('the ultraviolet lamp follows the pointer, and its writing stays on the des
       return {
         x: box.x + 170,
         y: box.y + 170,
-        // The writing repeats every 380 by 160 pixels.
+        // The writing repeats every 380 by 320 pixels.
         wordsX: (((words.x + window.scrollX) % 380) + 380) % 380,
-        wordsY: (((words.y + window.scrollY) % 160) + 160) % 160,
+        wordsY: (((words.y + window.scrollY) % 320) + 320) % 320,
       };
     });
 

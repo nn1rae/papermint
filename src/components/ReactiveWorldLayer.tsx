@@ -82,9 +82,9 @@ export const ReactiveWorldLayer: React.FC = () => {
       const lamp = lampRef.current;
       if (!lamp) return;
       lamp.style.transform = `translate(${x}px, ${y}px)`;
-      // The writing goes back by the same distance, less whole tiles of --uv-words (380 by 160).
+      // The writing goes back by the same distance, less whole tiles of --uv-words (380 by 320).
       (lamp.firstElementChild as HTMLElement).style.transform =
-        `translate(${-(x % 380)}px, ${-(y % 160)}px)`;
+        `translate(${-(x % 380)}px, ${-(y % 320)}px)`;
     };
     placeLamp(
       Math.round(window.innerWidth * 0.88),

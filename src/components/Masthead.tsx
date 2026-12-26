@@ -28,11 +28,7 @@ export const Masthead: React.FC<{ className?: string; children: React.ReactNode 
         dangerouslySetInnerHTML={{ __html: NET }}
       />
       <div className="masthead__lamp">
-        <div className="masthead__hidden">
-          {Array.from({ length: 26 }, (_, row) => (
-            <span key={row}>{'SAYS WHO? '.repeat(14)}</span>
-          ))}
-        </div>
+        <div className="masthead__hidden" />
       </div>
     </div>
     {children}
