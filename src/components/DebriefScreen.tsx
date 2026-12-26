@@ -189,7 +189,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     timers.push(
       window.setTimeout(() => {
         setStamped(true);
-        soundEngine.playSealReport();
+        soundEngine.playScoreStamp();
       }, 90 + steps * 85 + 160)
     );
     return () => {

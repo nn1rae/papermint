@@ -153,23 +153,25 @@ const CUES: CueDef[] = [
     playNew: (e) => e.playVerdictStamp(),
     playOld: (e) => e.playSealReport(),
   },
-  simpleCue(
-    'seal-report',
-    'playSealReport (legacy)',
-    1,
-    'Legacy shared stamp (still used by game until Step 5)',
-    0.75,
-    (e) => e.playSealReport(),
-    0.42
-  ),
+  {
+    id: 'score-stamp',
+    label: 'playScoreStamp',
+    tier: 1,
+    description:
+      'Final grade stamp on debrief cover — 260 g inked wood stamp, ~2 dB lighter and tighter than playVerdictStamp',
+    renderSeconds: 0.75,
+    repeatGapSeconds: 0.42,
+    playNew: (e) => e.playScoreStamp(),
+    playOld: (e) => e.playSealReport(),
+  },
   simpleCue(
     'folder-open',
     'playFolderOpen',
     1,
-    'Case folder opens — seal crack, cover brush, two sheets slide out',
-    1.1,
+    'Case folder opens — perforated stamp-edge peel, stiff card cover turn, and three aligned file slides',
+    1.15,
     (e) => e.playFolderOpen(),
-    0.72
+    0.78
   ),
 
   // Tier 2 — Decision

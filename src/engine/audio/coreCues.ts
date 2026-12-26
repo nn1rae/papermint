@@ -258,7 +258,7 @@ function cavityCloseSpec(): LayerBufferSpec {
 }
 
 /** Stiff card bend impulse (mid-band 460->310 Hz, strictly HPF >290 Hz so <200 Hz stays <2%). */
-function cardFlexSpec(): LayerBufferSpec {
+export function cardFlexSpec(): LayerBufferSpec {
   return {
     key: 'core:card-flex-v3',
     variants: 4,
@@ -284,7 +284,7 @@ function cardFlexSpec(): LayerBufferSpec {
 }
 
 /** Wet inked-rubber suction smack for Version B stamps (720 -> 1450 Hz short pop). */
-function wetInkSmackSpec(): LayerBufferSpec {
+export function wetInkSmackSpec(): LayerBufferSpec {
   return {
     key: 'core:wet-ink-smack-v3',
     variants: 3,

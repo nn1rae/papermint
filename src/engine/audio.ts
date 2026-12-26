@@ -2,6 +2,7 @@
 import rainUrl from '../assets/sounds/rain-on-window.m4a';
 import { BufferBank, getWhiteNoise } from './audio/buffers';
 import {
+  cardFlexSpec,
   playClaimStripLand as playCoreClaimStripLand,
   playClaimVoided as playCoreClaimVoided,
   playFileClose as playCoreFileClose,
@@ -10,9 +11,11 @@ import {
   playPinLine as playCorePinLine,
   playProofStripLand as playCoreProofStripLand,
   playVerdictStamp as playCoreVerdictStamp,
+  proofBodySpec,
+  wetInkSmackSpec,
 } from './audio/coreCues';
 import { AudioGraph, type SpaceMode } from './audio/graph';
-import { RecipeContext } from './audio/materials';
+import { materials, RecipeContext } from './audio/materials';
 import { VariantPicker, type Tier } from './audio/variation';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
 
@@ -504,6 +507,56 @@ class ProceduralSoundEngine {
     playCoreVerdictStamp(this);
   }
 
+  /**
+   * Final grade stamp on the debrief cover (Tier 1 Signature, Proof).
+   * Object, weight, surface: A 260 g turned-wood grade stamp with inked rubber die pressed
+   * onto the debrief sheet — same family as playVerdictStamp, ~2 dB lighter and shorter so
+   * the verdict drop remains the heaviest single hit in the game.
+   */
+  public playScoreStamp(): void {
+    this.playCue('score-stamp', { tier: 1, space: 'room', duck: true, duckHold: 0.18 }, (r) => {
+      r.landing([0, 0.0095], [0.85, 0.96], (at, force, idx) => {
+        r.layer(materials.rubber.contact({ force, wet: true }), {
+          at,
+          gain: idx === 0 ? 1.95 : 2.25,
+          rate: 0.96,
+          semitones: 0.25,
+          gainDb: 0.6,
+        });
+        if (idx === 0) {
+          r.layer(materials.wood.contact({ force: 0.9, freqHz: 1920 }), {
+            at,
+            gain: 1.58,
+            semitones: 0.25,
+            gainDb: 0.6,
+          });
+        }
+      });
+      r.layer(wetInkSmackSpec(), { at: 0.009, gain: 1.3, rate: 1.06, semitones: 0.25, gainDb: 0.7 });
+      r.layer(
+        proofBodySpec({
+          key: 'score-stamp',
+          startHz: 148,
+          endHz: 64,
+          dropMs: 16,
+          decayS: 0.082,
+          lowWeight: 1.06,
+          woodBaseHz: 405,
+          woodMix: 0.54,
+          slapMix: 0.78,
+          slapHz: 1320,
+        }),
+        { at: 0, gain: 2.58, semitones: 0.22, gainDb: 0.6 }
+      );
+      r.layer(materials.rubber.tail({ duration: 0.044 }), {
+        at: 0.009,
+        gain: 0.44,
+        semitones: 0.25,
+        gainDb: 0.8,
+      });
+    });
+  }
+
   /** Supplier's gold claim strip gliding into a finding gap. */
   public playClaimStripLand(): void {
     playCoreClaimStripLand(this);
@@ -720,19 +773,92 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** The case folder: its seal cracks, the cover brushes open and the pages inside slide out. */
+  /**
+   * Case folder opens (Tier 1 Signature, Paper).
+   * Object, weight, surface: A thick 280 gsm perforated banknote-stock case stamp cover
+   * peeled along its perforations and turned flat onto the desk (0..300 ms, case-opening-cover),
+   * followed by three staggered evidence files sliding out (+360, +440, +520 ms, case-file-out).
+   */
   public playFolderOpen(): void {
-    this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.35 }, (r) => {
-      this.legacyNoise(r, 0, 0.007, this.jitter(2600, 0.06), 0.7, 1.4);
-      this.legacyNoise(r, 0.013, 0.012, this.jitter(1700, 0.06), 0.9, 1.6);
-      this.legacyNoise(r, 0.014, 0.035, 3800, 0.8, 0.55, 2200);
-      [0.034, 0.05, 0.071, 0.1].forEach((at, i) =>
-        this.legacyNoise(r, at, 0.006, this.jitter(3200, 0.25), 1, 0.55 - i * 0.11)
+    this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.45 }, (r) => {
+      // Stage 1a: Perforated banknote-stamp edge peel (6 crisp uneven perforation snaps, 0..48 ms)
+      r.landing(
+        [0, 0.0085, 0.0175, 0.028, 0.039, 0.048],
+        [0.96, 0.84, 0.9, 0.78, 0.86, 0.72],
+        (at, force, idx) => {
+          r.layer(materials.paper.contact({ stock: idx % 2 === 0 ? 'card' : 'thin', force }), {
+            at,
+            gain: idx === 0 ? 1.28 : 0.74 - idx * 0.06,
+            rate: 0.96 + idx * 0.05,
+            semitones: 0.35,
+            gainDb: 0.8,
+            pan: -0.18 + idx * 0.05,
+          });
+        }
       );
-      this.legacyNoise(r, 0.05, 0.3, this.jitter(1200, 0.08), 0.7, 0.24, 3000);
-      this.legacyCrackle(r, 0.11, 0.2, 5, 0.12);
-      this.legacyNoise(r, 0.21, 0.24, this.jitter(2000, 0.08), 0.8, 0.22, 3800);
-      this.legacyNoise(r, 0.32, 0.22, this.jitter(2300, 0.08), 0.8, 0.16, 1500);
+
+      // Stage 1b: Stiff cotton-card cover turn (25..280 ms) + flat landing on brief page (248, 262 ms)
+      r.layer(cardFlexSpec(), { at: 0.018, gain: 0.68, rate: 0.94, semitones: 0.3, gainDb: 0.8 });
+      const coverPan = r.pan(-0.22, 0.16, 0.25, 0.02);
+      r.layer(
+        materials.paper.body({
+          stock: 'card',
+          duration: 0.24,
+          density: 84,
+          contour: 'swell',
+          freqHz: 2100,
+        }),
+        {
+          at: 0.022,
+          gain: 1.15,
+          semitones: 0.3,
+          gainDb: 0.8,
+          filter: { type: 'bandpass', freq: 1150, endFreq: 2650, q: 0.75 },
+          dest: coverPan,
+        }
+      );
+      r.landing([0.248, 0.262], [0.76, 0.62], (at, force, idx) => {
+        r.layer(materials.paper.contact({ stock: 'card', force }), {
+          at,
+          gain: idx === 0 ? 0.7 : 0.54,
+          rate: idx === 0 ? 0.86 : 0.78,
+          semitones: 0.3,
+          gainDb: 0.8,
+          pan: 0.14,
+        });
+      });
+
+      // Stage 2: Three starting files slide out (+360, +440, +520 ms matching case-file-out)
+      const slides: ReadonlyArray<[number, Paper, number, number, number]> = [
+        [0.36, 'sheet', 1.0, 0.12, 0.14],
+        [0.44, 'stack', 0.88, 0.22, 0.16],
+        [0.52, 'thin', 1.12, 0.34, 0.15],
+      ];
+      for (const [at, stock, rate, pan, dur] of slides) {
+        r.layer(materials.paper.contact({ stock, force: 0.72 }), {
+          at,
+          gain: 0.72,
+          rate,
+          semitones: 0.35,
+          gainDb: 0.9,
+          pan,
+        });
+        r.layer(materials.paper.body({ stock, duration: dur, contour: 'fast-start' }), {
+          at: at + 0.004,
+          gain: 0.86,
+          rate,
+          semitones: 0.35,
+          gainDb: 0.9,
+          pan,
+        });
+      }
+      r.layer(materials.paper.tail({ stock: 'sheet', duration: 0.13 }), {
+        at: 0.56,
+        gain: 0.34,
+        semitones: 0.35,
+        gainDb: 0.9,
+        pan: 0.24,
+      });
     });
   }
 
