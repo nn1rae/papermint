@@ -6,6 +6,10 @@ import type { Confidence, NistCsfFunction, RiskLevel } from '../../src/engine/ty
 
 export const startWork = (page: Page) => page.getByRole('button', { name: 'Start work' }).click();
 
+/** Then an animation cannot end by itself, so only a skip closes it, however slow the machine is. */
+export const pauseAnimations = (page: Page) =>
+  page.evaluate(() => document.getAnimations().forEach((animation) => animation.pause()));
+
 export const openTab = (page: Page, name: 'Desk' | 'Board' | 'Interviews' | 'Report') =>
   page.locator('.nav-tab', { hasText: name }).click();
 

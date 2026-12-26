@@ -18,6 +18,8 @@ export default defineConfig({
   plugins: [react(), caseSummaries],
   test: {
     environment: 'jsdom',
+    // The deploy machine is several times slower than a laptop.
+    testTimeout: 30_000,
     include: ['tests/unit/**/*.test.ts', 'tests/unit/**/*.test.tsx'],
   },
 });

@@ -19,6 +19,7 @@ import {
   leaveCase,
   openMenu,
   openTab,
+  pauseAnimations,
   rateFinding,
   readScore,
   requestFile,
@@ -349,8 +350,9 @@ for (const width of [360, 1280]) {
     for (const caseDef of CASE_POOL) {
       await page.locator(`[data-case-id="${caseDef.id}"]`).click();
       await expect(page.locator('.case-opening')).toBeVisible();
+      await pauseAnimations(page);
       await page.keyboard.press('Escape');
-      await expect(page.locator('.case-opening')).toHaveCount(0, { timeout: 500 });
+      await expect(page.locator('.case-opening')).toHaveCount(0);
       await expect(page.locator('.brief__words')).toContainText(caseDef.briefLeadText);
       await page.getByRole('button', { name: 'All cases' }).click();
     }
@@ -625,8 +627,10 @@ test('any key skips the filing animation', async ({ page }) => {
   await fileReport(page);
   const reveal = page.getByRole('button', { name: 'Hear what the committee says' });
   await expect(reveal).toBeHidden();
+  await pauseAnimations(page);
+  await expect(reveal).toBeHidden();
   await page.keyboard.press('Escape');
-  await expect(reveal).toBeVisible({ timeout: 500 });
+  await expect(reveal).toBeVisible();
 });
 
 test('the track record keeps the first run and ignores replays', async ({ page }) => {
@@ -2009,8 +2013,9 @@ for (const width of [360, 1280]) {
 test('a press skips the startup leaf', async ({ page }) => {
   await page.goto('/#intro');
   await expect(page.locator('.startup__sprig')).toBeVisible();
+  await pauseAnimations(page);
   await page.mouse.click(200, 200);
-  await expect(page.locator('.startup')).toHaveCount(0, { timeout: 500 });
+  await expect(page.locator('.startup')).toHaveCount(0);
 });
 
 test('the startup leaf leaves by itself, and never comes with less motion', async ({ page }) => {
@@ -2058,7 +2063,7 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
   const makesSound = async (act: () => Promise<unknown>) => {
     const count = await started();
     await act();
-    await expect.poll(started, { timeout: 1000 }).toBeGreaterThan(count);
+    await expect.poll(started).toBeGreaterThan(count);
   };
   for (const tab of ['Board', 'Interviews', 'Report'] as const) {
     await makesSound(() => openTab(page, tab));

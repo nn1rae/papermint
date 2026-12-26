@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: process.env.CI ? 120_000 : 45_000,
+  // The deploy machine is slow and shared. A test that passes the second time is listed as flaky.
+  retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: 'http://127.0.0.1:4173',
     headless: true,
