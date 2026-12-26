@@ -121,6 +121,8 @@ test('each new screen puts the focus on its heading', async ({ page }) => {
 });
 
 test('requests and interviews keep the focus, and replies are read out', async ({ page }) => {
+  // The card for a new day would take a key press. It does not come with less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page);
   const files = page.locator('[data-doc-id]');
   const before = await files.count();
