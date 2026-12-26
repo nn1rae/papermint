@@ -7496,7 +7496,7 @@ button.clip::after {
 }
 
 .startup__shade .mint-logo {
-  color: #6b4f22;
+  color: #5c3403;
 }
 
 .startup__turn svg {
@@ -10094,8 +10094,8 @@ html.low-graphics {
 
 .ladybird {
   position: absolute;
-  top: 6px;
-  left: 22px;
+  top: 5px;
+  left: 17px;
   display: grid;
   place-items: center;
   width: 24px;

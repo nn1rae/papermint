@@ -279,7 +279,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
           <div ref={sprigRef} className="startup__sprig">
             <div ref={turnRef} className="startup__turn">
               <span className="startup__shade">
-                <MintLogo />
+                <MintLogo shade />
               </span>
               <span>
                 <MintLogo />
