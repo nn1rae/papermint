@@ -23,6 +23,7 @@ import {
   readScore,
   requestFile,
   saveFinding,
+  showBoardAsList,
   showPaper,
   startWork,
 } from './play';
@@ -1176,6 +1177,43 @@ test('evidence shown too early gets a different reply, and another document reco
   const debrief = page.getByTestId('debrief-early-evidence');
   await expect(debrief).toContainText(question.prompt);
   await expect(debrief).toContainText('You recovered with another document');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('on a phone, a string that reached a problem nobody wrote down is shown and paid for', async ({ page }) => {
+  const { caseDef, ends } = CASE_POOL.filter((c) => c.isShort)
+    .flatMap((caseDef) => {
+      const registry = buildPinRegistry(caseDef);
+      return decodeCaseSolution(caseDef.encodedSolution).findings.map(({ evidenceGroups }) => ({
+        caseDef,
+        ends: evidenceGroups
+          .filter((g) => caseDef.initialDocumentIds.includes(g.sourceId))
+          .map((g) => registry.get(g.pinIds[0])!),
+      }));
+    })
+    .find(({ ends }) => ends.length > 1)!;
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await pinCaseInStorage(page, caseDef.id);
+  await page.goto('/');
+  await startWork(page);
+  for (const { sourceId, pinId } of ends.slice(0, 2)) {
+    await page.locator(`[data-doc-id="${sourceId}"]`).click();
+    await page.locator(`[data-pin-id="${pinId}"]`).click();
+    await page.getByRole('button', { name: /^Close/ }).click();
+  }
+  await openTab(page, 'Board');
+  await showBoardAsList(page);
+  await page.getByText('Note, group and strings').first().click();
+  await page.getByLabel(/^Tie .* to another pin$/).first().selectOption({ index: 1 });
+  await expect(page.getByText('2 pins, 1 string, 0 in findings.')).toBeVisible();
+
+  await chooseVerdict(page);
+  await fileReport(page);
+  await readScore(page);
+  await expect(page.locator('.marked__stamp--seen')).toHaveCount(1);
+  await expect(page.locator('.cover__count')).toContainText('You had 1 more on a string');
+  await expect(page.getByTestId('debrief-career')).toContainText('£50 of that is for string.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

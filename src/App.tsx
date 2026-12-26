@@ -52,7 +52,11 @@ import {
 import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
-import { evaluateCaseSubmission, exportInvestigationMarkdown } from './engine/evaluator';
+import {
+  countPaidStrings,
+  evaluateCaseSubmission,
+  exportInvestigationMarkdown,
+} from './engine/evaluator';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
@@ -125,15 +129,17 @@ function applySettings(settings: Settings): void {
 /** Keeps the score of a first report. Returns false when the browser refuses to store it. */
 function recordReport(
   caseDef: CaseDefinition,
-  findings: PlayerFinding[],
+  { findings, connections }: GameState,
   submission: PlayerSubmission
 ): boolean {
   // The report is sealed, so the solution may be decoded.
   const solution = decodeCaseSolution(caseDef.encodedSolution);
+  const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
   const recorded = recordFirstResult(
     caseDef.id,
-    evaluateCaseSubmission(caseDef, solution, findings, submission),
-    submission
+    evaluation,
+    submission,
+    countPaidStrings(caseDef, solution, evaluation, connections)
   );
   if (recorded) markCaseCompleted(caseDef.id);
   return recorded;
@@ -241,10 +247,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const adopted = useRef<GameState | null>(null);
   useEffect(() => {
     if (state === adopted.current) return;
-    const { submission, findings } = state;
+    const { submission } = state;
     const saved = saveGameState(state);
     // Tries again if there was no room for the score when the report was filed.
-    const recorded = !submission || recordReport(caseDef, findings, submission);
+    const recorded = !submission || recordReport(caseDef, state, submission);
     unsaved.current = !saved || !recorded;
     onSaveFailed(unsaved.current);
   }, [caseDef, state, onSaveFailed]);
@@ -362,7 +368,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         const losses = [
           existing.note.trim() && 'Its note will be deleted.',
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
-            'Its links on the board will be deleted.',
+            'Its strings on the board will be deleted.',
           ...state.findings.map(
             (f, idx) => f.pinIds.includes(pinId) && `Finding ${idx + 1} will lose this evidence.`
           ),
@@ -623,7 +629,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       submittedAtSlot: state.slotsSpent,
       scoringVersion: 5,
     };
-    recordReport(caseDef, state.findings, submission);
+    recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
     if (!state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);

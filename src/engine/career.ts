@@ -25,11 +25,13 @@ const JOBS: readonly { cases: number; title: string; raise: number; tool?: DeskT
 
 const STARTING_SALARY = 26_000;
 const BEST_RAISE = { short: 500, full: 1_500 };
+/** Less than a finding earns, so writing it down always pays better than only noticing it. */
+export const STRING_PAY = 50;
 
-/** The raise for one case, from its first score. */
+/** The raise for one case, from its first score and the strings on its board. */
 export function raiseFor(caseDef: CaseSummary, result: CaseResult): number {
   const best = caseDef.isShort ? BEST_RAISE.short : BEST_RAISE.full;
-  return Math.round((best * result.score) / 100 / 50) * 50;
+  return Math.round((best * result.score) / 100 / 50) * 50 + STRING_PAY * (result.strings ?? 0);
 }
 
 export interface Career {

@@ -5,6 +5,7 @@ import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { createInitialGameState } from '../../src/engine/storage';
+import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
 
 const demo = decodeCaseSolution(DEMO_CASE.encodedSolution);
@@ -44,8 +45,10 @@ const debrief = (
   caseDef: CaseDefinition,
   verdict: VerdictChoice,
   clauseIds?: string[],
-  findings = [caught]
+  findings = [caught],
+  tied: string[] = []
 ) => {
+  const connections = tied.length > 0 ? [{ id: 's', fromPinId: tied[0], toPinId: tied[1], label: '' }] : [];
   const page = document.createElement('div');
   const root = createRoot(page);
   const submission: PlayerSubmission = {
@@ -56,7 +59,7 @@ const debrief = (
       <DebriefScreen
         cases={[caseDef]}
         caseDef={caseDef}
-        state={{ ...createInitialGameState(caseDef), findings, submission }}
+        state={{ ...createInitialGameState(caseDef), findings, connections, submission }}
         onExportMarkdown={() => {}}
         onShowTerms={() => {}}
         onRestartCase={() => {}}
@@ -71,6 +74,10 @@ const debrief = (
   const result = {
     points: line.querySelector('.marked__points')!.textContent,
     notes: [...line.querySelectorAll('.marked__note')].map((n) => n.textContent),
+    stamps: [...page.querySelectorAll('.marked__stamp')].map((s) => s.firstChild!.textContent),
+    cover: page.querySelector('.cover__count')!.textContent,
+    career: page.querySelector('[data-testid="debrief-career"]')?.textContent,
+    text: page.textContent,
     lastSection: page.querySelector('main')!.lastElementChild!.id,
   };
   act(() => root.unmount());
@@ -106,6 +113,48 @@ describe('Verdict line in the debrief', () => {
       points: '3 of 15',
       notes: ['With no real problem in your findings, 3 is the most that a verdict can earn.'],
     });
+  });
+
+  it('says what was on a string and never written down, and which cards it joined', () => {
+    const gap = problem.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]);
+    const label = (pinId: string) => pinLabel(buildPinRegistry(DEMO_CASE).get(pinId)!);
+    const note = `You tied ${label(gap[0])} to ${label(gap[1])}. Both belong to this problem.`;
+    const reject = caseWith('reject');
+
+    const seen = debrief(reject, 'reject', undefined, [], gap);
+    expect(seen.stamps.filter((s) => s === 'Seen, not said')).toHaveLength(1);
+    expect(seen.stamps.filter((s) => s === 'Missed')).toHaveLength(demo.findings.length - 1);
+    expect(seen.cover).toContain('You had 1 more on a string, and never wrote it down.');
+    expect(seen.text).toContain(`${note} Next time, tell somebody.`);
+
+    const partly = debrief(reject, 'reject', undefined, [{ ...caught, evidencePartId: 'none' }], gap);
+    expect(partly.stamps).toContain('Not quite');
+    expect(partly.text).toContain(note);
+    expect(partly.cover).not.toContain('on a string');
+
+    for (const plain of [debrief(reject, 'reject', undefined, []), debrief(reject, 'reject', undefined, [caught], gap)]) {
+      expect(plain.stamps).not.toContain('Seen, not said');
+      expect(plain.text).not.toContain('You tied');
+      expect(plain.cover).not.toContain('on a string');
+    }
+  });
+
+  it('explains the money for string only when there is some', () => {
+    const none = { heldUp: 0, total: 0 };
+    const payslip = (strings?: number) => {
+      const first = {
+        score: 0, caught: 0, totalFindings: 1, wronglyAccused: 0, strings,
+        confidence: { hunch: none, likely: none, certain: none },
+      };
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => (key.includes('case-results') ? JSON.stringify({ [DEMO_CASE.id]: first }) : null),
+      });
+      return debrief(caseWith('reject'), 'reject').career;
+    };
+    expect(payslip(2)).toContain('(+£100 for this case)');
+    expect(payslip(2)).toContain('£100 of that is for string.');
+    expect(payslip(0)).not.toContain('string');
+    expect(payslip()).not.toContain('string');
   });
 
   it('puts the next case after everything about this one', () => {

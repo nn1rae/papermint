@@ -19,7 +19,7 @@ const [caseDef, other] = CASE_POOL;
 const RESULTS = 'papermint:case-results:v1';
 let store: Map<string, string>;
 
-const record = (verdict: VerdictChoice) => {
+const record = (verdict: VerdictChoice, strings?: number) => {
   const submission: PlayerSubmission = {
     verdict,
     conditions: '',
@@ -31,7 +31,8 @@ const record = (verdict: VerdictChoice) => {
   return recordFirstResult(
     caseDef.id,
     evaluateCaseSubmission(caseDef, solution, [], submission),
-    submission
+    submission,
+    strings
   );
 };
 
@@ -46,10 +47,12 @@ describe('Saved progress', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps the first score of a case even when the list of finished cases is gone', () => {
-    record('approve');
+    record('approve', 1);
     const first = store.get(RESULTS);
+    expect(loadCaseResults()[caseDef.id].strings).toBe(1);
     expect(loadCompletedCaseIds()).toEqual([]);
-    record('reject');
+    // A replay knows the answers, so its strings do not count either.
+    record('reject', 5);
     expect(store.get(RESULTS)).toBe(first);
   });
 

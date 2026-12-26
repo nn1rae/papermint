@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
 import { CARD, tidyPlaces } from '../engine/board';
+import { STRINGS_READ } from '../engine/evaluator';
 import { pinPlace } from '../engine/pinRegistry';
 import type {
   BoardConnection,
@@ -126,7 +127,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setLinkFrom(null);
-      setAnnouncement('No link was made.');
+      setAnnouncement('No string was tied.');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -172,10 +173,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
         (c.fromPinId === from && c.toPinId === to) || (c.fromPinId === to && c.toPinId === from)
     );
     onToggleConnection(from, to);
-    setAnnouncement(isLinked ? 'Link removed.' : 'Cards linked.');
+    setAnnouncement(isLinked ? 'String removed.' : 'Cards tied.');
     if (at && !isLinked) {
       emitMintBurst(at.x, at.y, 'spark');
-      emitFloatingChip(at.x, at.y - 12, 'Linked', 'mint');
+      emitFloatingChip(at.x, at.y - 12, 'Tied', 'mint');
     }
   };
 
@@ -190,7 +191,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     if (isReadOnly) return;
     if (!linkFrom) {
       setLinkFrom(pinId);
-      setAnnouncement('Now choose the card to link to.');
+      setAnnouncement('Now choose the card to tie it to.');
       return;
     }
     if (linkFrom !== pinId) link(linkFrom, pinId, at);
@@ -327,8 +328,9 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             Evidence board
           </h2>
           <p className="section-subtitle">
-            {pins.length} pin{pins.length === 1 ? '' : 's'}, {connections.length} link
-            {connections.length === 1 ? '' : 's'}, {inFindings} in findings.
+            {pins.length} pin{pins.length === 1 ? '' : 's'}, {connections.length} string
+            {connections.length === 1 ? '' : 's'}, {inFindings} in findings. Selwyn reads the last{' '}
+            {STRINGS_READ} strings you tie.
           </p>
         </div>
 
@@ -382,7 +384,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             )}
             {linkFrom && !stringEnd && (
               <p className="board__linking paper-surface">
-                <strong>Choose the card to link to.</strong>
+                <strong>Choose the card to tie it to.</strong>
                 <button type="button" className="quiet-text-btn" onClick={() => setLinkFrom(null)}>
                   Cancel [Esc]
                 </button>
@@ -540,7 +542,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         </button>
                         {!isReadOnly && (
                           <button type="button" className="note__tool" onClick={() => chooseForLink(pin.pinId)}>
-                            Link
+                            Tie
                           </button>
                         )}
                         <button type="button" className="note__tool" onClick={() => onJumpToSource(pin)}>
@@ -612,7 +614,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         <button
                           type="button"
                           className="tag__cut"
-                          aria-label={`Remove the link ${conn.label}`}
+                          aria-label={`Remove the string ${conn.label}`}
                           onClick={() => onRemoveConnection(conn.id)}
                         >
                           ×
@@ -628,7 +630,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             <p id="board-keys">
               {isReadOnly
                 ? 'The report is filed, so the board stays as it is.'
-                : 'Drag a card to move it. Pull a string from its pin to another card. By keyboard: arrows move a card, Space selects it, C links it.'}
+                : 'Drag a card to move it. Pull a string from its pin to another card. By keyboard: arrows move a card, Space selects it, C ties it.'}
             </p>
             <div className="board__zoom">
               <button
@@ -676,7 +678,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                 {usedIn(id) && <span className="ink note__used">{usedIn(id)}</span>}
                 {links.length > 0 && (
                   <span className="note__links">
-                    Linked to {links.map((other) => pinMap.get(other)?.contextLabel ?? other).join('; ')}
+                    Tied to {links.map((other) => pinMap.get(other)?.contextLabel ?? other).join('; ')}
                   </span>
                 )}
                 <div className="note__row">
@@ -705,23 +707,23 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   )}
                 </div>
                 {!isReadOnly && (
-                  <Fold summary="Note, group and links" filled={false}>
+                  <Fold summary="Note, group and strings" filled={false}>
                     <div className="note__fields">
                       {noteField(pin, 'dd-input')}
                       {groupField(pin, 'dd-select')}
                       {pins.length > 1 && (
                         <select
-                          aria-label={`Link ${pin.contextLabel} to another pin`}
+                          aria-label={`Tie ${pin.contextLabel} to another pin`}
                           className="dd-select"
                           value=""
                           onChange={(e) => e.target.value && link(id, e.target.value)}
                         >
-                          <option value="">Link to, or unlink</option>
+                          <option value="">Tie to, or untie</option>
                           {strips
                             .filter((other) => other.id !== id)
                             .map((other) => (
                               <option key={other.id} value={other.id}>
-                                {links.includes(other.id) ? 'Unlink: ' : 'Link: '}
+                                {links.includes(other.id) ? 'Untie: ' : 'Tie: '}
                                 {other.source}
                               </option>
                             ))}

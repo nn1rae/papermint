@@ -22,6 +22,8 @@ export interface CaseResult {
   aftermathRead?: boolean;
   /** Missing on results saved before weak spots existed. */
   judgements?: Judgement[];
+  /** How many loose ends the strings on the board reached. Missing on results saved before strings were read. */
+  strings?: number;
 }
 
 export function loadCompletedCaseIds(): string[] {
@@ -88,7 +90,8 @@ export function saveCaseResult(caseId: string, result: CaseResult): boolean {
 export function recordFirstResult(
   caseId: string,
   evaluation: DebriefEvaluation,
-  submission: PlayerSubmission
+  submission: PlayerSubmission,
+  strings?: number
 ): boolean {
   if (loadCompletedCaseIds().includes(caseId) || loadCaseResults()[caseId]) return true;
   const result: CaseResult = {
@@ -105,6 +108,7 @@ export function recordFirstResult(
       confidence: f.playerFinding.confidence,
     })),
     judgements: listJudgements(evaluation),
+    strings,
   };
   return saveCaseResult(caseId, result);
 }

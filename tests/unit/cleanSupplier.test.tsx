@@ -142,7 +142,8 @@ describe('Clean supplier', () => {
       setItem: (key: string, value: string) => store.set(key, value),
     });
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    const debrief = (submission: PlayerSubmission) => {
+    const [a, b] = solution.falseAlarms.find((fa) => fa.relatedPinIds.length > 1)!.relatedPinIds;
+    const debrief = (submission: PlayerSubmission, isTied = false, findings: PlayerFinding[] = []) => {
       const container = document.createElement('div');
       const root = createRoot(container);
       act(() =>
@@ -150,7 +151,12 @@ describe('Clean supplier', () => {
           <DebriefScreen
             cases={[CLEAN_CASE]}
             caseDef={CLEAN_CASE}
-            state={{ ...createInitialGameState(CLEAN_CASE), submission }}
+            state={{
+              ...createInitialGameState(CLEAN_CASE),
+              submission,
+              findings,
+              connections: isTied ? [{ id: 's', fromPinId: a, toPinId: b, label: '' }] : [],
+            }}
             onExportMarkdown={() => {}}
             onShowTerms={() => {}}
             onRestartCase={() => {}}
@@ -161,11 +167,19 @@ describe('Clean supplier', () => {
         )
       );
       const text = container.textContent;
+      const isOpen = container.querySelector('details[open]') !== null;
       act(() => root.unmount());
-      return text;
+      return { text, isOpen };
     };
-    expect(debrief(file('approve'))).toContain('There was nothing to find.');
-    const conditional = debrief(file('approve_with_conditions', ['k-01']));
+    const restraint = 'then left it out of the report';
+    expect(debrief(file('approve'), true).text).toContain(restraint);
+    expect(debrief(file('approve'), true).text).not.toContain('more on a string');
+    expect(debrief(file('approve'), true).isOpen).toBe(true);
+    expect(debrief(file('approve')).isOpen).toBe(false);
+    expect(debrief(file('approve'), true, [{ ...accusation, pinIds: [a], claimPartId: 'none' }]).text).not.toContain(restraint);
+
+    expect(debrief(file('approve')).text).toContain('There was nothing to find.');
+    const conditional = debrief(file('approve_with_conditions', ['k-01'])).text;
     expect(conditional).toContain('your picks cost nothing');
     expect(conditional).not.toContain('3 is the most that they can earn');
 

@@ -32,6 +32,7 @@ describe('Career', () => {
   it('pays more for better reports and longer cases, and promotes by cases finished', () => {
     expect(raiseFor(full[0], result(100))).toBeGreaterThan(raiseFor(full[0], result(40)));
     expect(raiseFor(full[0], result(100))).toBeGreaterThan(raiseFor(short[0], result(100)));
+    expect(raiseFor(full[0], result(80, { strings: 2 }))).toBe(raiseFor(full[0], result(80)) + 100);
     expect(readCareer(PLAYABLE_CASES, {})).toMatchObject({
       title: 'Trainee Analyst',
       salary: 26_000,

@@ -7,9 +7,12 @@ import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import {
   CONFIDENCE_STAKES,
+  countPaidStrings,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
+  followStrings,
   MIN_PARTIAL_POINTS,
+  STRINGS_READ,
   tallyConfidence,
 } from '../../src/engine/evaluator';
 import { listEarlyShowings, replyToPin, sipsLeft, TEA_SIPS } from '../../src/engine/interview';
@@ -280,9 +283,80 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     // A report from before rows were pinned whole keeps its score.
     expect(caught(2)).toBe(0);
 
+    const string = { id: 's', fromPinId: 'row-a', toPinId: sf.evidenceGroups[1].pinIds[0], label: '' };
+    const nothing = evaluateCaseSubmission(caseDef, solution, [], {
+      verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0,
+    });
+    expect(followStrings(caseDef, solution, nothing, [string]).has(sf.id)).toBe(true);
+
     const state = createInitialGameState(DEMO_CASE);
     expect(state.draftVerdict).toBeUndefined();
     expect(exportInvestigationMarkdown(DEMO_CASE, state)).toContain('Not chosen yet');
+  });
+
+  it('follows a string to what the report did not settle, and to nothing else', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const [problem] = solution.findings;
+    const [one, two] = problem.evidenceGroups;
+    const alarm = solution.falseAlarms.find((fa) => fa.relatedPinIds.length > 1)!;
+    const [a, b] = alarm.relatedPinIds;
+    const [good] = perfectFindings(DEMO_CASE);
+    const reached = (
+      strings: string[][],
+      findings: PlayerFinding[] = [],
+      { findings: problems, ...rest } = solution
+    ) => {
+      const sol = { ...rest, findings: problems };
+      const evaluation = evaluateCaseSubmission(DEMO_CASE, sol, findings, {
+        verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
+      });
+      const connections = strings.map(([fromPinId, toPinId], i) => ({ id: `s${i}`, fromPinId, toPinId, label: '' }));
+      return [...followStrings(DEMO_CASE, sol, evaluation, connections).keys()];
+    };
+    const gap = [one.pinIds[0], two.pinIds[0]];
+
+    expect(reached([gap])).toEqual([problem.id]);
+    expect(reached([[...gap].reverse()])).toEqual([problem.id]);
+    // However many strings reach it, it counts once.
+    expect(reached([gap, [...gap].reverse()])).toEqual([problem.id]);
+    // Two lines of one file are one source.
+    const sameFile = problem.evidenceGroups.find((g) => g.pinIds.length > 1)!;
+    expect(reached([sameFile.pinIds.slice(0, 2)])).toEqual([]);
+    // The report has already been paid for what it caught, but not for what it got partly wrong.
+    expect(reached([gap], [good])).toEqual([]);
+    expect(reached([gap], [{ ...good, evidencePartId: 'none' }])).toEqual([problem.id]);
+
+    expect(reached([[a, b]])).toEqual([alarm.id]);
+    const accusation = { ...good, pinIds: [a], claimPartId: alarm.relatedClaimPartIds[0], evidencePartId: 'none' };
+    expect(reached([[a, b]], [accusation])).toEqual([]);
+    // The evidence strip makes this one partly right about the real problem, but it still accuses.
+    const muddled = { ...accusation, evidencePartId: problem.evidencePartId };
+    expect(reached([[a, b]], [muddled])).toEqual([]);
+    expect(reached([[a, b]], [{ ...muddled, claimPartId: 'none', pinIds: [a, b] }])).toEqual([]);
+    // A clean supplier has only false alarms to reach.
+    expect(reached([gap, [a, b]], [], { ...solution, findings: [] })).toEqual([alarm.id]);
+
+    // The same two cards can prove a second problem, or look like a false alarm.
+    const twin = { ...problem, id: 'twin', claimPartId: 'x', evidencePartId: 'x' };
+    const shared = {
+      ...solution,
+      findings: [problem, twin],
+      falseAlarms: [{ ...alarm, relatedPinIds: gap }],
+    };
+    expect(reached([gap], [good], shared)).toEqual([]);
+    expect(reached([gap], [], shared)).toEqual([problem.id, twin.id]);
+  });
+
+  it('pays only for the last strings that were tied', () => {
+    const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const nothing = evaluateCaseSubmission(DEMO_CASE, solution, [], {
+      verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
+    });
+    const [one, two] = solution.findings[0].evidenceGroups;
+    const good = { id: 'good', fromPinId: one.pinIds[0], toPinId: two.pinIds[0], label: '' };
+    const idle = Array.from({ length: STRINGS_READ }, (_, i) => ({ id: `s${i}`, fromPinId: 'x', toPinId: 'y', label: '' }));
+    expect(countPaidStrings(DEMO_CASE, solution, nothing, [good, ...idle])).toBe(0);
+    expect(countPaidStrings(DEMO_CASE, solution, nothing, [...idle, good])).toBe(1);
   });
 
   it('caps a wrong verdict at 60, but not on reports filed before the cap', () => {

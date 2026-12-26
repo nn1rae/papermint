@@ -17,6 +17,7 @@ const result = {
   totalFindings: 3,
   wronglyAccused: 0,
   confidence: { hunch: tally, likely: tally, certain: tally },
+  strings: 1,
 };
 const FULL: Record<string, string> = {
   [stateKey(first.id)]: JSON.stringify({
@@ -110,6 +111,10 @@ describe('Backup', () => {
       [fileWith({ ...FULL, 'another-site': 'x' }), /not from PaperMint/],
       [fileWith({ ...FULL, 'papermint:unknown:v1': 'x' }), /not from PaperMint/],
       [`{"app":"papermint","version":1,"data":{"__proto__":"x"}}`, /not from PaperMint/],
+      [
+        fileWith({ 'papermint:case-results:v1': JSON.stringify({ [first.id]: { ...result, strings: 'x' } }) }),
+        /damaged/,
+      ],
     ];
     const badValues: Record<string, unknown> = {
       'papermint:intake-best:v1': 12,

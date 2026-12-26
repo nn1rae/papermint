@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
-import { DESK_TOOLS, formatPounds, readCareerStep } from '../engine/career';
+import { DESK_TOOLS, formatPounds, readCareerStep, STRING_PAY } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
 import {
   evaluateCaseSubmission,
+  followStrings,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
+  STRINGS_READ,
   tallyConfidence,
   VERDICT_LABELS,
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { prefersReducedMotion } from '../engine/motion';
-import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
@@ -49,6 +51,7 @@ const MARKS = {
   held: 'Caught',
   partly: 'Not quite',
   missed: 'Missed',
+  seen: 'Seen, not said',
   wrong: 'False alarm',
   again: 'Said already',
   recommended: 'Right call',
@@ -79,12 +82,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const submission = state.submission!;
 
   // Solution is decoded strictly here, after the player's report has been sealed.
-  const { solution, evaluation, pinRegistry } = useMemo(() => {
+  const { solution, evaluation, pinRegistry, strings } = useMemo(() => {
     const sol = decodeCaseSolution(caseDef.encodedSolution);
     const ev = evaluateCaseSubmission(caseDef, sol, state.findings, submission);
     const reg = buildPinRegistry(caseDef);
-    return { solution: sol, evaluation: ev, pinRegistry: reg };
-  }, [caseDef, state.findings, submission]);
+    const reached = followStrings(caseDef, sol, ev, state.connections);
+    return { solution: sol, evaluation: ev, pinRegistry: reg, strings: reached };
+  }, [caseDef, state.findings, state.connections, submission]);
   const { caught, misjudged, missed, wronglyAccused, duplicates, normalizedScore } = evaluation;
 
   const isClean = solution.findings.length === 0;
@@ -119,6 +123,17 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       </p>
     </>
   );
+
+  const card = (pinId: string) => {
+    const meta = pinRegistry.get(pinId);
+    return meta ? pinLabel(meta) : pinId;
+  };
+  /** The string that reached this problem or false alarm, in words */
+  const tied = (id: string) => {
+    const string = strings.get(id);
+    return string && `You tied ${card(string.fromPinId)} to ${card(string.toPinId)}`;
+  };
+  const seen = missed.filter((finding) => strings.has(finding.id)).length;
 
   const wrongVerdict = evaluation.verdictAlignment === 'misaligned';
   const nothingReal = caught.length + misjudged.length === 0;
@@ -211,6 +226,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               : `You caught ${caught.length} of ${solution.findings.length} problem${solution.findings.length === 1 ? '' : 's'}${
                   misjudged.length > 0 ? `, and were close on ${misjudged.length} more` : ''
                 }.`}{' '}
+            {seen > 0 &&
+              `You had ${seen} more on a string, and never wrote ${seen === 1 ? 'it' : 'them'} down. `}
             {wronglyAccused.length > 0 &&
               (wronglyAccused.length === 1
                 ? '1 finding was a false alarm.'
@@ -300,6 +317,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <strong> (+{formatPounds(step.raise)} for this case)</strong>
               )}
             </p>
+            {firstResult.strings! > 0 && (
+              <p>
+                {formatPounds(STRING_PAY * firstResult.strings!)} of that is for string. Selwyn reads
+                the last {STRINGS_READ} you tied, and pays {formatPounds(STRING_PAY)} for each loose
+                end they reached that the report did not tie up. Noor puts it through as stationery.
+              </p>
+            )}
             {step.newTool && (
               <p>
                 <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
@@ -342,7 +366,11 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               said={playerFinding.confidence}
               title={solutionFinding.title}
               exhibits={ownWords(playerFinding)}
-              notes={issues}
+              notes={
+                strings.has(solutionFinding.id)
+                  ? [...issues, `${tied(solutionFinding.id)}. Both belong to this problem.`]
+                  : issues
+              }
             >
               <Explained
                 finding={solutionFinding}
@@ -355,9 +383,14 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           {missed.map((finding) => (
             <Marked
               key={finding.id}
-              mark="missed"
+              mark={strings.has(finding.id) ? 'seen' : 'missed'}
               points={outOf(0, MAX_FINDING_POINTS)}
               title={finding.title}
+              notes={
+                strings.has(finding.id)
+                  ? [`${tied(finding.id)}. Both belong to this problem. Next time, tell somebody.`]
+                  : []
+              }
               exhibits={
                 <>
                   {told(finding.claimPartId)}
@@ -535,7 +568,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </div>
         </details>
 
-        <details className="fold">
+        <details className="fold" open={solution.falseAlarms.some((fa) => strings.has(fa.id))}>
           <summary>
             See what looked bad but was fine, and the controls that work (
             {solution.falseAlarms.length + solution.workingControls.length})
@@ -546,6 +579,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <span className="pill-tag pill-tag--amber">Looked bad, was fine</span>
                 <h3>{fa.title}</h3>
                 <p>{fa.explanation}</p>
+                {strings.has(fa.id) && (
+                  <p>{tied(fa.id)}, then left it out of the report. That is harder than it sounds.</p>
+                )}
               </article>
             ))}
             {solution.workingControls.map((wc) => (

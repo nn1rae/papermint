@@ -2,6 +2,7 @@ import { CSF_FUNCTION_NAMES } from './frameworks';
 import { buildPinRegistry, pinLabel, pinPlace } from './pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 import type {
+  BoardConnection,
   CaseDefinition,
   CaseSolution,
   Confidence,
@@ -419,6 +420,70 @@ export function evaluateCaseSubmission(
     duplicates,
   };
 }
+
+/** Only the last strings tied are paid for. The same number in every case, so it is no hint. */
+export const STRINGS_READ = 5;
+
+/**
+ * What the strings on the board reached and the report did not settle: real problems that it missed
+ * or got partly wrong, and false alarms that it rightly left out. Each id has the first string that
+ * reached it.
+ */
+export function followStrings(
+  caseDef: CaseDefinition,
+  solution: CaseSolution,
+  evaluation: DebriefEvaluation,
+  connections: readonly BoardConnection[]
+): Map<string, BoardConnection> {
+  const pinRegistry = buildPinRegistry(caseDef);
+  const touches = (pinId: string, ids: readonly string[]) =>
+    (pinRegistry.get(pinId)?.cellIds ?? [pinId]).some((id) => ids.includes(id));
+  const proves = ({ fromPinId, toPinId }: BoardConnection, { evidenceGroups }: SolutionFinding) => {
+    const [from, to] = [fromPinId, toPinId].map((id) =>
+      evidenceGroups.findIndex((g) => touches(id, g.pinIds))
+    );
+    // Each group is one source, so this asks for two sources, as a finding does.
+    return from >= 0 && to >= 0 && from !== to;
+  };
+  const { caught, misjudged, missed, wronglyAccused, duplicates } = evaluation;
+  // Two problems can share their proof. A string that the report was paid for says nothing about the other.
+  const open = connections.filter((c) => !caught.some((f) => proves(c, f.solutionFinding)));
+  const reached = new Map<string, BoardConnection>();
+  const follow = (id: string, leadsThere: (string: BoardConnection) => boolean) => {
+    const string = open.find(leadsThere);
+    if (string) reached.set(id, string);
+  };
+
+  for (const problem of [...missed, ...misjudged.map((m) => m.solutionFinding)]) {
+    follow(problem.id, (c) => proves(c, problem));
+  }
+
+  // An accusation can also count as partly right about a real problem, so the titles are not enough.
+  const accused = wronglyAccused.map((w) => w.matchedFalseAlarmTitle);
+  const doubted = [...misjudged, ...wronglyAccused].map((f) => f.playerFinding.claimPartId);
+  const filed = [...caught, ...misjudged, ...wronglyAccused, ...duplicates].map((f) => f.playerFinding.pinIds);
+  for (const { id, title, relatedClaimPartIds, relatedPinIds } of solution.falseAlarms) {
+    if (accused.includes(title) || relatedClaimPartIds.some((c) => doubted.includes(c))) continue;
+    follow(
+      id,
+      (c) =>
+        touches(c.fromPinId, relatedPinIds) &&
+        touches(c.toPinId, relatedPinIds) &&
+        !solution.findings.some((problem) => proves(c, problem)) &&
+        !filed.some((pinIds) => pinIds.includes(c.fromPinId) && pinIds.includes(c.toPinId))
+    );
+  }
+  return reached;
+}
+
+/** How many loose ends Selwyn pays for. */
+export const countPaidStrings = (
+  caseDef: CaseDefinition,
+  solution: CaseSolution,
+  evaluation: DebriefEvaluation,
+  connections: readonly BoardConnection[]
+): number =>
+  followStrings(caseDef, solution, evaluation, connections.slice(-STRINGS_READ)).size;
 
 export const VERDICT_LABELS: Record<VerdictChoice, string> = {
   approve: 'Approve',

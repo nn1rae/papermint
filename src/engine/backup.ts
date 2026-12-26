@@ -143,6 +143,7 @@ const caseResult = shape(
     aftermathTold: flag,
     aftermathRead: flag,
     judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
+    strings: num,
   }
 );
 

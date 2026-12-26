@@ -7718,6 +7718,7 @@ button.clip::after {
 }
 
 .marked__stamp--partly,
+.marked__stamp--seen,
 .marked__stamp--arguable {
   color: var(--sheet-ink);
 }
