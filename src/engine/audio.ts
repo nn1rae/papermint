@@ -41,6 +41,39 @@ export type SouvenirSound =
   | 'whoosh'
   | 'wood';
 
+/** Room time-of-day light setting (affects room air warmth). */
+export type RoomLight = 'morning' | 'noon' | 'evening';
+
+/** Precomputed 5-variant whisper grain cloud for high-repeat hover/typing/intake cues. */
+function whisperGrainSpec(key: string, durS: number, density: number, freqHz: number, q: number): LayerBufferSpec {
+  return {
+    key: `whisper:${key}`,
+    variants: 5,
+    build: (sr, _v, rng) => {
+      const len = Math.max(32, Math.round(durS * sr));
+      const out = new Float32Array(len);
+      let t = 0.001;
+      while (t < durS - 0.002) {
+        const u = t / durS;
+        const speed = 0.35 + 0.65 * Math.sin(u * Math.PI);
+        t += Math.max(0.0012, -Math.log(Math.max(1e-4, 1 - rng())) / (density * speed));
+        if (t >= durS - 0.002) break;
+        const gLen = Math.max(4, Math.round(((1.1 + rng() * 1.4) / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.14 + 0.86 * Math.pow(rng(), 2.1)) * speed;
+        const tau = (gLen / sr) * 0.36;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          out[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+      filterBiquad(out, sr, 'bandpass', freqHz * (0.9 + rng() * 0.2), q);
+      filterBiquad(out, sr, 'highpass', 380, Math.SQRT1_2);
+      fadeEnd(out, sr, 4);
+      return normalizePeak(out, 0.88);
+    },
+  };
+}
+
 /** Precomputed 2.1 s office-cat purr (4 slow dry low-frequency breaths in one buffer). */
 function purrSpec(): LayerBufferSpec {
   return {
@@ -99,6 +132,8 @@ class ProceduralSoundEngine {
   private lastScribbleAt = 0;
   private ambience = false;
   private urgency = 0;
+  private light: RoomLight = 'noon';
+  private roomAirFilter: BiquadFilterNode | null = null;
   private stopRoom: (() => void) | null = null;
   private rainLoop: Promise<AudioBuffer> | null = null;
   private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
@@ -140,17 +175,30 @@ class ProceduralSoundEngine {
   }
 
   /** Schedules steady room air and clock ticks without timers, for offline measurement and previews. */
-  public playRoomSample(duration = 2.5, urgency = this.urgency): void {
+  public playRoomSample(duration = 2.5, urgency = this.urgency, light: RoomLight = this.light): void {
     this.withGraph((graph, now) => {
       const ctx = graph.ctx;
-      const air = this.startRoomAir(ctx, graph.roomInput, now);
-      air.stop(now + duration);
+      const { noise } = this.startRoomAir(ctx, graph.roomInput, now, light);
+      noise.stop(now + duration);
       let tick = 1;
       for (let t = 0.25; t < duration - 0.05; t += 1) {
         this.scheduleClockTick(graph, now + t, tick % 2 === 1, urgency);
         tick++;
       }
     });
+  }
+
+  /** Shifts office room air warmth gently across morning, noon, and evening. */
+  public setLight(light: RoomLight): void {
+    this.light = light;
+    if (this.roomAirFilter && this.ctx) {
+      const freq = light === 'morning' ? 215 : light === 'evening' ? 130 : 170;
+      if (typeof this.roomAirFilter.frequency.setTargetAtTime === 'function') {
+        this.roomAirFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.45);
+      } else {
+        this.roomAirFilter.frequency.value = freq;
+      }
+    }
   }
 
   public setEnabled(enabled: boolean): void {
@@ -187,16 +235,17 @@ class ProceduralSoundEngine {
   private startRoomAir(
     ctx: BaseAudioContext,
     out: AudioNode,
-    startTime: number
-  ): AudioBufferSourceNode {
+    startTime: number,
+    light: RoomLight = this.light
+  ): { noise: AudioBufferSourceNode; filter: BiquadFilterNode } {
     const noise = ctx.createBufferSource();
     noise.buffer = getWhiteNoise(ctx);
     noise.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 170;
+    filter.frequency.value = light === 'morning' ? 215 : light === 'evening' ? 130 : 170;
     const gain = ctx.createGain();
-    gain.gain.value = 0.07;
+    gain.gain.value = 0.052;
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(out);
@@ -210,7 +259,7 @@ class ProceduralSoundEngine {
       }
     };
     noise.start(startTime);
-    return noise;
+    return { noise, filter };
   }
 
   private scheduleClockTick(
@@ -227,9 +276,39 @@ class ProceduralSoundEngine {
     }
     voice.bind(managed);
     const r = new RecipeContext(voice, this.bank);
-    const level = 0.02 + urgency * 0.07;
-    r.noise({ duration: 0.012, freq: odd ? 2600 : 2100, q: 3, gain: level * 2, attack: 0.0025 });
-    r.tone({ duration: 0.03, from: odd ? 1250 : 1050, to: 900, type: 'sine', gain: level * 0.5 });
+    const u = Math.max(0, Math.min(1, urgency));
+    const level = 0.032 + u * 0.14;
+    r.layer(materials.metal.contact({ force: 0.35 + u * 0.4, freqHz: odd ? 2900 : 2300 }), {
+      at: 0,
+      gain: level,
+      rate: odd ? 1.04 : 0.94,
+      semitones: 0.15,
+      gainDb: 0.5,
+    });
+    r.layer(materials.wood.contact({ force: 0.3 + u * 0.3, freqHz: odd ? 1450 : 1200 }), {
+      at: 0.001,
+      gain: level * 0.72,
+      semitones: 0.15,
+      gainDb: 0.5,
+    });
+    voice.done();
+  }
+
+  private scheduleDistantRadiatorTick(graph: AudioGraph, at: number): void {
+    const voice = new VoiceHandle(graph.ctx, graph.roomInput, graph.pool, at);
+    const managed = graph.pool.admit('room-radiator', 4, at, at + 0.25, (t, f) => voice.fadeOut(t, f));
+    if (!managed) {
+      voice.release();
+      return;
+    }
+    voice.bind(managed);
+    const r = new RecipeContext(voice, this.bank);
+    r.layer(materials.metal.body({ baseHz: 465, decay: 0.2, force: 0.4 }), {
+      at: 0,
+      gain: 0.03,
+      semitones: 0.6,
+      gainDb: 1.5,
+    });
     voice.done();
   }
 
@@ -239,13 +318,18 @@ class ProceduralSoundEngine {
     room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
     room.connect(graph.roomInput);
 
-    const noise = this.startRoomAir(ctx, room, ctx.currentTime);
+    const { noise, filter } = this.startRoomAir(ctx, room, ctx.currentTime);
+    this.roomAirFilter = filter;
 
     let second = 0;
     const clock = window.setInterval(() => {
       second++;
       const now = ctx.currentTime + 0.01;
       this.scheduleClockTick(graph, now, second % 2 === 1);
+      // Occasional distant cast-iron radiator tick in the quiet room.
+      if (second % 95 === 40 && Math.random() < 0.55) {
+        this.scheduleDistantRadiatorTick(graph, now + 0.3);
+      }
       // Every five minutes or so, a shower may pass the window.
       if (second % 300 === 120 && Math.random() < 0.6) {
         void this.playShower(ctx, room);
@@ -254,6 +338,7 @@ class ProceduralSoundEngine {
 
     return () => {
       window.clearInterval(clock);
+      if (this.roomAirFilter === filter) this.roomAirFilter = null;
       const now = ctx.currentTime;
       room.gain.cancelScheduledValues(now);
       room.gain.setTargetAtTime(0, now, 0.15);
@@ -438,49 +523,7 @@ class ProceduralSoundEngine {
     });
   }
 
-  private jitter(base: number, spread = 0.07): number {
-    return base * (1 + (Math.random() * 2 - 1) * spread);
-  }
-
-  /** Legacy filtered-noise helper routed through RecipeContext's reused shared noise buffer. */
-  private legacyNoise(
-    r: RecipeContext,
-    at: number,
-    duration: number,
-    centerFreq: number,
-    q: number,
-    peakGain: number,
-    endFreq = centerFreq,
-    dest?: AudioNode
-  ): void {
-    r.noise({
-      at,
-      duration,
-      freq: centerFreq,
-      endFreq,
-      q,
-      gain: peakGain,
-      attack: duration * 0.22,
-      dest,
-    });
-  }
-
-  /** Legacy tone helper routed through RecipeContext with clean stop and release. */
-  private legacyTone(
-    r: RecipeContext,
-    at: number,
-    duration: number,
-    startFreq: number,
-    endFreq: number,
-    type: OscillatorType,
-    peakGain: number,
-    dest?: AudioNode
-  ): void {
-    r.tone({ at, duration, from: startFreq, to: endFreq, type, gain: peakGain, dest });
-  }
-
-
-  // --- Existing cues (kept for now, routed through the new Section 5 system) ---
+  // --- Cues across all four tiers ---
 
   /**
    * Plain button press (Tier 3 Touch, Paper / Desk).
@@ -1232,7 +1275,11 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Cardstock hover flick + soft paper brush (revoiced in Tier 4). */
+  /**
+   * Hovering a file on the desk (Tier 4 Whisper, Paper — softest & most varied).
+   * Object, weight, surface: Fingertip brushing a cotton paper corner — grain-only whisper,
+   * hardly noticed, missed when off (5 precomputed variants, wide subtle jitter).
+   */
   public playHoverPaper(): void {
     if (!this.target) {
       const nowMs = performance.now();
@@ -1240,12 +1287,20 @@ class ProceduralSoundEngine {
       this.lastHoverAt = nowMs;
     }
     this.playCue('hover-paper', { tier: 4, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.055, this.jitter(1900, 0.14), 1.4, 0.16);
-      this.legacyTone(r, 0, 0.038, this.jitter(620, 0.1), 840, 'triangle', 0.08);
+      r.layer(whisperGrainSpec('hover', 0.044, 115, 2550, 1.1), {
+        at: 0,
+        gain: 1.9,
+        semitones: 0.9,
+        gainDb: 1.8,
+      });
     });
   }
 
-  /** A quiet scribble while the player writes, limited so that fast typing does not chatter. */
+  /**
+   * Typing in notes or rationale (Tier 4 Whisper, Pencil / Paper — softest & most varied).
+   * Object, weight, surface: Dry graphite pencil tip brushing cotton paper — 5 grain variants,
+   * debounced so fast typing never chatters.
+   */
   public playScribble(): void {
     if (!this.target) {
       const nowMs = performance.now();
@@ -1253,8 +1308,50 @@ class ProceduralSoundEngine {
       this.lastScribbleAt = nowMs;
     }
     this.playCue('scribble', { tier: 4, space: 'room' }, (r) => {
-      const freq = this.jitter(3500, 0.2);
-      this.legacyNoise(r, 0, 0.045 + Math.random() * 0.04, freq, 1.8, 0.22, freq * 1.25);
+      r.layer(whisperGrainSpec('scribble', 0.042, 138, 3250, 1.35), {
+        at: 0,
+        gain: 4.5,
+        semitones: 0.95,
+        gainDb: 1.8,
+      });
+    });
+  }
+
+  /**
+   * Strip or clipped paper taking off from a tray (Tier 4 Whisper, Paper — wired in Step 6).
+   * Object, weight, surface: Very quiet paper edge lifted from tray on press, identical for every strip.
+   */
+  public playStripTakeoff(): void {
+    this.playCue('strip-takeoff', { tier: 4, space: 'room' }, (r) => {
+      r.layer(whisperGrainSpec('takeoff', 0.046, 105, 2900, 1.0), {
+        at: 0,
+        gain: 2.1,
+        semitones: 0.75,
+        gainDb: 1.5,
+      });
+      r.layer(materials.paper.contact({ stock: 'thin', force: 0.35 }), {
+        at: 0,
+        gain: 1.5,
+        semitones: 0.75,
+        gainDb: 1.5,
+      });
+    });
+  }
+
+  /**
+   * Intake tray stamped certificate sliding off the pile (Tier 4 Whisper, Paper — wired in Step 6).
+   * Object, weight, surface: Soft dry paper slip gliding off stack — 5 variants, ear-safe.
+   */
+  public playIntakeSlideAway(): void {
+    this.playCue('intake-slide-away', { tier: 4, space: 'room' }, (r) => {
+      const slidePan = r.pan(0, 0.45, 0.14, 0);
+      r.layer(whisperGrainSpec('intake-slide', 0.135, 95, 2250, 0.95), {
+        at: 0,
+        gain: 1.5,
+        semitones: 0.85,
+        gainDb: 1.7,
+        dest: slidePan,
+      });
     });
   }
 
