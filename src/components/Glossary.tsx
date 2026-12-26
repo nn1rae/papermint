@@ -71,22 +71,28 @@ const TIP_ROOM = 190;
 
 /** The small card beside a marked term. One is enough for the whole page. */
 export const GlossaryTip: React.FC = () => {
-  const [tip, setTip] = useState<{ entry: GlossaryEntry; box: DOMRect } | null>(null);
+  const [tip, setTip] = useState<{ entry: GlossaryEntry; el: Element; box: DOMRect } | null>(null);
 
   useEffect(() => {
     const onOver = (e: PointerEvent) => {
       const el = e.target instanceof Element ? e.target.closest('[data-term]') : null;
       const entry = ENTRIES.get(el?.getAttribute('data-term') ?? '');
-      setTip(el && entry ? { entry, box: el.getBoundingClientRect() } : null);
+      setTip(el && entry ? { entry, el, box: el.getBoundingClientRect() } : null);
     };
     const hide = () => setTip(null);
+    // The event of a finished scroll can come after the hover, so only a word that moved loses its card.
+    const onScroll = () =>
+      setTip((now) => {
+        const box = now?.el.getBoundingClientRect();
+        return box && (box.top !== now?.box.top || box.left !== now.box.left) ? null : now;
+      });
     document.addEventListener('pointerover', onOver);
     document.addEventListener('keydown', hide);
-    document.addEventListener('scroll', hide, true);
+    document.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('keydown', hide);
-      document.removeEventListener('scroll', hide, true);
+      document.removeEventListener('scroll', onScroll, true);
     };
   }, []);
 

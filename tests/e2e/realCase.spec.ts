@@ -1482,6 +1482,15 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
   await lines.nth(1).click();
   await page.locator('.white-sheet [data-term]').first().hover();
   await expect(page.getByRole('tooltip')).toBeVisible();
+  // A scroll event alone does not close the card. A scroll that moves the word does.
+  const backdrop = page.locator('.sheet-backdrop');
+  await backdrop.evaluate((el) => el.dispatchEvent(new Event('scroll')));
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await backdrop.evaluate((el) => el.scrollBy(0, el.scrollTop > 0 ? -40 : 40));
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await page.locator('.white-sheet [data-term]').first().hover();
+  await expect(page.getByRole('tooltip')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 
