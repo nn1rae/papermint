@@ -164,7 +164,8 @@ export const FindingForm: React.FC<{
 
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
     if (!parts[gap.list].some((part) => part.id === partId)) return;
-    soundEngine.playCardDrop();
+    if (gap.key === 'claimPartId') soundEngine.playClaimStripLand();
+    else soundEngine.playProofStripLand();
     if (strip) {
       flight.current = { target: `#${gap.id} > *`, from: strip.getBoundingClientRect() };
     }

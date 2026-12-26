@@ -1,14 +1,4 @@
 import { soundEngine as newEngine, type SouvenirSound } from '../engine/audio';
-import {
-  playClaimStripLand,
-  playClaimVoided,
-  playFileClose,
-  playFileOpen,
-  playHologramTip,
-  playPinLine,
-  playProofStripLand,
-  playVerdictStamp,
-} from '../engine/audio/coreCues';
 import { materials } from '../engine/audio/materials';
 import { soundEngine as oldEngine } from './oldAudio';
 
@@ -148,7 +138,7 @@ const CUES: CueDef[] = [
       'Committee voids a claim (picked B) — deep stamp (0 ms), beaten-gold ring smothered L→R by wet felt dauber (251–1151 ms), blotter stop, 400 ms held silence',
     renderSeconds: 1.9,
     repeatGapSeconds: 1.8,
-    playNew: (e) => playClaimVoided(e),
+    playNew: (e) => e.playClaimVoided(),
     playOld: (e) => e.playSealReport(),
   },
   {
@@ -160,7 +150,7 @@ const CUES: CueDef[] = [
       'Verdict stamp lands (picked B) — 350 g wood & freshly inked rubber die pressed in a wet double-rock onto closed folder on oak desk (heaviest hit)',
     renderSeconds: 0.75,
     repeatGapSeconds: 0.45,
-    playNew: (e) => playVerdictStamp(e),
+    playNew: (e) => e.playVerdictStamp(),
     playOld: (e) => e.playSealReport(),
   },
   simpleCue(
@@ -192,7 +182,7 @@ const CUES: CueDef[] = [
       'Pin a line — steel tip through cotton paper into dark rubber cutting mat (fixed pitch, no combo climb)',
     renderSeconds: 0.6,
     repeatGapSeconds: 0.32,
-    playNew: (e) => playPinLine(e),
+    playNew: (e) => e.playPin(true),
     playOld: (e) => e.playPin(true),
   },
   {
@@ -204,7 +194,7 @@ const CUES: CueDef[] = [
       "Player's strip fills a gap — plain violet-ink paper pressed into gap, felt thump, cavity closes (mono proof)",
     renderSeconds: 0.65,
     repeatGapSeconds: 0.34,
-    playNew: (e) => playProofStripLand(e),
+    playNew: (e) => e.playProofStripLand(),
     playOld: (e) => e.playCardDrop(),
   },
   {
@@ -216,7 +206,7 @@ const CUES: CueDef[] = [
       "Supplier's strip goes in the gap (picked A) — thin glazed gold-foil slip gliding in, wide stereo, hollow, zero thump",
     renderSeconds: 1.75,
     repeatGapSeconds: 0.85,
-    playNew: (e) => playClaimStripLand(e),
+    playNew: (e) => e.playClaimStripLand(),
     playOld: (e) => e.playCardDrop(),
   },
   simpleCue(
@@ -365,7 +355,7 @@ const CUES: CueDef[] = [
       'Press a hologram — iridescent Mylar sticker tipped to the light; wide stereo glass shimmer that stops too soon (mute in old game)',
     renderSeconds: 1.1,
     repeatGapSeconds: 0.68,
-    playNew: (e) => playHologramTip(e),
+    playNew: (e) => e.playHologramTip(),
   },
   {
     id: 'sheet-open-sheet',
@@ -375,7 +365,7 @@ const CUES: CueDef[] = [
     description: 'Open bond sheet (90 gsm cotton) — dry corner flick, nimble fibre grain turn',
     renderSeconds: 0.75,
     repeatGapSeconds: 0.45,
-    playNew: (e) => playFileOpen('sheet', e),
+    playNew: (e) => e.playSheetOpen('sheet'),
     playOld: (e) => e.playSheetOpen('sheet'),
   },
   {
@@ -386,7 +376,7 @@ const CUES: CueDef[] = [
     description: 'Open stiff card (280 gsm certificate) — taut snap, stiff card flex, dry settle',
     renderSeconds: 0.75,
     repeatGapSeconds: 0.45,
-    playNew: (e) => playFileOpen('card', e),
+    playNew: (e) => e.playSheetOpen('card'),
     playOld: (e) => e.playSheetOpen('card'),
   },
   {
@@ -397,7 +387,7 @@ const CUES: CueDef[] = [
     description: 'Open thin printout/email (50 gsm) — bright feathery high-density fibre rustle',
     renderSeconds: 0.8,
     repeatGapSeconds: 0.48,
-    playNew: (e) => playFileOpen('thin', e),
+    playNew: (e) => e.playSheetOpen('thin'),
     playOld: (e) => e.playSheetOpen('thin'),
   },
   {
@@ -408,7 +398,7 @@ const CUES: CueDef[] = [
     description: 'Open thick stack (12-sheet sheaf) — staggered double-leaf catch, fuller paper fan',
     renderSeconds: 0.85,
     repeatGapSeconds: 0.5,
-    playNew: (e) => playFileOpen('stack', e),
+    playNew: (e) => e.playSheetOpen('stack'),
     playOld: (e) => e.playSheetOpen('stack'),
   },
   {
@@ -419,7 +409,7 @@ const CUES: CueDef[] = [
     description: 'Close a file — shorter and lower than opening; sheet lands flat on cutting mat',
     renderSeconds: 0.6,
     repeatGapSeconds: 0.3,
-    playNew: (e) => playFileClose(e),
+    playNew: (e) => e.playSheetClose(),
     playOld: (e) => e.playSheetClose(),
   },
   simpleCue(
@@ -696,10 +686,10 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.4,
     description: 'Open bond sheet (0 ms) → pin line 1 (650 ms) → pin line 2 (1250 ms) → close file (1950 ms)',
     events: [
-      { atMs: 0, label: 'Open sheet', playNew: (e) => playFileOpen('sheet', e), playOld: (e) => e.playSheetOpen('sheet') },
-      { atMs: 650, label: 'Pin 1', playNew: (e) => playPinLine(e), playOld: (e) => e.playPin(true) },
-      { atMs: 1250, label: 'Pin 2', playNew: (e) => playPinLine(e), playOld: (e) => e.playPin(true) },
-      { atMs: 1950, label: 'Close', playNew: (e) => playFileClose(e), playOld: (e) => e.playSheetClose() },
+      { atMs: 0, label: 'Open sheet', playNew: (e) => e.playSheetOpen('sheet'), playOld: (e) => e.playSheetOpen('sheet') },
+      { atMs: 650, label: 'Pin 1', playNew: (e) => e.playPin(true), playOld: (e) => e.playPin(true) },
+      { atMs: 1250, label: 'Pin 2', playNew: (e) => e.playPin(true), playOld: (e) => e.playPin(true) },
+      { atMs: 1950, label: 'Close', playNew: (e) => e.playSheetClose(), playOld: (e) => e.playSheetClose() },
     ],
   },
   {
@@ -708,9 +698,9 @@ const SCENES: SceneDef[] = [
     durationSeconds: 3.3,
     description: 'Supplier claim strip (0 ms) → player proof strips (900, 1520 ms) → risk pencil (2150 ms) → finding saved (2650 ms)',
     events: [
-      { atMs: 0, label: 'Claim strip', playNew: (e) => playClaimStripLand(e), playOld: (e) => e.playCardDrop() },
-      { atMs: 900, label: 'Proof 1', playNew: (e) => playProofStripLand(e), playOld: (e) => e.playCardDrop() },
-      { atMs: 1520, label: 'Proof 2', playNew: (e) => playProofStripLand(e), playOld: (e) => e.playCardDrop() },
+      { atMs: 0, label: 'Claim strip', playNew: (e) => e.playClaimStripLand(), playOld: (e) => e.playCardDrop() },
+      { atMs: 900, label: 'Proof 1', playNew: (e) => e.playProofStripLand(), playOld: (e) => e.playCardDrop() },
+      { atMs: 1520, label: 'Proof 2', playNew: (e) => e.playProofStripLand(), playOld: (e) => e.playCardDrop() },
       { atMs: 2150, label: 'Risk mark', playNew: (e) => e.playPencil(2), playOld: (e) => e.playPencil(2) },
       { atMs: 2650, label: 'Save finding', playNew: (e) => e.playFindingSaved(), playOld: (e) => e.playFindingSaved() },
     ],
@@ -721,7 +711,7 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.1,
     description: 'Real animation times: stamp contact 169 ms, void wipe 420–1320 ms, held silence to 1720 ms',
     events: [
-      { atMs: 169, label: 'Stamp lands', playNew: (e) => playClaimVoided(e), playOld: (e) => e.playSealReport() },
+      { atMs: 169, label: 'Stamp lands', playNew: (e) => e.playClaimVoided(), playOld: (e) => e.playSealReport() },
       { atMs: 420, label: 'Wipe starts' },
       { atMs: 803, label: 'Wipe 50%' },
       { atMs: 1320, label: 'Wipe ends' },
@@ -738,7 +728,7 @@ const SCENES: SceneDef[] = [
       { atMs: 670, label: 'Sheet 2', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 810, label: 'Sheet 3', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 1290, label: 'Folder shut', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 1840, label: 'Verdict stamp', playNew: (e) => playVerdictStamp(e), playOld: (e) => e.playSealReport() },
+      { atMs: 1840, label: 'Verdict stamp', playNew: (e) => e.playVerdictStamp(), playOld: (e) => e.playSealReport() },
     ],
   },
   {

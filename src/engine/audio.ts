@@ -1,6 +1,16 @@
 /// <reference types="vite/client" />
 import rainUrl from '../assets/sounds/rain-on-window.m4a';
 import { BufferBank, getWhiteNoise } from './audio/buffers';
+import {
+  playClaimStripLand as playCoreClaimStripLand,
+  playClaimVoided as playCoreClaimVoided,
+  playFileClose as playCoreFileClose,
+  playFileOpen as playCoreFileOpen,
+  playHologramTip as playCoreHologramTip,
+  playPinLine as playCorePinLine,
+  playProofStripLand as playCoreProofStripLand,
+  playVerdictStamp as playCoreVerdictStamp,
+} from './audio/coreCues';
 import { AudioGraph, type SpaceMode } from './audio/graph';
 import { RecipeContext } from './audio/materials';
 import { VariantPicker, type Tier } from './audio/variation';
@@ -49,8 +59,6 @@ class ProceduralSoundEngine {
   private enabled = false;
   private volume = 1;
   private lastHoverAt = 0;
-  private pinComboCount = 0;
-  private lastPinAt = 0;
   private unlockBound = false;
   private lastScribbleAt = 0;
   private ambience = false;
@@ -484,59 +492,49 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Tactile tack pop when pinning or unpinning evidence. */
+  // --- Eight approved core cues (Step 4) ---
+
+  /** Committee voids a supplier claim: stamp, gold ring, L->R wet ink wipe, held silence. */
+  public playClaimVoided(): void {
+    playCoreClaimVoided(this);
+  }
+
+  /** Heavy wooden-handled verdict stamp landing on the closed case folder. */
+  public playVerdictStamp(): void {
+    playCoreVerdictStamp(this);
+  }
+
+  /** Supplier's gold claim strip gliding into a finding gap. */
+  public playClaimStripLand(): void {
+    playCoreClaimStripLand(this);
+  }
+
+  /** Player's violet proof strip pressed into a finding gap, closing the cavity. */
+  public playProofStripLand(): void {
+    playCoreProofStripLand(this);
+  }
+
+  /** Hologram seal pressed and tipped to the light. */
+  public playHologramTip(): void {
+    playCoreHologramTip(this);
+  }
+
+  /** Pinning or unpinning a line of evidence (fixed pitch on pin; no rising scale). */
   public playPin(adding: boolean): void {
-    const offline =
-      this.target !== null &&
-      typeof OfflineAudioContext !== 'undefined' &&
-      this.target.ctx instanceof OfflineAudioContext;
-    let combo = 0;
-    if (!offline) {
-      const nowMs = performance.now();
-      if (adding && nowMs - this.lastPinAt < 4500) {
-        this.pinComboCount = Math.min(6, this.pinComboCount + 1);
-      } else {
-        this.pinComboCount = 0;
-      }
-      this.lastPinAt = nowMs;
-      combo = this.pinComboCount;
+    if (adding) {
+      playCorePinLine(this);
+      return;
     }
-
-    const scale = [1, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245];
-    const mult = adding ? scale[combo] : 1;
-
-    this.playCue(adding ? 'pin-add' : 'pin-remove', { tier: 2, space: 'room' }, (r) => {
-      const base = this.jitter(adding ? 440 * mult : 340, 0.04);
-      this.legacyTone(r, 0, 0.095, base, adding ? base * 1.55 : base * 0.6, 'triangle', 0.28);
-      if (adding) {
-        this.legacyTone(r, 0.025, 0.13, base * 2, base * 2.02, 'sine', 0.14);
-      }
+    this.playCue('pin-remove', { tier: 2, space: 'room' }, (r) => {
+      const base = this.jitter(340, 0.04);
+      this.legacyTone(r, 0, 0.095, base, base * 0.6, 'triangle', 0.28);
       this.legacyNoise(r, 0, 0.045, this.jitter(2200, 0.12), 1.6, 0.15);
     });
   }
 
-  /** A fresh sheet flicked open: a dry snap, a bright slide, loose fibres and a touch of cool air. */
+  /** Open a file close to the ear, matched to its paper stock. */
   public playSheetOpen(paper: Paper = 'sheet'): void {
-    const { pitch, length, fibres } = {
-      sheet: { pitch: 1, length: 1, fibres: 6 },
-      card: { pitch: 0.62, length: 0.8, fibres: 1 },
-      thin: { pitch: 1.3, length: 1.15, fibres: 11 },
-      stack: { pitch: 0.75, length: 1.2, fibres: 5 },
-    }[paper];
-    this.playCue(`sheet-open-${paper}`, { tier: 3, space: 'room' }, (r) => {
-      const freq = (base: number) => this.jitter(base * pitch, 0.1);
-      this.legacyNoise(r, 0, 0.02, freq(3400), 1, 0.42);
-      this.legacyNoise(r, 0.015, 0.17 * length, freq(2300), 0.8, 0.4, 6200 * pitch);
-      this.legacyCrackle(r, 0.04, 0.16 * length, fibres, 0.32);
-      this.legacyNoise(r, 0.13, 0.05, freq(2900), 1.2, 0.26);
-      if (paper === 'card') this.legacyTone(r, 0, 0.05, 330, 210, 'triangle', 0.16);
-      if (paper === 'stack') {
-        this.legacyTone(r, 0.02, 0.08, 170, 95, 'sine', 0.24);
-        this.legacyNoise(r, 0.19, 0.08, freq(2000), 1, 0.26);
-      }
-      this.legacyTone(r, 0.05, 0.22, this.jitter(2349.3, 0.02), 2360, 'sine', 0.045);
-      this.legacyNoise(r, 0.08, 0.28, 6500, 0.6, 0.06, 9000);
-    });
+    playCoreFileOpen(paper, this);
   }
 
   /** Pencil on paper, from one light tick to a firm underline. Takes a weight from 1 to 3. */
@@ -621,12 +619,9 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Crisp cardstock folder close pat. */
+  /** Close a file flat onto the cutting mat. */
   public playSheetClose(): void {
-    this.playCue('sheet-close', { tier: 3, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.08, this.jitter(820, 0.1), 1.1, 0.22);
-      this.legacyTone(r, 0, 0.075, this.jitter(240, 0.06), 125, 'triangle', 0.18);
-    });
+    playCoreFileClose(this);
   }
 
   /** Card-lift swish + snap when picking up a board pin card. */

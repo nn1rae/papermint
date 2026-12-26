@@ -1,7 +1,13 @@
 import type { Paper } from '../audio';
 import { soundEngine } from '../audio';
 import type { LayerBufferSpec } from './buffers';
-import { materials, type RecipeContext } from './materials';
+import {
+  fadeEnd,
+  filterBiquad,
+  materials,
+  normalizePeak,
+  type RecipeContext,
+} from './materials';
 import { dbToGain, varyRate } from './variation';
 
 type CueRunner = Pick<typeof soundEngine, 'playCue'>;
@@ -69,83 +75,12 @@ function voidWipeSpeed(u: number): number {
   return Math.max(0.08, Math.min(1, bezierDY(s) / dx / 2.5));
 }
 
-// --- Local DSP helpers for custom precomputed layers ---
-
-function biquadInPlace(
-  samples: Float32Array,
-  sr: number,
-  type: 'lowpass' | 'highpass' | 'bandpass',
-  freqHz: number,
-  q = 1
-): void {
-  const f = Math.max(20, Math.min(sr * 0.45, freqHz));
-  const w0 = (TWO_PI * f) / sr;
-  const cos = Math.cos(w0);
-  const alpha = Math.sin(w0) / (2 * Math.max(0.1, q));
-  let b0 = 0;
-  let b1 = 0;
-  let b2 = 0;
-  const a0 = 1 + alpha;
-  const a1 = -2 * cos;
-  const a2 = 1 - alpha;
-  if (type === 'lowpass') {
-    b0 = (1 - cos) / 2;
-    b1 = 1 - cos;
-    b2 = (1 - cos) / 2;
-  } else if (type === 'highpass') {
-    b0 = (1 + cos) / 2;
-    b1 = -(1 + cos);
-    b2 = (1 + cos) / 2;
-  } else {
-    b0 = alpha;
-    b1 = 0;
-    b2 = -alpha;
-  }
-  const nb0 = b0 / a0;
-  const nb1 = b1 / a0;
-  const nb2 = b2 / a0;
-  const na1 = a1 / a0;
-  const na2 = a2 / a0;
-  let x1 = 0;
-  let x2 = 0;
-  let y1 = 0;
-  let y2 = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const x0 = samples[i];
-    const y0 = nb0 * x0 + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2;
-    samples[i] = y0;
-    x2 = x1;
-    x1 = x0;
-    y2 = y1;
-    y1 = y0;
-  }
-}
-
-function normalize(samples: Float32Array, target = 0.9): Float32Array {
-  let pk = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const a = Math.abs(samples[i]);
-    if (a > pk) pk = a;
-  }
-  if (pk > 1e-9) {
-    const s = target / pk;
-    for (let i = 0; i < samples.length; i++) samples[i] *= s;
-  }
-  return samples;
-}
-
-function fadeTail(samples: Float32Array, sr: number, ms = 5): void {
-  const n = Math.min(samples.length, Math.max(1, Math.round((ms / 1000) * sr)));
-  const start = samples.length - n;
-  for (let i = 0; i < n; i++) samples[start + i] *= 1 - i / n;
-}
-
 /**
  * Dead, physical Proof impact body: combines a fast sub-200 Hz desk/mat thump
  * with heavily damped broadband wood/rubber modes (340..1800 Hz) and crisp dry slap
  * so weight carries on phone speakers with zero pitched "bongo" ring.
  */
-function proofBodySpec(opts: {
+export function proofBodySpec(opts: {
   key: string;
   startHz: number;
   endHz: number;
@@ -207,12 +142,12 @@ function proofBodySpec(opts: {
         const rise = i < attackN ? (i + 1) / attackN : 1;
         slap[i] = (rng() * 2 - 1) * rise * Math.exp(-t / 0.0055);
       }
-      biquadInPlace(slap, sr, 'bandpass', opts.slapHz * (0.94 + rng() * 0.12), 0.7);
-      normalize(slap, opts.slapMix);
+      filterBiquad(slap, sr, 'bandpass', opts.slapHz * (0.94 + rng() * 0.12), 0.7);
+      normalizePeak(slap, opts.slapMix);
       for (let i = 0; i < slapLen; i++) out[i] += slap[i];
 
-      fadeTail(out, sr, 6);
-      return normalize(out, 0.94);
+      fadeEnd(out, sr, 6);
+      return normalizePeak(out, 0.94);
     },
   };
 }
@@ -259,8 +194,8 @@ function inkWipeSpec(): LayerBufferSpec {
         }
       }
 
-      biquadInPlace(grains, sr, 'bandpass', 1200, 0.78);
-      biquadInPlace(grains, sr, 'highpass', 290, Math.SQRT1_2);
+      filterBiquad(grains, sr, 'bandpass', 1200, 0.78);
+      filterBiquad(grains, sr, 'highpass', 290, Math.SQRT1_2);
 
       let gSq = 0;
       for (let i = 0; i < len; i++) gSq += grains[i] * grains[i];
@@ -272,8 +207,8 @@ function inkWipeSpec(): LayerBufferSpec {
         const speed = voidWipeSpeed(i / len);
         smooth[i] = (rng() * 2 - 1) * (0.22 + 0.78 * speed);
       }
-      biquadInPlace(smooth, sr, 'bandpass', 920, 0.8);
-      biquadInPlace(smooth, sr, 'highpass', 280, Math.SQRT1_2);
+      filterBiquad(smooth, sr, 'bandpass', 920, 0.8);
+      filterBiquad(smooth, sr, 'highpass', 280, Math.SQRT1_2);
 
       let sSq = 0;
       for (let i = 0; i < len; i++) sSq += smooth[i] * smooth[i];
@@ -283,8 +218,8 @@ function inkWipeSpec(): LayerBufferSpec {
         for (let i = 0; i < len; i++) grains[i] += smooth[i] * scale;
       }
 
-      fadeTail(grains, sr, 10);
-      return normalize(grains, 0.9);
+      fadeEnd(grains, sr, 10);
+      return normalizePeak(grains, 0.9);
     },
   };
 }
@@ -315,9 +250,9 @@ function cavityCloseSpec(): LayerBufferSpec {
         const env = rise * Math.exp(-t / 0.011) * (1 - u);
         out[i] = (Math.sin(ph1) * 0.55 + Math.sin(ph2) * 0.3 + (rng() * 2 - 1) * 0.35) * env;
       }
-      biquadInPlace(out, sr, 'bandpass', 360, 1.1);
-      fadeTail(out, sr, 4);
-      return normalize(out, 0.85);
+      filterBiquad(out, sr, 'bandpass', 360, 1.1);
+      fadeEnd(out, sr, 4);
+      return normalizePeak(out, 0.85);
     },
   };
 }
@@ -341,9 +276,9 @@ function cardFlexSpec(): LayerBufferSpec {
         const rise = i < attackN ? (i + 1) / attackN : 1;
         out[i] = (Math.sin(ph) * 0.6 + (rng() * 2 - 1) * 0.45) * rise * Math.exp(-t / 0.014);
       }
-      biquadInPlace(out, sr, 'highpass', 290, Math.SQRT1_2);
-      fadeTail(out, sr, 4);
-      return normalize(out, 0.85);
+      filterBiquad(out, sr, 'highpass', 290, Math.SQRT1_2);
+      fadeEnd(out, sr, 4);
+      return normalizePeak(out, 0.85);
     },
   };
 }
@@ -367,9 +302,9 @@ function wetInkSmackSpec(): LayerBufferSpec {
         const rise = i < attackN ? (i + 1) / attackN : 1;
         out[i] = (Math.sin(ph) * 0.45 + (rng() * 2 - 1) * 0.75) * rise * Math.exp(-t / 0.0052);
       }
-      biquadInPlace(out, sr, 'bandpass', 1150, 1.3);
-      fadeTail(out, sr, 3);
-      return normalize(out, 0.9);
+      filterBiquad(out, sr, 'bandpass', 1150, 1.3);
+      fadeEnd(out, sr, 3);
+      return normalizePeak(out, 0.9);
     },
   };
 }
@@ -402,10 +337,10 @@ function foilGlideSpec(): LayerBufferSpec {
           out[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
         }
       }
-      biquadInPlace(out, sr, 'bandpass', 5600, 1.25);
-      biquadInPlace(out, sr, 'highpass', 1800, Math.SQRT1_2);
-      fadeTail(out, sr, 5);
-      return normalize(out, 0.9);
+      filterBiquad(out, sr, 'bandpass', 5600, 1.25);
+      filterBiquad(out, sr, 'highpass', 1800, Math.SQRT1_2);
+      fadeEnd(out, sr, 5);
+      return normalizePeak(out, 0.9);
     },
   };
 }

@@ -42,7 +42,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
       ...[620, 760, 900, 1280].map((at) =>
         window.setTimeout(() => soundEngine.playFilingPaper(), at)
       ),
-      window.setTimeout(() => soundEngine.playSealReport(), STAMP_HIT_MS),
+      window.setTimeout(() => soundEngine.playVerdictStamp(), STAMP_HIT_MS),
     ];
     const skip = () => setSkipped(true);
     window.addEventListener('keydown', skip);

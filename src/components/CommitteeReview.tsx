@@ -68,9 +68,9 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
     if (!stamped) return;
     if (kind === 'accused') soundEngine.playFindingRejected();
     else if (kind === 'duplicate') soundEngine.playFindingRepeated();
+    else if (kind === 'caught') soundEngine.playClaimVoided();
     else soundEngine.playSealReport();
     if (kind === 'caught') {
-      soundEngine.playFindingSaved();
       tipLight(2);
     }
   }, [idx, stamped, kind]);

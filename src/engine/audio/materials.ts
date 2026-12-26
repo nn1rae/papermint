@@ -10,7 +10,7 @@ const TWO_PI = Math.PI * 2;
 
 // --- Small plain-JS DSP helpers for precomputed buffers ---
 
-function normalizePeak(samples: Float32Array, targetPeak = 0.9): Float32Array {
+export function normalizePeak(samples: Float32Array, targetPeak = 0.9): Float32Array {
   let peak = 0;
   for (let i = 0; i < samples.length; i++) {
     const a = Math.abs(samples[i]);
@@ -24,7 +24,7 @@ function normalizePeak(samples: Float32Array, targetPeak = 0.9): Float32Array {
 }
 
 /** In-place RBJ biquad filter for shaping precomputed buffers cleanly in JS. */
-function filterBiquad(
+export function filterBiquad(
   samples: Float32Array,
   sr: number,
   type: 'lowpass' | 'highpass' | 'bandpass',
@@ -79,7 +79,7 @@ function filterBiquad(
 }
 
 /** Fade out the last few milliseconds so no precomputed buffer ends with a DC click. */
-function fadeEnd(samples: Float32Array, sr: number, tailMs = 3): void {
+export function fadeEnd(samples: Float32Array, sr: number, tailMs = 3): void {
   const n = Math.min(samples.length, Math.max(1, Math.round((tailMs / 1000) * sr)));
   const start = samples.length - n;
   for (let i = 0; i < n; i++) {
