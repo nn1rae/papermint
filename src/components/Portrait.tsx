@@ -1,18 +1,18 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { prefersReducedMotion } from '../engine/motion';
 import type { Look } from '../engine/types';
 import { flat, glow, shaded, stroke } from './artKit';
 import { Engraving } from './Engraving';
-import { portraitArt, portraitGround, type Pose } from './portraitArt';
+import { grainsOf, portraitArt, portraitGround, type Pose } from './portraitArt';
 
 /** A head and shoulders, cut in lines. It is made of simple shapes, chosen by the person's Look. */
-export const Portrait: React.FC<{ look: Look; foil?: boolean; turn?: number }> = ({ look, foil, turn }) => (
+export const Portrait: React.FC<{ look: Look; foil?: boolean }> = ({ look, foil }) => (
   <Engraving
+    grains={useMemo(() => grainsOf(look), [look])}
     className="portrait"
     art={portraitGround(look) + portraitArt(look)}
-    viewBox="20 24 160 194"
+    viewBox="32 25 136 165"
     foil={foil}
-    turn={turn}
   />
 );
 
@@ -38,7 +38,10 @@ const WALL = [
       stroke(`M${x + 2} ${y + 8}h${width - 4}M${x + 2} ${y + 13}h${width - 4}`, tone > 150 ? 40 : 230, 1.6)
   ),
 ].join('');
-const TABLE = flat('M-400 194H1000v140H-400z', 70) + flat('M-400 194H1000v8H-400z', 245);
+const TABLE = flat('M-400 194H1000v140H-400z', 70, 'class="ground"') + flat('M-400 194H1000v8H-400z', 245);
+
+/** Where the person sits in the room, and how large */
+const SEAT = [150, -22, 1.22] as const;
 
 const POSES: Pose[] = ['still', 'blink', 'talk', 'read'];
 
@@ -53,6 +56,7 @@ export const Sitter: React.FC<{
   said: string;
 }> = ({ look, mood, said }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [seated, nodding] = useMemo(() => [false, true].map((nods) => grainsOf(look, nods, SEAT)), [look]);
 
   useEffect(() => {
     if (!mood || prefersReducedMotion()) return;
@@ -77,9 +81,9 @@ export const Sitter: React.FC<{
         <Engraving
           key={pose}
           className={`sitter__face sitter__face--${pose}`}
-          art={`${WALL}<g transform="translate(150 -22) scale(1.22)">${portraitArt(look, { pose })}</g>${TABLE}`}
+          art={`${WALL}<g transform="translate(${SEAT[0]} ${SEAT[1]}) scale(${SEAT[2]})">${portraitArt(look, { pose })}</g>${TABLE}`}
           viewBox="132 0 280 214"
-          turn={0}
+          grains={pose === 'read' ? nodding : seated}
         />
       ))}
     </div>

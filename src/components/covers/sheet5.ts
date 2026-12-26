@@ -84,7 +84,8 @@ const tuba = [
   ground(34), glow(150, 14, 210, 84, 1), glow(150, 0, 130, 50, 0.6),
   shaded('M-60 262C-40 190 10 142 92 122H208C290 142 340 190 360 262V420H-60z', 40, 'side', 0.6),
   tubaTube('M60 118C26 120 10 142 10 176V420', 26), tubaTube('M290 420V120', 17), tubaTube('M270 420V112', 17), stroke('M270 100V112M290 108V120', 220, 3), stroke('M264 98H276M284 106H296', 245, 5),
-  '<g transform="translate(9 -62) scale(1.41)">', portraitArt({ skin: 1, hair: 'crop', tone: 'black', top: 'uniform', colour: 'navy' }, { glance: -3 }), '</g>', dim(150, 48, 66, 14, 1), dim(93, 76, 9, 14, 0.9), dim(207, 76, 9, 14, 1), stroke('M91 66q-5 6-1 14M209 66q5 6 1 14', 40, 1.8, 'opacity="0.7"'),
+  // The cap covers the rest of the hair.
+  '<clipPath id="undercap"><path d="M-60 24H360V420H-60z"/></clipPath><g clip-path="url(#undercap)"><g transform="translate(9 -62) scale(1.41)">', portraitArt({ skin: 1, hair: 'crop', tone: 'black', top: 'uniform', colour: 'navy' }, { glance: -3 }), '</g></g>', dim(150, 48, 66, 14, 1), dim(93, 76, 9, 14, 0.9), dim(207, 76, 9, 14, 1), stroke('M91 66q-5 6-1 14M209 66q5 6 1 14', 40, 1.8, 'opacity="0.7"'),
   shaded('M72 27C74 8 112 2 150 2C188 2 226 8 228 27C227 35 214 38 205 40H95C86 38 73 35 72 27z', 60, 'side', 0.8), flat('M94 30H206L204 46H96z', 14), stroke('M95 30.5H205', 235, 2.2),
   stroke('M150 28C139 28 135 22 138 16C140 12 142 9 138 5M150 28C161 28 165 22 162 16C160 12 158 9 162 5M139 13H161M147 13V27M153 13V27', 250, 2.1),
   flat('M93 44C112 38 188 38 207 44C211 53 204 58 193 56C173 49 127 49 107 56C96 58 89 53 93 44z', 6), stroke('M108 46.5Q144 40.5 176 45', 226, 2.2),
