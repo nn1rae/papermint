@@ -5,6 +5,7 @@ import type { CaseDefinition } from '../src/engine/types';
  * Add future AI-generated cases here: they appear on the case selection screen in this order,
  * the build makes their summaries, and unit tests automatically validate every entry.
  * The titles that most make people want to click come first. A new player starts with the first short case.
+ * The first three short cases are on the share picture, so keep seasonal titles out of them.
  */
 export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case15').then((m) => m.CASE_15),
@@ -23,10 +24,10 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./realCase').then((m) => m.REAL_CASE),
   () => import('./case02').then((m) => m.CASE_02),
   () => import('./case11').then((m) => m.CASE_11),
-  () => import('./short07').then((m) => m.SHORT_07),
   () => import('./short18').then((m) => m.SHORT_18),
   () => import('./short13').then((m) => m.SHORT_13),
   () => import('./short05').then((m) => m.SHORT_05),
+  () => import('./short07').then((m) => m.SHORT_07),
   () => import('./short02').then((m) => m.SHORT_02),
   () => import('./short16').then((m) => m.SHORT_16),
   () => import('./short10').then((m) => m.SHORT_10),
