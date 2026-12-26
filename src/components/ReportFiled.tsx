@@ -39,9 +39,10 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   useEffect(() => {
     if (skipped) return;
     const timers = [
-      ...[620, 760, 900, 1280].map((at) =>
+      ...[620, 760, 900].map((at) =>
         window.setTimeout(() => soundEngine.playFilingPaper(), at)
       ),
+      window.setTimeout(() => soundEngine.playFolderShut(), 1280),
       window.setTimeout(() => soundEngine.playVerdictStamp(), STAMP_HIT_MS),
     ];
     const skip = () => setSkipped(true);

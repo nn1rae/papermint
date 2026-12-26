@@ -95,7 +95,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
       paper.style.zIndex = '';
     };
     if (!flight) return land();
-    const landing = window.setTimeout(() => soundEngine.playCardDrop(), 420);
+    const landing = window.setTimeout(() => soundEngine.playFileArrives(), 420);
     flight.onfinish = land;
     return () => {
       window.clearTimeout(landing);

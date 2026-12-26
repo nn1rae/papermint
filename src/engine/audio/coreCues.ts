@@ -91,10 +91,11 @@ export function proofBodySpec(opts: {
   woodMix: number;
   slapMix: number;
   slapHz: number;
+  variants?: number;
 }): LayerBufferSpec {
   return {
     key: `core:proof-body-v3:${opts.key}`,
-    variants: 4,
+    variants: opts.variants ?? 4,
     build: (sr, _v, rng) => {
       const len = Math.max(64, Math.round(opts.decayS * 1.12 * sr));
       const out = new Float32Array(len);
@@ -310,7 +311,7 @@ export function wetInkSmackSpec(): LayerBufferSpec {
 }
 
 /** Silky glazed foil glide for Version A supplier claim strip (front-loaded edge catch + airy foil grains). */
-function foilGlideSpec(): LayerBufferSpec {
+export function foilGlideSpec(): LayerBufferSpec {
   return {
     key: 'core:foil-glide-v3',
     variants: 4,

@@ -215,7 +215,7 @@ const CUES: CueDef[] = [
     'pin-remove',
     'playPin(false)',
     2,
-    'Unpin a line — falling pitch pop + fibre snap',
+    'Unpin a line — steel pin pulled cleanly off cotton paper and mat, dry lift, zero thump',
     0.55,
     (e) => e.playPin(false),
     0.32
@@ -224,7 +224,7 @@ const CUES: CueDef[] = [
     'finding-saved',
     'playFindingSaved',
     2,
-    'Finding saved — sheet slides in, bulldog clip snaps shut',
+    'Finding saved — cotton sheet slid into booklet, heavy steel bulldog clip clamps shut',
     0.85,
     (e) => e.playFindingSaved(),
     0.52
@@ -233,118 +233,190 @@ const CUES: CueDef[] = [
     'finding-rejected',
     'playFindingRejected',
     2,
-    'Finding rejected (False alarm) — dull low thud + 500 ms paper crumple',
-    1.25,
+    'Finding rejected (False alarm) — dull, short dry stamp and card drop, never mocking',
+    0.75,
     (e) => e.playFindingRejected(),
-    0.85
+    0.45
   ),
   simpleCue(
     'finding-repeated',
     'playFindingRepeated',
     2,
-    'Finding repeated (Said already) — limp page drop on pile',
-    0.7,
+    'Finding repeated (Said already) — flat cotton sheet dropped dryly onto pile',
+    0.65,
     (e) => e.playFindingRepeated(),
-    0.42
+    0.4
   ),
+  {
+    id: 'committee-stamp',
+    label: 'playCommitteeStamp',
+    tier: 2,
+    description: 'Committee "Not quite" — dry navy rubber stamp on cotton paper, lighter than Tier 1',
+    renderSeconds: 0.65,
+    repeatGapSeconds: 0.36,
+    playNew: (e) => e.playCommitteeStamp(),
+    playOld: (e) => e.playSealReport(),
+  },
   simpleCue(
     'slot-advance',
     'playSlotAdvance',
     2,
-    'Time slot spent / meeting booked — click + two-note antique chime',
-    0.9,
+    'Time slot spent — brass mechanical desk-clock escapement step in wood case (no chime)',
+    0.6,
     (e) => e.playSlotAdvance(),
-    0.55
+    0.36
   ),
+  {
+    id: 'meeting-booked',
+    label: 'playMeetingBooked',
+    tier: 2,
+    description: 'Meeting booked — brass office door latch, wooden chair drawn in, two pen strokes',
+    renderSeconds: 0.9,
+    repeatGapSeconds: 0.58,
+    playNew: (e) => e.playMeetingBooked(),
+    playOld: (e) => e.playSlotAdvance(),
+  },
+  {
+    id: 'day-tear',
+    label: 'playDayTear',
+    tier: 2,
+    description: 'Day ends — perforated buff calendar stub torn off planner along its notches',
+    renderSeconds: 0.75,
+    repeatGapSeconds: 0.48,
+    playNew: (e) => e.playDayTear(),
+    playOld: (e) => e.playSheetOpen('card'),
+  },
+  {
+    id: 'file-arrives',
+    label: 'playFileArrives',
+    tier: 2,
+    description: 'Requested file arrives — document sheaf sliding over walnut in-tray rim and stopping',
+    renderSeconds: 0.65,
+    repeatGapSeconds: 0.38,
+    playNew: (e) => e.playFileArrives(),
+    playOld: (e) => e.playCardDrop(),
+  },
   simpleCue(
     'envelope-open',
     'playEnvelopeOpen',
     2,
-    'Email opened — flap rip along fibres + letter sliding out',
-    0.95,
+    'Email opened — grain-based serrated envelope tear + folded letter sliding out',
+    0.9,
     (e) => e.playEnvelopeOpen(0),
-    0.6
+    0.58
   ),
   simpleCue(
     'new-statement',
     'playNewStatement',
     2,
-    'Interview new statement — low held breath + pen strokes 700 ms later',
-    1.9,
+    'Interview new statement — room ducks and holds breath (hollow cavity hush), then pen strokes',
+    1.85,
     (e) => e.playNewStatement(),
-    1.4
+    1.35
   ),
   simpleCue(
     'filing-paper',
     'playFilingPaper',
     2,
-    'Report sheet lands in folder — quiet brush of a sheet',
-    0.5,
+    'Report sheet lands in folder — cotton page settling cleanly onto manila folder',
+    0.55,
     (e) => e.playFilingPaper(),
-    0.26
+    0.3
   ),
+  {
+    id: 'folder-shut',
+    label: 'playFolderShut',
+    tier: 2,
+    description: 'Case folder shuts — heavy manila cover slapping flat before the breath of silence',
+    renderSeconds: 0.65,
+    repeatGapSeconds: 0.38,
+    playNew: (e) => e.playFolderShut(),
+    playOld: (e) => e.playFilingPaper(),
+  },
   simpleCue(
-    'score-tick-0',
-    'playScoreEscalationTick(0)',
+    'score-tick',
+    'playScoreEscalationTick',
     2,
-    'Score counter wheel click — step 0 (start)',
+    'Score counter wheel click — mechanical numbering machine, dry clicks all of one height',
     0.45,
     (e) => e.playScoreEscalationTick(0),
-    0.18
-  ),
-  simpleCue(
-    'score-tick-7',
-    'playScoreEscalationTick(7)',
-    2,
-    'Score counter wheel click — step 7 (mid climb)',
-    0.45,
-    (e) => e.playScoreEscalationTick(7),
     0.18
   ),
   simpleCue(
     'stamp-pickup',
     'playStampPickup',
     2,
-    'Verdict stamp lifted off pad — wooden lift + wet touch of ink',
-    0.7,
+    'Verdict stamp lifted off pad — walnut handle grip + wet violet felt suction release',
+    0.65,
     (e) => e.playStampPickup(),
-    0.4
+    0.38
   ),
+  {
+    id: 'sound-ready',
+    label: 'playSoundReady',
+    tier: 2,
+    description: 'Sound switched on — one dry wood-and-paper desk check (replaces arpeggio)',
+    renderSeconds: 0.6,
+    repeatGapSeconds: 0.36,
+    playNew: (e) => e.playSoundReady(),
+    playOld: (e) => e.playSoundEnabledChime(),
+  },
+  {
+    id: 'intake-rule',
+    label: 'playIntakeRule',
+    tier: 2,
+    description: 'Intake tray new rule — light memo slip landing on rules list (soft, varied)',
+    renderSeconds: 0.5,
+    repeatGapSeconds: 0.28,
+    playNew: (e) => e.playIntakeRule(),
+    playOld: (e) => e.playSheetOpen('sheet'),
+  },
+  {
+    id: 'intake-punch',
+    label: 'playIntakePunch',
+    tier: 2,
+    description: 'Intake tray mistake — metal hand ticket-punch biting card stock (dry, varied)',
+    renderSeconds: 0.5,
+    repeatGapSeconds: 0.28,
+    playNew: (e) => e.playIntakePunch(),
+    playOld: (e) => e.playSealReport(),
+  },
+  {
+    id: 'intake-stamp',
+    label: 'playIntakeStamp',
+    tier: 2,
+    description: 'Intake tray right answer — fast light rubber hand-stamp (softest & most varied stamp)',
+    renderSeconds: 0.5,
+    repeatGapSeconds: 0.26,
+    playNew: (e) => e.playIntakeStamp(),
+    playOld: (e) => e.playSealReport(),
+  },
   simpleCue(
     'startup-reveal',
     'playStartupReveal',
     2,
-    'Startup reveal — panned sheet L→R + crackle + 5 sine drops',
-    1.2,
+    'Startup reveal — gold-foil banknote shimmer sweeping L→R in stereo (no sine drops)',
+    1.15,
     (e) => e.playStartupReveal(),
-    0.85
+    0.8
   ),
   simpleCue(
     'startup-wipe',
     'playStartupWipe',
     2,
-    'Startup wipe — panned sheet R→L pulled back, drier',
-    0.95,
+    'Startup wipe — dry ink-and-paper brush sweeping R→L to clear shine',
+    0.85,
     (e) => e.playStartupWipe(),
-    0.65
+    0.6
   ),
   simpleCue(
     'startup-land',
     'playStartupLand',
     2,
-    'Startup logo land — paper tap + glassy triad + menthol air',
-    1.4,
+    'Startup logo land — dry cotton card tap + quiet ink weight (no glassy chord)',
+    0.75,
     (e) => e.playStartupLand(),
-    0.95
-  ),
-  simpleCue(
-    'sound-enabled',
-    'playSoundEnabledChime',
-    2,
-    'Sound toggled on / secret chime — 4-note rising triangle arpeggio',
-    0.95,
-    (e) => e.playSoundEnabledChime(),
-    0.6
+    0.45
   ),
 
   // Tier 3 — Touch
@@ -729,7 +801,7 @@ const SCENES: SceneDef[] = [
       { atMs: 530, label: 'Sheet 1', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 670, label: 'Sheet 2', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 810, label: 'Sheet 3', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 1290, label: 'Folder shut', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
+      { atMs: 1290, label: 'Folder shut', playNew: (e) => e.playFolderShut(), playOld: (e) => e.playFilingPaper() },
       { atMs: 1840, label: 'Verdict stamp', playNew: (e) => e.playVerdictStamp(), playOld: (e) => e.playSealReport() },
     ],
   },
@@ -2326,7 +2398,7 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
   // Mix of longer & shorter cues across all 4 tiers + material-layer recipes so 60 cues
   // in 2 seconds genuinely pushes past the 16-voice cap, exercises stealing, and stresses peaks.
   const cueFns: ReadonlyArray<() => void> = [
-    () => newEngine.playSealReport(),
+    () => newEngine.playVerdictStamp(),
     () => newEngine.playFolderOpen(),
     () => newEngine.playNewStatement(),
     () => newEngine.playFindingRejected(),

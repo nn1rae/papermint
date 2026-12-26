@@ -69,7 +69,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
       return { ...prev, done: nextDone, file: makeFile(nextDone, prev.today), answer: null };
     });
     if (mistakes < MAX_MISTAKES && rulesAfter(done + 1).length > rules.length) {
-      soundEngine.playSheetOpen();
+      soundEngine.playIntakeRule();
     }
     passRef.current?.focus({ preventScroll: true });
   };
@@ -93,10 +93,10 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
       mistakes: prev.mistakes + (mistake ? 1 : 0),
     }));
     if (mistake) {
-      soundEngine.playSealReport();
+      soundEngine.playIntakePunch();
       return;
     }
-    soundEngine.playSealReport();
+    soundEngine.playIntakeStamp();
     soundEngine.playScoreEscalationTick(score % 15);
     const { left, top, width } = target.getBoundingClientRect();
     emitMintBurst(left + width / 2, top, 'spark');
@@ -107,7 +107,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   };
 
   const startAgain = () => {
-    soundEngine.playSheetOpen();
+    soundEngine.playSheetOpen('stack');
     setBestBefore(best);
     setShift(startShift());
     window.scrollTo(0, 0);

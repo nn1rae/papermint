@@ -236,7 +236,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (!isLater || state.submission || prefersReducedMotion()) return;
     // A requested file lands on the desk first.
     const timer = window.setTimeout(() => {
-      soundEngine.playSheetOpen('card');
+      soundEngine.playDayTear();
       setNewDay(day);
     }, 700);
     return () => window.clearTimeout(timer);
@@ -494,7 +494,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const remaining = totalSlots - state.slotsSpent;
     if (remaining < person.slotCost || state.unlockedPersonIds.includes(personId)) return;
 
-    soundEngine.playSlotAdvance();
+    soundEngine.playMeetingBooked();
     emitFloatingChip(
       window.innerWidth * 0.5,
       110,
@@ -1304,7 +1304,7 @@ export const App: React.FC = () => {
     saveSettings(next);
     // The engravings print again at their new sharpness.
     if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
-    if (patch.soundOn) soundEngine.playSoundEnabledChime();
+    if (patch.soundOn) soundEngine.playSoundReady();
     if (patch.volume) soundEngine.playGlassTap();
   };
 
