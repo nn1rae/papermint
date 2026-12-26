@@ -272,3 +272,56 @@ describe('Step 4 core cues (dedicated functions)', () => {
     expect(calls.find((c) => c.id === 'claim-voided')?.duck).toBe(true);
   });
 });
+
+describe('Step 5 full cue family routing', () => {
+  it('routes every tier cue through playCue and removes legacy identity methods', () => {
+    const spy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    try {
+      soundEngine.playScoreStamp();
+      soundEngine.playFolderOpen();
+      soundEngine.playCommitteeStamp();
+      soundEngine.playDayTear();
+      soundEngine.playFileArrives();
+      soundEngine.playFolderShut();
+      soundEngine.playMeetingBooked();
+      soundEngine.playSoundReady();
+      soundEngine.playIntakeRule();
+      soundEngine.playIntakePunch();
+      soundEngine.playIntakeStamp();
+      soundEngine.playStartupReveal();
+      soundEngine.playControlTap();
+      soundEngine.playVolumeCheck();
+      soundEngine.playPageTurn();
+      soundEngine.playIntakeClick();
+      soundEngine.playSecretFound();
+      soundEngine.playGapOpen();
+      soundEngine.playTablePaperLand();
+      soundEngine.playEmailArrive();
+      soundEngine.playCompareSlide(true);
+      soundEngine.playVisitorSelect();
+      soundEngine.playDisconnect();
+      soundEngine.playLogoFoil();
+      soundEngine.playSouvenirPickup();
+      soundEngine.playStripTakeoff();
+      soundEngine.playIntakeSlideAway();
+
+      const byId = new Map(spy.mock.calls.map(([id, opts]) => [id, opts]));
+      expect(byId.get('score-stamp')?.tier).toBe(1);
+      expect(byId.get('folder-open')?.tier).toBe(1);
+      expect(byId.get('committee-stamp')?.tier).toBe(2);
+      expect(byId.get('startup-reveal')?.space).toBe('claim');
+      expect(byId.get('control-tap')?.tier).toBe(3);
+      expect(byId.get('gap-open')?.tier).toBe(3);
+      expect(byId.get('strip-takeoff')?.tier).toBe(4);
+      expect(byId.get('intake-slide-away')?.tier).toBe(4);
+
+      const api = soundEngine as unknown as Record<string, unknown>;
+      expect(api.playSealReport).toBeUndefined();
+      expect(api.playSoundEnabledChime).toBeUndefined();
+      expect(api.playGlassTap).toBeUndefined();
+      expect(api.playLeafRustle).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
