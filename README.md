@@ -1,6 +1,6 @@
 # PaperMint
 
-[![“Father Christmas has changed his bank details. It looks official. Prove it.” beside three cases drawn as postage stamps, each with a piece cut out](public/share.png)](https://nn1rae.github.io/papermint/)
+[![“Father Christmas has changed his bank details. It looks official. Prove it.” beside three cases drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
 
 **Father Christmas has changed his bank details. The cat is on the payroll. The third ghost is not ours.**
 
