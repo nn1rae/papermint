@@ -264,7 +264,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const handleTidy = () => {
     const ordered = strips.map((strip) => pinMap.get(strip.id)!);
     for (const [pinId, place] of tidyPlaces(ordered, groups)) onMovePin(pinId, place.x, place.y);
-    soundEngine.playCardDrop();
+    soundEngine.playCardsTidy();
     setAnnouncement('The loose cards lie in rows, file by file.');
   };
 

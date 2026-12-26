@@ -144,7 +144,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
         if (known.includes(friends.id)) continue;
         saveMet([...known, friends.id]);
         setMet(loadMet());
-        soundEngine.playSoundEnabledChime();
+        soundEngine.playSecretFound();
         const at = list.getBoundingClientRect();
         emitMintBurst(at.left + (a.x + a.w / 2 + b.x + b.w / 2) / 2, at.top + Math.min(a.y, b.y), 'spark');
       }
@@ -260,7 +260,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
                 if (!moved) {
                   if (Math.hypot(e.clientX - x, e.clientY - y) < 5) return;
                   grip.current.moved = true;
-                  soundEngine.playCardPickup();
+                  soundEngine.playSouvenirPickup();
                 }
                 touched.current.add(id);
                 thing.held = { x: e.clientX + dx, y: e.clientY + dy };

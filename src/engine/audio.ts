@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import rainUrl from '../assets/sounds/rain-on-window.m4a';
-import { BufferBank, getWhiteNoise } from './audio/buffers';
+import { BufferBank, getWhiteNoise, type LayerBufferSpec } from './audio/buffers';
 import {
   cardFlexSpec,
   foilGlideSpec,
@@ -16,27 +16,59 @@ import {
   wetInkSmackSpec,
 } from './audio/coreCues';
 import { AudioGraph, type SpaceMode } from './audio/graph';
-import { materials, RecipeContext } from './audio/materials';
+import {
+  fadeEnd,
+  filterBiquad,
+  materials,
+  normalizePeak,
+  RecipeContext,
+} from './audio/materials';
 import { VariantPicker, type Tier } from './audio/variation';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
 
 /** What a file feels like in the hand. */
 export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
 
-/** What a souvenir sounds like: from, to (Hz), length (s), wave, loudness, and how much air is in it. */
-const SOUVENIR_SOUNDS = {
-  bell: [1568, 1560, 0.9, 'sine', 0.22, 0],
-  coin: [2300, 2900, 0.16, 'triangle', 0.16, 0.2],
-  drip: [520, 1500, 0.11, 'sine', 0.3, 0],
-  metal: [920, 880, 0.35, 'triangle', 0.2, 0.15],
-  soft: [190, 120, 0.12, 'sine', 0.35, 0.12],
-  spark: [110, 116, 0.4, 'sawtooth', 0.07, 0.1],
-  squeak: [880, 1500, 0.16, 'triangle', 0.18, 0],
-  tick: [1250, 900, 0.04, 'sine', 0.25, 0.4],
-  whoosh: [240, 520, 0.22, 'sine', 0.08, 0.35],
-  wood: [310, 210, 0.09, 'sine', 0.4, 0.3],
-} as const;
-export type SouvenirSound = keyof typeof SOUVENIR_SOUNDS;
+export type SouvenirSound =
+  | 'bell'
+  | 'coin'
+  | 'drip'
+  | 'metal'
+  | 'soft'
+  | 'spark'
+  | 'squeak'
+  | 'tick'
+  | 'whoosh'
+  | 'wood';
+
+/** Precomputed 2.1 s office-cat purr (4 slow dry low-frequency breaths in one buffer). */
+function purrSpec(): LayerBufferSpec {
+  return {
+    key: 'office:cat-purr',
+    variants: 3,
+    build: (sr, _v, rng) => {
+      const dur = 2.08;
+      const len = Math.round(dur * sr);
+      const out = new Float32Array(len);
+      const purrHz = 24.5 + rng() * 2.5;
+      const breathHz = 4 / dur;
+      let ph = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const env = Math.min(1, t / 0.08) * Math.min(1, (dur - t) / 0.14);
+        const breath = 0.28 + 0.72 * Math.pow(Math.abs(Math.sin(Math.PI * breathHz * t)), 1.3);
+        const pulse = 0.5 + 0.5 * Math.sin(Math.PI * 2 * purrHz * t);
+        ph += (Math.PI * 2 * (76 + 14 * pulse)) / sr;
+        const grain = (rng() * 2 - 1) * (0.35 + 0.65 * pulse * pulse);
+        out[i] = (Math.sin(ph) * 0.32 + grain * 0.68) * breath * env;
+      }
+      filterBiquad(out, sr, 'lowpass', 320, 0.9);
+      filterBiquad(out, sr, 'highpass', 55, Math.SQRT1_2);
+      fadeEnd(out, sr, 24);
+      return normalizePeak(out, 0.85);
+    },
+  };
+}
 
 export interface CueOptions {
   tier: Tier;
@@ -450,34 +482,261 @@ class ProceduralSoundEngine {
 
   // --- Existing cues (kept for now, routed through the new Section 5 system) ---
 
-  /** Crisp ascending chime when toggling sound ON. */
-  public playSoundEnabledChime(): void {
-    this.playCue('sound-enabled', { tier: 2, space: 'room' }, (r) => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        this.legacyTone(r, i * 0.055, 0.22, freq, freq * 1.01, 'triangle', 0.22);
+  /**
+   * Plain button press (Tier 3 Touch, Paper / Desk).
+   * Object, weight, surface: Dry card-and-wood desk button tap (replaces old glass sine tap).
+   */
+  public playControlTap(): void {
+    this.playCue('control-tap', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.contact({ stock: 'card', force: 0.64 }), {
+        at: 0,
+        gain: 3.4,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.wood.contact({ force: 0.56, freqHz: 1700 }), {
+        at: 0.002,
+        gain: 2.8,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.wood.body({ baseHz: 340, decay: 0.042, force: 0.55 }), {
+        at: 0.001,
+        gain: 1.8,
+        semitones: 0.45,
+        gainDb: 1.0,
       });
     });
   }
 
-  /** Cardstock hover flick + soft paper brush (debounced & pitch-varied). */
-  public playHoverPaper(): void {
-    if (!this.target) {
-      const nowMs = performance.now();
-      if (nowMs - this.lastHoverAt < 120) return;
-      this.lastHoverAt = nowMs;
-    }
-    this.playCue('hover-paper', { tier: 4, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.055, this.jitter(1900, 0.14), 1.4, 0.16);
-      this.legacyTone(r, 0, 0.038, this.jitter(620, 0.1), 840, 'triangle', 0.08);
+  /**
+   * Volume slider check tap (Tier 3 Touch, Desk).
+   * Object, weight, surface: Clean dry wood-and-paper desk tick to judge level.
+   */
+  public playVolumeCheck(): void {
+    this.playCue('volume-check', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.wood.contact({ force: 0.7, freqHz: 1850 }), {
+        at: 0,
+        gain: 3.6,
+        semitones: 0.3,
+        gainDb: 0.8,
+      });
+      r.layer(materials.wood.body({ baseHz: 320, decay: 0.055, force: 0.62 }), {
+        at: 0,
+        gain: 3.4,
+        semitones: 0.3,
+        gainDb: 0.8,
+      });
     });
   }
 
-  /** Glass tap for nav tabs & floating controls. */
-  public playGlassTap(): void {
-    this.playCue('glass-tap', { tier: 3, space: 'claim' }, (r) => {
-      const f = this.jitter(880, 0.07);
-      this.legacyTone(r, 0, 0.075, f, f * 1.24, 'sine', 0.18);
-      this.legacyTone(r, 0.01, 0.05, f * 2, f * 2.1, 'sine', 0.07);
+  /**
+   * Turning a page tab in the report booklet (Tier 3 Touch, Paper).
+   * Object, weight, surface: Crisp cotton report page edge flicked to the next tab (no hover debounce).
+   */
+  public playPageTurn(): void {
+    this.playCue('page-turn', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.contact({ stock: 'sheet', force: 0.72 }), {
+        at: 0,
+        gain: 1.5,
+        semitones: 0.5,
+        gainDb: 1.1,
+      });
+      r.layer(materials.paper.body({ stock: 'sheet', duration: 0.095, contour: 'fast-start' }), {
+        at: 0.002,
+        gain: 1.35,
+        semitones: 0.5,
+        gainDb: 1.1,
+      });
+    });
+  }
+
+  /**
+   * Intake tray right-answer counter click (Tier 3 gentle, Office).
+   * Object, weight, surface: Small dry mechanical counter tick, flat pitch, soft and varied.
+   */
+  public playIntakeClick(): void {
+    this.playCue('intake-click', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.metal.contact({ force: 0.58, freqHz: 2650 }), {
+        at: 0,
+        gain: 3.2,
+        semitones: 0.85,
+        gainDb: 1.6,
+      });
+      r.layer(materials.paper.contact({ stock: 'thin', force: 0.45 }), {
+        at: 0.005,
+        gain: 2.1,
+        semitones: 0.85,
+        gainDb: 1.6,
+      });
+    });
+  }
+
+  /**
+   * Hidden office secret or souvenir-friend acknowledgement (Tier 3 Touch, Objects).
+   * Object, weight, surface: Small dry brass desk clip and card snap (replaces 4-note arpeggio).
+   */
+  public playSecretFound(): void {
+    this.playCue('secret-found', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.contact({ stock: 'card', force: 0.68 }), {
+        at: 0,
+        gain: 1.25,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
+      r.layer(materials.metal.contact({ force: 0.65, freqHz: 2950 }), {
+        at: 0.032,
+        gain: 1.4,
+        semitones: 0.3,
+        gainDb: 0.9,
+      });
+      r.layer(materials.metal.body({ baseHz: 1260, decay: 0.2, force: 0.52 }), {
+        at: 0.032,
+        gain: 0.85,
+        semitones: 0.3,
+        gainDb: 0.9,
+      });
+    });
+  }
+
+  /**
+   * Opening an empty gap in a finding (Tier 3 Touch, Gap — wired in Step 6).
+   * Object, weight, surface: Small hollow cardboard/drawer cavity breath: soft noise through
+   * two resonances between 250 and 450 Hz, ~120 ms.
+   */
+  public playGapOpen(): void {
+    this.playCue('gap-open', { tier: 3, space: 'room' }, (r) => {
+      r.noise({
+        at: 0,
+        duration: 0.12,
+        freq: 285,
+        endFreq: 315,
+        q: 2.8,
+        gain: 6.2,
+        attack: 0.012,
+      });
+      r.noise({
+        at: 0.004,
+        duration: 0.115,
+        freq: 420,
+        endFreq: 395,
+        q: 3.1,
+        gain: 4.0,
+        attack: 0.014,
+      });
+      r.layer(materials.paper.contact({ stock: 'card', force: 0.42 }), {
+        at: 0,
+        gain: 1.4,
+        rate: 0.8,
+        semitones: 0.4,
+        gainDb: 1.0,
+      });
+    });
+  }
+
+  /**
+   * Clipped evidence strip landing on the wooden interview table (Tier 3 Touch, Paper — wired in Step 6).
+   * Object, weight, surface: Cotton paper strip sliding across an oak table and stopping cleanly.
+   */
+  public playTablePaperLand(): void {
+    this.playCue('table-paper-land', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.body({ stock: 'sheet', duration: 0.068, contour: 'fast-start' }), {
+        at: 0,
+        gain: 1.35,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.landing([0.024, 0.036], [0.72, 0.6], (at, force, idx) => {
+        r.layer(materials.paper.contact({ stock: 'card', force }), {
+          at,
+          gain: idx === 0 ? 1.4 : 1.05,
+          rate: idx === 0 ? 0.94 : 0.84,
+          semitones: 0.4,
+          gainDb: 1.0,
+        });
+        if (idx === 0) {
+          r.layer(materials.wood.contact({ force: 0.55, freqHz: 1450 }), {
+            at,
+            gain: 1.05,
+            semitones: 0.4,
+            gainDb: 1.0,
+          });
+        }
+      });
+    });
+  }
+
+  /**
+   * Printed email notice landing on corner of desk (Tier 3 Touch, Paper — wired in Step 6).
+   * Object, weight, surface: Thin folded notice slip sliding onto the bottom-right corner of the desk.
+   */
+  public playEmailArrive(): void {
+    this.playCue('email-arrive', { tier: 3, space: 'room' }, (r) => {
+      const slidePan = r.pan(0.45, 0.18, 0.09, 0);
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.095, contour: 'fast-start' }), {
+        at: 0,
+        gain: 1.25,
+        semitones: 0.45,
+        gainDb: 1.0,
+        dest: slidePan,
+      });
+      r.landing([0.04, 0.054], [0.68, 0.54], (at, force, idx) => {
+        r.layer(materials.paper.contact({ stock: 'sheet', force }), {
+          at,
+          gain: idx === 0 ? 1.3 : 0.9,
+          pan: 0.18,
+          semitones: 0.45,
+          gainDb: 1.0,
+        });
+      });
+    });
+  }
+
+  /**
+   * Side-by-side compare sheet slid out or tucked back (Tier 3 Touch, Paper — wired in Step 6).
+   * Object, weight, surface: Second cotton document sheet slid alongside the open file.
+   */
+  public playCompareSlide(opening: boolean): void {
+    this.playCue(opening ? 'compare-open' : 'compare-close', { tier: 3, space: 'room' }, (r) => {
+      const p = r.pan(opening ? -0.15 : 0.35, opening ? 0.35 : -0.15, 0.12, 0);
+      r.layer(materials.paper.contact({ stock: 'sheet', force: opening ? 0.68 : 0.58 }), {
+        at: 0,
+        gain: 2.1,
+        rate: opening ? 1.04 : 0.9,
+        semitones: 0.45,
+        gainDb: 1.0,
+        dest: p,
+      });
+      r.layer(materials.paper.body({ stock: 'sheet', duration: 0.12, contour: 'fast-start' }), {
+        at: 0.002,
+        gain: 2.1,
+        semitones: 0.45,
+        gainDb: 1.0,
+        filter: { type: 'bandpass', freq: opening ? 2100 : 2900, endFreq: opening ? 3300 : 1700, q: 0.8 },
+        dest: p,
+      });
+    });
+  }
+
+  /**
+   * Selecting another visitor pass in Interviews (Tier 3 Touch, Paper — wired in Step 6).
+   * Object, weight, surface: Stiff laminated visitor card pass lifted cleanly off the desk.
+   */
+  public playVisitorSelect(): void {
+    this.playCue('visitor-select', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.contact({ stock: 'card', force: 0.72 }), {
+        at: 0,
+        gain: 3.4,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(cardFlexSpec(), {
+        at: 0.004,
+        gain: 1.9,
+        rate: 1.25,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
     });
   }
 
@@ -932,15 +1191,57 @@ class ProceduralSoundEngine {
     playCoreFileOpen(paper, this);
   }
 
-  /** Pencil on paper, from one light tick to a firm underline. Takes a weight from 1 to 3. */
+  /**
+   * Graphite pencil marking risk, control, clause, or confidence (Tier 3 Touch, Pencil).
+   * Object, weight, surface: Wooden HB pencil making 1, 2, or 3 dry graphite strokes on cotton form.
+   * Loudness is equalized across weights so "Certain" (3) is never louder than the eye expects.
+   */
   public playPencil(weight: number): void {
-    this.playCue(`pencil-${weight}`, { tier: 3, space: 'room' }, (r) => {
-      const length = 0.035 + weight * 0.035;
-      this.legacyNoise(r, 0, length, this.jitter(3300, 0.08), 1.6, 0.14 + weight * 0.08, 4300);
-      this.legacyTone(r, 0, 0.025, 900 - weight * 130, 600, 'triangle', 0.03 + weight * 0.025);
-      if (weight >= 3) {
-        this.legacyNoise(r, 0.17, 0.16, this.jitter(3000, 0.08), 1.6, 0.36, 4600);
+    const strokes = Math.max(1, Math.min(3, Math.round(weight)));
+    this.playCue(`pencil-${strokes}`, { tier: 3, space: 'room' }, (r) => {
+      const gainPerStroke = strokes === 1 ? 1.95 : strokes === 2 ? 1.38 : 1.32;
+      const offs = strokes === 1 ? [0] : strokes === 2 ? [0, 0.072] : [0, 0.068, 0.145];
+      const durs = strokes === 1 ? [0.055] : strokes === 2 ? [0.055, 0.068] : [0.052, 0.058, 0.095];
+      for (let i = 0; i < offs.length; i++) {
+        r.layer(
+          materials.paper.body({
+            stock: 'thin',
+            duration: durs[i],
+            density: 138,
+            contour: i === offs.length - 1 ? 'fast-start' : 'swell',
+            freqHz: 2950,
+          }),
+          {
+            at: offs[i],
+            gain: gainPerStroke,
+            rate: 0.96 + i * 0.06,
+            semitones: 0.5,
+            gainDb: 1.1,
+            filter: { type: 'bandpass', freq: 2450, endFreq: 3750, q: 1.15 },
+          }
+        );
+        if (i === 0) {
+          r.layer(materials.wood.contact({ force: 0.45, freqHz: 2250 }), {
+            at: 0,
+            gain: 0.9,
+            semitones: 0.45,
+            gainDb: 1.0,
+          });
+        }
       }
+    });
+  }
+
+  /** Cardstock hover flick + soft paper brush (revoiced in Tier 4). */
+  public playHoverPaper(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastHoverAt < 120) return;
+      this.lastHoverAt = nowMs;
+    }
+    this.playCue('hover-paper', { tier: 4, space: 'room' }, (r) => {
+      this.legacyNoise(r, 0, 0.055, this.jitter(1900, 0.14), 1.4, 0.16);
+      this.legacyTone(r, 0, 0.038, this.jitter(620, 0.1), 840, 'triangle', 0.08);
     });
   }
 
@@ -957,32 +1258,73 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** A small card slides in over the desk, or back out. */
+  /**
+   * Small index card or dialog sliding onto or off the desk (Tier 3 Touch, Paper).
+   * Object, weight, surface: Thick cotton index card gliding dryly across cutting mat.
+   */
   public playCardSlide(opening: boolean): void {
     this.playCue(opening ? 'card-slide-open' : 'card-slide-close', { tier: 3, space: 'room' }, (r) => {
-      const [from, to] = opening ? [1500, 3400] : [3000, 1300];
-      this.legacyNoise(r, 0, 0.13, this.jitter(from, 0.08), 1, 0.26, to);
-      this.legacyTone(r, 0.1, 0.045, opening ? 420 : 300, opening ? 340 : 200, 'triangle', 0.1);
+      r.layer(materials.paper.contact({ stock: 'card', force: opening ? 0.65 : 0.55 }), {
+        at: 0,
+        gain: 1.25,
+        rate: opening ? 1.04 : 0.88,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.paper.body({ stock: 'card', duration: 0.105, contour: 'fast-start' }), {
+        at: 0.002,
+        gain: 1.35,
+        semitones: 0.45,
+        gainDb: 1.0,
+        filter: { type: 'bandpass', freq: opening ? 1650 : 2800, endFreq: opening ? 2950 : 1350, q: 0.85 },
+      });
+      r.layer(materials.paper.tail({ stock: 'card', duration: 0.055 }), {
+        at: 0.045,
+        gain: 0.42,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
     });
   }
 
-  /** Every section of the desk has its own object: wood, cork, a door latch and a turned page. */
+  /**
+   * Workspace tabs — one short desk-object family (Tier 3 Touch, Desk objects).
+   * desk: walnut wood tap; board: dense rubber cutting-mat tap;
+   * interviews: brass door latch double-click; findings: stiff folder page turn.
+   */
   public playSection(section: 'desk' | 'board' | 'interviews' | 'findings'): void {
     this.playCue(`section-${section}`, { tier: 3, space: 'room' }, (r) => {
       if (section === 'desk') {
-        this.legacyTone(r, 0, 0.09, this.jitter(230, 0.05), 150, 'triangle', 0.26);
-        this.legacyNoise(r, 0, 0.03, 1300, 1, 0.24);
+        r.layer(materials.wood.contact({ force: 0.72, freqHz: 1800 }), { at: 0, gain: 3.4, semitones: 0.4, gainDb: 1.0 });
+        r.layer(materials.wood.body({ baseHz: 255, decay: 0.068, force: 0.68 }), { at: 0, gain: 3.4, semitones: 0.4, gainDb: 1.0 });
       } else if (section === 'board') {
-        this.legacyTone(r, 0, 0.06, this.jitter(410, 0.05), 250, 'sine', 0.3);
-        this.legacyNoise(r, 0, 0.025, 850, 0.8, 0.34);
+        r.layer(materials.rubber.contact({ force: 0.72, wet: false }), { at: 0, gain: 2.9, rate: 1.08, semitones: 0.4, gainDb: 1.0 });
+        r.layer(materials.felt.body({ decay: 0.052, force: 0.65 }), { at: 0, gain: 2.55, semitones: 0.4, gainDb: 1.0 });
       } else if (section === 'interviews') {
-        [0, 0.085].forEach((at, i) => {
-          this.legacyNoise(r, at, 0.016, 2300 - i * 700, 2, 0.42);
-          this.legacyTone(r, at, 0.05, 520 - i * 220, 260 - i * 80, 'triangle', 0.15);
+        r.landing([0, 0.062], [0.76, 0.66], (at, force, idx) => {
+          r.layer(materials.metal.contact({ force, freqHz: idx === 0 ? 2950 : 2100 }), {
+            at,
+            gain: idx === 0 ? 1.5 : 1.25,
+            semitones: 0.4,
+            gainDb: 1.0,
+          });
+          r.layer(materials.wood.contact({ force: 0.52, freqHz: 1450 }), {
+            at: at + 0.002,
+            gain: 0.9,
+            semitones: 0.4,
+            gainDb: 1.0,
+          });
         });
       } else {
-        this.legacyNoise(r, 0, 0.2, this.jitter(1700, 0.08), 0.9, 0.34, 4800);
-        this.legacyNoise(r, 0.19, 0.04, 2400, 1, 0.26);
+        r.layer(materials.paper.contact({ stock: 'card', force: 0.75 }), { at: 0, gain: 1.45, semitones: 0.45, gainDb: 1.0 });
+        r.layer(materials.paper.body({ stock: 'card', duration: 0.13, contour: 'fast-start' }), {
+          at: 0.002,
+          gain: 1.45,
+          semitones: 0.45,
+          gainDb: 1.0,
+          filter: { type: 'bandpass', freq: 1750, endFreq: 3150, q: 0.78 },
+        });
+        r.layer(materials.paper.contact({ stock: 'sheet', force: 0.52 }), { at: 0.115, gain: 0.9, semitones: 0.45, gainDb: 1.0 });
       }
     });
   }
@@ -1104,58 +1446,221 @@ class ProceduralSoundEngine {
     playCoreFileClose(this);
   }
 
-  /** Card-lift swish + snap when picking up a board pin card. */
+  /**
+   * Picking up a board evidence card (Tier 3 Touch, Paper).
+   * Object, weight, surface: Almost nothing on the way up — tiny dry paper corner lift off mat.
+   */
   public playCardPickup(): void {
     this.playCue('card-pickup', { tier: 3, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.06, this.jitter(1850, 0.12), 1.4, 0.2);
-      this.legacyTone(r, 0, 0.06, this.jitter(320, 0.06), 540, 'triangle', 0.2);
+      r.layer(materials.paper.contact({ stock: 'thin', force: 0.42 }), {
+        at: 0,
+        gain: 1.45,
+        rate: 1.12,
+        semitones: 0.55,
+        gainDb: 1.2,
+      });
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.038, contour: 'fast-start' }), {
+        at: 0.002,
+        gain: 1.2,
+        semitones: 0.55,
+        gainDb: 1.2,
+      });
     });
   }
 
-  /** Snap-down thock when dropping a board card onto the desk. */
+  /**
+   * Dropping an evidence card back onto the rubberized cutting mat (Tier 3 Touch, Paper / Mat).
+   * Object, weight, surface: Soft paper weight landing flat on a dead cutting mat.
+   */
   public playCardDrop(): void {
     this.playCue('card-drop', { tier: 3, space: 'room' }, (r) => {
-      this.legacyTone(r, 0, 0.08, this.jitter(245, 0.07), 110, 'triangle', 0.28);
-      this.legacyNoise(r, 0, 0.045, this.jitter(1100, 0.1), 1.3, 0.16);
+      r.landing([0, 0.008], [0.76, 0.72], (at, force, idx) => {
+        r.layer(
+          idx === 0
+            ? materials.paper.contact({ stock: 'card', force })
+            : materials.rubber.contact({ force, wet: false }),
+          {
+            at,
+            gain: idx === 0 ? 2.4 : 2.1,
+            rate: 0.96,
+            semitones: 0.45,
+            gainDb: 1.0,
+          }
+        );
+      });
+      r.layer(materials.felt.body({ decay: 0.046, force: 0.62 }), {
+        at: 0.002,
+        gain: 2.2,
+        semitones: 0.4,
+        gainDb: 1.0,
+      });
     });
   }
 
-  /** Card select/lock-in pop. */
+  /**
+   * Tidying loose board cards into rows (Tier 3 Touch, Paper).
+   * Object, weight, surface: Quick dry cascade of three small cards settling onto the cutting mat.
+   */
+  public playCardsTidy(): void {
+    this.playCue('cards-tidy', { tier: 3, space: 'room' }, (r) => {
+      const steps: ReadonlyArray<[number, number, number]> = [
+        [0, -0.22, 1.04],
+        [0.045, 0.02, 0.96],
+        [0.092, 0.24, 0.9],
+      ];
+      for (const [at, pan, rate] of steps) {
+        r.layer(materials.paper.contact({ stock: 'card', force: 0.68 }), {
+          at,
+          gain: 1.25,
+          rate,
+          pan,
+          semitones: 0.45,
+          gainDb: 1.0,
+        });
+        r.layer(materials.paper.body({ stock: 'sheet', duration: 0.045, contour: 'fast-start' }), {
+          at: at + 0.003,
+          gain: 0.95,
+          rate,
+          pan,
+          semitones: 0.45,
+          gainDb: 1.0,
+        });
+      }
+    });
+  }
+
+  /**
+   * Selecting or deselecting an evidence card on the board (Tier 3 Touch, Paper / Mat).
+   * Object, weight, surface: Dry muted paper tap on cutting mat (crisper on select, lower on deselect).
+   */
   public playCardSelect(selected: boolean): void {
     this.playCue(selected ? 'card-select-on' : 'card-select-off', { tier: 3, space: 'room' }, (r) => {
-      const f = this.jitter(selected ? 560 : 390, 0.05);
-      this.legacyTone(r, 0, 0.075, f, selected ? f * 1.45 : f * 0.72, 'triangle', 0.22);
+      r.layer(materials.paper.contact({ stock: selected ? 'sheet' : 'card', force: selected ? 0.72 : 0.56 }), {
+        at: 0,
+        gain: selected ? 4.2 : 3.5,
+        rate: selected ? 1.08 : 0.86,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.rubber.contact({ force: selected ? 0.58 : 0.48, wet: false }), {
+        at: 0.004,
+        gain: selected ? 3.5 : 2.9,
+        rate: selected ? 1.15 : 0.88,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
     });
   }
 
-  /** Twine pulled across the board and wound tight round a pin. */
+  /**
+   * Linking two board cards with twine (Tier 3 Touch, Thread).
+   * Object, weight, surface: Cotton twine pulled taut across board (0..190 ms) and caught tight around pin (190 ms).
+   */
   public playConnect(): void {
     this.playCue('connect', { tier: 3, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.17, this.jitter(1500, 0.08), 1.6, 0.34, 3300);
-      for (let i = 0; i < 9; i++) {
-        this.legacyNoise(r, 0.02 + i * 0.016, 0.008, this.jitter(2600, 0.15), 1.2, 0.2);
-      }
-      this.legacyNoise(r, 0.19, 0.016, 1500, 1, 0.8);
-      this.legacyNoise(r, 0.2, 0.05, 750, 1, 0.3);
+      r.layer(
+        materials.paper.body({ stock: 'thin', duration: 0.185, density: 142, contour: 'fast-end', freqHz: 2650 }),
+        {
+          at: 0,
+          gain: 0.96,
+          semitones: 0.4,
+          gainDb: 1.0,
+          filter: { type: 'bandpass', freq: 1850, endFreq: 3500, q: 1.2 },
+        }
+      );
+      // Tight catch around pin head at 190 ms (matches string-twang)
+      r.layer(materials.metal.contact({ force: 0.78, freqHz: 2700 }), {
+        at: 0.19,
+        gain: 1.35,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
+      r.layer(materials.wood.contact({ force: 0.65, freqHz: 1450 }), {
+        at: 0.193,
+        gain: 0.95,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
     });
   }
 
-  /** Leaf rustle + dew chime when interacting with PaperMint leaves. */
-  public playLeafRustle(): void {
-    this.playCue('leaf-rustle', { tier: 3, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.1, this.jitter(2450, 0.14), 1.7, 0.22);
-      const f = this.jitter(1046, 0.07);
-      this.legacyTone(r, 0.025, 0.15, f, f * 1.26, 'sine', 0.18);
+  /**
+   * Unhooking or cutting twine between board cards (Tier 3 Touch, Thread).
+   * Object, weight, surface: Cotton twine unhooked loose — quick soft release, no taut stop.
+   */
+  public playDisconnect(): void {
+    this.playCue('disconnect', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.paper.contact({ stock: 'thin', force: 0.56 }), {
+        at: 0,
+        gain: 2.4,
+        rate: 0.95,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.068, contour: 'fast-start', freqHz: 2400 }), {
+        at: 0.003,
+        gain: 2.1,
+        semitones: 0.45,
+        gainDb: 1.0,
+        filter: { type: 'bandpass', freq: 2700, endFreq: 1350, q: 1.1 },
+      });
     });
   }
 
-  /** The startup sprig flutters up from below: cool air and a few turns of a leaf. */
+  /**
+   * Clicking the engraved logo sprig (Tier 3 Touch, Claim / Paper).
+   * Object, weight, surface: Small embossed gold-foil sprig brushed lightly on dark cotton paper (no dew chime).
+   */
+  public playLogoFoil(): void {
+    this.playCue('logo-foil', { tier: 3, space: 'room' }, (r) => {
+      const claimBus = r.bus('claim');
+      r.layer(materials.paper.contact({ stock: 'thin', force: 0.58 }), {
+        at: 0,
+        gain: 2.2,
+        semitones: 0.45,
+        gainDb: 1.0,
+      });
+      r.layer(materials.foil.contact({ force: 0.62, freqHz: 5600 }), {
+        at: 0.003,
+        gain: 1.85,
+        pan: 0.25,
+        semitones: 0.4,
+        gainDb: 1.0,
+        dest: claimBus,
+      });
+      r.layer(materials.foil.body({ baseHz: 3250, decay: 0.34, force: 0.52 }), {
+        at: 0.004,
+        gain: 0.96,
+        pan: -0.35,
+        semitones: 0.35,
+        gainDb: 1.0,
+        dest: claimBus,
+      });
+    });
+  }
+
+  /**
+   * Startup sprig rises from the engraved plate (Tier 3 Touch, Claim / Paper).
+   * Object, weight, surface: Thin engraved banknote foil lifting softly off cotton stock.
+   */
   public playStartupRise(): void {
     this.playCue('startup-rise', { tier: 3, space: 'room' }, (r) => {
-      this.legacyNoise(r, 0, 0.45, 1100, 0.8, 0.28, 3800);
-      [0.02, 0.09, 0.17, 0.27].forEach((at, i) =>
-        this.legacyNoise(r, at, 0.06, this.jitter(2300, 0.12), 1.3, 0.34 - i * 0.06)
-      );
+      const claimBus = r.bus('claim');
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.26, contour: 'swell' }), {
+        at: 0,
+        gain: 1.25,
+        semitones: 0.35,
+        gainDb: 0.9,
+        filter: { type: 'bandpass', freq: 1650, endFreq: 3400, q: 0.8 },
+      });
+      r.layer(materials.foil.tail({ duration: 0.28, freqHz: 5400 }), {
+        at: 0.03,
+        gain: 0.45,
+        pan: -0.25,
+        semitones: 0.35,
+        gainDb: 0.9,
+        dest: claimBus,
+      });
     });
   }
 
@@ -1234,11 +1739,21 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** A light rush of air as the sprig leaves for the heading. */
+  /**
+   * Startup sprig flight up to the masthead (Tier 3 Touch, Paper).
+   * Object, weight, surface: Brief dry paper-air glide moving left toward the heading.
+   */
   public playStartupFlight(): void {
     this.playCue('startup-flight', { tier: 3, space: 'room' }, (r) => {
-      const left = r.pan(-0.2, -0.6, 0.5);
-      this.legacyNoise(r, 0, 0.5, 1500, 0.9, 0.36, 5200, left);
+      const left = r.pan(-0.15, -0.6, 0.34, 0);
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.32, contour: 'swell' }), {
+        at: 0,
+        gain: 1.25,
+        semitones: 0.35,
+        gainDb: 0.9,
+        filter: { type: 'bandpass', freq: 1850, endFreq: 3700, q: 0.85 },
+        dest: left,
+      });
     });
   }
 
@@ -1432,14 +1947,45 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** The tea mug: a porcelain clink, a small sip, and the cup set down again. */
+  /**
+   * Thick stoneware office tea mug (Tier 3 Touch, Office object).
+   * Object, weight, surface: Dry ceramic mug tap, quiet sip, and mug set flat back on oak desk.
+   */
   public playTeaClink(): void {
     this.playCue('tea-clink', { tier: 3, space: 'room' }, (r) => {
-      this.legacyTone(r, 0, 0.24, this.jitter(1760, 0.03), 1750, 'sine', 0.2);
-      this.legacyTone(r, 0.015, 0.22, this.jitter(2637, 0.03), 2620, 'sine', 0.12);
-      this.legacyNoise(r, 0.32, 0.26, 1300, 2.2, 0.2, 3100);
-      this.legacyTone(r, 0.85, 0.07, 300, 190, 'triangle', 0.16);
-      this.legacyTone(r, 0.85, 0.16, this.jitter(1480, 0.03), 1470, 'sine', 0.08);
+      r.layer(materials.metal.contact({ force: 0.56, freqHz: 2950 }), {
+        at: 0,
+        gain: 0.82,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
+      r.layer(materials.metal.body({ baseHz: 1120, decay: 0.14, force: 0.45 }), {
+        at: 0,
+        gain: 0.56,
+        semitones: 0.3,
+        gainDb: 0.9,
+      });
+      // Quiet sip
+      r.layer(materials.paper.body({ stock: 'thin', duration: 0.18, density: 88, contour: 'swell', freqHz: 1550 }), {
+        at: 0.24,
+        gain: 0.68,
+        semitones: 0.4,
+        gainDb: 1.0,
+        filter: { type: 'bandpass', freq: 1150, endFreq: 2150, q: 1.4 },
+      });
+      // Mug set dryly back onto oak desk
+      r.layer(materials.wood.contact({ force: 0.62, freqHz: 1450 }), {
+        at: 0.62,
+        gain: 0.72,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
+      r.layer(materials.wood.body({ baseHz: 240, decay: 0.062, force: 0.58 }), {
+        at: 0.62,
+        gain: 0.68,
+        semitones: 0.35,
+        gainDb: 0.9,
+      });
     });
   }
 
@@ -1629,44 +2175,153 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** The office cat: four slow breaths of purring, louder on the way in. */
+  /**
+   * Ledger the office cat (Tier 3 Touch, Office cat).
+   * Object, weight, surface: Four slow dry low-frequency purr breaths from one precomputed buffer.
+   */
   public playPurr(): void {
     this.playCue('purr', { tier: 3, space: 'room' }, (r) => {
-      for (let i = 0; i < 52; i++) {
-        const breath = 0.35 + 0.65 * Math.abs(Math.sin((i / 13) * Math.PI));
-        this.legacyNoise(r, i * 0.042, 0.034, 190, 1.2, 0.5 * breath);
-        this.legacyTone(r, i * 0.042, 0.034, 92, 74, 'triangle', 0.16 * breath);
+      r.layer(purrSpec(), { at: 0, gain: 0.28, semitones: 0.35, gainDb: 0.8 });
+    });
+  }
+
+  /**
+   * Old cast-iron office radiator (Tier 3 Touch, Metal pipe).
+   * Object, weight, surface: Two resonant iron pipe clanks, then a third after a pause.
+   */
+  public playRadiator(): void {
+    this.playCue('radiator', { tier: 3, space: 'room' }, (r) => {
+      const hits: ReadonlyArray<[number, number]> = [
+        [0, 1.0],
+        [0.165, 0.88],
+        [0.68, 0.94],
+      ];
+      for (const [at, scale] of hits) {
+        r.layer(materials.metal.contact({ force: 0.78, freqHz: 2450 }), {
+          at,
+          gain: 0.68 * scale,
+          semitones: 0.3,
+          gainDb: 0.9,
+        });
+        r.layer(materials.metal.body({ baseHz: 465, decay: 0.34, force: 0.72 }), {
+          at,
+          gain: 0.62 * scale,
+          semitones: 0.25,
+          gainDb: 0.9,
+        });
+        r.layer(materials.wood.body({ baseHz: 210, decay: 0.11, force: 0.65 }), {
+          at,
+          gain: 0.38 * scale,
+          semitones: 0.3,
+          gainDb: 0.9,
+        });
       }
     });
   }
 
-  /** Hot water reaches an old pipe: two clanks, then a third that thinks about it first. */
-  public playRadiator(): void {
-    this.playCue('radiator', { tier: 3, space: 'room' }, (r) => {
-      [0, 0.16, 0.72].forEach((at) => {
-        [523, 1387, 2210].forEach((freq, i) => {
-          this.legacyTone(r, at, 0.4 - i * 0.1, this.jitter(freq, 0.02), freq, 'sine', 0.2 / (i + 1));
-        });
-        this.legacyNoise(r, at, 0.02, 1800, 1, 0.5);
+  /**
+   * Lifting a cast souvenir off the wooden shelf (Tier 3 Touch, Objects).
+   * Object, weight, surface: Tiny dry fingertip grip lifting a small brass/wood trinket off oak.
+   */
+  public playSouvenirPickup(): void {
+    this.playCue('souvenir-pickup', { tier: 3, space: 'room' }, (r) => {
+      r.layer(materials.wood.contact({ force: 0.4, freqHz: 1750 }), {
+        at: 0,
+        gain: 2.6,
+        semitones: 0.55,
+        gainDb: 1.1,
+      });
+      r.layer(materials.felt.contact({ force: 0.35 }), {
+        at: 0.004,
+        gain: 2.0,
+        semitones: 0.5,
+        gainDb: 1.1,
       });
     });
   }
 
-  /** A souvenir does its trick. */
+  /**
+   * Small, real, dry desk souvenir micro-objects (Tier 3 Touch, Objects).
+   * Replaces raw sine/sawtooth oscillators with material contacts, resonators, and grains.
+   */
   public playSouvenir(sound: SouvenirSound): void {
-    const [from, to, length, wave, level, air] = SOUVENIR_SOUNDS[sound];
     this.playCue(`souvenir-${sound}`, { tier: 3, space: 'room' }, (r) => {
-      const pitch = this.jitter(1, 0.05);
-      this.legacyTone(r, 0, length, from * pitch, to * pitch, wave, level);
-      if (air) this.legacyNoise(r, 0, Math.min(length, 0.2), from * 2, 0.9, air);
+      if (sound === 'bell') {
+        r.layer(materials.metal.contact({ force: 0.65, freqHz: 3800 }), { at: 0, gain: 0.75, semitones: 0.3, gainDb: 0.9 });
+        r.layer(materials.metal.body({ baseHz: 1480, decay: 0.52, force: 0.55 }), { at: 0, gain: 0.62, semitones: 0.25, gainDb: 0.9 });
+      } else if (sound === 'coin') {
+        r.landing([0, 0.048], [0.75, 0.52], (at, force, idx) => {
+          r.layer(materials.metal.contact({ force, freqHz: 4800 }), { at, gain: idx === 0 ? 1.3 : 0.85, semitones: 0.4, gainDb: 1.0 });
+          r.layer(materials.metal.body({ baseHz: 2150, decay: 0.24, force }), { at, gain: idx === 0 ? 0.85 : 0.52, semitones: 0.35, gainDb: 1.0 });
+        });
+      } else if (sound === 'drip') {
+        r.layer(materials.glass.contact({ force: 0.58, freqHz: 2650 }), { at: 0, gain: 2.1, semitones: 0.45, gainDb: 1.0 });
+        r.layer(materials.cork.body({ baseHz: 540, decay: 0.075, force: 0.58 }), { at: 0.002, gain: 2.4, semitones: 0.45, gainDb: 1.0 });
+      } else if (sound === 'metal') {
+        r.layer(materials.metal.contact({ force: 0.72, freqHz: 3250 }), { at: 0, gain: 1.7, semitones: 0.4, gainDb: 1.0 });
+        r.layer(materials.metal.body({ baseHz: 840, decay: 0.22, force: 0.62 }), { at: 0, gain: 1.35, semitones: 0.35, gainDb: 1.0 });
+      } else if (sound === 'soft') {
+        r.layer(materials.felt.contact({ force: 0.62 }), { at: 0, gain: 1.9, semitones: 0.45, gainDb: 1.0 });
+        r.layer(materials.felt.body({ decay: 0.065, force: 0.62 }), { at: 0, gain: 1.9, semitones: 0.4, gainDb: 1.0 });
+      } else if (sound === 'spark') {
+        r.layer(materials.metal.contact({ force: 0.85, freqHz: 5200 }), { at: 0, gain: 1.35, semitones: 0.5, gainDb: 1.1 });
+        r.layer(materials.paper.body({ stock: 'thin', duration: 0.072, density: 150, contour: 'fast-start', freqHz: 4600 }), {
+          at: 0.003,
+          gain: 1.25,
+          semitones: 0.5,
+          gainDb: 1.1,
+        });
+      } else if (sound === 'squeak') {
+        r.landing([0, 0.026], [0.68, 0.55], (at, force, idx) => {
+          r.layer(materials.wood.contact({ force, freqHz: 2300 }), { at, gain: 1.1, semitones: 0.45, gainDb: 1.0 });
+          r.layer(materials.cork.body({ baseHz: idx === 0 ? 740 : 880, decay: 0.052, force }), { at, gain: 1.2, semitones: 0.45, gainDb: 1.0 });
+        });
+      } else if (sound === 'tick') {
+        r.layer(materials.metal.contact({ force: 0.68, freqHz: 3900 }), { at: 0, gain: 3.4, semitones: 0.45, gainDb: 1.0 });
+        r.layer(materials.wood.contact({ force: 0.5, freqHz: 1850 }), { at: 0.01, gain: 2.3, semitones: 0.45, gainDb: 1.0 });
+      } else if (sound === 'whoosh') {
+        r.layer(materials.paper.body({ stock: 'thin', duration: 0.145, density: 110, contour: 'swell', freqHz: 2150 }), {
+          at: 0,
+          gain: 1.4,
+          semitones: 0.45,
+          gainDb: 1.0,
+          filter: { type: 'bandpass', freq: 1450, endFreq: 2950, q: 0.85 },
+        });
+      } else {
+        r.layer(materials.wood.contact({ force: 0.72, freqHz: 1750 }), { at: 0, gain: 2.4, semitones: 0.45, gainDb: 1.0 });
+        r.layer(materials.wood.body({ baseHz: 315, decay: 0.075, force: 0.68 }), { at: 0, gain: 2.3, semitones: 0.4, gainDb: 1.0 });
+      }
     });
   }
 
-  /** Two souvenirs knock together, or one lands on the shelf. Takes a force from 0 to 1. */
+  /**
+   * Two souvenirs knocking together, or one landing on the oak shelf (Tier 3 Touch, Objects).
+   * Force (0..1) shifts both timbre brightness and level.
+   */
   public playKnock(force: number): void {
+    const f = Math.max(0.15, Math.min(1, force));
     this.playCue('knock', { tier: 3, space: 'room' }, (r) => {
-      this.legacyTone(r, 0, 0.07, this.jitter(260, 0.15), 170, 'sine', 0.08 + force * 0.3);
-      this.legacyNoise(r, 0, 0.025, this.jitter(1500, 0.15), 1, 0.05 + force * 0.25);
+      const lvl = 1.05 + f * 2.1;
+      r.layer(materials.wood.contact({ force: f, freqHz: 1450 + f * 950 }), {
+        at: 0,
+        gain: lvl * 1.15,
+        semitones: 0.55,
+        gainDb: 1.1,
+      });
+      r.layer(materials.wood.body({ baseHz: 280, decay: 0.062, force: f }), {
+        at: 0,
+        gain: lvl * 1.1,
+        semitones: 0.5,
+        gainDb: 1.1,
+      });
+      if (f > 0.45) {
+        r.layer(materials.metal.contact({ force: f, freqHz: 2900 }), {
+          at: 0.001,
+          gain: (f - 0.35) * 1.85,
+          semitones: 0.5,
+          gainDb: 1.1,
+        });
+      }
     });
   }
 

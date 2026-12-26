@@ -58,7 +58,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   /** The id of a finding, or one of the two other pages. */
   const [page, setPage] = useState<string>(() => (isFiled ? 'verdict' : (draft?.id ?? 'new')));
   const turnTo = (next: string) => {
-    soundEngine.playHoverPaper();
+    soundEngine.playPageTurn();
     setPage(next);
     window.scrollTo({ top: 0 });
   };

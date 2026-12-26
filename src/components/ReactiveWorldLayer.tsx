@@ -108,7 +108,7 @@ export const ReactiveWorldLayer: React.FC = () => {
       keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
       if (keys.join(' ') !== SECRET_KEYS) return;
       const [x, y] = [window.innerWidth / 2, window.innerHeight / 2];
-      soundEngine.playSoundEnabledChime();
+      soundEngine.playSecretFound();
       emitFloatingChip(x, y, 'In mint condition', 'mint');
       emitMintBurst(x, y, 'leaf');
     };

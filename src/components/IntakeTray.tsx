@@ -97,7 +97,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
       return;
     }
     soundEngine.playIntakeStamp();
-    soundEngine.playScoreEscalationTick(score % 15);
+    soundEngine.playIntakeClick();
     const { left, top, width } = target.getBoundingClientRect();
     emitMintBurst(left + width / 2, top, 'spark');
     if (score + 1 > best) {

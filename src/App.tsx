@@ -288,7 +288,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const handleRustleLogo = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     emitMintBurst(rect.left + rect.width * 0.35, rect.top + rect.height * 0.5, 'leaf');
-    soundEngine.playLeafRustle();
+    soundEngine.playLogoFoil();
     setLogoWiggling(false);
     window.requestAnimationFrame(() => setLogoWiggling(true));
     window.setTimeout(() => setLogoWiggling(false), 460);
@@ -703,7 +703,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             state.findings.length === 1 ? '' : 's'
           }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
           onReveal={() => {
-            soundEngine.playGlassTap();
+            soundEngine.playControlTap();
             setShowSealTheatre(false);
             setReviewing(state.findings.length > 0);
           }}
@@ -721,7 +721,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           state={state}
           submission={state.submission}
           onDone={() => {
-            soundEngine.playGlassTap();
+            soundEngine.playControlTap();
             setReviewing(false);
             window.scrollTo({ top: 0 });
           }}
@@ -879,7 +879,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                 type="button"
                 className="quiet-header-btn"
                 onClick={() => {
-                  soundEngine.playGlassTap();
+                  soundEngine.playControlTap();
                   setShowBrief(true);
                 }}
               >
@@ -999,7 +999,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               }))
             }
             onToggleConnection={(fromPinId, toPinId) => {
-              soundEngine.playConnect();
+              const hasLink = state.connections.some(
+                (c) =>
+                  (c.fromPinId === fromPinId && c.toPinId === toPinId) ||
+                  (c.fromPinId === toPinId && c.toPinId === fromPinId)
+              );
+              if (hasLink) soundEngine.playDisconnect();
+              else soundEngine.playConnect();
               setState((prev) => {
                 const existing = prev.connections.find(
                   (c) =>
@@ -1305,11 +1311,11 @@ export const App: React.FC = () => {
     // The engravings print again at their new sharpness.
     if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
     if (patch.soundOn) soundEngine.playSoundReady();
-    if (patch.volume) soundEngine.playGlassTap();
+    if (patch.volume) soundEngine.playVolumeCheck();
   };
 
   const openCase = (next: CaseSummary) => {
-    soundEngine.playGlassTap();
+    soundEngine.playControlTap();
     setBadLink(false);
     // Before the download, so that a reload comes back to this case.
     saveActiveCaseId(next.id);
@@ -1325,7 +1331,7 @@ export const App: React.FC = () => {
 
   const handleShowCases = () => {
     setOpeningFolder(null);
-    soundEngine.playGlassTap();
+    soundEngine.playControlTap();
     clearActiveCaseId();
     setBadLink(false);
     setActive(null);
