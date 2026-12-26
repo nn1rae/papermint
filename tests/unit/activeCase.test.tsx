@@ -181,5 +181,6 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         }
       }
     }
-  });
+    // Every file of every case, which takes a slow machine more than the usual 5 seconds.
+  }, 30_000);
 });
