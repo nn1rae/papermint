@@ -38,6 +38,52 @@ class ProceduralSoundEngine {
   private urgency = 0;
   private stopRoom: (() => void) | null = null;
   private rainLoop: Promise<AudioBuffer> | null = null;
+  private target: { ctx: BaseAudioContext; out: AudioNode; time: number } | null = null;
+
+  /** Schedules cues triggered inside fn onto any audio context and output node at a given time. */
+  public at(ctx: BaseAudioContext, out: AudioNode, time: number, fn: () => void): void {
+    const prev = this.target;
+    this.target = { ctx, out, time };
+    try {
+      fn();
+    } finally {
+      this.target = prev;
+    }
+  }
+
+  /** Builds the engine's master gain and compressor chain on any audio context. */
+  public createBus(ctx: BaseAudioContext, dest: AudioNode = ctx.destination): GainNode {
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+    compressor.knee.setValueAtTime(18, ctx.currentTime);
+    compressor.ratio.setValueAtTime(6, ctx.currentTime);
+    compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+    compressor.release.setValueAtTime(0.12, ctx.currentTime);
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.85 * this.volume, ctx.currentTime);
+    master.connect(compressor);
+    compressor.connect(dest);
+    return master;
+  }
+
+  /** Starts the live office room atmosphere on a given context and output node. */
+  public startRoomOn(ctx: AudioContext, out: AudioNode): () => void {
+    return this.startRoom(ctx, out);
+  }
+
+  /** Schedules steady room air and clock ticks without timers, for offline measurement and previews. */
+  public playRoomSample(duration = 2.5, urgency = this.urgency): void {
+    this.withAudio((ctx, out, now) => {
+      const noise = this.startRoomAir(ctx, out, now);
+      noise.stop(now + duration);
+      let tick = 1;
+      for (let t = 0.25; t < duration - 0.05; t += 1) {
+        this.scheduleClockTick(ctx, out, now + t, tick % 2 === 1, urgency);
+        tick++;
+      }
+    });
+  }
 
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
@@ -70,39 +116,50 @@ class ProceduralSoundEngine {
     }
   }
 
-  private startRoom(ctx: AudioContext, out: AudioNode): () => void {
-    const room = ctx.createGain();
-    room.gain.setValueAtTime(0, ctx.currentTime);
-    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
-    room.connect(out);
-
+  private startRoomAir(ctx: BaseAudioContext, out: AudioNode, startTime: number): AudioBufferSourceNode {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
-    const layer = (type: BiquadFilterType, freq: number, level: number) => {
-      const filter = ctx.createBiquadFilter();
-      filter.type = type;
-      filter.frequency.value = freq;
-      const gain = ctx.createGain();
-      gain.gain.value = level;
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(room);
-      return gain;
-    };
-    layer('lowpass', 170, 0.07);
-    noise.start();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 170;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.07;
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    noise.start(startTime);
+    return noise;
+  }
+
+  private scheduleClockTick(
+    ctx: BaseAudioContext,
+    out: AudioNode,
+    at: number,
+    odd: boolean,
+    urgency = this.urgency
+  ): void {
+    const level = 0.02 + urgency * 0.07;
+    this.playFilteredNoise(ctx, out, at, 0.012, odd ? 2600 : 2100, 3, level * 2);
+    this.playTone(ctx, out, at, 0.03, odd ? 1250 : 1050, 900, 'sine', level * 0.5);
+  }
+
+  private startRoom(ctx: AudioContext, out: AudioNode): () => void {
+    const room = ctx.createGain();
+    room.gain.setValueAtTime(0, ctx.currentTime);
+    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
+    room.connect(out);
+
+    const noise = this.startRoomAir(ctx, room, ctx.currentTime);
 
     let second = 0;
     const clock = window.setInterval(() => {
       second++;
       const now = ctx.currentTime + 0.01;
-      const level = 0.02 + this.urgency * 0.07;
-      this.playFilteredNoise(ctx, room, now, 0.012, second % 2 ? 2600 : 2100, 3, level * 2);
-      this.playTone(ctx, room, now, 0.03, second % 2 ? 1250 : 1050, 900, 'sine', level * 0.5);
+      this.scheduleClockTick(ctx, room, now, second % 2 === 1);
       // Every five minutes or so, a shower may pass the window.
       if (second % 300 === 120 && Math.random() < 0.6) {
         void this.playShower(ctx, room);
@@ -199,17 +256,7 @@ class ProceduralSoundEngine {
       const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'playback';
       const ctx = new AudioCtx();
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, ctx.currentTime);
-      compressor.knee.setValueAtTime(18, ctx.currentTime);
-      compressor.ratio.setValueAtTime(6, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
-      compressor.release.setValueAtTime(0.12, ctx.currentTime);
-
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.85 * this.volume, ctx.currentTime);
-      master.connect(compressor);
-      compressor.connect(ctx.destination);
+      const master = this.createBus(ctx, ctx.destination);
 
       this.ctx = ctx;
       this.masterGain = master;
@@ -222,7 +269,11 @@ class ProceduralSoundEngine {
    * Schedules audio safely even when AudioContext is waking up from 'suspended',
    * preventing silent dropped notes in Safari and Chrome.
    */
-  private withAudio(fn: (ctx: AudioContext, out: AudioNode, now: number) => void): void {
+  private withAudio(fn: (ctx: BaseAudioContext, out: AudioNode, now: number) => void): void {
+    if (this.target) {
+      fn(this.target.ctx, this.target.out, this.target.time);
+      return;
+    }
     // Before the first gesture, resume() stays pending and hover sounds would all play at once later.
     if (this.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive === false) return;
     const graph = this.getOrCreateGraph();
@@ -249,7 +300,7 @@ class ProceduralSoundEngine {
   }
 
   private playFilteredNoise(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
     duration: number,
@@ -286,7 +337,7 @@ class ProceduralSoundEngine {
   }
 
   private playTone(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
     duration: number,
@@ -323,9 +374,11 @@ class ProceduralSoundEngine {
 
   /** Snappy Balatro-style cardstock hover flick + soft paper brush (debounced & pitch-varied). */
   public playHoverPaper(): void {
-    const nowMs = performance.now();
-    if (nowMs - this.lastHoverAt < 120) return;
-    this.lastHoverAt = nowMs;
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastHoverAt < 120) return;
+      this.lastHoverAt = nowMs;
+    }
 
     this.withAudio((ctx, out, now) => {
       this.playFilteredNoise(ctx, out, now, 0.055, this.jitter(1900, 0.14), 1.4, 0.16);
@@ -347,16 +400,24 @@ class ProceduralSoundEngine {
    * when pinning multiple evidence items in a streak.
    */
   public playPin(adding: boolean): void {
-    const nowMs = performance.now();
-    if (adding && nowMs - this.lastPinAt < 4500) {
-      this.pinComboCount = Math.min(6, this.pinComboCount + 1);
-    } else {
-      this.pinComboCount = 0;
+    const offline =
+      this.target !== null &&
+      typeof OfflineAudioContext !== 'undefined' &&
+      this.target.ctx instanceof OfflineAudioContext;
+    let combo = 0;
+    if (!offline) {
+      const nowMs = performance.now();
+      if (adding && nowMs - this.lastPinAt < 4500) {
+        this.pinComboCount = Math.min(6, this.pinComboCount + 1);
+      } else {
+        this.pinComboCount = 0;
+      }
+      this.lastPinAt = nowMs;
+      combo = this.pinComboCount;
     }
-    this.lastPinAt = nowMs;
 
     const scale = [1, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245];
-    const mult = adding ? scale[this.pinComboCount] : 1;
+    const mult = adding ? scale[combo] : 1;
 
     this.withAudio((ctx, out, now) => {
       const base = this.jitter(adding ? 440 * mult : 340, 0.04);
@@ -410,9 +471,11 @@ class ProceduralSoundEngine {
 
   /** A quiet scribble while the player writes, limited so that fast typing does not chatter. */
   public playScribble(): void {
-    const nowMs = performance.now();
-    if (nowMs - this.lastScribbleAt < 110) return;
-    this.lastScribbleAt = nowMs;
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastScribbleAt < 110) return;
+      this.lastScribbleAt = nowMs;
+    }
     this.withAudio((ctx, out, now) => {
       const freq = this.jitter(3500, 0.2);
       this.playFilteredNoise(ctx, out, now, 0.045 + Math.random() * 0.04, freq, 1.8, 0.22, freq * 1.25);
@@ -532,7 +595,7 @@ class ProceduralSoundEngine {
 
   /** Moves everything played into it from one ear to the other. -1 is left and 1 is right. */
   private panAcross(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
     duration: number,
@@ -548,7 +611,7 @@ class ProceduralSoundEngine {
 
   /** Tiny dry snaps of paper fibre, scattered over a time. */
   private playPaperCrackle(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
     duration: number,
@@ -655,18 +718,20 @@ class ProceduralSoundEngine {
     });
   }
 
+  private scheduleNoteTaking(ctx: BaseAudioContext, out: AudioNode, now: number): void {
+    let at = 0.03;
+    [0.09, 0.05, 0.12, 0.07].forEach((length) => {
+      const stroke = this.jitter(length, 0.25);
+      const freq = this.jitter(2300, 0.12);
+      this.playFilteredNoise(ctx, out, now + at, stroke, freq, 1.3, 0.24, freq * 1.3);
+      at += stroke + 0.025 + Math.random() * 0.03;
+    });
+    this.playFilteredNoise(ctx, out, now + at + 0.04, 0.014, 1900, 1.2, 0.36);
+  }
+
   /** The answer goes into your notebook: a few pen strokes of uneven length, then a full stop. */
   public playNoteTaking(): void {
-    this.withAudio((ctx, out, now) => {
-      let at = 0.03;
-      [0.09, 0.05, 0.12, 0.07].forEach((length) => {
-        const stroke = this.jitter(length, 0.25);
-        const freq = this.jitter(2300, 0.12);
-        this.playFilteredNoise(ctx, out, now + at, stroke, freq, 1.3, 0.24, freq * 1.3);
-        at += stroke + 0.025 + Math.random() * 0.03;
-      });
-      this.playFilteredNoise(ctx, out, now + at + 0.04, 0.014, 1900, 1.2, 0.36);
-    });
+    this.withAudio((ctx, out, now) => this.scheduleNoteTaking(ctx, out, now));
   }
 
   /** One low note and a held breath before the person speaks again. */
@@ -674,8 +739,8 @@ class ProceduralSoundEngine {
     this.withAudio((ctx, out, now) => {
       this.playTone(ctx, out, now, 0.6, 110, 82, 'sine', 0.42);
       this.playFilteredNoise(ctx, out, now, 0.3, 300, 0.7, 0.1);
+      this.scheduleNoteTaking(ctx, out, now + 0.7);
     });
-    window.setTimeout(() => this.playNoteTaking(), 700);
   }
 
   /** Warm antique desk-clock chime + mechanical click when spending working slots. */

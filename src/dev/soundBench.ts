@@ -1,0 +1,2133 @@
+import { soundEngine as newEngine, type SouvenirSound } from '../engine/audio';
+import { soundEngine as oldEngine } from './oldAudio';
+
+type PublicOf<T> = { [K in keyof T]: T[K] };
+type NewEngine = PublicOf<typeof newEngine>;
+type OldEngine = PublicOf<typeof oldEngine>;
+type EngineBus = Pick<NewEngine, 'at' | 'createBus' | 'startRoomOn' | 'setUrgency'>;
+type CommonEngine = NewEngine & OldEngine;
+type EngineSource = 'new' | 'old';
+type VersionKey = 'A' | 'B';
+type Verdict = 'keep' | 'change' | 'wrong';
+type TierId = 1 | 2 | 3 | 4;
+
+interface CueDef {
+  id: string;
+  label: string;
+  tier: TierId;
+  description: string;
+  renderSeconds: number;
+  repeatGapSeconds?: number;
+  playNew: (engine: NewEngine) => void;
+  playOld: (engine: OldEngine) => void;
+  versions?: {
+    A: (engine: NewEngine) => void;
+    B: (engine: NewEngine) => void;
+  };
+}
+
+interface SceneEvent {
+  atMs: number;
+  label: string;
+  play?: (engine: CommonEngine) => void;
+}
+
+interface SceneDef {
+  id: string;
+  label: string;
+  durationSeconds: number;
+  description: string;
+  events: SceneEvent[];
+}
+
+export interface CueMetrics {
+  peakDbfs: number;
+  loudnessDb: number;
+  firstPeakMs: number;
+  decayMs: number;
+  centroidHz: number;
+  below200Pct: number;
+  durationMs: number;
+  silentRenders: number;
+  totalRenders: number;
+  failed: boolean;
+  error?: string;
+}
+
+interface RenderedResult {
+  metrics: CueMetrics;
+  buffer: AudioBuffer | null;
+}
+
+interface FeedbackEntry {
+  verdict?: Verdict;
+  version?: VersionKey;
+  note?: string;
+}
+
+const SAMPLE_RATE = 48000;
+const RENDERS_PER_CUE = 5;
+const SILENCE_THRESHOLD = 1e-6;
+const FEEDBACK_STORAGE_KEY = 'sound-bench:feedback:v1';
+
+const TIERS: ReadonlyArray<{ id: TierId; title: string; target: string }> = [
+  { id: 1, title: 'Tier 1 — Signature', target: 'Target: 0 dB (loudest reference)' },
+  { id: 2, title: 'Tier 2 — Decision', target: 'Target: ~ −6 dB' },
+  { id: 3, title: 'Tier 3 — Touch', target: 'Target: ~ −12 dB' },
+  { id: 4, title: 'Tier 4 — Whisper & Room', target: 'Target: ~ −20 dB (Room ~ −40 dB)' },
+];
+
+function simpleCue(
+  id: string,
+  label: string,
+  tier: TierId,
+  description: string,
+  renderSeconds: number,
+  play: (engine: CommonEngine) => void,
+  repeatGapSeconds?: number
+): CueDef {
+  return {
+    id,
+    label,
+    tier,
+    description,
+    renderSeconds,
+    repeatGapSeconds,
+    playNew: (e) => play(e as CommonEngine),
+    playOld: (e) => play(e as CommonEngine),
+  };
+}
+
+const SOUVENIR_DESCRIPTIONS: Record<SouvenirSound, string> = {
+  bell: 'Small desk bell ring (sine 1568 Hz, 0.9 s)',
+  coin: 'Coin flip / clink (triangle 2300→2900 Hz)',
+  drip: 'Water drop blip (sine 520→1500 Hz)',
+  metal: 'Metal object tap (triangle 920→880 Hz)',
+  soft: 'Soft cushion/felt thump (sine 190→120 Hz)',
+  spark: 'Electric spark buzz (sawtooth 110→116 Hz)',
+  squeak: 'Small squeak (triangle 880→1500 Hz)',
+  tick: 'Tiny mechanical tick (sine 1250→900 Hz + air)',
+  whoosh: 'Quick air whoosh (sine 240→520 Hz + air)',
+  wood: 'Small wood knock (sine 310→210 Hz + air)',
+};
+
+const SOUVENIR_DURATIONS: Record<SouvenirSound, number> = {
+  bell: 1.4,
+  coin: 0.6,
+  drip: 0.55,
+  metal: 0.85,
+  soft: 0.55,
+  spark: 0.9,
+  squeak: 0.6,
+  tick: 0.45,
+  whoosh: 0.7,
+  wood: 0.5,
+};
+
+const CUES: CueDef[] = [
+  // Tier 1 — Signature
+  simpleCue(
+    'seal-report',
+    'playSealReport',
+    1,
+    'Verdict / committee / debrief stamp — wooden stamp knock on desk',
+    0.75,
+    (e) => e.playSealReport(),
+    0.42
+  ),
+  simpleCue(
+    'folder-open',
+    'playFolderOpen',
+    1,
+    'Case folder opens — seal crack, cover brush, two sheets slide out',
+    1.1,
+    (e) => e.playFolderOpen(),
+    0.72
+  ),
+
+  // Tier 2 — Decision
+  simpleCue(
+    'pin-add',
+    'playPin(true)',
+    2,
+    'Pin a line — tack pop + bright ping (today escalates combo on rapid live clicks)',
+    0.65,
+    (e) => e.playPin(true),
+    0.34
+  ),
+  simpleCue(
+    'pin-remove',
+    'playPin(false)',
+    2,
+    'Unpin a line — falling pitch pop + fibre snap',
+    0.55,
+    (e) => e.playPin(false),
+    0.32
+  ),
+  simpleCue(
+    'finding-saved',
+    'playFindingSaved',
+    2,
+    'Finding saved — sheet slides in, bulldog clip snaps shut',
+    0.85,
+    (e) => e.playFindingSaved(),
+    0.52
+  ),
+  simpleCue(
+    'finding-rejected',
+    'playFindingRejected',
+    2,
+    'Finding rejected (False alarm) — dull low thud + 500 ms paper crumple',
+    1.25,
+    (e) => e.playFindingRejected(),
+    0.85
+  ),
+  simpleCue(
+    'finding-repeated',
+    'playFindingRepeated',
+    2,
+    'Finding repeated (Said already) — limp page drop on pile',
+    0.7,
+    (e) => e.playFindingRepeated(),
+    0.42
+  ),
+  simpleCue(
+    'slot-advance',
+    'playSlotAdvance',
+    2,
+    'Time slot spent / meeting booked — click + two-note antique chime',
+    0.9,
+    (e) => e.playSlotAdvance(),
+    0.55
+  ),
+  simpleCue(
+    'envelope-open',
+    'playEnvelopeOpen',
+    2,
+    'Email opened — flap rip along fibres + letter sliding out',
+    0.95,
+    (e) => e.playEnvelopeOpen(0),
+    0.6
+  ),
+  simpleCue(
+    'new-statement',
+    'playNewStatement',
+    2,
+    'Interview new statement — low held breath + pen strokes 700 ms later',
+    1.9,
+    (e) => e.playNewStatement(),
+    1.4
+  ),
+  simpleCue(
+    'filing-paper',
+    'playFilingPaper',
+    2,
+    'Report sheet lands in folder — quiet brush of a sheet',
+    0.5,
+    (e) => e.playFilingPaper(),
+    0.26
+  ),
+  simpleCue(
+    'score-tick-0',
+    'playScoreEscalationTick(0)',
+    2,
+    'Score counter wheel click — step 0 (start)',
+    0.45,
+    (e) => e.playScoreEscalationTick(0),
+    0.18
+  ),
+  simpleCue(
+    'score-tick-7',
+    'playScoreEscalationTick(7)',
+    2,
+    'Score counter wheel click — step 7 (mid climb)',
+    0.45,
+    (e) => e.playScoreEscalationTick(7),
+    0.18
+  ),
+  simpleCue(
+    'stamp-pickup',
+    'playStampPickup',
+    2,
+    'Verdict stamp lifted off pad — wooden lift + wet touch of ink',
+    0.7,
+    (e) => e.playStampPickup(),
+    0.4
+  ),
+  simpleCue(
+    'startup-reveal',
+    'playStartupReveal',
+    2,
+    'Startup reveal — panned sheet L→R + crackle + 5 sine drops',
+    1.2,
+    (e) => e.playStartupReveal(),
+    0.85
+  ),
+  simpleCue(
+    'startup-wipe',
+    'playStartupWipe',
+    2,
+    'Startup wipe — panned sheet R→L pulled back, drier',
+    0.95,
+    (e) => e.playStartupWipe(),
+    0.65
+  ),
+  simpleCue(
+    'startup-land',
+    'playStartupLand',
+    2,
+    'Startup logo land — paper tap + glassy triad + menthol air',
+    1.4,
+    (e) => e.playStartupLand(),
+    0.95
+  ),
+  simpleCue(
+    'sound-enabled',
+    'playSoundEnabledChime',
+    2,
+    'Sound toggled on / secret chime — 4-note rising triangle arpeggio',
+    0.95,
+    (e) => e.playSoundEnabledChime(),
+    0.6
+  ),
+
+  // Tier 3 — Touch
+  simpleCue(
+    'sheet-open-sheet',
+    "playSheetOpen('sheet')",
+    3,
+    'Open bond sheet — snap, slide, 6 fibres, sine chime, cool air',
+    0.85,
+    (e) => e.playSheetOpen('sheet'),
+    0.5
+  ),
+  simpleCue(
+    'sheet-open-card',
+    "playSheetOpen('card')",
+    3,
+    'Open stiff certificate card — lower snap, triangle body, 1 fibre',
+    0.85,
+    (e) => e.playSheetOpen('card'),
+    0.5
+  ),
+  simpleCue(
+    'sheet-open-thin',
+    "playSheetOpen('thin')",
+    3,
+    'Open thin printout/email — brighter snap, 11 loose fibres',
+    0.9,
+    (e) => e.playSheetOpen('thin'),
+    0.52
+  ),
+  simpleCue(
+    'sheet-open-stack',
+    "playSheetOpen('stack')",
+    3,
+    'Open thick stack — low thump, double paper brush',
+    0.9,
+    (e) => e.playSheetOpen('stack'),
+    0.55
+  ),
+  simpleCue(
+    'sheet-close',
+    'playSheetClose',
+    3,
+    'Close document / email — cardstock close pat',
+    0.5,
+    (e) => e.playSheetClose(),
+    0.28
+  ),
+  simpleCue(
+    'section-desk',
+    "playSection('desk')",
+    3,
+    'Desk tab — wooden desk tap',
+    0.5,
+    (e) => e.playSection('desk'),
+    0.28
+  ),
+  simpleCue(
+    'section-board',
+    "playSection('board')",
+    3,
+    'Board tab — cork / cutting mat tap',
+    0.5,
+    (e) => e.playSection('board'),
+    0.28
+  ),
+  simpleCue(
+    'section-interviews',
+    "playSection('interviews')",
+    3,
+    'Interviews tab — double-click door latch',
+    0.55,
+    (e) => e.playSection('interviews'),
+    0.34
+  ),
+  simpleCue(
+    'section-findings',
+    "playSection('findings')",
+    3,
+    'Findings tab — turned folder page',
+    0.7,
+    (e) => e.playSection('findings'),
+    0.42
+  ),
+  simpleCue(
+    'card-pickup',
+    'playCardPickup',
+    3,
+    'Pick up board card / souvenir — swish + wooden snap',
+    0.48,
+    (e) => e.playCardPickup(),
+    0.26
+  ),
+  simpleCue(
+    'card-drop',
+    'playCardDrop',
+    3,
+    'Drop card / place strip / file arrives — snap-down thock',
+    0.5,
+    (e) => e.playCardDrop(),
+    0.28
+  ),
+  simpleCue(
+    'card-select-on',
+    'playCardSelect(true)',
+    3,
+    'Select board card — rising triangle pop',
+    0.48,
+    (e) => e.playCardSelect(true),
+    0.26
+  ),
+  simpleCue(
+    'card-select-off',
+    'playCardSelect(false)',
+    3,
+    'Deselect board card — falling triangle pop',
+    0.48,
+    (e) => e.playCardSelect(false),
+    0.26
+  ),
+  simpleCue(
+    'card-slide-open',
+    'playCardSlide(true)',
+    3,
+    'Small dialog slides in — rising paper slide + tap',
+    0.55,
+    (e) => e.playCardSlide(true),
+    0.34
+  ),
+  simpleCue(
+    'card-slide-close',
+    'playCardSlide(false)',
+    3,
+    'Small dialog slides out — falling paper slide + tap',
+    0.55,
+    (e) => e.playCardSlide(false),
+    0.34
+  ),
+  simpleCue(
+    'connect',
+    'playConnect',
+    3,
+    'Link two board cards — twine pull + 9 fibre catches + tight stop',
+    0.75,
+    (e) => e.playConnect(),
+    0.45
+  ),
+  simpleCue(
+    'glass-tap',
+    'playGlassTap',
+    3,
+    'Plain button / volume slider — Liquid Glass rising sine tap',
+    0.48,
+    (e) => e.playGlassTap(),
+    0.26
+  ),
+  simpleCue(
+    'pencil-1',
+    'playPencil(1)',
+    3,
+    'Pencil light mark (Low / Hunch / control)',
+    0.48,
+    (e) => e.playPencil(1),
+    0.26
+  ),
+  simpleCue(
+    'pencil-2',
+    'playPencil(2)',
+    3,
+    'Pencil medium mark (Medium / Likely / clause)',
+    0.52,
+    (e) => e.playPencil(2),
+    0.28
+  ),
+  simpleCue(
+    'pencil-3',
+    'playPencil(3)',
+    3,
+    'Pencil firm mark + underline (High / Certain)',
+    0.8,
+    (e) => e.playPencil(3),
+    0.48
+  ),
+  simpleCue(
+    'note-taking',
+    'playNoteTaking',
+    3,
+    'Interview reply noted — 4 uneven pen strokes + full stop',
+    1.25,
+    (e) => e.playNoteTaking(),
+    0.85
+  ),
+  simpleCue(
+    'tea-clink',
+    'playTeaClink',
+    3,
+    'Tea mug — porcelain clink, sip, cup set down',
+    1.55,
+    (e) => e.playTeaClink(),
+    1.15
+  ),
+  simpleCue(
+    'leaf-rustle',
+    'playLeafRustle',
+    3,
+    'Logo sprig clicked — leaf rustle + bright dew chime',
+    0.62,
+    (e) => e.playLeafRustle(),
+    0.36
+  ),
+  simpleCue(
+    'startup-rise',
+    'playStartupRise',
+    3,
+    'Startup sprig rises — cool air + 4 fluttering turns',
+    0.95,
+    (e) => e.playStartupRise(),
+    0.62
+  ),
+  simpleCue(
+    'startup-flight',
+    'playStartupFlight',
+    3,
+    'Startup sprig flight — panned rush of air to masthead',
+    1.0,
+    (e) => e.playStartupFlight(),
+    0.68
+  ),
+  simpleCue(
+    'purr',
+    'playPurr',
+    3,
+    'Office cat secret — 4 slow purring breaths (52 grain steps)',
+    2.6,
+    (e) => e.playPurr(),
+    2.3
+  ),
+  simpleCue(
+    'radiator',
+    'playRadiator',
+    3,
+    'Old radiator secret — 3 resonant pipe clanks',
+    1.6,
+    (e) => e.playRadiator(),
+    1.25
+  ),
+  simpleCue(
+    'knock-light',
+    'playKnock(0.25)',
+    3,
+    'Souvenir gentle shelf knock (force 0.25)',
+    0.48,
+    (e) => e.playKnock(0.25),
+    0.26
+  ),
+  simpleCue(
+    'knock-hard',
+    'playKnock(0.85)',
+    3,
+    'Souvenir firm shelf knock (force 0.85)',
+    0.48,
+    (e) => e.playKnock(0.85),
+    0.26
+  ),
+  ...(Object.keys(SOUVENIR_DESCRIPTIONS) as SouvenirSound[]).map((sound) =>
+    simpleCue(
+      `souvenir-${sound}`,
+      `playSouvenir('${sound}')`,
+      3,
+      `Souvenir (${sound}) — ${SOUVENIR_DESCRIPTIONS[sound]}`,
+      SOUVENIR_DURATIONS[sound],
+      (e) => e.playSouvenir(sound),
+      Math.min(0.65, Math.max(0.28, SOUVENIR_DURATIONS[sound] - 0.15))
+    )
+  ),
+
+  // Tier 4 — Whisper & Room
+  simpleCue(
+    'hover-paper',
+    'playHoverPaper',
+    4,
+    'Hover file on desk — cardstock flick + brush (debounce bypassed offline)',
+    0.48,
+    (e) => e.playHoverPaper(),
+    0.22
+  ),
+  simpleCue(
+    'scribble',
+    'playScribble',
+    4,
+    'Typing in notes — quiet graphite scribble (debounce bypassed offline)',
+    0.48,
+    (e) => e.playScribble(),
+    0.22
+  ),
+  simpleCue(
+    'room-calm',
+    'room (calm, urgency 0)',
+    4,
+    'Office room air (LP 170 Hz) + calm 1 Hz clock ticks (2.5 s render)',
+    2.5,
+    (e) => e.playRoomSample(2.5, 0),
+    2.6
+  ),
+  simpleCue(
+    'room-urgent',
+    'room (urgent, urgency 1)',
+    4,
+    'Office room air (LP 170 Hz) + deadline 1 Hz clock ticks (2.5 s render)',
+    2.5,
+    (e) => e.playRoomSample(2.5, 1),
+    2.6
+  ),
+];
+
+const SCENES: SceneDef[] = [
+  {
+    id: 'scene-read-pin-close',
+    label: 'Open file, pin ×2, close',
+    durationSeconds: 2.4,
+    description: 'Open bond sheet (0 ms) → pin line 1 (650 ms) → pin line 2 (1250 ms) → close file (1950 ms)',
+    events: [
+      { atMs: 0, label: 'Open sheet', play: (e) => e.playSheetOpen('sheet') },
+      { atMs: 650, label: 'Pin 1', play: (e) => e.playPin(true) },
+      { atMs: 1250, label: 'Pin 2', play: (e) => e.playPin(true) },
+      { atMs: 1950, label: 'Close', play: (e) => e.playSheetClose() },
+    ],
+  },
+  {
+    id: 'scene-fill-gaps-save',
+    label: 'Fill 3 gaps & save',
+    durationSeconds: 3.1,
+    description: '3 strip landings (0, 620, 1240 ms) → risk pencil (1920 ms) → finding saved (2450 ms)',
+    events: [
+      { atMs: 0, label: 'Claim strip', play: (e) => e.playCardDrop() },
+      { atMs: 620, label: 'Evidence strip', play: (e) => e.playCardDrop() },
+      { atMs: 1240, label: 'Impact strip', play: (e) => e.playCardDrop() },
+      { atMs: 1920, label: 'Risk mark', play: (e) => e.playPencil(2) },
+      { atMs: 2450, label: 'Save finding', play: (e) => e.playFindingSaved() },
+    ],
+  },
+  {
+    id: 'scene-void-claim',
+    label: 'Committee voids a claim',
+    durationSeconds: 2.1,
+    description: 'Real animation times: stamp contact 169 ms, void wipe 420–1320 ms, held silence to 1720 ms',
+    events: [
+      { atMs: 169, label: 'Stamp lands', play: (e) => e.playSealReport() },
+      { atMs: 420, label: 'Wipe starts' },
+      { atMs: 803, label: 'Wipe 50%' },
+      { atMs: 1320, label: 'Wipe ends' },
+      { atMs: 1720, label: 'Room back' },
+    ],
+  },
+  {
+    id: 'scene-file-report',
+    label: 'File the report',
+    durationSeconds: 2.5,
+    description: '3 sheets settle (530, 670, 810 ms) → folder shuts (1290 ms) → silence → verdict stamp (1840 ms)',
+    events: [
+      { atMs: 530, label: 'Sheet 1', play: (e) => e.playFilingPaper() },
+      { atMs: 670, label: 'Sheet 2', play: (e) => e.playFilingPaper() },
+      { atMs: 810, label: 'Sheet 3', play: (e) => e.playFilingPaper() },
+      { atMs: 1290, label: 'Folder shut', play: (e) => e.playFilingPaper() },
+      { atMs: 1840, label: 'Verdict stamp', play: (e) => e.playSealReport() },
+    ],
+  },
+  {
+    id: 'scene-interview',
+    label: 'Interview: new statement',
+    durationSeconds: 2.7,
+    description: 'Paper lands on table (198 ms) → room hush + new statement (700 ms) → tea sip (1550 ms)',
+    events: [
+      { atMs: 198, label: 'Paper lands', play: (e) => e.playCardDrop() },
+      { atMs: 700, label: 'New statement', play: (e) => e.playNewStatement() },
+      { atMs: 1550, label: 'Tea sip', play: (e) => e.playTeaClink() },
+    ],
+  },
+  {
+    id: 'scene-startup',
+    label: 'Startup sequence',
+    durationSeconds: 3.1,
+    description: 'Rise (0 ms) → Reveal (667 ms) → Wipe (1417 ms) → Flight (1733 ms) → Land (2217 ms)',
+    events: [
+      { atMs: 0, label: 'Rise', play: (e) => e.playStartupRise() },
+      { atMs: 667, label: 'Reveal', play: (e) => e.playStartupReveal() },
+      { atMs: 1417, label: 'Wipe', play: (e) => e.playStartupWipe() },
+      { atMs: 1733, label: 'Flight', play: (e) => e.playStartupFlight() },
+      { atMs: 2217, label: 'Land', play: (e) => e.playStartupLand() },
+    ],
+  },
+];
+
+// --- DSP & Measurement (OfflineAudioContext + ITU-R BS.1770-4 K-weighting + Radix-2 FFT) ---
+
+/** ITU-R BS.1770-4 K-weighting filter at 48 kHz (Stage 1 pre-filter + Stage 2 RLB high-pass). */
+function applyKWeighting48k(input: Float32Array): Float32Array {
+  const n = input.length;
+  const stage1 = new Float32Array(n);
+  // Stage 1: high-shelf pre-filter (+4 dB around 1682 Hz)
+  const b0_1 = 1.53512485958697;
+  const b1_1 = -2.69169618940638;
+  const b2_1 = 1.19839281085285;
+  const a1_1 = -1.69065929318241;
+  const a2_1 = 0.73248077421585;
+
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = input[i];
+    const y0 = b0_1 * x0 + b1_1 * x1 + b2_1 * x2 - a1_1 * y1 - a2_1 * y2;
+    stage1[i] = y0;
+    x2 = x1;
+    x1 = x0;
+    y2 = y1;
+    y1 = y0;
+  }
+
+  // Stage 2: RLB high-pass filter (~38 Hz)
+  const out = new Float32Array(n);
+  const a1_2 = -1.99004745483398;
+  const a2_2 = 0.99007225036621;
+  x1 = 0;
+  x2 = 0;
+  y1 = 0;
+  y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = stage1[i];
+    const y0 = x0 - 2 * x1 + x2 - a1_2 * y1 - a2_2 * y2;
+    out[i] = y0;
+    x2 = x1;
+    x1 = x0;
+    y2 = y1;
+    y1 = y0;
+  }
+  return out;
+}
+
+/** In-place radix-2 Cooley-Tukey FFT. Length must be a power of 2. */
+function fftRadix2(re: Float32Array, im: Float32Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i];
+      re[i] = re[j];
+      re[j] = tr;
+      const ti = im[i];
+      im[i] = im[j];
+      im[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const ang = (-2 * Math.PI) / len;
+    const wRe = Math.cos(ang);
+    const wIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let curRe = 1;
+      let curIm = 0;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j];
+        const uIm = im[i + j];
+        const vRe = re[i + j + half] * curRe - im[i + j + half] * curIm;
+        const vIm = re[i + j + half] * curIm + im[i + j + half] * curRe;
+        re[i + j] = uRe + vRe;
+        im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe;
+        im[i + j + half] = uIm - vIm;
+        const nextRe = curRe * wRe - curIm * wIm;
+        curIm = curRe * wIm + curIm * wRe;
+        curRe = nextRe;
+      }
+    }
+  }
+}
+
+const HANN_CACHE = new Map<number, Float32Array>();
+function getHannWindow(size: number): Float32Array {
+  let win = HANN_CACHE.get(size);
+  if (!win) {
+    win = new Float32Array(size);
+    for (let i = 0; i < size; i++) {
+      win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (size - 1)));
+    }
+    HANN_CACHE.set(size, win);
+  }
+  return win;
+}
+
+function measureBuffer(buffer: AudioBuffer): Omit<CueMetrics, 'silentRenders' | 'totalRenders' | 'failed' | 'error'> & {
+  peakLinear: number;
+} {
+  const sr = buffer.sampleRate;
+  const n = buffer.length;
+  const left = buffer.getChannelData(0);
+  const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+
+  // 1. Sample peak & mono mix
+  let peakLinear = 0;
+  const mono = new Float32Array(n);
+  const absEnv = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const l = left[i];
+    const r = right[i];
+    const a = Math.max(Math.abs(l), Math.abs(r));
+    absEnv[i] = a;
+    if (a > peakLinear) peakLinear = a;
+    mono[i] = 0.5 * (l + r);
+  }
+
+  const peakDbfs = peakLinear > 0 ? 20 * Math.log10(peakLinear) : -Infinity;
+
+  // 2. Highest K-weighted loudness in any 100 ms window
+  const kL = applyKWeighting48k(left);
+  const kR = buffer.numberOfChannels > 1 ? applyKWeighting48k(right) : kL;
+  const win100 = Math.max(1, Math.round(sr * 0.1));
+  const prefix = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    prefix[i + 1] = prefix[i] + kL[i] * kL[i] + kR[i] * kR[i];
+  }
+  let maxMeanSq = 0;
+  if (n <= win100) {
+    maxMeanSq = prefix[n] / win100;
+  } else {
+    for (let i = 0; i <= n - win100; i++) {
+      const meanSq = (prefix[i + win100] - prefix[i]) / win100;
+      if (meanSq > maxMeanSq) maxMeanSq = meanSq;
+    }
+  }
+  const loudnessDb = maxMeanSq > 0 ? -0.691 + 10 * Math.log10(maxMeanSq) : -Infinity;
+
+  // 3. Time to first peak (ms)
+  let firstPeakIdx = 0;
+  if (peakLinear > SILENCE_THRESHOLD) {
+    const onsetThresh = Math.max(peakLinear * 0.01, 1e-4);
+    let onsetIdx = 0;
+    while (onsetIdx < n && absEnv[onsetIdx] < onsetThresh) onsetIdx++;
+
+    const smoothStep = Math.max(1, Math.round(sr * 0.0005)); // 0.5 ms
+    const holdSamples = Math.round(sr * 0.012); // 12 ms
+    const minPeak = peakLinear * 0.15;
+    let localPeak = 0;
+    let localPeakIdx = onsetIdx;
+    let found = false;
+
+    for (let i = onsetIdx; i < n; i += smoothStep) {
+      let blockMax = 0;
+      let blockMaxIdx = i;
+      const end = Math.min(n, i + smoothStep);
+      for (let j = i; j < end; j++) {
+        if (absEnv[j] > blockMax) {
+          blockMax = absEnv[j];
+          blockMaxIdx = j;
+        }
+      }
+      if (blockMax > localPeak) {
+        localPeak = blockMax;
+        localPeakIdx = blockMaxIdx;
+      } else if (
+        localPeak >= minPeak &&
+        (blockMax < localPeak * 0.65 || i - localPeakIdx >= holdSamples)
+      ) {
+        firstPeakIdx = localPeakIdx;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      let gIdx = 0;
+      for (let i = 0; i < n; i++) {
+        if (absEnv[i] === peakLinear) {
+          gIdx = i;
+          break;
+        }
+      }
+      firstPeakIdx = gIdx;
+    }
+  }
+  const firstPeakMs = (firstPeakIdx / sr) * 1000;
+
+  // 4. Decay time to -60 dB (5 ms sliding RMS, 1 ms hop)
+  const rmsWin = Math.max(1, Math.round(sr * 0.005));
+  const rmsHop = Math.max(1, Math.round(sr * 0.001));
+  const sqPrefix = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    sqPrefix[i + 1] = sqPrefix[i] + 0.5 * (left[i] * left[i] + right[i] * right[i]);
+  }
+  const numFrames = Math.max(1, Math.floor((n - rmsWin) / rmsHop) + 1);
+  const rmsFrames = new Float32Array(numFrames);
+  let peakRms = 0;
+  let peakFrame = 0;
+  for (let f = 0; f < numFrames; f++) {
+    const start = f * rmsHop;
+    const end = Math.min(n, start + rmsWin);
+    const rms = Math.sqrt(Math.max(0, (sqPrefix[end] - sqPrefix[start]) / (end - start)));
+    rmsFrames[f] = rms;
+    if (rms > peakRms) {
+      peakRms = rms;
+      peakFrame = f;
+    }
+  }
+  let decayMs = 0;
+  if (peakRms > SILENCE_THRESHOLD) {
+    const thresh60 = peakRms * 0.001; // -60 dB
+    let lastAbove = peakFrame;
+    for (let f = numFrames - 1; f >= peakFrame; f--) {
+      if (rmsFrames[f] >= thresh60) {
+        lastAbove = f;
+        break;
+      }
+    }
+    decayMs = ((lastAbove - peakFrame) * rmsHop * 1000) / sr;
+  }
+
+  // 5. Spectral centroid (Hz) & energy below 200 Hz (%) via Welch-summed 4096-pt FFT
+  const fftSize = 4096;
+  const hop = fftSize >> 1;
+  const win = getHannWindow(fftSize);
+  const powerSum = new Float64Array(fftSize >> 1);
+  const re = new Float32Array(fftSize);
+  const im = new Float32Array(fftSize);
+
+  const frameCount = Math.max(1, Math.ceil(Math.max(1, n - fftSize) / hop) + 1);
+  for (let f = 0; f < frameCount; f++) {
+    const offset = f * hop;
+    re.fill(0);
+    im.fill(0);
+    const copyLen = Math.min(fftSize, n - offset);
+    if (copyLen <= 0) break;
+    for (let i = 0; i < copyLen; i++) {
+      re[i] = mono[offset + i] * win[i];
+    }
+    fftRadix2(re, im);
+    const half = fftSize >> 1;
+    for (let k = 1; k < half; k++) {
+      powerSum[k] += re[k] * re[k] + im[k] * im[k];
+    }
+  }
+
+  let totalPower = 0;
+  let weightedFreq = 0;
+  let lowPower = 0;
+  const binHz = sr / fftSize;
+  for (let k = 1; k < powerSum.length; k++) {
+    const p = powerSum[k];
+    const freq = k * binHz;
+    totalPower += p;
+    weightedFreq += freq * p;
+    if (freq < 200) lowPower += p;
+  }
+
+  const centroidHz = totalPower > 0 ? weightedFreq / totalPower : 0;
+  const below200Pct = totalPower > 0 ? (100 * lowPower) / totalPower : 0;
+
+  return {
+    peakLinear,
+    peakDbfs,
+    loudnessDb,
+    firstPeakMs,
+    decayMs,
+    centroidHz,
+    below200Pct,
+    durationMs: (n / sr) * 1000,
+  };
+}
+
+async function renderOnce(
+  engine: EngineBus,
+  durationSeconds: number,
+  schedule: (ctx: OfflineAudioContext, bus: AudioNode) => void
+): Promise<AudioBuffer> {
+  const safeDuration = Math.max(0.25, durationSeconds);
+  const length = Math.ceil(safeDuration * SAMPLE_RATE);
+  const offline = new OfflineAudioContext(2, length, SAMPLE_RATE);
+  const bus = engine.createBus(offline, offline.destination);
+  schedule(offline, bus);
+  return offline.startRendering();
+}
+
+function triggerCue(cue: CueDef, source: EngineSource, version: VersionKey): void {
+  if (source === 'old') {
+    cue.playOld(oldEngine);
+  } else if (cue.versions) {
+    cue.versions[version](newEngine);
+  } else {
+    cue.playNew(newEngine);
+  }
+}
+
+function getEngineBus(source: EngineSource): EngineBus {
+  return source === 'old' ? oldEngine : newEngine;
+}
+
+async function measureCueFiveRenders(
+  cue: CueDef,
+  source: EngineSource,
+  version: VersionKey
+): Promise<RenderedResult> {
+  const engine = getEngineBus(source);
+
+  let silentRenders = 0;
+  let loudestBuffer: AudioBuffer | null = null;
+  let loudest: ReturnType<typeof measureBuffer> | null = null;
+
+  for (let r = 0; r < RENDERS_PER_CUE; r++) {
+    const buffer = await renderOnce(engine, cue.renderSeconds, (ctx, bus) => {
+      engine.at(ctx, bus, 0, () => triggerCue(cue, source, version));
+    });
+    const m = measureBuffer(buffer);
+    if (m.peakLinear <= SILENCE_THRESHOLD || !Number.isFinite(m.loudnessDb)) {
+      silentRenders++;
+      continue;
+    }
+    if (
+      !loudest ||
+      m.loudnessDb > loudest.loudnessDb ||
+      (m.loudnessDb === loudest.loudnessDb && m.peakLinear > loudest.peakLinear)
+    ) {
+      loudest = m;
+      loudestBuffer = buffer;
+    }
+  }
+
+  if (silentRenders > 0 || !loudest || !loudestBuffer) {
+    return {
+      buffer: loudestBuffer,
+      metrics: {
+        peakDbfs: loudest ? loudest.peakDbfs : -Infinity,
+        loudnessDb: loudest ? loudest.loudnessDb : -Infinity,
+        firstPeakMs: loudest ? loudest.firstPeakMs : 0,
+        decayMs: loudest ? loudest.decayMs : 0,
+        centroidHz: loudest ? loudest.centroidHz : 0,
+        below200Pct: loudest ? loudest.below200Pct : 0,
+        durationMs: cue.renderSeconds * 1000,
+        silentRenders,
+        totalRenders: RENDERS_PER_CUE,
+        failed: true,
+        error: `${silentRenders}/${RENDERS_PER_CUE} renders were silent`,
+      },
+    };
+  }
+
+  return {
+    buffer: loudestBuffer,
+    metrics: {
+      peakDbfs: loudest.peakDbfs,
+      loudnessDb: loudest.loudnessDb,
+      firstPeakMs: loudest.firstPeakMs,
+      decayMs: loudest.decayMs,
+      centroidHz: loudest.centroidHz,
+      below200Pct: loudest.below200Pct,
+      durationMs: loudest.durationMs,
+      silentRenders: 0,
+      totalRenders: RENDERS_PER_CUE,
+      failed: false,
+    },
+  };
+}
+
+async function renderScene(scene: SceneDef, source: EngineSource): Promise<RenderedResult> {
+  const engine = getEngineBus(source);
+  const common = (source === 'old' ? oldEngine : newEngine) as CommonEngine;
+  const buffer = await renderOnce(engine, scene.durationSeconds, (ctx, bus) => {
+    for (const ev of scene.events) {
+      if (ev.play) {
+        engine.at(ctx, bus, ev.atMs / 1000, () => ev.play!(common));
+      }
+    }
+  });
+  const m = measureBuffer(buffer);
+  const failed = m.peakLinear <= SILENCE_THRESHOLD || !Number.isFinite(m.loudnessDb);
+  return {
+    buffer,
+    metrics: {
+      peakDbfs: m.peakDbfs,
+      loudnessDb: m.loudnessDb,
+      firstPeakMs: m.firstPeakMs,
+      decayMs: m.decayMs,
+      centroidHz: m.centroidHz,
+      below200Pct: m.below200Pct,
+      durationMs: m.durationMs,
+      silentRenders: failed ? 1 : 0,
+      totalRenders: 1,
+      failed,
+      error: failed ? 'Scene rendered silent' : undefined,
+    },
+  };
+}
+
+// --- Live Audio Monitoring Graph (equal loudness match + small speaker 250 Hz HPF mono + live room) ---
+
+class BenchAudioRig {
+  private ctx: AudioContext | null = null;
+  private monitorIn: GainNode | null = null;
+  private fullGain: GainNode | null = null;
+  private smallGain: GainNode | null = null;
+  private roomOut: GainNode | null = null;
+  private stopRoomFn: (() => void) | null = null;
+  private activePlayBus: GainNode | null = null;
+  private repeatTimers: number[] = [];
+
+  public smallSpeaker = false;
+  public roomOn = false;
+  public urgency = 0;
+
+  private ensureContext(): { ctx: AudioContext; monitorIn: GainNode; roomOut: GainNode } {
+    if (!this.ctx) {
+      const ctx = new AudioContext({ latencyHint: 'interactive' });
+      const monitorIn = ctx.createGain();
+      const roomOut = ctx.createGain();
+      roomOut.connect(monitorIn);
+
+      // Full-range branch
+      const fullGain = ctx.createGain();
+      fullGain.gain.value = this.smallSpeaker ? 0 : 1;
+      monitorIn.connect(fullGain);
+      fullGain.connect(ctx.destination);
+
+      // Small speaker branch: 24 dB/oct HPF @ 250 Hz + mono sum
+      const monoSum = ctx.createGain();
+      monoSum.channelCount = 1;
+      monoSum.channelCountMode = 'explicit';
+      monoSum.channelInterpretation = 'speakers';
+
+      const hp1 = ctx.createBiquadFilter();
+      hp1.type = 'highpass';
+      hp1.frequency.value = 250;
+      hp1.Q.value = Math.SQRT1_2;
+
+      const hp2 = ctx.createBiquadFilter();
+      hp2.type = 'highpass';
+      hp2.frequency.value = 250;
+      hp2.Q.value = Math.SQRT1_2;
+
+      const smallGain = ctx.createGain();
+      smallGain.gain.value = this.smallSpeaker ? 1 : 0;
+
+      monitorIn.connect(monoSum);
+      monoSum.connect(hp1);
+      hp1.connect(hp2);
+      hp2.connect(smallGain);
+      smallGain.connect(ctx.destination);
+
+      this.ctx = ctx;
+      this.monitorIn = monitorIn;
+      this.fullGain = fullGain;
+      this.smallGain = smallGain;
+      this.roomOut = roomOut;
+    }
+    if (this.ctx.state !== 'running') {
+      void this.ctx.resume().catch(() => {});
+    }
+    return { ctx: this.ctx, monitorIn: this.monitorIn!, roomOut: this.roomOut! };
+  }
+
+  public setSmallSpeaker(on: boolean): void {
+    this.smallSpeaker = on;
+    if (this.ctx && this.fullGain && this.smallGain) {
+      const now = this.ctx.currentTime;
+      this.fullGain.gain.setTargetAtTime(on ? 0 : 1, now, 0.01);
+      this.smallGain.gain.setTargetAtTime(on ? 1 : 0, now, 0.01);
+    }
+  }
+
+  public setRoom(on: boolean, source: EngineSource): void {
+    this.roomOn = on;
+    if (this.stopRoomFn) {
+      this.stopRoomFn();
+      this.stopRoomFn = null;
+    }
+    if (on) {
+      const { ctx, roomOut } = this.ensureContext();
+      const engine = getEngineBus(source);
+      engine.setUrgency(this.urgency);
+      const bus = engine.createBus(ctx, roomOut);
+      this.stopRoomFn = engine.startRoomOn(ctx, bus);
+    }
+  }
+
+  public setUrgency(urgency: number): void {
+    this.urgency = urgency;
+    newEngine.setUrgency(urgency);
+    oldEngine.setUrgency(urgency);
+  }
+
+  public stopAll(): void {
+    for (const id of this.repeatTimers) window.clearTimeout(id);
+    this.repeatTimers = [];
+    if (this.activePlayBus && this.ctx) {
+      const bus = this.activePlayBus;
+      const now = this.ctx.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now, 0.015);
+      window.setTimeout(() => {
+        try {
+          bus.disconnect();
+        } catch {
+          // already disconnected
+        }
+      }, 90);
+      this.activePlayBus = null;
+    }
+  }
+
+  public playCue(
+    cue: CueDef,
+    source: EngineSource,
+    version: VersionKey,
+    trimDb: number,
+    times = 1
+  ): void {
+    this.stopAll();
+    const { ctx, monitorIn } = this.ensureContext();
+    const engine = getEngineBus(source);
+
+    const playGain = ctx.createGain();
+    playGain.gain.value = Math.pow(10, trimDb / 20);
+    playGain.connect(monitorIn);
+    this.activePlayBus = playGain;
+
+    const bus = engine.createBus(ctx, playGain);
+    const gap = cue.repeatGapSeconds ?? Math.min(0.75, Math.max(0.28, cue.renderSeconds * 0.6));
+    const base = ctx.currentTime + 0.015;
+
+    for (let i = 0; i < times; i++) {
+      if (i === 0) {
+        engine.at(ctx, bus, base, () => triggerCue(cue, source, version));
+      } else {
+        // Schedule via timer for ×8 so Stop cancels cleanly and live combo/jitter can be heard
+        const id = window.setTimeout(() => {
+          if (this.activePlayBus !== playGain) return;
+          engine.at(ctx, bus, ctx.currentTime + 0.01, () => triggerCue(cue, source, version));
+        }, Math.round(i * gap * 1000));
+        this.repeatTimers.push(id);
+      }
+    }
+  }
+
+  public playScene(scene: SceneDef, source: EngineSource, trimDb: number): void {
+    this.stopAll();
+    const { ctx, monitorIn } = this.ensureContext();
+    const engine = getEngineBus(source);
+    const common = (source === 'old' ? oldEngine : newEngine) as CommonEngine;
+
+    const playGain = ctx.createGain();
+    playGain.gain.value = Math.pow(10, trimDb / 20);
+    playGain.connect(monitorIn);
+    this.activePlayBus = playGain;
+
+    const bus = engine.createBus(ctx, playGain);
+    const base = ctx.currentTime + 0.02;
+    for (const ev of scene.events) {
+      if (ev.play) {
+        engine.at(ctx, bus, base + ev.atMs / 1000, () => ev.play!(common));
+      }
+    }
+  }
+}
+
+// --- Canvas Drawing (Waveform + Log-Frequency 60 dB Spectrogram) ---
+
+function colorMap(norm: number): [number, number, number] {
+  const t = Math.max(0, Math.min(1, norm));
+  // 5-stop banknote palette: deep navy -> indigo -> violet -> warm gold -> ivory
+  const stops: ReadonlyArray<[number, number, number, number]> = [
+    [0.0, 10, 16, 29],
+    [0.25, 29, 44, 96],
+    [0.52, 118, 66, 178],
+    [0.78, 212, 152, 58],
+    [1.0, 252, 238, 176],
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    if (t >= a[0] && t <= b[0]) {
+      const f = (t - a[0]) / (b[0] - a[0]);
+      return [
+        Math.round(a[1] + (b[1] - a[1]) * f),
+        Math.round(a[2] + (b[2] - a[2]) * f),
+        Math.round(a[3] + (b[3] - a[3]) * f),
+      ];
+    }
+  }
+  return [252, 238, 176];
+}
+
+function drawWaveform(
+  canvas: HTMLCanvasElement,
+  buffer: AudioBuffer | null,
+  markers?: ReadonlyArray<{ atMs: number; label: string }>
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.fillStyle = '#080d18';
+  ctx.fillRect(0, 0, w, h);
+
+  const mid = h / 2;
+  // Gridlines (0 dB, -6 dB, center)
+  ctx.strokeStyle = 'rgba(147, 163, 194, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, mid);
+  ctx.lineTo(w, mid);
+  ctx.moveTo(0, mid - h * 0.22);
+  ctx.lineTo(w, mid - h * 0.22);
+  ctx.moveTo(0, mid + h * 0.22);
+  ctx.lineTo(w, mid + h * 0.22);
+  ctx.stroke();
+
+  if (!buffer) {
+    ctx.fillStyle = '#e8636b';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText('SILENT RENDER — FAILURE', 12, mid + 4);
+    return;
+  }
+
+  const left = buffer.getChannelData(0);
+  const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+  const n = buffer.length;
+  const durMs = (n / buffer.sampleRate) * 1000;
+
+  // Draw stereo min/max envelope
+  ctx.fillStyle = 'rgba(157, 123, 232, 0.85)';
+  const scaleY = h * 0.44;
+  for (let x = 0; x < w; x++) {
+    const start = Math.floor((x / w) * n);
+    const end = Math.max(start + 1, Math.floor(((x + 1) / w) * n));
+    let mn = 1;
+    let mx = -1;
+    for (let i = start; i < end; i++) {
+      const v = 0.5 * (left[i] + right[i]);
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    const y1 = mid - mx * scaleY;
+    const y2 = mid - mn * scaleY;
+    ctx.fillRect(x, y1, 1, Math.max(1, y2 - y1));
+  }
+
+  // Scene markers if present
+  if (markers && markers.length > 0) {
+    ctx.font = '9.5px ui-monospace, monospace';
+    for (const m of markers) {
+      const x = Math.round((m.atMs / durMs) * w);
+      ctx.strokeStyle = 'rgba(217, 178, 95, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, h);
+      ctx.stroke();
+      ctx.fillStyle = '#f2d38a';
+      ctx.fillText(m.label, Math.min(w - 64, x + 3), 11);
+    }
+  }
+
+  // Time labels
+  ctx.fillStyle = 'rgba(147, 163, 194, 0.75)';
+  ctx.font = '9.5px ui-monospace, monospace';
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++) {
+    const tMs = Math.round((durMs * i) / ticks);
+    const x = i === ticks ? w - 34 : Math.round((w * i) / ticks) + 2;
+    ctx.fillText(`${tMs}ms`, x, h - 3);
+  }
+}
+
+function drawSpectrogram(
+  canvas: HTMLCanvasElement,
+  buffer: AudioBuffer | null,
+  metaEl: HTMLElement
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.fillStyle = '#080d18';
+  ctx.fillRect(0, 0, w, h);
+
+  if (!buffer) {
+    metaEl.textContent = 'silent';
+    return;
+  }
+
+  const leftPad = 36;
+  const bottomPad = 16;
+  const plotW = w - leftPad;
+  const plotH = h - bottomPad;
+
+  const sr = buffer.sampleRate;
+  const left = buffer.getChannelData(0);
+  const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
+  const n = buffer.length;
+  const mono = new Float32Array(n);
+  for (let i = 0; i < n; i++) mono[i] = 0.5 * (left[i] + right[i]);
+
+  const fftSize = 2048;
+  const half = fftSize >> 1;
+  const win = getHannWindow(fftSize);
+  const re = new Float32Array(fftSize);
+  const im = new Float32Array(fftSize);
+
+  const fMin = 40;
+  const fMax = 18000;
+  const logRatio = Math.log(fMax / fMin);
+  const binHz = sr / fftSize;
+
+  // Precompute float bin index for each pixel row
+  const rowBins = new Float32Array(plotH);
+  for (let y = 0; y < plotH; y++) {
+    const frac = 1 - y / Math.max(1, plotH - 1);
+    const freq = fMin * Math.exp(logRatio * frac);
+    rowBins[y] = Math.min(half - 1.001, Math.max(0, freq / binHz));
+  }
+
+  // Compute dB matrix [plotW x plotH]
+  const dbGrid = new Float32Array(plotW * plotH);
+  let maxDb = -160;
+  const magDb = new Float32Array(half);
+
+  for (let col = 0; col < plotW; col++) {
+    const center = Math.floor((col / Math.max(1, plotW - 1)) * Math.max(0, n - 1));
+    const start = center - (fftSize >> 1);
+    re.fill(0);
+    im.fill(0);
+    for (let i = 0; i < fftSize; i++) {
+      const idx = start + i;
+      if (idx >= 0 && idx < n) {
+        re[i] = mono[idx] * win[i];
+      }
+    }
+    fftRadix2(re, im);
+    for (let k = 0; k < half; k++) {
+      const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]) / (fftSize * 0.25);
+      const db = mag > 1e-10 ? 20 * Math.log10(mag) : -200;
+      magDb[k] = db;
+      if (k > 0 && db > maxDb) maxDb = db;
+    }
+    for (let y = 0; y < plotH; y++) {
+      const bf = rowBins[y];
+      const b0 = Math.floor(bf);
+      const frac = bf - b0;
+      const db = magDb[b0] * (1 - frac) + magDb[b0 + 1] * frac;
+      dbGrid[y * plotW + col] = db;
+    }
+  }
+
+  const floorDb = maxDb - 60;
+  metaEl.textContent = `range ${floorDb.toFixed(0)} to ${maxDb.toFixed(0)} dB`;
+
+  const img = ctx.createImageData(plotW, plotH);
+  const data = img.data;
+  for (let i = 0; i < dbGrid.length; i++) {
+    const norm = (dbGrid[i] - floorDb) / 60;
+    const [r, g, b] = colorMap(norm);
+    const p = i * 4;
+    data[p] = r;
+    data[p + 1] = g;
+    data[p + 2] = b;
+    data[p + 3] = 255;
+  }
+  ctx.putImageData(img, leftPad, 0);
+
+  // Frequency ticks & dashed 200 Hz line
+  const freqs = [60, 100, 200, 500, 1000, 2000, 4000, 8000, 16000];
+  ctx.font = '9.5px ui-monospace, monospace';
+  for (const f of freqs) {
+    const frac = Math.log(f / fMin) / logRatio;
+    const y = Math.round((1 - frac) * (plotH - 1));
+    ctx.strokeStyle =
+      f === 200 ? 'rgba(217, 178, 95, 0.7)' : 'rgba(232, 236, 244, 0.14)';
+    ctx.setLineDash(f === 200 ? [4, 3] : []);
+    ctx.beginPath();
+    ctx.moveTo(leftPad, y + 0.5);
+    ctx.lineTo(w, y + 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = f === 200 ? '#f2d38a' : '#93a3c2';
+    const lbl = f >= 1000 ? `${f / 1000}k` : `${f}`;
+    ctx.fillText(lbl, 4, Math.min(plotH - 2, Math.max(9, y + 3)));
+  }
+
+  // Time ticks
+  const durMs = (n / sr) * 1000;
+  ctx.fillStyle = '#93a3c2';
+  for (let i = 0; i <= 4; i++) {
+    const tMs = Math.round((durMs * i) / 4);
+    const x = leftPad + (i === 4 ? plotW - 34 : Math.round((plotW * i) / 4) + 2);
+    ctx.fillText(`${tMs}ms`, x, h - 3);
+  }
+}
+
+// --- State & UI Wiring ---
+
+const rig = new BenchAudioRig();
+const resultsNew = new Map<string, RenderedResult>();
+const resultsOld = new Map<string, RenderedResult>();
+const sceneResults = new Map<string, RenderedResult>();
+
+let activeSource: EngineSource = 'new';
+let activeVersion: VersionKey = 'A';
+let equalLoudness = true;
+let selectedCueId: string | null = CUES[0].id;
+let selectedSceneId: string | null = null;
+
+function loadFeedback(): Record<string, FeedbackEntry> {
+  try {
+    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, FeedbackEntry>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const feedback: Record<string, FeedbackEntry> = loadFeedback();
+
+function saveFeedback(): void {
+  try {
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(feedback));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function fmtDb(v: number): string {
+  return Number.isFinite(v) ? `${v.toFixed(1)}` : '—';
+}
+
+function fmtMs(v: number): string {
+  return Number.isFinite(v) ? `${v.toFixed(1)}` : '—';
+}
+
+function fmtHz(v: number): string {
+  return Number.isFinite(v) ? `${Math.round(v)}` : '—';
+}
+
+function fmtPct(v: number): string {
+  return Number.isFinite(v) ? `${v.toFixed(1)}%` : '—';
+}
+
+function showToast(msg: string): void {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  window.setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/** Computes gain trim (dB) so Old matches New's loudness without clipping. */
+function computeMatchTrimDb(cueId: string, source: EngineSource): number {
+  if (!equalLoudness || source === 'new') return 0;
+  const rNew = resultsNew.get(cueId);
+  const rOld = resultsOld.get(cueId);
+  if (!rNew || !rOld || rNew.metrics.failed || rOld.metrics.failed) return 0;
+  const desired = rNew.metrics.loudnessDb - rOld.metrics.loudnessDb;
+  const maxSafe = -0.5 - rOld.metrics.peakDbfs;
+  return Math.max(-24, Math.min(desired, maxSafe, 18));
+}
+
+function updateTopbarState(): void {
+  const btnNew = document.getElementById('btn-engine-new')!;
+  const btnOld = document.getElementById('btn-engine-old')!;
+  btnNew.classList.toggle('active', activeSource === 'new');
+  btnOld.classList.toggle('active', activeSource === 'old');
+
+  const btnSmall = document.getElementById('btn-small-speaker')!;
+  btnSmall.classList.toggle('active-gold', rig.smallSpeaker);
+
+  const btnRoom = document.getElementById('btn-room')!;
+  btnRoom.textContent = `Room: ${rig.roomOn ? 'On' : 'Off'}`;
+  btnRoom.classList.toggle('active', rig.roomOn);
+
+  const btnUrg = document.getElementById('btn-urgency')!;
+  btnUrg.textContent = `Clock: ${rig.urgency > 0 ? 'Urgent' : 'Calm'}`;
+  btnUrg.classList.toggle('active-gold', rig.urgency > 0);
+
+  const trimEl = document.getElementById('match-trim')!;
+  const trim = selectedCueId ? computeMatchTrimDb(selectedCueId, activeSource) : 0;
+  trimEl.textContent = `${trim >= 0 ? '+' : ''}${trim.toFixed(1)} dB`;
+}
+
+function updateRowCells(cue: CueDef): void {
+  const row = document.querySelector<HTMLTableRowElement>(`tr[data-cue-id="${cue.id}"]`);
+  if (!row) return;
+  const res = (activeSource === 'old' ? resultsOld : resultsNew).get(cue.id);
+  row.classList.toggle('selected', selectedSceneId === null && selectedCueId === cue.id);
+  row.classList.toggle('failed', Boolean(res?.metrics.failed));
+
+  const cells = row.querySelectorAll<HTMLTableCellElement>('td.metric-cell');
+  if (!res) {
+    cells.forEach((c) => {
+      c.textContent = '…';
+    });
+    return;
+  }
+  const m = res.metrics;
+  if (m.failed) {
+    cells[0].innerHTML = `<span class="fail-badge">SILENT FAIL</span>`;
+    for (let i = 1; i < cells.length; i++) cells[i].textContent = 'FAIL';
+    return;
+  }
+  cells[0].textContent = `${fmtDb(m.peakDbfs)} dB`;
+  cells[1].textContent = `${fmtDb(m.loudnessDb)} dB`;
+  cells[2].textContent = `${fmtMs(m.firstPeakMs)} ms`;
+  cells[3].textContent = `${fmtMs(m.decayMs)} ms`;
+  cells[4].textContent = `${fmtHz(m.centroidHz)} Hz`;
+  cells[5].textContent = fmtPct(m.below200Pct);
+}
+
+function renderInspector(): void {
+  const titleEl = document.getElementById('insp-title')!;
+  const descEl = document.getElementById('insp-desc')!;
+  const rendersEl = document.getElementById('insp-renders')!;
+  const waveCanvas = document.getElementById('wave-canvas') as HTMLCanvasElement;
+  const specCanvas = document.getElementById('spec-canvas') as HTMLCanvasElement;
+  const waveMeta = document.getElementById('wave-meta')!;
+  const specMeta = document.getElementById('spec-meta')!;
+  const metricsEl = document.getElementById('insp-metrics')!;
+  const verABtn = document.getElementById('insp-ver-a') as HTMLButtonElement;
+  const verBBtn = document.getElementById('insp-ver-b') as HTMLButtonElement;
+  const play8Btn = document.getElementById('insp-play8') as HTMLButtonElement;
+
+  let res: RenderedResult | undefined;
+  let other: RenderedResult | undefined;
+  let markers: ReadonlyArray<{ atMs: number; label: string }> | undefined;
+
+  if (selectedSceneId) {
+    const scene = SCENES.find((s) => s.id === selectedSceneId)!;
+    titleEl.textContent = `${scene.label} (${activeSource.toUpperCase()})`;
+    descEl.textContent = scene.description;
+    res = sceneResults.get(`${scene.id}:${activeSource}`);
+    other = sceneResults.get(`${scene.id}:${activeSource === 'new' ? 'old' : 'new'}`);
+    markers = scene.events;
+    verABtn.hidden = true;
+    verBBtn.hidden = true;
+    play8Btn.disabled = true;
+  } else if (selectedCueId) {
+    const cue = CUES.find((c) => c.id === selectedCueId)!;
+    titleEl.textContent = `${cue.label} (${activeSource.toUpperCase()})`;
+    descEl.textContent = cue.description;
+    res = (activeSource === 'old' ? resultsOld : resultsNew).get(cue.id);
+    other = (activeSource === 'old' ? resultsNew : resultsOld).get(cue.id);
+    const hasVersions = Boolean(cue.versions) && activeSource === 'new';
+    verABtn.hidden = !hasVersions;
+    verBBtn.hidden = !hasVersions;
+    verABtn.classList.toggle('active', activeVersion === 'A');
+    verBBtn.classList.toggle('active', activeVersion === 'B');
+    play8Btn.disabled = false;
+  }
+
+  if (!res) {
+    rendersEl.textContent = 'Measuring…';
+    rendersEl.className = 'status-pill';
+    drawWaveform(waveCanvas, null);
+    drawSpectrogram(specCanvas, null, specMeta);
+    metricsEl.innerHTML = '';
+    return;
+  }
+
+  const m = res.metrics;
+  if (m.failed) {
+    rendersEl.textContent = `FAIL: ${m.error ?? 'silent'}`;
+    rendersEl.className = 'status-pill fail';
+  } else {
+    rendersEl.textContent =
+      m.totalRenders > 1 ? `Loudest of ${m.totalRenders}/${m.totalRenders}` : 'Scene render';
+    rendersEl.className = 'status-pill ok';
+  }
+
+  waveMeta.textContent = `${Math.round(m.durationMs)} ms · ${SAMPLE_RATE / 1000} kHz`;
+  drawWaveform(waveCanvas, res.buffer, markers);
+  drawSpectrogram(specCanvas, res.buffer, specMeta);
+
+  const om = other && !other.metrics.failed ? other.metrics : null;
+  const tiles: ReadonlyArray<{ k: string; v: string; sub: string }> = [
+    {
+      k: 'Peak',
+      v: m.failed ? 'FAIL' : `${fmtDb(m.peakDbfs)} dBFS`,
+      sub: om ? `other: ${fmtDb(om.peakDbfs)} dB` : 'true sample peak',
+    },
+    {
+      k: 'Loudness (100ms K)',
+      v: m.failed ? 'FAIL' : `${fmtDb(m.loudnessDb)} dB`,
+      sub: om ? `Δ ${(m.loudnessDb - om.loudnessDb).toFixed(1)} dB` : 'BS.1770-4 max',
+    },
+    {
+      k: 'First peak',
+      v: m.failed ? 'FAIL' : `${fmtMs(m.firstPeakMs)} ms`,
+      sub: om ? `other: ${fmtMs(om.firstPeakMs)} ms` : 'onset attack',
+    },
+    {
+      k: 'Decay (−60 dB)',
+      v: m.failed ? 'FAIL' : `${fmtMs(m.decayMs)} ms`,
+      sub: om ? `other: ${fmtMs(om.decayMs)} ms` : '5 ms RMS env',
+    },
+    {
+      k: 'Centroid',
+      v: m.failed ? 'FAIL' : `${fmtHz(m.centroidHz)} Hz`,
+      sub: om ? `other: ${fmtHz(om.centroidHz)} Hz` : 'power-weighted',
+    },
+    {
+      k: 'Energy < 200 Hz',
+      v: m.failed ? 'FAIL' : fmtPct(m.below200Pct),
+      sub: om ? `other: ${fmtPct(om.below200Pct)}` : 'low-end share',
+    },
+  ];
+
+  metricsEl.innerHTML = tiles
+    .map(
+      (t) =>
+        `<div class="metric-tile"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="sub">${t.sub}</div></div>`
+    )
+    .join('');
+
+  updateTopbarState();
+}
+
+function selectAndPlayCue(cue: CueDef, times = 1): void {
+  selectedSceneId = null;
+  selectedCueId = cue.id;
+  document.querySelectorAll('.scene-btn').forEach((b) => b.classList.remove('active'));
+  for (const c of CUES) updateRowCells(c);
+  const trim = computeMatchTrimDb(cue.id, activeSource);
+  rig.playCue(cue, activeSource, activeVersion, trim, times);
+  renderInspector();
+}
+
+async function selectAndPlayScene(scene: SceneDef): Promise<void> {
+  selectedSceneId = scene.id;
+  selectedCueId = null;
+  for (const c of CUES) updateRowCells(c);
+  document.querySelectorAll<HTMLButtonElement>('.scene-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sceneId === scene.id);
+  });
+  rig.playScene(scene, activeSource, 0);
+
+  const key = `${scene.id}:${activeSource}`;
+  if (!sceneResults.has(key)) {
+    const res = await renderScene(scene, activeSource);
+    sceneResults.set(key, res);
+  }
+  renderInspector();
+}
+
+function buildScenes(): void {
+  const root = document.getElementById('scenes-list')!;
+  root.innerHTML = '';
+  for (const scene of SCENES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scene-btn';
+    btn.dataset.sceneId = scene.id;
+    btn.title = scene.description;
+    btn.innerHTML = `▶ ${scene.label} <span class="dur">${scene.durationSeconds.toFixed(1)}s</span>`;
+    btn.addEventListener('click', () => {
+      void selectAndPlayScene(scene);
+    });
+    root.appendChild(btn);
+  }
+}
+
+function buildCueTables(): void {
+  const root = document.getElementById('tiers-root')!;
+  root.innerHTML = '';
+
+  for (const tier of TIERS) {
+    const tierCues = CUES.filter((c) => c.tier === tier.id);
+    const section = document.createElement('section');
+    section.className = 'tier-section';
+
+    const head = document.createElement('div');
+    head.className = 'tier-header';
+    head.innerHTML = `<h2>${tier.title} (${tierCues.length})</h2><span class="target">${tier.target}</span>`;
+    section.appendChild(head);
+
+    const table = document.createElement('table');
+    table.className = 'cue-table';
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>Play</th>
+          <th>Cue</th>
+          <th class="num">Peak</th>
+          <th class="num">Loudness</th>
+          <th class="num">1st Peak</th>
+          <th class="num">Decay</th>
+          <th class="num">Centroid</th>
+          <th class="num">&lt;200 Hz</th>
+          <th>Listening verdict &amp; note</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+    const tbody = table.querySelector('tbody')!;
+
+    for (const cue of tierCues) {
+      const tr = document.createElement('tr');
+      tr.className = 'cue-row';
+      tr.dataset.cueId = cue.id;
+      const entry = feedback[cue.id] ?? {};
+
+      tr.innerHTML = `
+        <td class="play-cell">
+          <button type="button" class="btn-play" data-action="play" title="Play cue">▶</button>
+          <button type="button" class="btn-play8" data-action="play8" title="Play 8 times">×8</button>
+        </td>
+        <td>
+          <div class="cue-name">${cue.label}</div>
+          <div class="cue-desc">${cue.description}</div>
+        </td>
+        <td class="num metric-cell">…</td>
+        <td class="num metric-cell">…</td>
+        <td class="num metric-cell">…</td>
+        <td class="num metric-cell">…</td>
+        <td class="num metric-cell">…</td>
+        <td class="num metric-cell">…</td>
+        <td class="feedback-cell">
+          <span class="verdict-group">
+            <button type="button" class="verdict-keep ${entry.verdict === 'keep' ? 'active' : ''}" data-verdict="keep">Keep</button>
+            <button type="button" class="verdict-change ${entry.verdict === 'change' ? 'active' : ''}" data-verdict="change">Change</button>
+            <button type="button" class="verdict-wrong ${entry.verdict === 'wrong' ? 'active' : ''}" data-verdict="wrong">Wrong</button>
+          </span>
+          ${
+            cue.versions
+              ? `<span class="ab-group">
+                   <button type="button" class="${entry.version === 'A' ? 'active' : ''}" data-pick="A">A</button>
+                   <button type="button" class="${entry.version === 'B' ? 'active' : ''}" data-pick="B">B</button>
+                 </span>`
+              : ''
+          }
+          <input type="text" class="note-input" placeholder="Note…" value="${(entry.note ?? '').replace(/"/g, '&quot;')}" aria-label="Note for ${cue.label}" />
+        </td>
+      `;
+
+      tr.addEventListener('click', (ev) => {
+        const target = ev.target as HTMLElement;
+        if (target.closest('input') || target.closest('[data-verdict]') || target.closest('[data-pick]')) {
+          return;
+        }
+        const actionBtn = target.closest<HTMLButtonElement>('[data-action]');
+        const times = actionBtn?.dataset.action === 'play8' ? 8 : 1;
+        selectAndPlayCue(cue, times);
+      });
+
+      tr.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const v = btn.dataset.verdict as Verdict;
+          const cur = feedback[cue.id] ?? {};
+          cur.verdict = cur.verdict === v ? undefined : v;
+          feedback[cue.id] = cur;
+          saveFeedback();
+          tr.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.verdict === cur.verdict);
+          });
+        });
+      });
+
+      tr.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const p = btn.dataset.pick as VersionKey;
+          const cur = feedback[cue.id] ?? {};
+          cur.version = cur.version === p ? undefined : p;
+          feedback[cue.id] = cur;
+          saveFeedback();
+          tr.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.pick === cur.version);
+          });
+        });
+      });
+
+      const noteInput = tr.querySelector<HTMLInputElement>('.note-input')!;
+      noteInput.addEventListener('input', () => {
+        const cur = feedback[cue.id] ?? {};
+        cur.note = noteInput.value;
+        feedback[cue.id] = cur;
+        saveFeedback();
+      });
+
+      tbody.appendChild(tr);
+    }
+
+    section.appendChild(table);
+    root.appendChild(section);
+  }
+}
+
+function formatFeedbackExport(): string {
+  const lines: string[] = ['# PaperMint Sound Bench Feedback', ''];
+  let answered = 0;
+  for (const tier of TIERS) {
+    const tierLines: string[] = [];
+    for (const cue of CUES.filter((c) => c.tier === tier.id)) {
+      const f = feedback[cue.id];
+      if (!f || (!f.verdict && !f.version && !(f.note && f.note.trim()))) continue;
+      answered++;
+      const tag = f.verdict ? `[${f.verdict.toUpperCase()}]` : '[NOTE]';
+      const pick = f.version ? ` (Pick: ${f.version})` : '';
+      const note = f.note && f.note.trim() ? ` — ${f.note.trim()}` : '';
+      tierLines.push(`- ${tag} ${cue.label}${pick}${note}`);
+    }
+    if (tierLines.length > 0) {
+      lines.push(`## ${tier.title}`, ...tierLines, '');
+    }
+  }
+  if (answered === 0) {
+    lines.push('No Keep / Change / Wrong decisions or notes entered yet.');
+  }
+  return lines.join('\n').trim();
+}
+
+let measuringPromise: Promise<void> | null = null;
+
+async function measureAllCues(): Promise<void> {
+  const statusEl = document.getElementById('bench-status')!;
+  statusEl.className = 'status-pill';
+  let done = 0;
+  let failures = 0;
+
+  for (const cue of CUES) {
+    statusEl.textContent = `Measuring ${done + 1}/${CUES.length}…`;
+    const [rNew, rOld] = await Promise.all([
+      measureCueFiveRenders(cue, 'new', activeVersion),
+      measureCueFiveRenders(cue, 'old', 'A'),
+    ]);
+    resultsNew.set(cue.id, rNew);
+    resultsOld.set(cue.id, rOld);
+    if (rNew.metrics.failed || rOld.metrics.failed) failures++;
+    updateRowCells(cue);
+    if (selectedCueId === cue.id && !selectedSceneId) {
+      renderInspector();
+    }
+    done++;
+    // Yield occasionally so the browser stays responsive while measuring
+    if (done % 4 === 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    }
+  }
+
+  if (failures > 0) {
+    statusEl.textContent = `${CUES.length} cues · ${failures} SILENT FAIL`;
+    statusEl.className = 'status-pill fail';
+  } else {
+    statusEl.textContent = `${CUES.length}/${CUES.length} cues · 5× renders · 0 failures`;
+    statusEl.className = 'status-pill ok';
+  }
+  renderInspector();
+}
+
+function setSource(source: EngineSource, replay: boolean): void {
+  activeSource = source;
+  if (rig.roomOn) {
+    rig.setRoom(true, activeSource);
+  }
+  for (const c of CUES) updateRowCells(c);
+  updateTopbarState();
+  if (replay) {
+    if (selectedSceneId) {
+      const scene = SCENES.find((s) => s.id === selectedSceneId);
+      if (scene) void selectAndPlayScene(scene);
+    } else if (selectedCueId) {
+      const cue = CUES.find((c) => c.id === selectedCueId);
+      if (cue) selectAndPlayCue(cue, 1);
+    }
+  } else {
+    renderInspector();
+  }
+}
+
+function wireControls(): void {
+  document.getElementById('btn-engine-new')!.addEventListener('click', () => setSource('new', true));
+  document.getElementById('btn-engine-old')!.addEventListener('click', () => setSource('old', true));
+
+  const chkMatch = document.getElementById('chk-match') as HTMLInputElement;
+  chkMatch.addEventListener('change', () => {
+    equalLoudness = chkMatch.checked;
+    updateTopbarState();
+  });
+
+  document.getElementById('btn-small-speaker')!.addEventListener('click', () => {
+    rig.setSmallSpeaker(!rig.smallSpeaker);
+    updateTopbarState();
+  });
+
+  document.getElementById('btn-room')!.addEventListener('click', () => {
+    rig.setRoom(!rig.roomOn, activeSource);
+    updateTopbarState();
+  });
+
+  document.getElementById('btn-urgency')!.addEventListener('click', () => {
+    rig.setUrgency(rig.urgency > 0 ? 0 : 1);
+    updateTopbarState();
+  });
+
+  document.getElementById('btn-stop')!.addEventListener('click', () => {
+    rig.stopAll();
+  });
+
+  document.getElementById('btn-remeasure')!.addEventListener('click', () => {
+    measuringPromise = measureAllCues();
+  });
+
+  const exportDialog = document.getElementById('export-dialog') as HTMLDialogElement;
+  const exportText = document.getElementById('export-text') as HTMLTextAreaElement;
+
+  async function copyFeedbackText(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Feedback copied to clipboard');
+    } catch {
+      exportText.value = text;
+      exportDialog.showModal();
+      exportText.select();
+    }
+  }
+
+  document.getElementById('btn-copy')!.addEventListener('click', () => {
+    void copyFeedbackText(formatFeedbackExport());
+  });
+  document.getElementById('export-close')!.addEventListener('click', () => exportDialog.close());
+  document.getElementById('export-copy-again')!.addEventListener('click', () => {
+    void copyFeedbackText(exportText.value);
+  });
+
+  document.getElementById('insp-play')!.addEventListener('click', () => {
+    if (selectedSceneId) {
+      const s = SCENES.find((x) => x.id === selectedSceneId);
+      if (s) void selectAndPlayScene(s);
+    } else if (selectedCueId) {
+      const c = CUES.find((x) => x.id === selectedCueId);
+      if (c) selectAndPlayCue(c, 1);
+    }
+  });
+
+  document.getElementById('insp-play8')!.addEventListener('click', () => {
+    if (!selectedCueId) return;
+    const c = CUES.find((x) => x.id === selectedCueId);
+    if (c) selectAndPlayCue(c, 8);
+  });
+
+  document.getElementById('insp-toggle-old')!.addEventListener('click', () => {
+    setSource(activeSource === 'new' ? 'old' : 'new', true);
+  });
+
+  const pickVersion = (ver: VersionKey) => {
+    activeVersion = ver;
+    if (selectedCueId) {
+      const cue = CUES.find((c) => c.id === selectedCueId);
+      if (cue?.versions) {
+        void measureCueFiveRenders(cue, 'new', ver).then((res) => {
+          resultsNew.set(cue.id, res);
+          updateRowCells(cue);
+          renderInspector();
+        });
+        selectAndPlayCue(cue, 1);
+      }
+    }
+  };
+
+  document.getElementById('insp-ver-a')!.addEventListener('click', () => pickVersion('A'));
+  document.getElementById('insp-ver-b')!.addEventListener('click', () => pickVersion('B'));
+
+  window.addEventListener('keydown', (ev) => {
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+
+    const key = ev.key.toLowerCase();
+    if (key === ' ') {
+      ev.preventDefault();
+      document.getElementById('insp-play')!.click();
+    } else if (key === 'r') {
+      ev.preventDefault();
+      document.getElementById('insp-play8')!.click();
+    } else if (key === 'o') {
+      ev.preventDefault();
+      setSource(activeSource === 'new' ? 'old' : 'new', true);
+    } else if (key === 's') {
+      ev.preventDefault();
+      rig.setSmallSpeaker(!rig.smallSpeaker);
+      updateTopbarState();
+    } else if (key === 'm') {
+      ev.preventDefault();
+      rig.setRoom(!rig.roomOn, activeSource);
+      updateTopbarState();
+    } else if (key === 'a' || key === 'b') {
+      const cue = selectedCueId ? CUES.find((c) => c.id === selectedCueId) : null;
+      if (cue?.versions) {
+        ev.preventDefault();
+        pickVersion(key === 'a' ? 'A' : 'B');
+      }
+    } else if (key === 'escape') {
+      rig.stopAll();
+    }
+  });
+}
+
+// Expose read-only inspection API for automated verification in Playwright
+declare global {
+  interface Window {
+    __soundBench?: {
+      ready: () => Promise<void>;
+      getMetricsTable: () => Array<{
+        id: string;
+        label: string;
+        tier: TierId;
+        metrics: CueMetrics;
+      }>;
+      getCueCount: () => number;
+    };
+  }
+}
+
+buildScenes();
+buildCueTables();
+wireControls();
+updateTopbarState();
+measuringPromise = measureAllCues();
+
+window.__soundBench = {
+  ready: async () => {
+    if (measuringPromise) await measuringPromise;
+  },
+  getCueCount: () => CUES.length,
+  getMetricsTable: () =>
+    CUES.map((c) => ({
+      id: c.id,
+      label: c.label,
+      tier: c.tier,
+      metrics: (resultsNew.get(c.id) ?? resultsOld.get(c.id))!.metrics,
+    })),
+};
