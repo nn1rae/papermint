@@ -2,26 +2,33 @@ import React from 'react';
 
 /** The clock on the bar. The words beside it say the time as well. */
 export const DeskClock: React.FC<{ hours: number; minutes: number }> = ({ hours, minutes }) => (
-  <svg className="desk-clock" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-    <circle cx="16" cy="16" r="14.5" fill="#fdf8ec" stroke="#f0b63a" strokeWidth="3" />
-    {[0, 90, 180, 270].map((turn) => (
-      <path key={turn} d="M16 5.5v2.6" stroke="#46564d" strokeWidth="1.6" transform={`rotate(${turn} 16 16)`} />
+  <svg
+    className="desk-clock"
+    viewBox="0 0 40 40"
+    width="30"
+    height="30"
+    fill="none"
+    stroke="var(--foil)"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="20" cy="20" r="18.5" strokeWidth="2" />
+    {Array.from({ length: 12 }, (_, i) => (
+      <path key={i} d={`M20 5v${i % 3 ? 1.6 : 4}`} strokeWidth="1.7" transform={`rotate(${i * 30} 20 20)`} />
     ))}
     <path
       className="desk-clock__hands"
-      d="M16 17.5V10"
-      stroke="#14261f"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      style={{ transform: `rotate(${hours * 30 + minutes / 2}deg)`, transformOrigin: '16px 16px' }}
+      d="M20 20V12.5"
+      stroke="var(--bar-ink)"
+      strokeWidth="3"
+      style={{ transform: `rotate(${hours * 30 + minutes / 2}deg)`, transformOrigin: '20px 20px' }}
     />
     <path
       className="desk-clock__hands"
-      d="M16 18V7"
-      stroke="#b3202c"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      style={{ transform: `rotate(${minutes * 6}deg)`, transformOrigin: '16px 16px' }}
+      d="M20 20V8"
+      stroke="var(--bar-ink)"
+      strokeWidth="2"
+      style={{ transform: `rotate(${minutes * 6}deg)`, transformOrigin: '20px 20px' }}
     />
   </svg>
 );

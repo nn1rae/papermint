@@ -6,14 +6,8 @@ import { prefersReducedMotion } from '../engine/motion';
 /** When the stamp touches the folder. Must match the filing-* delays in theme.css. */
 const STAMP_HIT_MS = 1840;
 
-const LEAVES = Array.from({ length: 14 }, (_, i) => {
-  const angle = (i / 14) * Math.PI * 2 + 0.2;
-  const reach = 190 + ((i * 7) % 5) * 28;
-  return { x: Math.round(Math.cos(angle) * reach), y: Math.round(Math.sin(angle) * reach * 0.7) };
-});
-
 const INK = Array.from({ length: 16 }, (_, i) => {
-  const reach = 185 + ((i * 37) % 70);
+  const reach = 212 + ((i * 37) % 50);
   return {
     x: Math.round(Math.cos(i * 0.4) * reach),
     y: Math.round(Math.sin(i * 0.4) * reach * 0.62),
@@ -83,13 +77,6 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           <div className={`filing__mark${verdict.length > 8 ? ' filing__mark--long' : ''}`}>
             <span>{verdict}</span>
           </div>
-          {LEAVES.map(({ x, y }, i) => (
-            <span
-              key={i}
-              className="filing__leaf"
-              style={{ '--x': x, '--y': y } as React.CSSProperties}
-            />
-          ))}
           <div className="filing__stamp" />
         </div>
         <div className="filing__words">

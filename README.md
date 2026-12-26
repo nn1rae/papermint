@@ -83,7 +83,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Every person in it needs a `look`, which is how the game draws them. Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
-4. For a five-minute case, set `isShort`: one day, four to six documents and one finding. Set `isFunny` as well to put the red stamp on its folder.
+4. For a five-minute case, set `isShort`: one day, four to six documents and one finding.
 5. Add one line for the case to `CASE_LOADERS` in [case/index.ts](case/index.ts). The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
@@ -93,6 +93,6 @@ Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.ym
 
 ## Credits and licence
 
-The code and cases are under the [MIT License](LICENSE). The fonts (Anton, Cabin, Courier Prime and Newsreader) are under the [SIL Open Font License](public/fonts-OFL.txt). The rain is [Rain on Window Loop](https://opengameart.org/content/rain-on-window-loop) by alxl, under CC0.
+The code and cases are under the [MIT License](LICENSE). The fonts (Cabin, Courier Prime and Newsreader) are under the [SIL Open Font License](public/fonts-OFL.txt). The rain is [Rain on Window Loop](https://opengameart.org/content/rain-on-window-loop) by alxl, under CC0.
 
 The first version's look started from the Verge-inspired reference in [awesome-design-md](https://github.com/VoltAgent/awesome-design-md).

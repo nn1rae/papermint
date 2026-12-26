@@ -137,12 +137,13 @@ export const SecretShelf: React.FC = () => {
 /** Two eyes in the dark behind the last folder. */
 export const OfficeCat: React.FC = () => (
   <HiddenButton secret="cat" label="Two eyes in the dark" className="office-cat">
-    <svg viewBox="0 0 32 20" width={64} height={40} shapeRendering="crispEdges" aria-hidden="true">
+    <svg viewBox="0 0 64 40" width={72} height={45} aria-hidden="true">
       <path
         className="office-cat__body"
-        d="M7 4h2v2h2v2h10V6h2V4h2v5h1v11H6V9h1z"
+        d="M12 40V25q0-9 3-22l11 9q6-1.6 12 0l11-9q3 13 3 22v15z"
       />
-      <path className="office-cat__eyes" d="M10 11h3v2h-3zM19 11h3v2h-3z" />
+      <path className="office-cat__eyes" d="M18.5 23q5-6 10 0q-5 4.5-10 0zM35.5 23q5-6 10 0q-5 4.5-10 0z" />
+      <path className="office-cat__body" d="M23.5 19.5q1.8 3.2 0 6q-1.8-2.8 0-6zM40.5 19.5q1.8 3.2 0 6q-1.8-2.8 0-6z" />
     </svg>
   </HiddenButton>
 );
@@ -150,9 +151,11 @@ export const OfficeCat: React.FC = () => (
 /** A visitor on the large logo of the first page. */
 export const Ladybird: React.FC = () => (
   <HiddenButton secret="ladybird" label="Something small and red on the mint" className="ladybird">
-    <svg viewBox="0 0 5 4" width={9} height={7} shapeRendering="crispEdges" aria-hidden="true">
-      <path d="M1 0h3v1h1v2H4v1H1z" fill="#c1121f" />
-      <path d="M0 1h1v2H0zM2 1h1v1H2zM3 3h1v1H3z" fill="#121615" />
+    <svg viewBox="0 0 20 16" width={11} height={9} aria-hidden="true">
+      <path d="M1 8q0-3 4-4v8q-4-1-4-4z" fill="#0b0f26" />
+      <path d="M4 8q0-7 8-7q7 1 7 7t-7 7q-8 0-8-7z" fill="#d8344a" />
+      <path d="M4 8h15" stroke="#0b0f26" strokeWidth="1.4" />
+      <path d="M9 4.4h.1M14 5.4h.1M9 11.6h.1M14 10.6h.1" stroke="#0b0f26" strokeWidth="2.8" strokeLinecap="round" />
     </svg>
   </HiddenButton>
 );

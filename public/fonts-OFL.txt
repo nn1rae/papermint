@@ -1,4 +1,3 @@
-Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin.git)
 Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)

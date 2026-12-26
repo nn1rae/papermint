@@ -215,13 +215,13 @@ export function evaluateCaseSubmission(
 
     const issues: string[] = [];
     if (!cand.claimMatch) {
-      issues.push(wrongPart('What was claimed', claims, sf.claimPartId));
+      issues.push(wrongPart('They told us', claims, sf.claimPartId));
     }
     if (!cand.evidencePartMatch) {
-      issues.push(wrongPart('What the evidence shows', evidence, sf.evidencePartId));
+      issues.push(wrongPart('The evidence shows', evidence, sf.evidencePartId));
     }
     if (!cand.impactPartMatch) {
-      issues.push(wrongPart('Why it matters', impacts, sf.impactPartId));
+      issues.push(wrongPart('It matters because', impacts, sf.impactPartId));
     }
     if (cand.matchedGroupCount < 2) {
       issues.push(
@@ -263,7 +263,7 @@ export function evaluateCaseSubmission(
       }
       if (!cand.impactPartMatch) {
         pts -= 2;
-        notes.push('−2: “Why it matters” was not the best match for this problem.');
+        notes.push('−2: “It matters because” was not the best match for this problem.');
       }
       if (!csfExact) {
         pts -= 2;
@@ -505,13 +505,13 @@ export function exportInvestigationMarkdown(
       if (f.due) lines.push(`- **Due:** ${DUE_DATES[f.due]}`);
       if (f.residual) lines.push(`- **Residual Risk:** ${f.residual.toUpperCase()}`);
       lines.push(
-        `- **What was claimed:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
+        `- **They told us:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
       );
       lines.push(
-        `- **What the evidence shows:** ${evidenceMap.get(f.evidencePartId) ?? f.evidencePartId}`
+        `- **The evidence shows:** ${evidenceMap.get(f.evidencePartId) ?? f.evidencePartId}`
       );
       lines.push(
-        `- **Why it matters:** ${impactMap.get(f.impactPartId) ?? f.impactPartId}`
+        `- **It matters because:** ${impactMap.get(f.impactPartId) ?? f.impactPartId}`
       );
       lines.push('- **Supporting Pins:**');
       for (const pid of f.pinIds) {

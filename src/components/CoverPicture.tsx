@@ -1,0 +1,42 @@
+import React from 'react';
+import { dim, flat, glow, ground, rosette, shaded, stroke, type Cover } from './artKit';
+import { COVERS } from './covers';
+import { Engraving } from './Engraving';
+
+/** A sealed envelope, for a case that has no picture of its own */
+const ENVELOPE: Cover = {
+  art: [
+    ground(70), glow(150, 100, 170, 120, 0.8), dim(150, 190, 130, 16, 0.9),
+    shaded('M40 56H260V184H40z', 214, 'side', 0.5), flat('M40 184L128 116H172L260 184z', 236), flat('M40 56L150 142L260 56z', 250),
+    stroke('M40 56L150 142L260 56M40 184L120 122M260 184L180 122M40 56H260V184H40z', 20, 2.4),
+    shaded('M122 128a28 28 0 1 0 56 0a28 28 0 1 0-56 0z', 60, 'ball', 0.8),
+    `<g transform="translate(150 128)">${rosette(19, 5, 8, 0.24, 'fill="none" stroke="#fff" stroke-width="1.6"', 120)}</g>`,
+  ].join(''),
+  piece: [92, 104, 118, 48, -3],
+};
+
+/**
+ * The picture on a case. A piece is missing from it until the player finishes the case. Then the
+ * piece comes back, printed in the player's own violet ink.
+ */
+export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ caseId, solved }) => {
+  const { art, piece, turn } = COVERS[caseId] ?? ENVELOPE;
+  const [x, y, width, height, tilt] = piece;
+  const place = { left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` };
+  return (
+    <span className="cover-picture">
+      <Engraving art={art} viewBox="0 0 300 226" turn={turn} />
+      <span className="cover-picture__hole" style={{ ...place, rotate: `${tilt}deg` }} />
+      {solved && (
+        // Turned back by as much as its strip is turned, so that it meets the lines around it, or nearly.
+        <span className="cover-picture__piece" style={{ ...place, rotate: `${tilt + 1.2}deg` }}>
+          <Engraving
+            art={`<g transform="rotate(${-tilt} ${x + width / 2} ${y + height / 2})">${art}</g>`}
+            viewBox={`${x} ${y} ${width} ${height}`}
+            turn={turn}
+          />
+        </span>
+      )}
+    </span>
+  );
+};

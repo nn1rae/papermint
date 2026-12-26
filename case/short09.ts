@@ -2,7 +2,6 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const SHORT_09: CaseDefinition = {
   "isShort": true,
-  "isFunny": true,
   "schedule": {
     "days": [
       "FRIDAY"

@@ -1,18 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 
 interface DayCardProps {
-  /** The day that is over. Its page tears off. */
+  /** The day that is over. Its stub tears off. */
   yesterday: string;
   today: string;
   detail: string;
   gossip: string;
+  /** How many slots a day has */
+  slots: number;
   onDone: () => void;
 }
 
 const SHOWN_MS = 2600;
 
-/** A new day: the calendar page tears off. Any key or click goes on at once. */
-export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, gossip, onDone }) => {
+/** A new day: yesterday tears off the planner. Any key or click goes on at once. */
+export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, gossip, slots, onDone }) => {
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -34,9 +36,19 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
 
   return (
     <div className="day-card" onClick={onDone}>
-      <div className="day-card__calendar" aria-hidden="true">
-        <div className="day-card__page">{today}</div>
-        <div className="day-card__page day-card__page--torn">{yesterday}</div>
+      <div className="day-card__ticket" aria-hidden="true">
+        {[yesterday, today].map((day, i) => (
+          <div key={day} className={`day-card__page day-card__page--${i ? 'today' : 'torn'}`}>
+            <div className="day-card__face">
+              {day}
+              <span className="slot-marks">
+                {Array.from({ length: slots }, (_, n) => (
+                  <i key={n} className={i ? undefined : 'is-punched'} />
+                ))}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
       <p role="status" className="day-card__detail">
         <span className="visually-hidden">{today}. </span>

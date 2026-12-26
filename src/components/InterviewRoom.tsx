@@ -1,41 +1,41 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyFrom, prefersReducedMotion } from '../engine/motion';
+import { buildPinRegistry } from '../engine/pinRegistry';
 import { getDayIndex, getTotalSlots } from '../engine/storage';
 import { readable } from '../engine/workday';
+import { Hologram } from './Hologram';
 import { Pinnable } from './Pinnable';
-import { Portrait, RoomWindow } from './Portrait';
+import { Portrait, Sitter } from './Portrait';
 import { Tray, usePinStrips } from './Tray';
 import { TypedText } from './TypedText';
 
-/** Everybody takes this long to read a paper. Must match the reading face in theme.css. */
+/** Everybody takes this long to read a paper. Must match the reading face in Portrait.tsx. */
 const READ_MS = 900;
 /** The line starts as the room comes back. Must match room-hush in theme.css. */
 const HUSH_MS = 1500;
 
 const slotCount = (n: number) => `${n} slot${n === 1 ? '' : 's'}`;
 
+/** A glass of tea, drawn in ink like the table that it stands on */
 const TeaGlass: React.FC<{ sips: number }> = ({ sips }) => (
   <svg className="tea" viewBox="0 0 58 64" role="img" aria-label={`Tea: ${sips} of ${TEA_SIPS} sips left`}>
-    {sips > 0 && (
-      <path className="tea__steam" d="M20 13q-5-5 0-11M31 13q-5-5 0-11" fill="none" strokeWidth="2.5" />
-    )}
+    {sips > 0 && <path className="tea__steam" d="M20 14q-5-5 0-11M31 14q-5-5 0-11" />}
     <clipPath id="tea-glass">
       <path d="M12 20h29l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" />
     </clipPath>
-    <path d="M42 28h6a6 6 0 0 1 0 14h-8" fill="none" stroke="#fdf8ec" strokeWidth="4" />
+    <path className="tea__handle" d="M40 29h7a5.5 5.5 0 0 1 0 13h-8" />
+    <path className="tea__handle tea__handle--light" d="M40 29h7a5.5 5.5 0 0 1 0 13h-8" />
     <g clipPath="url(#tea-glass)">
-      <path d="M0 0h58v64H0z" fill="#fdf8ec" opacity="0.45" />
-      <path
-        className="tea__level"
-        d="M0 24h58v44H0z"
-        fill="#a9541f"
-        style={{ transform: `translateY(${(TEA_SIPS - sips) * 7.4}px)` }}
-      />
+      <path className="tea__glass" d="M0 0h58v64H0z" />
+      <g className="tea__level" style={{ transform: `translateY(${(TEA_SIPS - sips) * 7.4}px)` }}>
+        <path d="M0 24h58v44H0z" fill="#8d95b3" />
+        <path d="M0 25h58M0 28h58M0 31h58M0 34h58M0 37h58M0 40h58M0 43h58M0 46h58M0 49h58M0 52h58M0 55h58M0 58h58" />
+      </g>
     </g>
-    <path d="M12 20h29l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="none" stroke="#fdf8ec" strokeWidth="3" />
+    <path className="tea__rim" d="M12 20h29l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" />
   </svg>
 );
 
@@ -64,6 +64,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const slotsLeft = Math.max(0, getTotalSlots(schedule) - state.slotsSpent);
   const pinned = new Set(state.pins.map((p) => p.pinId));
   const pinStrips = usePinStrips(caseDef, state.pins);
+  // A paper keeps its look on the table, also after the player unpins it.
+  const kindOf = useMemo(() => {
+    const registry = buildPinRegistry(caseDef);
+    const kinds = new Map(caseDef.documents.map((doc) => [doc.id, doc.kind]));
+    return (pinId = '') => kinds.get(registry.get(pinId)?.sourceId ?? '') ?? 'interview';
+  }, [caseDef]);
 
   const person = caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
   const firstName = person.name.replace(/^(Dr|Miss) /, '').split(/[ ,]/)[0];
@@ -184,15 +190,21 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   >
                     <span className="visitor__photo">
                       <Portrait look={p.look} />
+                      <Hologram shape="round" word="VISITOR" />
+                    </span>
+                    <span className="visitor__word" aria-hidden="true">
+                      VISITOR
                     </span>
                     <span className="visitor__name">{p.name}</span>
                     <span className="visitor__role">{p.role}</span>
                     <span className="visitor__state">
-                      {state.unlockedPersonIds.includes(p.id)
-                        ? 'Met'
-                        : leaves === 'left'
-                          ? 'Has left'
-                          : slotCount(p.slotCost)}
+                      {state.unlockedPersonIds.includes(p.id) ? (
+                        <span className="ink">Met</span>
+                      ) : leaves === 'left' ? (
+                        <span className="ink ink--dull">Has left</span>
+                      ) : (
+                        slotCount(p.slotCost)
+                      )}
                     </span>
                   </button>
                 </li>
@@ -203,7 +215,13 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       </section>
 
       {!isBooked ? (
-        <section ref={roomRef} aria-labelledby="active-interview-heading" className="invite paper-surface">
+        <section
+          // A print takes the colour of its text at once, so it must not start in a room that is on its way out.
+          key="invite"
+          ref={roomRef}
+          aria-labelledby="active-interview-heading"
+          className="invite paper-surface"
+        >
           <div className="invite__photo">
             <Portrait look={person.look} />
           </div>
@@ -245,7 +263,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
           </div>
         </section>
       ) : (
-        <section ref={roomRef} aria-labelledby="active-interview-heading" className="meeting">
+        <section
+          key="meeting"
+          ref={roomRef}
+          aria-labelledby="active-interview-heading"
+          className="meeting"
+        >
           <div
             className="scene"
             onDragOver={(e) => e.preventDefault()}
@@ -254,27 +277,28 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               present(e.dataTransfer.getData('text/plain'));
             }}
           >
-            <RoomWindow />
             <div key={person.id} className="scene__person">
-              <Portrait key={lastEntry?.id} look={person.look} mood={mood} />
+              <Sitter look={person.look} mood={mood} said={lastEntry?.id ?? person.id} />
             </div>
-            <div className="scene__table">
-              <div className="scene__plate">
-                {title}
-                <p>{person.role}</p>
+            <div className="scene__plate">
+              {title}
+              <p>{person.role}</p>
+            </div>
+            {sips !== undefined && <TeaGlass sips={sips} />}
+            {onTable && (
+              <div
+                ref={tableRef}
+                className={`scene__paper clipping kind--${kindOf(onTable.presentedPinId)}`}
+                aria-hidden="true"
+              >
+                <span>{onTable.presentedPinExcerpt}</span>
               </div>
-              {sips !== undefined && <TeaGlass sips={sips} />}
-              {onTable && (
-                <div ref={tableRef} className="scene__paper" aria-hidden="true">
-                  {onTable.presentedPinExcerpt}
-                </div>
-              )}
-            </div>
+            )}
           </div>
 
           {!state.submission && (
             <div className="hand">
-              <div className="ask">
+              <div className="ask paper-surface">
                 <h4>Ask</h4>
                 {person.questions.map((q) => {
                   const isAsked = state.askedQuestionIds.includes(q.id);
@@ -291,8 +315,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         showReply();
                       }}
                     >
-                      {isAsked && <span className="ask__done">Asked</span>}
-                      {q.prompt}
+                      {isAsked && <span className="ink ask__done">Asked</span>}
+                      <span>{q.prompt}</span>
                     </button>
                   );
                 })}
@@ -376,7 +400,9 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         <strong>You</strong> {entry.speakerPrompt}
                       </p>
                       {entry.presentedPinExcerpt && (
-                        <p className="record__shown">{entry.presentedPinExcerpt}</p>
+                        <p className={`record__shown clipping kind--${kindOf(entry.presentedPinId)}`}>
+                          {entry.presentedPinExcerpt}
+                        </p>
                       )}
                       {entry.responsePinId ? (
                         <Pinnable

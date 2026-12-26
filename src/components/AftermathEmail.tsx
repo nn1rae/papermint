@@ -19,7 +19,7 @@ interface AftermathEmailProps {
 }
 
 export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news }) => (
-  <article className="aftermath-email paper-surface">
+  <article className="aftermath-email paper-surface kind--email">
     <p className="mono-timestamp">
       From {caseDef.managerName}, {caseDef.clientOrganisation}
     </p>
@@ -66,7 +66,7 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
   return (
     <dialog
       ref={ref}
-      className="aftermath-dialog paper-surface"
+      className="aftermath-dialog aftermath-dialog--email paper-surface kind--email"
       aria-labelledby={labelledBy}
       onClose={onClose}
     >
@@ -101,7 +101,7 @@ export const EmailBar: React.FC<EmailBarProps> = ({
   onRead,
   onDismiss,
 }) => (
-  <div className="aftermath-bar paper-surface" role="status" inert={inert}>
+  <div className="aftermath-bar paper-surface kind--email" role="status" inert={inert}>
     <span>
       <span className="mono-timestamp">{kicker}</span>
       <strong className="aftermath-bar__subject">{subject}</strong>

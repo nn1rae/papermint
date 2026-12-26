@@ -13,7 +13,7 @@ Each player works alone, or in a pair on one screen, as an analyst who checks a 
 | Reading | 4 to 6 documents | 18 to 25 documents |
 | Good for | A first session | Homework, or several sessions |
 
-"Five-minute" is only the drawer's name. Nobody has timed the cases, so play the one you choose from start to finish first. This also shows you its debrief. A red FUNNY stamp marks a comic story.
+"Five-minute" is only the drawer's name. Nobody has timed the cases, so play the one you choose from start to finish first. This also shows you its debrief.
 
 ## Send the link
 

@@ -15,8 +15,9 @@ import type {
 } from '../engine/types';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
-import { CertificateSealSvg } from './Artwork';
+import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
 import { Glossed } from './Glossary';
+import { FoilStrip } from './Hologram';
 import { Pinnable, pinProps } from './Pinnable';
 
 interface DocumentSheetProps {
@@ -111,75 +112,79 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div key={document.id} className={`white-sheet sheet--${document.kind}`} ref={sheetRef}>
-        <div className="white-sheet__toolbar">
-          <div className="sheet-bar__what">
-            <strong>
-              {document.code}
-              <span> · {countPinned(document, pinnedIds)} pinned</span>
-            </strong>
-            <p>
-              <span className="key-hint">Select</span>
-              <span className="touch-hint">Tap</span> a line to pin it
-            </p>
-          </div>
-          {compareWith.length > 0 && (
-            <select
-              aria-label="Open another file beside this one"
-              className="sheet-beside-select"
-              value={besideId}
-              onChange={(e) => setBesideId(e.target.value)}
-            >
-              <option value="">Side by side…</option>
-              {compareWith.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.code} · {d.title}
-                </option>
-              ))}
-            </select>
-          )}
-          <button type="button" className="btn-slate" onClick={onOpenBoard}>
-            Board
-          </button>
-          <button type="button" className="btn-mint" onClick={onClose}>
-            Close<span className="key-hint"> [Esc]</span>
-          </button>
+      <div className="white-sheet__toolbar">
+        <div className="sheet-bar__what">
+          <p>
+            <strong>{document.code}</strong> <span>{kindLabel(document)}</span>
+          </p>
+          <p>
+            {countPinned(document, pinnedIds)} pinned · <span className="key-hint">Select</span>
+            <span className="touch-hint">Tap</span> a line to pin it
+          </p>
         </div>
+        {compareWith.length > 0 && (
+          <select
+            aria-label="Open another file beside this one"
+            className="sheet-beside-select"
+            value={besideId}
+            onChange={(e) => setBesideId(e.target.value)}
+          >
+            <option value="">Side by side…</option>
+            {compareWith.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} · {d.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className="btn-slate" onClick={onOpenBoard}>
+          Board
+        </button>
+        <button type="button" className="btn-slate" onClick={onClose}>
+          Close<span className="key-hint"> [Esc]</span>
+        </button>
+      </div>
 
+      <div
+        key={document.id}
+        className={`white-sheet sheet--${document.kind} kind--${document.kind}`}
+        ref={sheetRef}
+      >
         <div className="white-sheet__body">
           <PinContext value={{ pinnedIds, highlightPinId, onTogglePin, titleId: 'sheet-doc-title' }}>
             <DocumentBody doc={document} />
           </PinContext>
         </div>
-        <div className="sheet-end">
-          {nextUnread && onOpenNext && (
-            <button type="button" className="btn-mint" onClick={() => onOpenNext(nextUnread)}>
-              Next unread file: {nextUnread.code}
-            </button>
-          )}
-          <button type="button" className="btn-slate" onClick={onClose}>
-            Back to work
-          </button>
-        </div>
       </div>
+      <div className="sheet-end">
+        {nextUnread && onOpenNext && (
+          <button type="button" className="btn-mint" onClick={() => onOpenNext(nextUnread)}>
+            Next unread file: {nextUnread.code}
+          </button>
+        )}
+        <button type="button" className="btn-slate" onClick={onClose}>
+          Back to work
+        </button>
+      </div>
+
       {beside && (
-        <div
-          key={beside.id}
-          className={`white-sheet sheet--${beside.kind}`}
-          data-testid="sheet-beside"
-        >
+        <div key={beside.id} className="sheet-beside" data-testid="sheet-beside">
           <div className="white-sheet__toolbar">
             <div className="sheet-bar__what">
-              <strong>{beside.code}</strong>
+              <p>
+                <strong>{beside.code}</strong> <span>{kindLabel(beside)}</span>
+              </p>
             </div>
             <button type="button" className="btn-slate" onClick={() => setBesideId('')}>
               Put back
             </button>
           </div>
-          <div className="white-sheet__body">
-            <PinContext value={{ pinnedIds, onTogglePin }}>
-              <DocumentBody doc={beside} />
-            </PinContext>
+          <div className={`white-sheet sheet--${beside.kind} kind--${beside.kind}`}>
+            <div className="white-sheet__body">
+              <PinContext value={{ pinnedIds, onTogglePin }}>
+                <DocumentBody doc={beside} />
+              </PinContext>
+            </div>
           </div>
         </div>
       )}
@@ -235,19 +240,19 @@ const Line: React.FC<{
 };
 
 const Head: React.FC<{
+  doc: EvidenceDocument;
   kicker: React.ReactNode;
-  title: string;
-  subtitle?: string;
   meta?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ kicker, title, subtitle, meta, children }) => (
+}> = ({ doc, kicker, meta, children }) => (
   <header className="sheet-head">
-    <div>
+    <div className="sheet-head__text">
       <p className="mono-kicker">{kicker}</p>
-      <h2 id={useContext(PinContext).titleId}>{title}</h2>
-      {subtitle && <p className="sheet-head__subtitle">{subtitle}</p>}
+      <h2 id={useContext(PinContext).titleId}>{doc.title}</h2>
+      {doc.subtitle && <p className="sheet-head__subtitle">{doc.subtitle}</p>}
+      {meta && <p className="sheet-head__meta">{meta}</p>}
     </div>
-    {meta && <p className="mono-timestamp">{meta}</p>}
+    {doc.kind !== 'policy' && <Sticker kind={doc.kind} pressable />}
     {children && <div className="sheet-head__note">{children}</div>}
   </header>
 );
@@ -270,13 +275,11 @@ const Facts: React.FC<{ rows: readonly { label: string; pin: PinnableTextUnit }[
 const Brief: React.FC<{ doc: BriefDocument }> = ({ doc }) => (
   <>
     <Head
-      kicker={doc.categoryLabel}
-      title={doc.title}
+      doc={doc}
+      kicker={kindLabel(doc)}
       meta={
         <>
-          {doc.date}
-          <br />
-          Ref {doc.code}
+          <span>{doc.date}</span> <span>Ref {doc.code}</span>
         </>
       }
     />
@@ -300,13 +303,11 @@ const Brief: React.FC<{ doc: BriefDocument }> = ({ doc }) => (
 const Questionnaire: React.FC<{ doc: QuestionnaireDocument }> = ({ doc }) => (
   <>
     <Head
+      doc={doc}
       kicker={`Self-assessment · ${doc.respondentOrg}`}
-      title={doc.title}
       meta={
         <>
-          Sent {doc.date}
-          <br />
-          By {doc.author}
+          <span>Sent {doc.date}</span> <span>By {doc.author}</span>
         </>
       }
     >
@@ -347,7 +348,13 @@ const Questionnaire: React.FC<{ doc: QuestionnaireDocument }> = ({ doc }) => (
 
 const Policy: React.FC<{ doc: PolicyDocument }> = ({ doc }) => (
   <>
-    <Head kicker={`Policy · ${doc.code}`} title={doc.title} subtitle={doc.subtitle} />
+    {/* Each piece of foil catches the light in its own place, so a long file gets a row of them. */}
+    <div className="policy-foil">
+      {Array.from({ length: 12 }, (_, i) => (
+        <FoilStrip key={i} />
+      ))}
+    </div>
+    <Head doc={doc} kicker={`Policy · ${doc.code}`} />
     <Facts
       rows={[
         { label: 'Version and date', pin: doc.docControl.versionPin },
@@ -382,8 +389,8 @@ const Policy: React.FC<{ doc: PolicyDocument }> = ({ doc }) => (
 const Emails: React.FC<{ doc: EmailDocument }> = ({ doc }) => (
   <>
     <Head
-      kicker={`${doc.messages.length} message${doc.messages.length === 1 ? '' : 's'}`}
-      title={doc.title}
+      doc={doc}
+      kicker={`Printout · ${doc.messages.length} message${doc.messages.length === 1 ? '' : 's'}`}
     />
     {doc.messages.map((msg) => (
       <article key={msg.messageId} className="email-card">
@@ -419,7 +426,7 @@ const Emails: React.FC<{ doc: EmailDocument }> = ({ doc }) => (
 
 const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
   <>
-    <Head kicker={`Printout · ${doc.systemName}`} title={doc.title}>
+    <Head doc={doc} kicker={`Printout · ${doc.systemName}`}>
       <Line pin={doc.queryWindowPin} />
     </Head>
     <div className="log-table-wrap">
@@ -438,7 +445,16 @@ const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
             <span data-label="Time">{entry.timestamp}</span>
             <span data-label="Actor">{entry.actor}</span>
             <span data-label="Source IP">{entry.sourceIp}</span>
-            <span data-label="Action">{entry.action}</span>
+            <span data-label="Action">
+              {/* A long code may only break after an underscore. */}
+              {entry.action.split('_').map((part, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && '_'}
+                  {i > 0 && <wbr />}
+                  {part}
+                </React.Fragment>
+              ))}
+            </span>
             <span data-label="Target">
               {entry.target} <strong>[{entry.outcome}]</strong>
             </span>
@@ -462,18 +478,25 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
     className: highlightPinId === pinId ? 'is-jump-target' : undefined,
     'aria-label': name,
   });
-  const tick = (pinId: string) => (pinnedIds.has(pinId) ? ' ✓' : '');
+  /** The player's stamp, over the top right corner of a shape */
+  const stamp = (pinId: string, right: number, top: number) =>
+    pinnedIds.has(pinId) && (
+      <g className="plan__stamp" transform={`translate(${right - 58} ${top - 11}) rotate(-5)`}>
+        <rect width="54" height="19" rx="2" />
+        <text x="27" y="13.5" textAnchor="middle">
+          Pinned
+        </text>
+      </g>
+    );
 
   return (
     <>
       <Head
+        doc={doc}
         kicker={doc.isSitePlan ? 'Site plan' : 'Network drawing'}
-        title={doc.title}
         meta={
           <>
-            {doc.date}
-            <br />
-            Drawn by {doc.author}
+            <span>{doc.date}</span> <span>Drawn by {doc.author}</span>
           </>
         }
       />
@@ -493,7 +516,7 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#14261f" />
+              <path d="M 0 1 L 10 5 L 0 9 z" />
             </marker>
           </defs>
 
@@ -508,15 +531,15 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
                 fontWeight="700"
               >
                 {zone.label}
-                {tick(zone.pinId)}
               </text>
               <text
                 x={zone.x + 14}
                 y={zone.y + 34}
-                fontSize={fitType(zone.sublabel, zone.width - 26, 11.5)}
+                fontSize={fitType(zone.sublabel, zone.width - 20, 13.5)}
               >
                 {zone.sublabel}
               </text>
+              {stamp(zone.pinId, zone.x + zone.width, zone.y)}
             </g>
           ))}
           </g>
@@ -532,17 +555,18 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
             const y2 = to.y + to.height / 2;
             const midX = (x1 + x2) / 2;
             const midY = (y1 + y2) / 2;
-            const width = Math.max(edge.label.length * 5.8, edge.protocol.length * 5.2) + 18;
+            const width = Math.max(edge.label.length * 6.6, edge.protocol.length * 6) + 14;
             return (
               <g key={edge.id} {...shape(edge.pinId, `Flow ${edge.label} (${edge.protocol})`)}>
                 <line x1={x1} y1={y1} x2={x2} y2={y2} markerEnd="url(#arch-arrow)" />
                 <rect x={midX - width / 2} y={midY - 18} width={width} height="33" rx="3" />
-                <text x={midX} y={midY - 4} textAnchor="middle" fontSize="11" fontWeight="700">
+                <text x={midX} y={midY - 4} textAnchor="middle" fontSize="13" fontWeight="700">
                   {edge.label}
                 </text>
-                <text x={midX} y={midY + 9} textAnchor="middle" fontSize="10">
+                <text x={midX} y={midY + 9} textAnchor="middle" fontSize="12">
                   {edge.protocol}
                 </text>
+                {stamp(edge.pinId, midX + width / 2 + 8, midY - 25)}
               </g>
             );
           })}
@@ -555,16 +579,15 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
               <path
                 d={`M${node.x + 4} ${node.y}h${node.width - 8}a4 4 0 0 1 4 4v15h${-node.width}v-15a4 4 0 0 1 4 -4z`}
               />
-              <text x={node.x + 11} y={node.y + 14} fontSize="11" fontWeight="700">
+              <text x={node.x + 11} y={node.y + 14} fontSize="13" fontWeight="700">
                 {doc.isSitePlan
                   ? ''
                   : node.nodeType[0].toUpperCase() + node.nodeType.slice(1)}
-                {tick(node.pinId)}
               </text>
               <text
                 x={node.x + 12}
                 y={node.y + 41}
-                fontSize={fitType(node.label, node.width - 22, 15)}
+                fontSize={fitType(node.label, node.width - 22, 17)}
                 fontWeight="700"
               >
                 {node.label}
@@ -572,10 +595,11 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
               <text
                 x={node.x + 12}
                 y={node.y + 59}
-                fontSize={fitType(node.sublabel, node.width - 22, 12)}
+                fontSize={fitType(node.sublabel, node.width - 18, 14)}
               >
                 {node.sublabel}
               </text>
+              {stamp(node.pinId, node.x + node.width, node.y)}
             </g>
           ))}
           </g>
@@ -592,31 +616,53 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
 };
 
 const Certificate: React.FC<{ doc: CertificateDocument }> = ({ doc }) => (
-  <div className="certificate-frame">
-    <CertificateSealSvg />
-    <Head kicker={doc.issuerName} title={doc.standardTitle} subtitle={doc.subtitle} />
+  <>
+    <header className="certificate__head">
+      <Crest />
+      <p className="certificate__issuer">{doc.issuerName}</p>
+      <h2 id={useContext(PinContext).titleId}>{doc.title}</h2>
+      {doc.standardTitle !== doc.title && (
+        <p className="certificate__standard">{doc.standardTitle}</p>
+      )}
+      <Line
+        pin={doc.registeredEntityPin}
+        label={<span className="certificate__label">Registered company</span>}
+        className="certificate__company"
+      />
+      <p className="certificate__label">{doc.subtitle}</p>
+    </header>
+    <p className="certificate__micro" aria-hidden="true">
+      {doc.issuerName.replace(/[^a-z]/gi, '').repeat(30)}
+    </p>
     <Facts
       rows={[
-        { label: 'Certificate number', pin: doc.certificateNumberPin },
-        { label: 'Registered company', pin: doc.registeredEntityPin },
         { label: 'What it covers', pin: doc.scopeStatementPin },
         { label: 'Sites', pin: doc.coveredLocationsPin },
         { label: 'Valid', pin: doc.validityDatesPin },
         { label: 'Accreditation', pin: doc.accreditationNotePin },
+        { label: 'Certificate number', pin: doc.certificateNumberPin },
       ]}
     />
-    <p className="certificate-frame__signed">
-      <span className="signature">{doc.signatory}</span>
-      <span className="mono-timestamp">Signed {doc.date}</span>
-    </p>
-  </div>
+    <footer className="certificate__foot">
+      <p className="certificate__signed">
+        <Autograph />
+        <span>{doc.signatory}</span>
+        <span>Signed {doc.date}</span>
+      </p>
+      <div className="certificate__seal">
+        <i />
+        <i />
+        <Sticker kind="certificate" pressable />
+      </div>
+    </footer>
+  </>
 );
 
 const OrgChart: React.FC<{ doc: OrgChartDocument }> = ({ doc }) => {
   const tiers = Array.from(new Set(doc.nodes.map((n) => n.tier))).sort((a, b) => a - b);
   return (
     <>
-      <Head kicker="Who reports to whom" title={doc.title} meta={doc.date}>
+      <Head doc={doc} kicker="Who reports to whom" meta={doc.date}>
         <Line pin={doc.entityHeaderPin} />
       </Head>
       <div className="org">
@@ -648,7 +694,7 @@ const OrgChart: React.FC<{ doc: OrgChartDocument }> = ({ doc }) => {
 
 const Notes: React.FC<{ doc: MeetingNotesDocument }> = ({ doc }) => (
   <>
-    <Head kicker={`Minutes · ${doc.meetingLocation}`} title={doc.title} meta={doc.date}>
+    <Head doc={doc} kicker={`Minutes · ${doc.meetingLocation}`} meta={doc.date}>
       <Line pin={doc.attendeesPin} label={<strong>Present: </strong>} />
     </Head>
     {doc.agendaItems.map((item, i) => (
@@ -676,7 +722,7 @@ const Register: React.FC<{ doc: RegisterDocument }> = ({ doc }) => {
   const { pinnedIds, highlightPinId } = useContext(PinContext);
   return (
     <>
-      <Head kicker={`Register · ${doc.code}`} title={doc.title} meta={doc.date}>
+      <Head doc={doc} kicker={`Register · ${doc.code}`} meta={doc.date}>
         <Line pin={doc.headerNotePin} />
       </Head>
       {/* A row is one pin, as in the logs. A pin from an older save can be any cell of its row. */}

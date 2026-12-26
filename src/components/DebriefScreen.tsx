@@ -22,11 +22,12 @@ import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, readTile } from './CaseSelect';
+import { Claim } from './Claim';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CopyNote, useCopyText } from './CopyText';
 import { Glossed, Term } from './Glossary';
-import { PixelMintLogo } from './PixelMintIcons';
+import { MintLogo } from './MintIcons';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
 import { NewSouvenir } from './Souvenirs';
@@ -43,9 +44,9 @@ interface DebriefScreenProps {
   onOpenIntake: () => void;
 }
 
-/** A stamp in the margin. The words match the ones the committee used while it read. */
+/** The stamp on each marked paper */
 const MARKS = {
-  held: 'Held up',
+  held: 'Caught',
   partly: 'Not quite',
   missed: 'Missed',
   wrong: 'False alarm',
@@ -103,11 +104,20 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   ]);
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));
   const evidenceMap = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
-  const ownWords = (finding: PlayerFinding) => (
-    <p className="marked__own">
-      <strong>You wrote:</strong> “{claimMap.get(finding.claimPartId)}” But “
-      {evidenceMap.get(finding.evidencePartId)}”
-    </p>
+  const told = (claimPartId: string, isVoid?: boolean) => (
+    <Claim isVoid={isVoid}>
+      <span className="visually-hidden">They told us: </span>
+      {claimMap.get(claimPartId)}
+    </Claim>
+  );
+  const ownWords = (finding: PlayerFinding, isVoid?: boolean) => (
+    <>
+      {told(finding.claimPartId, isVoid)}
+      <p className="proof">
+        <span className="visually-hidden">You wrote: </span>
+        {evidenceMap.get(finding.evidencePartId)}
+      </p>
+    </>
   );
 
   const wrongVerdict = evaluation.verdictAlignment === 'misaligned';
@@ -178,7 +188,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
       <header className="home__head home__head--small">
         <div className="home__sign">
-          <PixelMintLogo size={34} />
+          <MintLogo size={34} />
           <span className="home__name">PaperMint</span>
         </div>
         <div className="home__actions">
@@ -237,7 +247,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             of 100
           </span>
           <span
-            className={`debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
+            className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
             aria-hidden="true"
           >
             {scoreGrade(normalizedScore)}
@@ -305,7 +315,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <h2 id="points-heading" className="section-title">
           Your report, marked
         </h2>
-        <ul className="marks paper-surface">
+        <ul className="marks">
           {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes }) => (
             <Marked
               key={playerFinding.id}
@@ -313,6 +323,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
               said={playerFinding.confidence}
               title={solutionFinding.title}
+              exhibits={ownWords(playerFinding, true)}
               notes={notes}
             >
               <Explained
@@ -330,9 +341,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
               said={playerFinding.confidence}
               title={solutionFinding.title}
+              exhibits={ownWords(playerFinding)}
               notes={issues}
             >
-              {ownWords(playerFinding)}
               <Explained
                 finding={solutionFinding}
                 playerFinding={playerFinding}
@@ -342,7 +353,20 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </Marked>
           ))}
           {missed.map((finding) => (
-            <Marked key={finding.id} mark="missed" points={outOf(0, MAX_FINDING_POINTS)} title={finding.title}>
+            <Marked
+              key={finding.id}
+              mark="missed"
+              points={outOf(0, MAX_FINDING_POINTS)}
+              title={finding.title}
+              exhibits={
+                <>
+                  {told(finding.claimPartId)}
+                  <p className="hole hole--torn">
+                    This stayed empty. {evidenceMap.get(finding.evidencePartId)}
+                  </p>
+                </>
+              }
+            >
               <Explained finding={finding} verdict={submission.verdict} sourceNames={sourceNames} />
             </Marked>
           ))}
@@ -352,9 +376,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               mark="wrong"
               points={`−${penaltyPoints}`}
               said={playerFinding.confidence}
-              title={evidenceMap.get(playerFinding.evidencePartId)}
+              title={`Your finding ${state.findings.indexOf(playerFinding) + 1}`}
+              exhibits={ownWords(playerFinding)}
             >
-              {ownWords(playerFinding)}
               <p>{reason}</p>
               <p className="marked__pins">
                 Your pins:{' '}
@@ -406,18 +430,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             )}
           </Marked>
 
-          <li className="marked marked--total">
-            <strong className="marked__points">
-              {outOf(evaluation.totalScore, evaluation.maxPossibleScore)}
-            </strong>
-            <div className="marked__text">
+          <li className="marked marked--total paper-surface">
+            <header className="marked__head">
               <h3>Total</h3>
-              <p>
-                Shown as a score out of 100
-                {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}.
-                {evaluation.totalScore === 0 && ' A total never goes below 0.'}
-              </p>
-            </div>
+              <strong className="marked__points">
+                {outOf(evaluation.totalScore, evaluation.maxPossibleScore)}
+              </strong>
+            </header>
+            <p>
+              Shown as a score out of 100
+              {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}.
+              {evaluation.totalScore === 0 && ' A total never goes below 0.'}
+            </p>
           </li>
         </ul>
       </section>
@@ -435,7 +459,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             {earlyShowings.map(({ person, reaction, question, documentIds, recovered }) => (
               <article key={`${person.id}:${reaction.id}`} className="early-paper paper-surface">
                 <div className="early-paper__face">
-                  <Portrait look={person.look} mood="reading" />
+                  <Portrait look={person.look} />
                 </div>
                 <div>
                   <h3>{person.name}</h3>
@@ -571,30 +595,31 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
 };
 
-/** One line of the marked report: the stamp and the points in the margin, and the reasons beside them. */
+/** One paper of the marked report: the stamp with the points, what was said and shown, and the reasons. */
 const Marked: React.FC<{
   mark: keyof typeof MARKS;
   points: string;
   said?: Confidence;
-  title: React.ReactNode;
+  title: string;
+  exhibits?: React.ReactNode;
   notes?: readonly string[];
   children?: React.ReactNode;
-}> = ({ mark, points, said, title, notes = [], children }) => (
-  <li className="marked">
-    <div className="marked__margin">
-      <span className={`marked__stamp marked__stamp--${mark}`}>{MARKS[mark]}</span>
-      <strong className="marked__points">{points}</strong>
-      {said && <span className="marked__said">You said: {said}</span>}
-    </div>
-    <div className="marked__text">
+}> = ({ mark, points, said, title, exhibits, notes = [], children }) => (
+  <li className="marked paper-surface">
+    <header className="marked__head">
       <h3>{title}</h3>
-      {notes.map((note) => (
-        <p key={note} className="marked__note">
-          {note}
-        </p>
-      ))}
-      {children}
-    </div>
+      <span className={`ink marked__stamp marked__stamp--${mark}`}>
+        {MARKS[mark]} <span className="marked__points">{points}</span>
+      </span>
+    </header>
+    {exhibits}
+    {said && <p className="marked__said">You said: {said}</p>}
+    {notes.map((note) => (
+      <p key={note} className="marked__note">
+        {note}
+      </p>
+    ))}
+    {children}
   </li>
 );
 

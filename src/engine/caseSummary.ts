@@ -5,7 +5,6 @@ import type { CaseDefinition } from './types';
 const SUMMARY_FIELDS = [
   'id',
   'isShort',
-  'isFunny',
   'title',
   'clientOrganisation',
   'clientSector',

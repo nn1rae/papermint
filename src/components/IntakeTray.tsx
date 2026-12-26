@@ -10,7 +10,10 @@ import {
   rulesAfter,
   saveIntakeBest,
 } from '../engine/intake';
-import { PixelMintLogo } from './PixelMintIcons';
+import { Autograph, Crest } from './Artwork';
+import { Hologram } from './Hologram';
+import { MintLogo } from './MintIcons';
+import { InkSeal } from './Postmark';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { HiddenButton } from './Secrets';
 
@@ -30,6 +33,14 @@ function startShift() {
     over: false,
   };
 }
+
+const RubberStamp: React.FC = () => (
+  <svg className="intake__tool" viewBox="0 0 120 150" aria-hidden="true">
+    <path d="M60 4a25 25 0 0 1 17 43c-6 6-8 20-7 40H50c1-20-1-34-7-40A25 25 0 0 1 60 4z" />
+    <path d="M18 87h84a8 8 0 0 1 8 8v28H10V95a8 8 0 0 1 8-8z" />
+    <path d="M6 123h108v14H6z" />
+  </svg>
+);
 
 interface IntakeTrayProps {
   onShowSettings: () => void;
@@ -106,7 +117,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
     <main className="home intake" aria-labelledby="intake-title">
       <header className="home__head home__head--small">
         <div className="home__sign">
-          <PixelMintLogo size={34} />
+          <MintLogo size={34} />
           <span className="home__name">PaperMint</span>
         </div>
         <div className="home__actions">
@@ -124,14 +135,23 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
           The intake tray
         </h1>
         {!over && (
-          <p>
-            Sorted <strong>{score}</strong>, best {best}. Mistakes: {mistakes} of {MAX_MISTAKES}.
-          </p>
+          <div className="intake__ticket paper-surface">
+            <p>
+              Sorted <strong>{score}</strong>, best {best}. Mistakes: {mistakes} of {MAX_MISTAKES}.
+            </p>
+            {/* A mistake punches a hole in the ticket. */}
+            <span className="intake__marks" aria-hidden="true">
+              {Array.from({ length: MAX_MISTAKES }, (_, i) => (
+                <i key={i} className={i < mistakes ? 'intake__punched' : undefined} />
+              ))}
+            </span>
+          </div>
         )}
       </div>
 
       {over ? (
         <section className="intake__end paper-surface" role="status">
+          <InkSeal />
           <h2>Shift over</h2>
           <p className="display-hero">{score}</p>
           <p>
@@ -152,6 +172,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
         <>
           <div className="intake__desk">
             <section className="intake__rules paper-surface" aria-labelledby="intake-rules-title">
+              <InkSeal />
               <h2 id="intake-rules-title">House rules</h2>
               <ol>
                 {rules.map((rule) => (
@@ -170,37 +191,60 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
               </span>
             </section>
 
-            <article
-              key={done}
-              className={`intake__form paper-surface${answeredRight ? ' intake__form--gone' : ''}`}
-            >
-              <p className="mono-timestamp">Today is {formatDay(today)}</p>
-              <h2>{file.supplier}</h2>
-              <p>{file.service}</p>
-              <ul>
-                {file.lines.map((line) => {
-                  const mark =
-                    answer &&
-                    (line.ruleId === file.brokenRuleId
-                      ? 'broken'
-                      : line.ruleId === answer.choice
-                        ? 'fine'
-                        : undefined);
-                  return (
-                    <li key={line.ruleId}>
-                      <button
-                        type="button"
-                        className={mark ? `intake__line--${mark}` : undefined}
-                        aria-disabled={Boolean(answer)}
-                        onClick={(e) => choose(line.ruleId, e.currentTarget)}
-                      >
-                        <span>{line.label}</span>
-                        <strong>{line.value}</strong>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+            <article className="intake__form">
+              <div className="intake__pile">
+                <div
+                  key={done}
+                  className={`intake__paper${answeredRight ? ' intake__paper--gone' : ''}${
+                    answer?.choice ? ' intake__paper--back' : ''
+                  }`}
+                >
+                  <Crest />
+                  <h2>{file.supplier}</h2>
+                  <p className="intake__service">{file.service}</p>
+                  <p className="ink">Today is {formatDay(today)}</p>
+                  <ul>
+                    {file.lines.map((line) => {
+                      const mark =
+                        answer &&
+                        (line.ruleId === file.brokenRuleId
+                          ? 'broken'
+                          : line.ruleId === answer.choice
+                            ? 'fine'
+                            : undefined);
+                      return (
+                        <li key={line.ruleId}>
+                          <button
+                            type="button"
+                            className={mark ? `intake__line--${mark}` : undefined}
+                            aria-disabled={Boolean(answer)}
+                            onClick={(e) => choose(line.ruleId, e.currentTarget)}
+                          >
+                            <span>{line.label}</span>
+                            <strong>{line.value}</strong>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {/* Good or bad, every form wears the same sticker. */}
+                  <Hologram shape="seal" word="CERTIFIED" />
+                  <Autograph />
+                  {answeredRight && (
+                    <>
+                      <span className="ink intake__stamp" aria-hidden="true">
+                        {answer?.choice ? 'Sent back' : 'Passed'}
+                      </span>
+                      <RubberStamp />
+                    </>
+                  )}
+                  <HiddenButton
+                    secret="doodle"
+                    label="A folded corner"
+                    className="intake__corner"
+                  />
+                </div>
+              </div>
               <button
                 ref={passRef}
                 type="button"
@@ -208,29 +252,17 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 aria-disabled={Boolean(answer)}
                 onClick={(e) => choose(null, e.currentTarget)}
               >
+                <RubberStamp />
                 Pass this file
               </button>
               {answer?.mistake && (
                 <div className="intake__mistake" role="alert">
                   <p>{answer.mistake}</p>
-                  <button type="button" className="btn-slate" autoFocus onClick={nextFile}>
+                  <button type="button" className="btn-mint" autoFocus onClick={nextFile}>
                     {mistakes === MAX_MISTAKES ? 'End the shift' : 'Next file'}
                   </button>
                 </div>
               )}
-              {answeredRight && (
-                <span
-                  className={`intake__stamp${answer?.choice ? ' intake__stamp--back' : ''}`}
-                  aria-hidden="true"
-                >
-                  {answer?.choice ? 'Sent back' : 'Passed'}
-                </span>
-              )}
-              <HiddenButton
-                secret="doodle"
-                label="A folded corner"
-                className="intake__corner"
-              />
             </article>
           </div>
         </>

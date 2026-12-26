@@ -2,7 +2,6 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const CASE_14: CaseDefinition = {
   "id": "tithewright-rowkeeper-2028",
-  "isFunny": true,
   "title": "The Marrow Is Under Guard",
   "clientOrganisation": "Quadderby Giant Vegetable Society",
   "clientSector": "Giant vegetable championship",

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
+import { MintLeaf } from './MintIcons';
 
 export type BurstKind = 'pin' | 'leaf' | 'tea' | 'spark';
 export type ChipTone = 'mint' | 'amber' | 'white';
@@ -22,8 +23,8 @@ const BURST_EVENT = 'papermint:burst';
 const CHIP_EVENT = 'papermint:chip';
 
 /**
- * Triggers a brief Stardew-style pixel sparkle/leaf micro-burst at screen coordinates.
- * Lives in a separate overlay portal so document DOM remains 100% neutral.
+ * Throws a few small pieces of foil and paper into the air at a point on the screen.
+ * They live in a layer of their own, so the papers themselves never show what was pressed.
  */
 export function emitMintBurst(x: number, y: number, kind: BurstKind = 'pin'): void {
   if (typeof window === 'undefined') return;
@@ -31,10 +32,7 @@ export function emitMintBurst(x: number, y: number, kind: BurstKind = 'pin'): vo
   window.dispatchEvent(new CustomEvent<BurstDetail>(BURST_EVENT, { detail: { x, y, kind } }));
 }
 
-/**
- * Shows a small word that rises from a point (Pinned, Linked, 2 slots spent)
- * rising with elastic bounce from an interaction point.
- */
+/** Shows a small stamp that rises from a point (Pinned, Linked, 2 slots spent). */
 export function emitFloatingChip(
   x: number,
   y: number,
@@ -77,17 +75,18 @@ interface AmbientLeaf {
   phase: number;
 }
 
-const LEAF_COUNT = 8;
+const LEAF_COUNT = 6;
+/** Every second one is a scrap of paper. */
+const isScrap = (i: number) => i % 2 === 1;
 /** How close a click must be to catch a leaf, in pixels. */
 const CATCH_REACH = 30;
 const GUST_KEYS =
   'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
 
 /**
- * Stardew-inspired living desk layer:
- * 1. Quiet drifting pixel mint leaves that physically sway & swirl away from
- *    the player's cursor wake (like brushing through grass).
- * 2. Transient pixel micro-bursts on tactile actions (pinning, logo rustle, tea clink).
+ * The small things that move over the desk:
+ * 1. A few leaves of gold foil and scraps of cut paper, which drift by and shy away from the pointer.
+ * 2. Short bursts and stamps for what the player just did.
  */
 export const ReactiveWorldLayer: React.FC = () => {
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
@@ -110,8 +109,8 @@ export const ReactiveWorldLayer: React.FC = () => {
     leavesRef.current = Array.from({ length: LEAF_COUNT }, (_, i) => ({
       x: (w / LEAF_COUNT) * i + Math.random() * 80,
       y: Math.random() * h,
-      vx: 0.14 + Math.random() * 0.16,
-      vy: 0.18 + Math.random() * 0.18,
+      vx: 0.08 + Math.random() * 0.1,
+      vy: 0.1 + Math.random() * 0.1,
       rot: Math.random() * 360,
       vrot: (Math.random() - 0.5) * 0.45,
       scale: 0.8 + Math.random() * 0.45,
@@ -135,9 +134,10 @@ export const ReactiveWorldLayer: React.FC = () => {
 
     // A leaf shies away from the pointer, so catching one takes a quick hand.
     const onClick = (e: MouseEvent) => {
-      const leaf = leavesRef.current.find(
-        ({ x, y }) => Math.hypot(x + 6 - e.clientX, y + 6 - e.clientY) < CATCH_REACH
+      const caught = leavesRef.current.findIndex(
+        ({ x, y }) => Math.hypot(x + 7 - e.clientX, y + 7 - e.clientY) < CATCH_REACH
       );
+      const leaf = leavesRef.current[caught];
       // A click from the keyboard has no detail and no real position.
       if (!leaf || e.detail === 0) return;
       // The leaves are hidden while something is open to read.
@@ -146,7 +146,7 @@ export const ReactiveWorldLayer: React.FC = () => {
       leaf.x = Math.random() * window.innerWidth;
       soundEngine.playLeafRustle();
       emitMintBurst(e.clientX, e.clientY, 'leaf');
-      emitFloatingChip(e.clientX, e.clientY - 10, 'Caught a leaf', 'mint');
+      emitFloatingChip(e.clientX, e.clientY - 10, isScrap(caught) ? 'Caught a scrap' : 'Caught a leaf', 'mint');
     };
 
     let keys: string[] = [];
@@ -179,13 +179,13 @@ export const ReactiveWorldLayer: React.FC = () => {
       const m = mouseRef.current;
 
       leavesRef.current.forEach((leaf, idx) => {
-        // Gentle botanical breeze drift
+        // The air over the desk is almost still.
         const breezeX = Math.sin(tick * 0.9 + leaf.phase) * 0.04;
         leaf.vx += breezeX * 0.15;
         leaf.vx *= 0.97;
-        leaf.vy = leaf.vy * 0.96 + 0.012;
+        leaf.vy = leaf.vy * 0.96 + 0.007;
 
-        // Cursor wake displacement ("walking through grass" physics!)
+        // The pointer pushes them aside.
         if (m.active) {
           const dx = leaf.x - m.x;
           const dy = leaf.y - m.y;
@@ -198,7 +198,6 @@ export const ReactiveWorldLayer: React.FC = () => {
           }
         }
 
-        // Clamp velocity so motion always feels calm and organic
         leaf.vx = Math.max(-4.5, Math.min(4.5, leaf.vx));
         leaf.vy = Math.max(-3.5, Math.min(4.5, leaf.vy));
         leaf.vrot *= 0.94;
@@ -243,10 +242,10 @@ export const ReactiveWorldLayer: React.FC = () => {
 
   useEffect(() => {
     const palettes: Record<BurstKind, string[]> = {
-      pin: ['#8be3c2', '#2f9d78', '#fdf8ec', '#f0b63a'],
-      leaf: ['#8be3c2', '#2f9d78', '#0b5743', '#fdf8ec'],
-      tea: ['#fdf8ec', '#d9f5ea', '#8be3c2', '#e8dcc0'],
-      spark: ['#f0b63a', '#8be3c2', '#fdf8ec', '#2f9d78'],
+      pin: ['#8f80ff', '#5746d6', '#f1ead8', '#c9c2ff'],
+      leaf: ['#e3cb96', '#a37d3e', '#f1ead8', '#c99f58'],
+      tea: ['#f1ead8', '#dfe3ea', '#c9c2ff', '#dcd4c1'],
+      spark: ['#e3cb96', '#8f80ff', '#f1ead8', '#5746d6'],
     };
 
     const onBurst = (evt: Event) => {
@@ -312,18 +311,18 @@ export const ReactiveWorldLayer: React.FC = () => {
           }}
           className="ambient-mint-leaf"
         >
-          <svg viewBox="0 0 10 10" width="12" height="12" shapeRendering="crispEdges">
-            <rect x="5" y="1" width="3" height="2" fill="#3cffd0" />
-            <rect x="3" y="3" width="5" height="3" fill="#24c99b" />
-            <rect x="2" y="5" width="4" height="2" fill="#189370" />
-            <rect x="6" y="2" width="1" height="1" fill="#d9fff4" />
-            <rect x="1" y="7" width="2" height="1" fill="#3cffd0" />
-          </svg>
+          {isScrap(i) ? (
+            <svg viewBox="0 0 14 14" width="13" height="13">
+              <path d="M1 3l11-2 1 8-6 1-5 3z" fill="#dcd4c1" />
+            </svg>
+          ) : (
+            <MintLeaf size={15} />
+          )}
         </div>
       ))}
     </div>
     <div className="reactive-world-layer" aria-hidden="true">
-      {/* Transient pixel sparkle/petal bursts */}
+      {/* Pieces of foil and paper */}
       {bursts.map((p) => (
         <span
           key={p.id}
@@ -342,7 +341,7 @@ export const ReactiveWorldLayer: React.FC = () => {
         />
       ))}
 
-      {/* Balatro-style floating micro-chips */}
+      {/* What the player just did, as a stamp */}
       {chips.map((c) => (
         <span
           key={c.id}

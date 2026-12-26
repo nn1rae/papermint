@@ -13,8 +13,10 @@ import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
+import { kindLabel, Sketch, Sticker } from './Artwork';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
+import { InkSeal } from './Postmark';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
@@ -72,6 +74,10 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     const paper = document
       .querySelector(`[data-doc-id="${request.documentId}"]`)
       ?.closest<HTMLElement>('.paper-spot');
+    // Its place can be half off the screen of a phone.
+    if (paper && paper.getBoundingClientRect().bottom > 0) {
+      paper.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     if (!paper || prefersReducedMotion()) return;
     const to = paper.getBoundingClientRect();
     const x = request.from.left - to.left;
@@ -114,9 +120,19 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           </h3>
           <p className="slip__detail">{req.description}</p>
           <p className="slip__from">{req.providerName}</p>
+          {delivered && (
+            <span className="ink slip__done" aria-hidden="true">
+              Delivered
+            </span>
+          )}
         </div>
         <div className="slip__stub">
           <span className="slip__cost">
+            <span className="slot-marks" aria-hidden="true">
+              {Array.from({ length: req.slotCost }, (_, i) => (
+                <i key={i} className={delivered ? 'is-punched' : undefined} />
+              ))}
+            </span>
             {delivered ? 'On your desk' : `${req.slotCost} slot${req.slotCost === 1 ? '' : 's'}`}
           </span>
           <button
@@ -162,6 +178,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
       {isFirstCase && state.findings.length === 0 && (
         <section className="first-steps paper-surface" aria-labelledby="first-steps-heading">
+          <InkSeal />
           <h2 id="first-steps-heading">Your first case, in three steps</h2>
           <ol>
             <li>
@@ -188,14 +205,15 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
               On your desk
             </h2>
             <p className="section-subtitle">
-              Reading is free. Open any file, and select a line to pin it.
+              Every one of these looks official. Reading is free: open a file, and select a line to
+              pin it.
               {isFirstFullCase &&
-                ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}
+                ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}{' '}
+              <strong>
+                {openedCount} of {unlockedDocs.length} opened
+              </strong>
             </p>
           </div>
-          <span className="quiet-meta-pill">
-            {openedCount} of {unlockedDocs.length} opened
-          </span>
         </div>
 
         {tools.length > 0 && (
@@ -214,32 +232,29 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             const isOpened = openedSet.has(doc.id);
             const pinned = countPinned(doc, pinnedIds);
             return (
-              <li key={doc.id} className="paper-spot">
-                {/* The look goes by the type of the file only, so it says nothing about the contents. */}
+              // The look goes by the type of the file only, so it says nothing about the contents.
+              <li key={doc.id} className={`paper-spot kind--${doc.kind}`}>
                 <button
                   type="button"
                   className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
                   data-doc-id={doc.id}
+                  data-lean="7"
                   onPointerEnter={() => soundEngine.playHoverPaper()}
                   onClick={() => onOpenDocument(doc)}
                 >
                   <span className="paper__head">
-                    <span>{doc.code}</span>
-                    <span className="paper__status">{isOpened ? 'Opened' : 'Unread'}</span>
+                    <span className="paper__code">{doc.code}</span>
+                    <span className="paper__type">{kindLabel(doc)}</span>
+                    {pinned > 0 && <span className="ink paper__pins">{pinned} pinned</span>}
                   </span>
-                  <span className="paper__type">{doc.categoryLabel}</span>
                   <span className="paper__title">{doc.title}</span>
-                  <span className="paper__subtitle">{doc.subtitle}</span>
-                  <span className="paper__foot">
-                    <span>{doc.date}</span>
-                    <span>{pinned > 0 ? `${pinned} pinned` : `${readingMinutes(doc)} min`}</span>
+                  <span className="visually-hidden">{doc.subtitle}</span>
+                  <span className="paper__date">{doc.date}</span>
+                  <Sketch kind={doc.kind} />
+                  <span className="paper__state">
+                    {isOpened ? 'Opened' : `Unread · ${readingMinutes(doc)} min`}
                   </span>
-                  <span className="paper__art" aria-hidden="true" />
-                  <span className="paper__flags" aria-hidden="true">
-                    {Array.from({ length: Math.min(pinned, 6) }, (_, i) => (
-                      <i key={i} />
-                    ))}
-                  </span>
+                  <Sticker kind={doc.kind} />
                 </button>
               </li>
             );

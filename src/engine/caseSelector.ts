@@ -109,7 +109,7 @@ export function recordFirstResult(
   return saveCaseResult(caseId, result);
 }
 
-const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white'] as const;
+const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white', 'slate'] as const;
 export type FolderColour = (typeof FOLDER_COLOURS)[number];
 
 /** The cases of the same length, which share a drawer. */

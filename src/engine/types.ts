@@ -402,8 +402,6 @@ export interface CaseDefinition {
   isDemo?: boolean;
   /** A one-day case with a handful of papers, for a quick game. */
   isShort?: boolean;
-  /** Puts a red FUNNY stamp on the case folder. */
-  isFunny?: boolean;
   title: string;
   clientOrganisation: string;
   clientSector: string;

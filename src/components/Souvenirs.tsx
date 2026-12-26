@@ -60,12 +60,27 @@ const Souvenir: React.FC<SouvenirProps> = ({ id, open, onToggle, ignoreClick, ..
   );
 };
 
+/** Every souvenir is cast in gold: this turns the light and dark of its colours into metal. */
+const GoldCast: React.FC = () => (
+  <svg width="0" height="0" className="gold-cast" aria-hidden="true">
+    <filter id="gold-cast" colorInterpolationFilters="sRGB">
+      <feColorMatrix values=".3 .55 .15 0 0 .3 .55 .15 0 0 .3 .55 .15 0 0 0 0 0 1 0" />
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues=".05 .33 .66 .88 .98" />
+        <feFuncG type="table" tableValues=".07 .27 .51 .78 .93" />
+        <feFuncB type="table" tableValues=".19 .25 .27 .55 .78" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+);
+
 /** The souvenir that a case has just brought in. */
 export const NewSouvenir: React.FC<{ caseId: string }> = ({ caseId }) => {
   const [open, setOpen] = useState(false);
   if (!SOUVENIRS[caseId]) return null;
   return (
     <div className="new-souvenir">
+      <GoldCast />
       <Souvenir id={caseId} open={open} onToggle={() => setOpen(!open)} />
       <span role="status">{open ? SOUVENIRS[caseId].line : SOUVENIRS[caseId].name}</span>
     </div>
@@ -211,6 +226,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
 
   return (
     <div className="souvenir-shelf">
+      <GoldCast />
       <ul ref={shelf} aria-label="Souvenirs from your clients">
         {owned.map((id) => (
           <li key={id} data-souvenir={id}>

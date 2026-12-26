@@ -293,7 +293,7 @@ const Verdict: React.FC<{
                   onUpdateDraft({ draftVerdict: option.value });
                 }}
               >
-                <b>{option.title}</b>
+                <b className="ink">{option.title}</b>
                 <small>{option.means}</small>
               </button>
             );

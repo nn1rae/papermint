@@ -100,7 +100,7 @@ export const SELWYN: Colleague = {
 };
 export const NOOR: Colleague = {
   name: 'Noor Haddad',
-  role: 'Office Manager',
+  role: 'Office manager',
   look: { skin: 3, hair: 'waves', tone: 'black', top: 'cardigan', colour: 'mustard', extra: 'earrings' },
 };
 export const WILBUR: Colleague = {

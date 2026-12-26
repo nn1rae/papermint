@@ -1530,7 +1530,7 @@ for (const width of [360, 1280]) {
     await page.goto('/');
     const record = page.getByRole('region', { name: 'Your track record' });
     const inbox = page.getByRole('region', { name: 'Emails from past clients' });
-    const souvenirs = record.getByRole('list', { name: 'Souvenirs from your clients' });
+    const souvenirs = page.getByRole('list', { name: 'Souvenirs from your clients' });
     const finish = async (caseId: string) => {
       await page.locator(`[data-case-id="${caseId}"]`).click();
       await startWork(page);

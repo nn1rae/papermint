@@ -45,12 +45,30 @@ type Point = { x: number; y: number };
 /** The head of the pin that holds a card */
 const pinHead = (pin: Point): Point => ({ x: pin.x + CARD.width / 2, y: pin.y + 3 });
 
-/** A string that hangs a little between two pins, and the lowest point of it. */
+/** A string between two pins, and the point where its label hangs. A long string hangs lower. */
 const hang = (a: Point, b: Point) => {
-  const sag = Math.min(34, 4 + Math.hypot(b.x - a.x, b.y - a.y) * 0.03);
+  const sag = Math.min(58, Math.hypot(b.x - a.x, b.y - a.y) ** 2 / 5000);
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   return { d: `M${a.x} ${a.y}Q${mid.x} ${mid.y + sag * 2} ${b.x} ${b.y}`, x: mid.x, y: mid.y + sag };
 };
+
+/** The head of a pin, seen from above */
+const PIN_HEAD = (
+  <radialGradient id="pin-head" cx=".35" cy=".3" r=".78">
+    <stop offset="0" stopColor="#cfc7ff" />
+    <stop offset=".45" stopColor="#5746d6" />
+    <stop offset="1" stopColor="#2c2090" />
+  </radialGradient>
+);
+
+/** The thread between two cards, over its own shadow */
+const Thread: React.FC<{ d: string; isNew?: boolean }> = ({ d, isNew = false }) => (
+  <g className={isNew ? 'string string--new' : 'string'}>
+    <path className="string__shadow" d={d} pathLength="1" />
+    <path className="string__line" d={d} pathLength="1" />
+    <path className="string__twist" d={d} />
+  </g>
+);
 
 export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   caseDef,
@@ -118,6 +136,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   useScreenFocus(String(pins.length));
 
   const strips = usePinStrips(caseDef, pins);
+  const kinds = new Map(strips.map((strip) => [strip.id, strip.kind]));
   const pinMap = new Map(pins.map((p) => [p.pinId, p]));
   const selected = selectedPinIds.filter((id) => pinMap.has(id));
   const findingsWith = (pinId: string) =>
@@ -283,6 +302,19 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
   const pulledFrom = linkFrom && stringEnd ? pinMap.get(linkFrom) : undefined;
 
+  const selectionTools = selected.length > 0 && (
+    <>
+      {!isReadOnly && (
+        <button type="button" className="btn-mint" onClick={() => onDraftFindingFromPins(selected)}>
+          Write a finding with {selected.length} pin{selected.length === 1 ? '' : 's'}
+        </button>
+      )}
+      <button type="button" className="btn-slate" onClick={() => setSelectedPinIds([])}>
+        Clear selection
+      </button>
+    </>
+  );
+
   return (
     <section aria-labelledby="board-heading" className="board">
       <div aria-live="polite" className="visually-hidden">
@@ -302,16 +334,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
         {pins.length > 0 && (
           <div className="board__actions">
-            {selected.length > 0 && !isReadOnly && (
-              <button type="button" className="btn-mint" onClick={() => onDraftFindingFromPins(selected)}>
-                Write a finding with {selected.length} pin{selected.length === 1 ? '' : 's'}
-              </button>
-            )}
-            {selected.length > 0 && (
-              <button type="button" className="btn-slate" onClick={() => setSelectedPinIds([])}>
-                Clear selection
-              </button>
-            )}
+            {viewMode === 'list' && selectionTools}
             {!isReadOnly && (
               <button type="button" className="btn-slate" onClick={onAddGroup}>
                 New group
@@ -334,7 +357,17 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       </div>
 
       {pins.length === 0 ? (
-        <div className="paper-surface board__empty">
+        <div className="board__frame board__empty">
+          <div className="board__gaps" aria-hidden="true">
+            <span className="hole" />
+            <span className="hole" />
+            <svg viewBox="0 0 740 330">
+              {PIN_HEAD}
+              <Thread d="M158 28C190 150 262 258 356 236C430 218 404 128 346 150C286 174 380 286 470 262C536 244 560 200 584 150" />
+              <circle cx="158" cy="28" r="10" fill="url(#pin-head)" />
+              <circle cx="584" cy="150" r="10" fill="url(#pin-head)" />
+            </svg>
+          </div>
           <h3>Nothing is pinned yet</h3>
           <p>
             Open a file on the desk, or meet somebody, and select a line. It lands here as a card. Then
@@ -343,15 +376,18 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
         </div>
       ) : viewMode === 'canvas' ? (
         <>
-          {linkFrom && !stringEnd && (
-            <p className="board__linking paper-surface">
-              <strong>Choose the card to link to.</strong>
-              <button type="button" className="quiet-text-btn" onClick={() => setLinkFrom(null)}>
-                Cancel [Esc]
-              </button>
-            </p>
-          )}
           <div className="board__frame">
+            {selected.length > 0 && !linkFrom && (
+              <div className="board__linking board__linking--tools paper-surface">{selectionTools}</div>
+            )}
+            {linkFrom && !stringEnd && (
+              <p className="board__linking paper-surface">
+                <strong>Choose the card to link to.</strong>
+                <button type="button" className="quiet-text-btn" onClick={() => setLinkFrom(null)}>
+                  Cancel [Esc]
+                </button>
+              </p>
+            )}
             <div
               className="board__view"
               role="group"
@@ -363,8 +399,14 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             >
               <div
                 ref={canvasRef}
-                className="board__felt"
-                style={{ width: BOARD_WIDTH, height: boardHeight, transform: `scale(${zoom})` }}
+                className="board__mat"
+                style={{
+                  width: BOARD_WIDTH,
+                  height: boardHeight,
+                  minWidth: `${100 / zoom}%`,
+                  minHeight: `${100 / zoom}%`,
+                  transform: `scale(${zoom})`,
+                }}
               >
                 {groups.map((group) => (
                   <div
@@ -434,7 +476,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       role="group"
                       aria-label={`${pin.sourceCode} ${pinPlace(pin)}`}
                       className={[
-                        'note',
+                        `note clipping kind--${kinds.get(pin.pinId)}`,
                         isSelected && 'note--selected',
                         linkFrom === pin.pinId && 'note--linking',
                         isDragging && 'note--dragging',
@@ -485,7 +527,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       </span>
                       <span className="note__text">{pin.text}</span>
                       {pin.note && <span className="note__note">{pin.note}</span>}
-                      {usedIn(pin.pinId) && <span className="strip__used">{usedIn(pin.pinId)}</span>}
+                      {usedIn(pin.pinId) && <span className="ink note__used">{usedIn(pin.pinId)}</span>}
                       <div className="note__tools">
                         {!isReadOnly && noteField(pin, 'note__field')}
                         <button
@@ -527,26 +569,35 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                     const to = pinMap.get(conn.toPinId);
                     if (!from || !to) return null;
                     return (
-                      <path
+                      <Thread
                         key={conn.id}
                         d={hang(pinHead(from), pinHead(to)).d}
-                        pathLength="1"
-                        className={oldConnectionIds.has(conn.id) ? 'string' : 'string string--new'}
+                        isNew={!oldConnectionIds.has(conn.id)}
                       />
                     );
                   })}
-                  {pulledFrom && stringEnd && (
-                    <path className="string" d={hang(pinHead(pulledFrom), stringEnd).d} />
-                  )}
+                  {pulledFrom && stringEnd && <Thread d={hang(pinHead(pulledFrom), stringEnd).d} />}
+                  {/* The strings end under the heads of the pins. */}
+                  {PIN_HEAD}
+                  {[...new Set(connections.flatMap((c) => [c.fromPinId, c.toPinId]))].map((id) => {
+                    const pin = pinMap.get(id);
+                    if (!pin) return null;
+                    const { x, y } = pinHead(pin);
+                    return <circle key={id} cx={x} cy={y} r="10" fill="url(#pin-head)" />;
+                  })}
                 </svg>
 
-                {connections.map((conn) => {
+                {connections.map((conn, i) => {
                   const from = pinMap.get(conn.fromPinId);
                   const to = pinMap.get(conn.toPinId);
                   if (!from || !to) return null;
                   const { x, y } = hang(pinHead(from), pinHead(to));
                   return (
-                    <div key={conn.id} className="tag" style={{ left: x, top: y }}>
+                    <div
+                      key={conn.id}
+                      className="tag"
+                      style={{ left: x, top: y, '--lean': `${[-4, 3, -2, 4][i % 4]}deg` } as React.CSSProperties}
+                    >
                       <input
                         type="text"
                         aria-label="Label on the string"
@@ -610,18 +661,21 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       ) : (
         /* The same cards in the order of the files. Phones start with this. */
         <ul className="board__list">
-          {strips.map(({ id, text, source }) => {
+          {strips.map(({ id, text, source, kind }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
             const links = linkedTo(id);
             return (
-              <li key={id} className={isSelected ? 'note note--flat note--selected' : 'note note--flat'}>
+              <li
+                key={id}
+                className={`note note--flat clipping kind--${kind}${isSelected ? ' note--selected' : ''}`}
+              >
                 <span className="strip__source">{source}</span>
                 <span className="note__text">{text}</span>
                 {pin.note && <span className="note__note">{pin.note}</span>}
-                {usedIn(id) && <span className="strip__used">{usedIn(id)}</span>}
+                {usedIn(id) && <span className="ink note__used">{usedIn(id)}</span>}
                 {links.length > 0 && (
-                  <span className="strip__used">
+                  <span className="note__links">
                     Linked to {links.map((other) => pinMap.get(other)?.contextLabel ?? other).join('; ')}
                   </span>
                 )}

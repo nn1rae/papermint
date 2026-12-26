@@ -20,11 +20,15 @@ import { readableTime } from '../engine/workday';
 import { AftermathEmail, EmailDialog } from './AftermathEmail';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
-import { PixelMintLogo } from './PixelMintIcons';
+import { CoverPicture } from './CoverPicture';
+import { PressableSeal } from './Hologram';
+import { GoldName, Masthead } from './Masthead';
+import { MintLogo } from './MintIcons';
+import { InkSeal, Postmark } from './Postmark';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
 import { Souvenirs } from './Souvenirs';
-import { Welcome } from './Welcome';
+import { Welcome, WelcomeLetter } from './Welcome';
 
 interface CaseSelectProps {
   cases: readonly CaseSummary[];
@@ -85,6 +89,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   }, [cases]);
 
   const onDesk = tiles.filter((t) => t.inProgress);
+  const isNew = !record && onDesk.length === 0;
   // Beside an open case there is room for them anyway.
   const inboxFirst = hasNews || onDesk.length > 0;
   // Finished folders go to the back of the drawer.
@@ -96,7 +101,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         Emails from past clients
       </h2>
       <p className="section-subtitle">How your verdicts turned out.</p>
-      <ul className="inbox-list paper-surface">
+      <ul className="inbox-list paper-surface kind--email">
         {inbox.map(({ caseDef, news, read }) => (
           <li key={caseDef.id}>
             <button
@@ -122,32 +127,38 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
   return (
     <main className="home" aria-labelledby="case-select-title">
-      <header className="home__head">
-        <div className="home__sign">
+      <Masthead className={isNew ? 'home__head--new' : ''}>
+        <div className="masthead__top">
           <span className="logo-perch">
-            <PixelMintLogo size={62} />
+            <MintLogo size={40} />
             <Ladybird />
           </span>
-          <div>
-            <h1 id="case-select-title" className="display-hero">
-              PaperMint
-            </h1>
-            <p className="whisper-eyebrow">Third-party risk investigations</p>
+          <p className="masthead__trade">Third-party risk investigations</p>
+          <div className="home__actions">
+            <button
+              type="button"
+              className="btn-slate"
+              onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+            >
+              Pick one for me
+            </button>
+            <button type="button" className="btn-slate" onClick={onShowSettings}>
+              Settings
+            </button>
           </div>
         </div>
-        <div className="home__actions">
-          <button
-            type="button"
-            className="btn-slate"
-            onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
-          >
-            Pick one for me
-          </button>
-          <button type="button" className="btn-slate" onClick={onShowSettings}>
-            Settings
-          </button>
-        </div>
-      </header>
+        <h1 id="case-select-title" className="gold-title masthead__name">
+          <GoldName />
+        </h1>
+        {isNew ? (
+          <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])} />
+        ) : (
+          <p className="masthead__motto">
+            It looks official. <em>Prove it.</em>
+          </p>
+        )}
+        <PressableSeal shape="seal" word="CERTIFIED" className="masthead__seal" />
+      </Masthead>
 
       {badLink && (
         <p role="alert" className="saved-note">
@@ -155,9 +166,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </p>
       )}
 
-      {!record && onDesk.length === 0 && (
-        <Welcome onStart={() => onChooseCase(cases.find((c) => c.isShort) ?? cases[0])} />
-      )}
+      {isNew && <WelcomeLetter />}
 
       {(onDesk.length > 0 || (inboxFirst && inboxSection)) && (
         <div className="home__pair">
@@ -183,6 +192,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       {record && (
         <section aria-labelledby="track-record-heading" className="career">
           <div className="pass paper-surface">
+            <InkSeal />
             <h2 id="track-record-heading" className="pass__title">
               Your track record
             </h2>
@@ -221,7 +231,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           <div className="career__notes">
             {note && <ColleagueQuote note={note} />}
             {record.weakSpots.length > 0 && (
-              <div data-testid="weak-spots" className="weak-spots">
+              <div data-testid="weak-spots" className="weak-spots paper-surface">
                 <h3>What to work on</h3>
                 <ul>
                   {record.weakSpots.map((spot) => (
@@ -231,7 +241,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               </div>
             )}
           </div>
-          <Souvenirs caseIds={completedIds} />
         </section>
       )}
 
@@ -253,7 +262,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       <CaseDrawer
         id="quick"
         heading="Five-minute cases"
-        about="One day, two slots, a few files."
+        about="One day, two slots, a few files. Something is missing from every one of them."
         tiles={drawer.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
@@ -279,6 +288,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
+      {record && <Souvenirs caseIds={completedIds} />}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />
@@ -355,48 +365,33 @@ const CaseDrawer: React.FC<{
   );
 };
 
+/** A case is a large stamp, engraved in the ink of its paper. A piece is missing until it is solved. */
 export const CaseFolder: React.FC<{
   tile: CaseTile;
   onChooseCase: (caseDef: CaseSummary) => void;
-}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder }, onChooseCase }) => {
-  const colour = `color-tile--${folder}`;
-  return (
-    <button
-      type="button"
-      className="case-folder"
-      data-case-id={caseDef.id}
-      onClick={() => onChooseCase(caseDef)}
-    >
-      <span
-        className={`case-folder__tab ${colour}`}
-        style={{ '--tab-step': (number - 1) % 3 } as React.CSSProperties}
-      >
-        {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
+}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder }, onChooseCase }) => (
+  <button
+    type="button"
+    className="case-folder"
+    data-case-id={caseDef.id}
+    data-lean="7"
+    onClick={() => onChooseCase(caseDef)}
+  >
+    <span className={`case-folder__body color-tile--${folder}`}>
+      <span className="case-folder__value">
+        <span>
+          {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
+        </span>
+        <span>{caseDef.isShort ? '5 min' : '5 days'}</span>
       </span>
-      <span className="case-folder__sheet" aria-hidden="true" />
-      <span className={`case-folder__body ${colour}`}>
+      <CoverPicture caseId={caseDef.id} solved={done} />
+      <span className="case-folder__words">
         <span className="case-folder__title">{caseDef.title}</span>
-        <span className="case-folder__client">
-          {caseDef.clientOrganisation}. {caseDef.clientSector}.
-        </span>
-        <span className="case-folder__topic">
-          <strong>To check:</strong> {caseDef.proposedService}
-        </span>
+        <span className="case-folder__client">{caseDef.clientOrganisation}</span>
+        {inProgress && <span className="ink">In progress</span>}
         {progress && <span className="case-folder__progress">{progress}</span>}
-        <span className="case-folder__stamps">
-          {caseDef.isFunny && (
-            <span className="case-folder__funny">
-              <small>Classified</small> Funny
-            </span>
-          )}
-          {done && (
-            <span className="case-folder__stamp">
-              {result ? `First run: ${result.score}` : 'Completed'}
-            </span>
-          )}
-          {inProgress && <span className="case-folder__stamp">In progress</span>}
-        </span>
       </span>
-    </button>
-  );
-};
+      {done && <Postmark score={result?.score} />}
+    </span>
+  </button>
+);

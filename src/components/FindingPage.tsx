@@ -14,6 +14,7 @@ import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyFrom } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
+import { Claim } from './Claim';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
 import { Tray, usePinStrips } from './Tray';
@@ -25,6 +26,16 @@ export const GAPS = [
   { key: 'impactPartId', list: 'impacts', id: 'gap-impact', lead: 'It matters because' },
 ] as const;
 type Gap = (typeof GAPS)[number];
+
+/** What fills a gap: the claim is theirs, so it is on gold. The rest is the player's own, in violet ink. */
+export const Filling: React.FC<{ gap: Gap; children: React.ReactNode }> = ({ gap, children }) => {
+  const words = <span className="strip">{children}</span>;
+  return gap.key === 'claimPartId' ? (
+    <Claim>{words}</Claim>
+  ) : (
+    <span className="proof">{words}</span>
+  );
+};
 
 const LEVELS: RiskLevel[] = ['low', 'medium', 'high'];
 
@@ -155,7 +166,7 @@ export const FindingForm: React.FC<{
     if (!parts[gap.list].some((part) => part.id === partId)) return;
     soundEngine.playCardDrop();
     if (strip) {
-      flight.current = { target: `#${gap.id} .strip`, from: strip.getBoundingClientRect() };
+      flight.current = { target: `#${gap.id} > *`, from: strip.getBoundingClientRect() };
     }
     const next = { ...draft, [gap.key]: partId };
     onChange(next);
@@ -219,14 +230,14 @@ export const FindingForm: React.FC<{
         const part = parts[gap.list].find((p) => p.id === draft[gap.key]);
         const isOpen = openGap === gap.id;
         return (
-          <div key={gap.id} className="gap-row">
+          <div key={gap.id} className={`gap-row gap-row--${gap.id}`}>
             <span className="gap-row__lead" id={`${gap.id}-lead`}>
               {gap.lead}
             </span>
             <button
               id={gap.id}
               type="button"
-              className="gap"
+              className={`gap${part && !isOpen ? '' : ' hole'}${isOpen ? ' hole--open' : ''}`}
               aria-expanded={isOpen}
               aria-describedby={`${gap.id}-lead`}
               onClick={() => goToGap(gap.id)}
@@ -237,7 +248,7 @@ export const FindingForm: React.FC<{
               }}
             >
               {part ? (
-                <span className="strip">{part.text}</span>
+                <Filling gap={gap}>{part.text}</Filling>
               ) : (
                 <span className="gap__empty">{isOpen ? 'Pick a strip' : 'Choose…'}</span>
               )}
@@ -266,7 +277,7 @@ export const FindingForm: React.FC<{
               <button
                 key={pin.id}
                 type="button"
-                className="clip"
+                className={`clip clipping kind--${pin.kind}`}
                 data-clip={pin.id}
                 aria-label={`Take off ${pin.source}`}
                 onClick={() => togglePin(pin.id)}
@@ -278,7 +289,7 @@ export const FindingForm: React.FC<{
           <button
             id="gap-pins"
             type="button"
-            className="gap"
+            className={`gap hole${openGap === 'gap-pins' ? ' hole--open' : ''}`}
             aria-expanded={openGap === 'gap-pins'}
             aria-describedby="gap-pins-lead"
             onClick={() => goToGap('gap-pins')}
@@ -480,24 +491,24 @@ export const FindingSheet: React.FC<{
     <article className="finding paper-surface">
       <header className="finding__head">
         <h2>Finding {number}</h2>
-        <span className="finding__stamp" aria-hidden="true">
+        <span className="ink finding__stamp" aria-hidden="true">
           In the report
         </span>
       </header>
       {notice}
       {GAPS.map((gap) => (
-        <p key={gap.id} className="gap-row">
+        <p key={gap.id} className={`gap-row gap-row--${gap.id}`}>
           <span className="gap-row__lead">{gap.lead}</span>
-          <span className="strip">
+          <Filling gap={gap}>
             {caseDef.statementParts[gap.list].find((p) => p.id === finding[gap.key])?.text}
-          </span>
+          </Filling>
         </p>
       ))}
       <div className="gap-row">
         <span className="gap-row__lead">The proof</span>
         <div className="clips">
           {strips.map((pin) => (
-            <div key={pin.id} className="clip">
+            <div key={pin.id} className={`clip clipping kind--${pin.kind}`}>
               <span className="strip__source">{pin.source}</span>
               <span className="clip__text">{pin.text}</span>
             </div>

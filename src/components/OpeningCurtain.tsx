@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { FolderColour } from '../engine/caseSelector';
 import type { CaseDefinition } from '../engine/types';
 import { getTotalSlots } from '../engine/storage';
-import { PixelMintLogo } from './PixelMintIcons';
+import { CoverPicture } from './CoverPicture';
+import { MintLogo } from './MintIcons';
+import { InkSeal } from './Postmark';
 import { HiddenButton } from './Secrets';
 import { useCardDialog } from './useCardDialog';
 
@@ -13,6 +15,21 @@ interface OpeningCurtainProps {
   onShowCases: () => void;
   onStartInvestigation: () => void;
 }
+
+/** The stamp from the case list. The piece is out again on every run, because the hunt starts again. */
+const CaseStamp: React.FC<{ caseId: string; folder: FolderColour }> = ({ caseId, folder }) => (
+  <figure className="brief__stamp">
+    <span className="case-folder" aria-hidden="true">
+      <span className={`case-folder__body color-tile--${folder}`}>
+        <CoverPicture caseId={caseId} solved={false} />
+      </span>
+    </span>
+    <figcaption>
+      Something is missing. <br />
+      Find it.
+    </figcaption>
+  </figure>
+);
 
 /** The manager's words and the facts of the deal. */
 const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
@@ -51,10 +68,15 @@ const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
 /** The brief again, over the case in progress. */
 export const BriefDialog: React.FC<{
   caseDef: CaseDefinition;
+  folder: FolderColour;
   onShowCases: () => void;
   onClose: () => void;
-}> = ({ caseDef, onShowCases, onClose }) => {
+}> = ({ caseDef, folder, onShowCases, onClose }) => {
   const ref = useCardDialog();
+  // Opening moves the focus to the button, which scrolls the brief to its end on phones.
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [ref]);
   return (
     <dialog
       ref={ref}
@@ -64,6 +86,7 @@ export const BriefDialog: React.FC<{
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="aftermath-dialog__body">
+        <CaseStamp caseId={caseDef.id} folder={folder} />
         <BriefDetails caseDef={caseDef} />
       </div>
       <div className="aftermath-dialog__footer">
@@ -105,7 +128,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
     <main className="home brief" aria-labelledby="opening-hero-title">
       <header className="home__head home__head--small">
         <div className="home__sign">
-          <PixelMintLogo size={34} />
+          <MintLogo size={34} />
           <span className="home__name">PaperMint</span>
         </div>
         <div className="home__actions">
@@ -118,8 +141,9 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
         </div>
       </header>
 
-      <div className={`dossier color-tile--${folder}`}>
+      <div className="dossier">
         <section className="dossier__letter paper-surface" aria-label="The brief">
+          <CaseStamp caseId={caseDef.id} folder={folder} />
           <h1 id="opening-hero-title">{caseDef.title}</h1>
           <BriefDetails caseDef={caseDef} />
           <div className="dossier__start">
@@ -130,6 +154,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
               {days.length === 1 ? 'One day' : `${days.length} working days`}, {totalSlots} slots.
               Reading is free.
             </span>
+            <InkSeal />
           </div>
         </section>
 
@@ -137,7 +162,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
           <h2>{caseDef.initialDocumentIds.length} files are on your desk</h2>
           <ul className="file-stack">
             {topFiles.map((doc) => (
-              <li key={doc.id} className="file-stack__sheet">
+              <li key={doc.id} className={`file-stack__sheet clipping kind--${doc.kind}`}>
                 <div className="mono-timestamp file-stack__meta">
                   <span>{doc.code}</span>
                   <span>{doc.date}</span>

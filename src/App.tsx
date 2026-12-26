@@ -24,10 +24,7 @@ import { SecretNote } from './components/Secrets';
 import { SettingsDialog } from './components/SettingsDialog';
 import { StartupLeaf } from './components/StartupLeaf';
 import { useScreenFocus } from './components/useScreenFocus';
-import {
-  PixelMintLogo,
-  PixelMintTea,
-} from './components/PixelMintIcons';
+import { MintLogo, TeaMug } from './components/MintIcons';
 import {
   emitFloatingChip,
   emitMintBurst,
@@ -663,6 +660,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       {showBrief && (
         <BriefDialog
           caseDef={caseDef}
+          folder={folderColour(PLAYABLE_CASES, caseDef)}
           onShowCases={onShowCases}
           onClose={() => setShowBrief(false)}
         />
@@ -774,6 +772,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       {newDay !== null && (
         <DayCard
           yesterday={readable(caseDef.schedule.days[newDay - 1])}
+          slots={newDay < caseDef.schedule.days.length ? caseDef.schedule.slotsPerDay : 0}
           today={
             newDay < caseDef.schedule.days.length
               ? readable(caseDef.schedule.days[newDay])
@@ -797,7 +796,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               title="Rustle the PaperMint leaves"
               onClick={handleRustleLogo}
             >
-              <PixelMintLogo size={22} />
+              <MintLogo size={22} />
               PaperMint
             </button>
 
@@ -833,11 +832,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`cozy-prop-btn ${teaWiggling ? 'mint-wiggle' : ''}`}
-                aria-label="Clink desk mint tea mug"
-                title="Fresh mint tea on your desk"
+                aria-label="Drink some tea"
+                title="Your mint tea"
                 onClick={handleSipTea}
               >
-                <PixelMintTea size={20} />
+                <TeaMug size={20} />
               </button>
               <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent)} />
               <span className="slot-meter__when">
@@ -1014,7 +1013,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                       id: `conn-${Date.now()}`,
                       fromPinId,
                       toPinId,
-                      label: 'Contradicts',
+                      label: 'These don’t agree',
                     },
                   ],
                 };

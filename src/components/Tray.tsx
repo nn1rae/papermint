@@ -18,6 +18,8 @@ export interface Strip {
   text: string;
   /** Where a pin comes from. */
   source?: string;
+  /** The kind of file that a pin was cut from. It decides the paper. */
+  kind?: string;
 }
 
 /** Every strip in view at once. A word narrows them down. */
@@ -58,7 +60,7 @@ export const Tray: React.FC<{
             <li key={strip.id}>
               <button
                 type="button"
-                className="strip"
+                className={strip.kind ? `strip clipping kind--${strip.kind}` : 'strip'}
                 aria-pressed={chosen?.includes(strip.id)}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', strip.id)}
@@ -81,6 +83,7 @@ export const usePinStrips = (caseDef: CaseDefinition, pins: BoardPin[]): Strip[]
   useMemo(() => {
     // The registry goes file by file and line by line, so pins from one source stay together.
     const place = new Map([...buildPinRegistry(caseDef).keys()].map((id, i) => [id, i]));
+    const kinds = new Map(caseDef.documents.map((doc) => [doc.id, doc.kind]));
     const placeOf = (pin: BoardPin) => place.get(pin.pinId) ?? place.size;
     return [...pins]
       .sort((a, b) => placeOf(a) - placeOf(b))
@@ -88,5 +91,6 @@ export const usePinStrips = (caseDef: CaseDefinition, pins: BoardPin[]): Strip[]
         id: pin.pinId,
         text: pin.text,
         source: `${pin.sourceCode} ${pinPlace(pin)}`,
+        kind: kinds.get(pin.sourceId) ?? 'interview',
       }));
   }, [caseDef, pins]);

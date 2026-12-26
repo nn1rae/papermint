@@ -2,7 +2,6 @@ import type { CaseDefinition } from '../src/engine/types';
 
 export const SHORT_12: CaseDefinition = {
   "isShort": true,
-  "isFunny": true,
   "initialDocumentIds": [
     "doc-01",
     "doc-02",

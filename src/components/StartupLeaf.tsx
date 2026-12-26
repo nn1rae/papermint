@@ -1,9 +1,17 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
-import { PixelMintLeaf, PixelMintLogo } from './PixelMintIcons';
+import { rosette } from './artKit';
+import { GoldName } from './Masthead';
+import { MintLogo } from './MintIcons';
 
-/** Loose leaves behind the word. A higher depth is closer: larger, and it moves further. */
-const LOOSE_LEAVES = [
+/** The lines on the printing plate */
+const PLATE = [
+  `<g opacity=".6">${rosette(480, 18, 14, 0.2, 'fill="none" stroke="#4d74a8" stroke-width=".8"', 460)}</g>`,
+  `<g opacity=".38">${rosette(350, 16, 10, 0.3, 'fill="none" stroke="#e3cb96" stroke-width=".8"', 460)}</g>`,
+].join('');
+
+/** Scraps of gold leaf in the air. A higher depth is closer: larger, and it moves further. */
+const LOOSE_FOIL = [
   { left: 8, top: 18, depth: 0.9, turn: -30 },
   { left: 24, top: 74, depth: 0.45, turn: 50 },
   { left: 37, top: 12, depth: 0.25, turn: 110 },
@@ -106,7 +114,7 @@ function leanAt(poses: Pose[], frame: number, size: number): number {
 }
 
 /**
- * The mint sprig uncovers the word, wipes it away, then flies to its place in the page's heading.
+ * The gold sprig prints the name as it passes, wipes it away, then flies to its place in the page's heading.
  * Any click or key skips it. It is silent in browsers that block sound until the first click.
  */
 export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
@@ -121,7 +129,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 
   useEffect(() => {
     let live = true;
-    const font = document.fonts.load("italic 1em 'Newsreader'").catch(() => {});
+    const font = document.fonts.load("600 1em 'Newsreader'").catch(() => {});
     // A slow or missing font must not hold up the game.
     const fontOrTimeout = Promise.race([font, new Promise((r) => window.setTimeout(r, 1000))]);
     void Promise.all([soundEngine.wake(), fontOrTimeout]).then(() => {
@@ -189,7 +197,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     const flight = play(sprig, {
       transform: poses.map((p) => `translate(${p.x}px, ${p.y}px) scale(${p.scale})`),
     });
-    const trails = [...stageRef.current!.querySelectorAll('path')].map((path, i) => {
+    const trails = [...stageRef.current!.querySelectorAll('.startup__trail path')].map((path, i) => {
       path.setAttribute('d', `M${poses.map((p) => `${p.x} ${p.y}`).join('L')}`);
       // The tail is where the sprig was a moment ago, so it is long only at speed.
       const tail = (frame: number) => poses[Math.max(0, frame - (i ? 7 : 15))].flown;
@@ -236,7 +244,13 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       onClick={handlePress}
     >
       <div ref={backdropRef} className="startup__backdrop">
-        {LOOSE_LEAVES.map(({ left, top, depth, turn }) => (
+        <svg
+          className="startup__plate"
+          viewBox="-500 -500 1000 1000"
+          preserveAspectRatio="xMidYMid slice"
+          dangerouslySetInnerHTML={{ __html: PLATE }}
+        />
+        {LOOSE_FOIL.map(({ left, top, depth, turn }) => (
           <span
             key={left}
             className="startup__loose"
@@ -248,16 +262,14 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                 '--turn': `${turn}deg`,
               } as React.CSSProperties
             }
-          >
-            <PixelMintLeaf size={20 + depth * 70} />
-          </span>
+          />
         ))}
       </div>
       {playing && (
         <div ref={stageRef} className="startup__stage">
           <div ref={clipRef} className="startup__clip">
-            <div ref={wordRef} className="startup__word">
-              papermint
+            <div ref={wordRef} className="gold-title startup__word">
+              <GoldName />
             </div>
           </div>
           <svg className="startup__trail">
@@ -267,10 +279,10 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
           <div ref={sprigRef} className="startup__sprig">
             <div ref={turnRef} className="startup__turn">
               <span className="startup__shade">
-                <PixelMintLogo />
+                <MintLogo />
               </span>
               <span>
-                <PixelMintLogo />
+                <MintLogo />
               </span>
             </div>
           </div>
