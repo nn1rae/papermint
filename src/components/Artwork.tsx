@@ -15,14 +15,14 @@ const STICKERS: Record<
   Exclude<Kind, 'brief' | 'policy'>,
   readonly [shape: StickerShape, word: string, size: number, turn: number]
 > = {
-  questionnaire: ['label', 'VERIFIED', 60, -7],
-  certificate: ['seal', 'CERTIFIED', 82, -6],
-  log: ['label', 'SEALED', 56, 5],
-  diagram: ['hexagon', 'APPROVED', 66, 10],
-  email: ['round', 'SECURE', 56, -10],
-  orgchart: ['hexagon', 'OFFICIAL', 60, -5],
-  register: ['round', 'CHECKED', 60, 12],
-  notes: ['round', 'HANDWRITTEN', 50, 8],
+  questionnaire: ['label', 'VERIFIED', 46, -7],
+  certificate: ['seal', 'CERTIFIED', 62, -6],
+  log: ['label', 'SEALED', 42, 5],
+  diagram: ['hexagon', 'APPROVED', 50, 10],
+  email: ['round', 'SECURE', 42, -10],
+  orgchart: ['hexagon', 'OFFICIAL', 46, -5],
+  register: ['round', 'CHECKED', 46, 12],
+  notes: ['round', 'HANDWRITTEN', 38, 8],
 };
 
 /** What makes a file look official. Our own brief has only ink, and a policy has a strip of foil. */

@@ -1450,10 +1450,10 @@ html[data-light='evening']:has(.home) {
 }
 
 .masthead__seal {
-  --size: 118px;
+  --size: 88px;
   position: absolute;
   right: 40px;
-  bottom: -26px;
+  bottom: -20px;
 }
 
 .home__head:not(.home__head--new, .home__head--small) .masthead__name {
@@ -1601,9 +1601,9 @@ html[data-light='evening']:has(.home) {
 }
 
 .home__head--new .masthead__seal {
-  --size: 168px;
+  --size: 124px;
   right: 34px;
-  bottom: -58px;
+  bottom: -43px;
 }
 
 /* Our own letter. It has no seal and no gold. */
@@ -2057,7 +2057,7 @@ html[data-light='evening']:has(.home) {
     align-self: center;
   }
   .home__head--new .masthead__seal {
-    bottom: -112px;
+    bottom: -90px;
   }
 }
 
@@ -2126,12 +2126,12 @@ html[data-light='evening']:has(.home) {
     padding-bottom: 84px;
   }
   .home__head--new .masthead__seal {
-    --size: 128px;
+    --size: 96px;
     right: 18px;
-    bottom: -38px;
+    bottom: -28px;
   }
   .masthead__seal {
-    --size: 92px;
+    --size: 70px;
     right: 18px;
   }
   /* Two lines, so that the seal does not cover the end */
@@ -4102,7 +4102,7 @@ body:has(.aftermath-bar) {
 .sheet-head > .sticker,
 .sheet-head .seal {
   display: contents;
-  --size: 92px;
+  --size: 70px;
 }
 
 .sheet-head .seal__press {
@@ -4728,23 +4728,23 @@ body:has(.aftermath-bar) {
 }
 
 .certificate__seal .sticker {
-  --size: 152px;
+  --size: 114px;
   position: relative;
 }
 
 .certificate__seal > i {
   position: absolute;
-  top: 98px;
-  left: 30px;
-  width: 42px;
-  height: 100px;
+  top: 74px;
+  left: 22px;
+  width: 32px;
+  height: 76px;
   background: linear-gradient(90deg, #243680, #4a63c0 38%, #2f4597 62%, #1e2d6e);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
   rotate: 14deg;
 }
 
 .certificate__seal > i + i {
-  left: 80px;
+  left: 60px;
   rotate: -14deg;
 }
 
@@ -5081,7 +5081,7 @@ body:has(.aftermath-bar) {
   }
   .sheet-head > .sticker,
   .sheet-head .seal {
-    --size: 78px;
+    --size: 60px;
   }
   .certificate__seal .seal__note {
     position: static;
@@ -5155,7 +5155,7 @@ body:has(.aftermath-bar) {
     position: relative;
     right: auto;
     bottom: auto;
-    width: 152px;
+    width: 114px;
     margin: 24px auto 0;
     padding-bottom: 40px;
   }
@@ -9719,10 +9719,10 @@ button.clip::after {
 }
 
 .intake__paper .holo {
-  --size: 108px;
+  --size: 82px;
   position: absolute;
   right: 14px;
-  bottom: -24px;
+  bottom: -18px;
   rotate: -6deg;
 }
 
@@ -9937,7 +9937,7 @@ button.clip::after {
     font-size: 1.7rem;
   }
   .intake__paper .holo {
-    --size: 88px;
+    --size: 66px;
     right: 6px;
   }
   .intake__paper .intake__corner {
