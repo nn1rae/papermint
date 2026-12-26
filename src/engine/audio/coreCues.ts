@@ -4,8 +4,6 @@ import type { LayerBufferSpec } from './buffers';
 import { materials, type RecipeContext } from './materials';
 import { dbToGain, varyRate } from './variation';
 
-export type CueVersion = 'A' | 'B';
-
 type CueRunner = Pick<typeof soundEngine, 'playCue'>;
 
 const TWO_PI = Math.PI * 2;
@@ -220,20 +218,20 @@ function proofBodySpec(opts: {
 }
 
 /**
- * Precomputed wet-nib ink wipe grain cloud following the exact void-window speed curve.
- * Resonant paper-tooth micro-grains give a tactile nib-on-cotton drag rather than static,
- * with smooth wet-ink underlay strictly >= 14 dB below grains.
+ * Precomputed wet felt-dauber ink wipe grain cloud following the exact void-window speed curve.
+ * Resonant paper-tooth micro-grains give a tactile wet drag rather than static,
+ * with smooth wet-ink underlay strictly >= 13.5 dB below grains.
  */
-function inkWipeSpec(style: 'chisel' | 'dauber'): LayerBufferSpec {
+function inkWipeSpec(): LayerBufferSpec {
   return {
-    key: `core:ink-wipe-v3:${style}`,
+    key: 'core:ink-wipe-v3:dauber',
     variants: 3,
     build: (sr, _v, rng) => {
       const dur = 0.9; // 420 -> 1320 ms
       const len = Math.round(dur * sr);
       const grains = new Float32Array(len);
-      const baseDensity = style === 'chisel' ? 148 : 155;
-      const baseGrainMs = style === 'chisel' ? 2.2 : 3.3;
+      const baseDensity = 155;
+      const baseGrainMs = 3.3;
 
       let t = 0.003;
       while (t < dur - 0.006) {
@@ -250,8 +248,7 @@ function inkWipeSpec(style: 'chisel' | 'dauber'): LayerBufferSpec {
         const amp = (0.2 + 0.8 * Math.pow(rng(), 1.85)) * (0.32 + 0.9 * speed);
         const tau = (gMs / 1000) * 0.44;
         const riseN = Math.max(1, Math.round(0.0003 * sr));
-        const toothHz =
-          (style === 'chisel' ? 2100 + 1950 * speed : 880 + 980 * speed) * (0.86 + rng() * 0.28);
+        const toothHz = (880 + 980 * speed) * (0.86 + rng() * 0.28);
         const toothW = (TWO_PI * toothHz) / sr;
         const ph = rng() * TWO_PI;
         for (let i = 0; i < gLen && idx + i < len; i++) {
@@ -262,13 +259,8 @@ function inkWipeSpec(style: 'chisel' | 'dauber'): LayerBufferSpec {
         }
       }
 
-      if (style === 'chisel') {
-        biquadInPlace(grains, sr, 'bandpass', 2650, 0.82);
-        biquadInPlace(grains, sr, 'highpass', 600, Math.SQRT1_2);
-      } else {
-        biquadInPlace(grains, sr, 'bandpass', 1200, 0.78);
-        biquadInPlace(grains, sr, 'highpass', 290, Math.SQRT1_2);
-      }
+      biquadInPlace(grains, sr, 'bandpass', 1200, 0.78);
+      biquadInPlace(grains, sr, 'highpass', 290, Math.SQRT1_2);
 
       let gSq = 0;
       for (let i = 0; i < len; i++) gSq += grains[i] * grains[i];
@@ -280,7 +272,7 @@ function inkWipeSpec(style: 'chisel' | 'dauber'): LayerBufferSpec {
         const speed = voidWipeSpeed(i / len);
         smooth[i] = (rng() * 2 - 1) * (0.22 + 0.78 * speed);
       }
-      biquadInPlace(smooth, sr, 'bandpass', style === 'chisel' ? 1900 : 920, 0.8);
+      biquadInPlace(smooth, sr, 'bandpass', 920, 0.8);
       biquadInPlace(smooth, sr, 'highpass', 280, Math.SQRT1_2);
 
       let sSq = 0;
@@ -521,15 +513,10 @@ function scheduleChokedFoilRing(
   }
 }
 
-function scheduleInkWipe(
-  r: RecipeContext,
-  roomBus: AudioNode,
-  style: 'chisel' | 'dauber',
-  gainLevel: number
-): void {
+function scheduleInkWipe(r: RecipeContext, roomBus: AudioNode, gainLevel: number): void {
   const wipeStart = r.now + 0.251; // 420 - 169 ms
   const wipeDur = 0.9; // 420 -> 1320 ms
-  const buf = r.buffer(inkWipeSpec(style));
+  const buf = r.buffer(inkWipeSpec());
 
   const src = r.ctx.createBufferSource();
   src.buffer = buf;
@@ -537,13 +524,13 @@ function scheduleInkWipe(
 
   const bp = r.voice.track(r.ctx.createBiquadFilter());
   bp.type = 'bandpass';
-  bp.Q.setValueAtTime(style === 'chisel' ? 0.78 : 0.7, wipeStart);
+  bp.Q.setValueAtTime(0.7, wipeStart);
 
   const steps = 32;
   const freqCurve = new Float32Array(steps);
   const panCurve = new Float32Array(steps);
-  const lowF = style === 'chisel' ? 1800 : 740;
-  const hiF = style === 'chisel' ? 4400 : 2100;
+  const lowF = 740;
+  const hiF = 2100;
   for (let i = 0; i < steps; i++) {
     const u = i / (steps - 1);
     const spd = voidWipeSpeed(u);
@@ -576,50 +563,44 @@ function scheduleInkWipe(
   src.start(wipeStart);
   src.stop(stopAt);
 
-  // Final dry nib lift / blotter stop at right edge (1143 ms after stamp = 1312 ms animation)
-  r.layer(
-    style === 'chisel'
-      ? materials.paper.contact({ stock: 'card', force: 0.55 })
-      : materials.felt.contact({ force: 0.62 }),
-    {
-      at: 0.251 + wipeDur - 0.008,
-      gain: style === 'chisel' ? 0.25 : 0.36,
-      rate: style === 'chisel' ? 1.08 : 0.82,
-      semitones: 0.25,
-      gainDb: 0.9,
-      pan: 0.84,
-      dest: roomBus,
-    }
-  );
+  // Final dry blotter stop at right edge (1143 ms after stamp = 1312 ms animation)
+  r.layer(materials.felt.contact({ force: 0.62 }), {
+    at: 0.251 + wipeDur - 0.008,
+    gain: 0.36,
+    rate: 0.82,
+    semitones: 0.25,
+    gainDb: 0.9,
+    pan: 0.84,
+    dest: roomBus,
+  });
 }
 
 // ============================================================================
-// THE EIGHT CORE CUES (Step 4 — Round 3)
+// THE EIGHT CORE CUES (Step 4 — Chosen finals: 1B, 2B, 5A)
 // ============================================================================
 
 /**
- * 1. The committee voids a claim (Tier 1 Signature, Versions A & B).
+ * 1. The committee voids a claim (Tier 1 Signature — chosen Version B: Felt Dauber & Deep Stamp).
  * Object, weight, surface: A 280 g turned-wood rubber stamp slams violet proof onto a
  * gilded thin-foil claim strip resting on cotton paper over an oak desk (t = 0 = 169 ms
- * animation contact), shocking the foil into a wide stereo ring; a wet violet ink stroke
- * wipes left to right along void-window (251..1151 ms), choking each partial dead in turn,
- * followed by 400 ms of held room silence.
+ * animation contact), shocking the foil into a wide stereo ring; a broad wet felt-dauber
+ * ink stroke wipes left to right along void-window (251..1151 ms), smothering each partial
+ * dead in turn, followed by a blotter stop and 400 ms of held room silence.
  */
-export function playClaimVoided(version: CueVersion = 'A', engine: CueRunner = soundEngine): void {
-  const isB = version === 'B';
+export function playClaimVoided(engine: CueRunner = soundEngine): void {
   engine.playCue(
-    `claim-voided-${version}`,
+    'claim-voided',
     { tier: 1, space: 'room', duck: true, duckAt: 0, duckHold: 1.52 },
     (r) => {
       const roomBus = r.voice.out;
       const claimBus = r.bus('claim');
 
-      // Phase 1: Dead, authoritative Proof Stamp (mono, into room)
-      r.landing([0, isB ? 0.0095 : 0.007], [0.88, 1.0], (at, force, idx) => {
+      // Phase 1: Deep, authoritative Proof Stamp (mono, into room)
+      r.landing([0, 0.0095], [0.88, 1.0], (at, force, idx) => {
         r.layer(materials.rubber.contact({ force, wet: idx === 1 }), {
           at,
           gain: idx === 0 ? 1.02 : 1.25,
-          rate: isB ? 0.9 : 1.04,
+          rate: 0.9,
           semitones: 0.25,
           gainDb: 0.7,
           dest: roomBus,
@@ -627,20 +608,20 @@ export function playClaimVoided(version: CueVersion = 'A', engine: CueRunner = s
       });
       r.layer(
         proofBodySpec({
-          key: isB ? 'void-stamp-b' : 'void-stamp-a',
-          startHz: isB ? 132 : 148,
-          endHz: isB ? 52 : 60,
-          dropMs: isB ? 20 : 17,
-          decayS: isB ? 0.115 : 0.095,
+          key: 'void-stamp-b',
+          startHz: 132,
+          endHz: 52,
+          dropMs: 20,
+          decayS: 0.115,
           lowWeight: 1.12,
-          woodBaseHz: isB ? 310 : 370,
-          woodMix: isB ? 0.44 : 0.48,
-          slapMix: isB ? 0.72 : 0.78,
-          slapHz: isB ? 1050 : 1450,
+          woodBaseHz: 310,
+          woodMix: 0.44,
+          slapMix: 0.72,
+          slapHz: 1050,
         }),
-        { at: 0, gain: isB ? 1.52 : 1.42, semitones: 0.2, gainDb: 0.6, dest: roomBus }
+        { at: 0, gain: 1.52, semitones: 0.2, gainDb: 0.6, dest: roomBus }
       );
-      r.layer(materials.felt.tail({ duration: isB ? 0.072 : 0.058 }), {
+      r.layer(materials.felt.tail({ duration: 0.072 }), {
         at: 0.01,
         gain: 0.28,
         semitones: 0.3,
@@ -648,49 +629,43 @@ export function playClaimVoided(version: CueVersion = 'A', engine: CueRunner = s
         dest: roomBus,
       });
 
-      // Phase 2: Gold Claim Ring (wide stereo, 400 Hz HPF, zero room send, choked by ink)
+      // Phase 2: Beaten-Gold Claim Ring (wide stereo, 400 Hz HPF, zero room send, smothered by ink)
       scheduleChokedFoilRing(r, claimBus, roomBus, {
-        baseHz: isB ? 2040 : 2640,
-        level: isB ? 0.6 : 0.62,
-        chokeFadeS: isB ? 0.06 : 0.022,
-        beatingCents: isB ? 10 : 0,
-        dampTickGain: isB ? 0.07 : 0.14,
+        baseHz: 2040,
+        level: 0.6,
+        chokeFadeS: 0.06,
+        beatingCents: 10,
+        dampTickGain: 0.07,
       });
 
-      // Phase 3: Wet Violet Ink Wipe L -> R (251..1151 ms)
-      scheduleInkWipe(r, roomBus, isB ? 'dauber' : 'chisel', isB ? 0.68 : 0.62);
+      // Phase 3: Wet Violet Felt-Dauber Ink Wipe L -> R (251..1151 ms)
+      scheduleInkWipe(r, roomBus, 0.68);
     }
   );
 }
 
 /**
- * 2. The verdict stamp lands (Tier 1 Signature, Versions A & B).
+ * 2. The verdict stamp lands (Tier 1 Signature — chosen Version B: Wet Double-Rock Press).
  * Object, weight, surface: A heavy 350 g turned-wood desk stamp with a thick vulcanized
- * rubber die, freshly inked on violet felt, slammed onto a closed manila case folder on a
- * solid oak desk. The heaviest single hit in the game.
+ * rubber die, freshly inked on violet felt, pressed down in a weighted rock onto a closed
+ * manila case folder on a solid oak desk. The heaviest single hit in the game.
  */
-export function playVerdictStamp(
-  version: CueVersion = 'A',
-  engine: CueRunner = soundEngine
-): void {
-  const isB = version === 'B';
+export function playVerdictStamp(engine: CueRunner = soundEngine): void {
   engine.playCue(
-    `verdict-stamp-${version}`,
+    'verdict-stamp',
     { tier: 1, space: 'room', duck: true, duckHold: 0.24 },
     (r) => {
-      // Contact: A = crisp 2-point solid oak slam (0 & 7.5 ms); B = wet inked 3-point wrist rock (0, 10.5, 25 ms)
-      const offsets = isB ? [0, 0.0105, 0.024] : [0, 0.0075];
-      const forces = isB ? [0.82, 1.0, 0.64] : [0.9, 1.0];
-      r.landing(offsets, forces, (at, force, idx) => {
-        r.layer(materials.rubber.contact({ force, wet: isB || idx === 1 }), {
+      // Contact: wet inked 3-point wrist press-rock (0, 10.5, 24 ms)
+      r.landing([0, 0.0105, 0.024], [0.82, 1.0, 0.64], (at, force, idx) => {
+        r.layer(materials.rubber.contact({ force, wet: true }), {
           at,
           gain: idx === 0 ? 2.15 : idx === 1 ? 2.55 : 1.15,
-          rate: isB ? 0.9 : 1.06,
+          rate: 0.9,
           semitones: 0.22,
           gainDb: 0.6,
         });
         if (idx === 0) {
-          r.layer(materials.wood.contact({ force: 0.95, freqHz: isB ? 1750 : 2300 }), {
+          r.layer(materials.wood.contact({ force: 0.95, freqHz: 1750 }), {
             at,
             gain: 1.72,
             semitones: 0.22,
@@ -699,44 +674,40 @@ export function playVerdictStamp(
         }
       });
 
-      if (isB) {
-        // Distinct wet violet ink-pad suction smack on full face seal
-        r.layer(wetInkSmackSpec(), { at: 0.01, gain: 1.52, semitones: 0.25, gainDb: 0.7 });
-      }
+      // Distinct wet violet ink-pad suction smack on full face seal
+      r.layer(wetInkSmackSpec(), { at: 0.01, gain: 1.52, semitones: 0.25, gainDb: 0.7 });
 
-      // Body: heaviest dead oak-desk thump + broadband wood/rubber slap (32-44% <200 Hz, 400-650 Hz centroid)
+      // Body: heavy oak-desk thump + broadband wood/rubber slap
       r.layer(
         proofBodySpec({
-          key: isB ? 'verdict-b' : 'verdict-a',
-          startHz: isB ? 142 : 148,
-          endHz: isB ? 58 : 52,
-          dropMs: isB ? 18 : 16,
-          decayS: isB ? 0.095 : 0.088,
-          lowWeight: isB ? 1.1 : 1.15,
-          woodBaseHz: isB ? 360 : 340,
-          woodMix: isB ? 0.56 : 0.52,
-          slapMix: isB ? 0.78 : 0.88,
-          slapHz: isB ? 1220 : 1520,
+          key: 'verdict-b',
+          startHz: 142,
+          endHz: 58,
+          dropMs: 18,
+          decayS: 0.095,
+          lowWeight: 1.1,
+          woodBaseHz: 360,
+          woodMix: 0.56,
+          slapMix: 0.78,
+          slapHz: 1220,
         }),
-        { at: 0, gain: isB ? 2.9 : 3.1, semitones: 0.18, gainDb: 0.5 }
+        { at: 0, gain: 2.9, semitones: 0.18, gainDb: 0.5 }
       );
 
-      // Tail: short damped folder & desk felt settle
-      r.layer(materials.rubber.tail({ duration: isB ? 0.052 : 0.042 }), {
+      // Tail: damped folder & desk felt settle + card heel press
+      r.layer(materials.rubber.tail({ duration: 0.052 }), {
         at: 0.01,
         gain: 0.55,
         semitones: 0.25,
         gainDb: 0.8,
       });
-      if (isB) {
-        r.layer(materials.paper.contact({ stock: 'card', force: 0.55 }), {
-          at: 0.025,
-          gain: 0.88,
-          rate: 0.82,
-          semitones: 0.28,
-          gainDb: 0.8,
-        });
-      }
+      r.layer(materials.paper.contact({ stock: 'card', force: 0.55 }), {
+        at: 0.025,
+        gain: 0.88,
+        rate: 0.82,
+        semitones: 0.28,
+        gainDb: 0.8,
+      });
     }
   );
 }
@@ -874,92 +845,56 @@ export function playProofStripLand(engine: CueRunner = soundEngine): void {
 }
 
 /**
- * 5. The supplier's strip goes in the gap (Tier 2 Decision, Claim, Versions A & B).
+ * 5. The supplier's strip goes in the gap (Tier 2 Decision, Claim — chosen Version A: Glazed Gold-Leaf Slide).
  * Object, weight, surface: A thin 70 gsm glazed banknote claim strip laminated with gold foil,
  * gliding lightly into the finding gap. Thin, bright, glassy, wide in stereo, no low end,
  * no room send.
  */
-export function playClaimStripLand(
-  version: CueVersion = 'A',
-  engine: CueRunner = soundEngine
-): void {
-  const isB = version === 'B';
-  engine.playCue(`claim-strip-land-${version}`, { tier: 2, space: 'claim' }, (r) => {
-    if (isB) {
-      // Version B ("Stiff Gilded Laminate & Glassy Ring"): snappier 2-corner stiff flick -> overtly pretty glassy ring
-      r.landing([0, 0.013], [0.78, 0.92], (at, force, idx) => {
-        r.layer(materials.foil.contact({ force, freqHz: idx === 0 ? 5000 : 6200 }), {
-          at,
-          gain: idx === 0 ? 0.72 : 0.85,
-          pan: idx === 0 ? -0.4 : 0.4,
-          semitones: 0.45,
-          gainDb: 1.1,
-        });
-      });
-      r.layer(materials.foil.body({ baseHz: 2360, decay: 1.18, force: 0.8 }), {
-        at: 0.001,
-        gain: 0.64,
-        pan: -0.68,
-        rate: 0.994,
-        semitones: 0.4,
-        gainDb: 1.0,
-      });
-      r.layer(materials.foil.body({ baseHz: 2385, decay: 1.1, force: 0.75 }), {
-        at: 0.013,
-        gain: 0.6,
-        pan: 0.7,
-        rate: 1.006,
-        semitones: 0.4,
-        gainDb: 1.0,
-      });
-      r.layer(materials.foil.tail({ duration: 0.55, freqHz: 4800 }), {
-        at: 0.02,
-        gain: 0.24,
-        pan: -0.25,
-        semitones: 0.45,
-        gainDb: 1.1,
-      });
-    } else {
-      // Version A ("Glazed Gold-Leaf Slide"): crisp front-loaded glazed foil edge -> silky slide -> high hollow shimmer
-      const slidePan = r.pan(-0.45, 0.45, 0.07, 0);
-      r.layer(materials.foil.contact({ force: 0.88, freqHz: 6300 }), {
-        at: 0,
-        gain: 1.12,
-        pan: -0.28,
-        semitones: 0.45,
-        gainDb: 1.1,
-      });
-      r.layer(foilGlideSpec(), {
-        at: 0.0005,
-        gain: 0.72,
-        semitones: 0.45,
-        gainDb: 1.1,
-        dest: slidePan,
-      });
-      r.layer(materials.foil.body({ baseHz: 3380, decay: 0.82, force: 0.64 }), {
-        at: 0.002,
-        gain: 0.62,
-        pan: -0.62,
-        rate: 0.997,
-        semitones: 0.4,
-        gainDb: 1.0,
-      });
-      r.layer(materials.foil.body({ baseHz: 3415, decay: 0.76, force: 0.6 }), {
-        at: 0.008,
-        gain: 0.56,
-        pan: 0.64,
-        rate: 1.004,
-        semitones: 0.4,
-        gainDb: 1.0,
-      });
-      r.layer(materials.foil.tail({ duration: 0.38, freqHz: 6500 }), {
-        at: 0.015,
-        gain: 0.3,
-        pan: 0.35,
-        semitones: 0.45,
-        gainDb: 1.1,
-      });
-    }
+export function playClaimStripLand(engine: CueRunner = soundEngine): void {
+  engine.playCue('claim-strip-land', { tier: 2, space: 'claim' }, (r) => {
+    // Contact & glide: crisp front-loaded glazed foil edge -> silky panned slide
+    const slidePan = r.pan(-0.45, 0.45, 0.07, 0);
+    r.layer(materials.foil.contact({ force: 0.88, freqHz: 6300 }), {
+      at: 0,
+      gain: 1.12,
+      pan: -0.28,
+      semitones: 0.45,
+      gainDb: 1.1,
+    });
+    r.layer(foilGlideSpec(), {
+      at: 0.0005,
+      gain: 0.72,
+      semitones: 0.45,
+      gainDb: 1.1,
+      dest: slidePan,
+    });
+
+    // Body: high hollow wide-stereo gold-foil shimmer
+    r.layer(materials.foil.body({ baseHz: 3380, decay: 0.82, force: 0.64 }), {
+      at: 0.002,
+      gain: 0.62,
+      pan: -0.62,
+      rate: 0.997,
+      semitones: 0.4,
+      gainDb: 1.0,
+    });
+    r.layer(materials.foil.body({ baseHz: 3415, decay: 0.76, force: 0.6 }), {
+      at: 0.008,
+      gain: 0.56,
+      pan: 0.64,
+      rate: 1.004,
+      semitones: 0.4,
+      gainDb: 1.0,
+    });
+
+    // Tail: fine sparkling foil-sheen grains
+    r.layer(materials.foil.tail({ duration: 0.38, freqHz: 6500 }), {
+      at: 0.015,
+      gain: 0.3,
+      pan: 0.35,
+      semitones: 0.45,
+      gainDb: 1.1,
+    });
   });
 }
 

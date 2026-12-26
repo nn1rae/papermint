@@ -145,15 +145,11 @@ const CUES: CueDef[] = [
     tier: 1,
     step4: true,
     description:
-      'Committee voids a claim — stamp (0 ms), wide gold ring choked L→R by wet ink wipe (251–1151 ms), 400 ms held silence. A: chisel nib / clean cut · B: felt dauber / deeper stamp',
+      'Committee voids a claim (picked B) — deep stamp (0 ms), beaten-gold ring smothered L→R by wet felt dauber (251–1151 ms), blotter stop, 400 ms held silence',
     renderSeconds: 1.9,
     repeatGapSeconds: 1.8,
-    playNew: (e) => playClaimVoided('A', e),
+    playNew: (e) => playClaimVoided(e),
     playOld: (e) => e.playSealReport(),
-    versions: {
-      A: (e) => playClaimVoided('A', e),
-      B: (e) => playClaimVoided('B', e),
-    },
   },
   {
     id: 'verdict-stamp',
@@ -161,15 +157,11 @@ const CUES: CueDef[] = [
     tier: 1,
     step4: true,
     description:
-      'Verdict stamp lands — 350 g wood & inked rubber die slammed on closed folder on oak desk (heaviest hit). A: solid oak slam · B: wet double-rock press',
+      'Verdict stamp lands (picked B) — 350 g wood & freshly inked rubber die pressed in a wet double-rock onto closed folder on oak desk (heaviest hit)',
     renderSeconds: 0.75,
     repeatGapSeconds: 0.45,
-    playNew: (e) => playVerdictStamp('A', e),
+    playNew: (e) => playVerdictStamp(e),
     playOld: (e) => e.playSealReport(),
-    versions: {
-      A: (e) => playVerdictStamp('A', e),
-      B: (e) => playVerdictStamp('B', e),
-    },
   },
   simpleCue(
     'seal-report',
@@ -221,15 +213,11 @@ const CUES: CueDef[] = [
     tier: 2,
     step4: true,
     description:
-      "Supplier's strip goes in the gap — thin gold-foil slip gliding in, wide stereo, hollow, zero thump. A: glazed foil slide · B: stiff gilded slip & glassy ring",
+      "Supplier's strip goes in the gap (picked A) — thin glazed gold-foil slip gliding in, wide stereo, hollow, zero thump",
     renderSeconds: 1.75,
     repeatGapSeconds: 0.85,
-    playNew: (e) => playClaimStripLand('A', e),
+    playNew: (e) => playClaimStripLand(e),
     playOld: (e) => e.playCardDrop(),
-    versions: {
-      A: (e) => playClaimStripLand('A', e),
-      B: (e) => playClaimStripLand('B', e),
-    },
   },
   simpleCue(
     'pin-remove',
@@ -720,7 +708,7 @@ const SCENES: SceneDef[] = [
     durationSeconds: 3.3,
     description: 'Supplier claim strip (0 ms) → player proof strips (900, 1520 ms) → risk pencil (2150 ms) → finding saved (2650 ms)',
     events: [
-      { atMs: 0, label: 'Claim strip', playNew: (e, v) => playClaimStripLand(v, e), playOld: (e) => e.playCardDrop() },
+      { atMs: 0, label: 'Claim strip', playNew: (e) => playClaimStripLand(e), playOld: (e) => e.playCardDrop() },
       { atMs: 900, label: 'Proof 1', playNew: (e) => playProofStripLand(e), playOld: (e) => e.playCardDrop() },
       { atMs: 1520, label: 'Proof 2', playNew: (e) => playProofStripLand(e), playOld: (e) => e.playCardDrop() },
       { atMs: 2150, label: 'Risk mark', playNew: (e) => e.playPencil(2), playOld: (e) => e.playPencil(2) },
@@ -733,7 +721,7 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.1,
     description: 'Real animation times: stamp contact 169 ms, void wipe 420–1320 ms, held silence to 1720 ms',
     events: [
-      { atMs: 169, label: 'Stamp lands', playNew: (e, v) => playClaimVoided(v, e), playOld: (e) => e.playSealReport() },
+      { atMs: 169, label: 'Stamp lands', playNew: (e) => playClaimVoided(e), playOld: (e) => e.playSealReport() },
       { atMs: 420, label: 'Wipe starts' },
       { atMs: 803, label: 'Wipe 50%' },
       { atMs: 1320, label: 'Wipe ends' },
@@ -750,7 +738,7 @@ const SCENES: SceneDef[] = [
       { atMs: 670, label: 'Sheet 2', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 810, label: 'Sheet 3', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
       { atMs: 1290, label: 'Folder shut', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 1840, label: 'Verdict stamp', playNew: (e, v) => playVerdictStamp(v, e), playOld: (e) => e.playSealReport() },
+      { atMs: 1840, label: 'Verdict stamp', playNew: (e) => playVerdictStamp(e), playOld: (e) => e.playSealReport() },
     ],
   },
   {

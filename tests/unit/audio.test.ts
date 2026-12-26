@@ -226,8 +226,8 @@ describe('material tools (contact, body, tail buffers)', () => {
   });
 });
 
-describe('Step 4 core cues (dedicated functions & A/B variants)', () => {
-  it('routes all eight core cues through playCue with proper tier, space, and A/B ids', () => {
+describe('Step 4 core cues (dedicated functions)', () => {
+  it('routes all eight core cues through playCue with proper tier, space, and ducking', () => {
     const calls: Array<{ id: string; tier: number; space?: string; duck?: boolean }> = [];
     const runner = {
       playCue: (
@@ -239,14 +239,11 @@ describe('Step 4 core cues (dedicated functions & A/B variants)', () => {
       },
     };
 
-    playClaimVoided('A', runner as never);
-    playClaimVoided('B', runner as never);
-    playVerdictStamp('A', runner as never);
-    playVerdictStamp('B', runner as never);
+    playClaimVoided(runner as never);
+    playVerdictStamp(runner as never);
     playPinLine(runner as never);
     playProofStripLand(runner as never);
-    playClaimStripLand('A', runner as never);
-    playClaimStripLand('B', runner as never);
+    playClaimStripLand(runner as never);
     playHologramTip(runner as never);
     playFileOpen('sheet', runner as never);
     playFileOpen('card', runner as never);
@@ -255,14 +252,11 @@ describe('Step 4 core cues (dedicated functions & A/B variants)', () => {
     playFileClose(runner as never);
 
     expect(calls.map((c) => c.id)).toEqual([
-      'claim-voided-A',
-      'claim-voided-B',
-      'verdict-stamp-A',
-      'verdict-stamp-B',
+      'claim-voided',
+      'verdict-stamp',
       'pin-line',
       'proof-strip-land',
-      'claim-strip-land-A',
-      'claim-strip-land-B',
+      'claim-strip-land',
       'hologram-tip',
       'file-open-sheet',
       'file-open-card',
@@ -271,11 +265,10 @@ describe('Step 4 core cues (dedicated functions & A/B variants)', () => {
       'file-close',
     ]);
     // Claims use 'claim' bus (400 Hz HPF, no room send); proof & paper use 'room' bus
-    expect(calls.find((c) => c.id === 'claim-strip-land-A')?.space).toBe('claim');
-    expect(calls.find((c) => c.id === 'claim-strip-land-B')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'claim-strip-land')?.space).toBe('claim');
     expect(calls.find((c) => c.id === 'hologram-tip')?.space).toBe('claim');
     expect(calls.find((c) => c.id === 'proof-strip-land')?.space).toBe('room');
-    expect(calls.find((c) => c.id === 'verdict-stamp-A')?.duck).toBe(true);
-    expect(calls.find((c) => c.id === 'claim-voided-A')?.duck).toBe(true);
+    expect(calls.find((c) => c.id === 'verdict-stamp')?.duck).toBe(true);
+    expect(calls.find((c) => c.id === 'claim-voided')?.duck).toBe(true);
   });
 });
