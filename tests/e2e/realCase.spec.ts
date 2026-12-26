@@ -408,8 +408,8 @@ test('the ultraviolet lamp follows the pointer, and its writing stays on the des
       const box = el.getBoundingClientRect();
       const words = el.firstElementChild!.getBoundingClientRect();
       return {
-        x: box.x + 170,
-        y: box.y + 170,
+        x: box.x + 100,
+        y: box.y + 100,
         // The writing repeats every 380 by 320 pixels.
         wordsX: (((words.x + window.scrollX) % 380) + 380) % 380,
         wordsY: (((words.y + window.scrollY) % 320) + 320) % 320,

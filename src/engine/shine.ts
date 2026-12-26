@@ -23,20 +23,30 @@ export function flipAt({ x, y, depth, turn }: typeof light): number {
   return clamp(0.5 - 7 * Math.cos(lean * Math.PI), 0, 1);
 }
 
+/** Writes only what changed, because each write makes the browser work out the styles again. */
+function write({ style }: HTMLElement, name: string, value: string) {
+  if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+}
+
 function shine() {
   const { innerWidth: width, innerHeight: height } = window;
   const flip = flipAt(light).toFixed(2);
   // Read every place first and write after that, or the browser lays out the page once per sticker.
   const places = [...stickers].map((sticker) => [sticker, sticker.getBoundingClientRect()] as const);
-  for (const [{ style }, box] of places) {
+  for (const [sticker, box] of places) {
     // Also off the screen: with reduced motion nothing runs again when a sticker scrolls into view.
-    style.setProperty('--flip', flip);
+    write(sticker, '--flip', flip);
     if (!box.width || box.bottom < 0 || box.top > height) continue;
     const dx = light.x - (box.left + box.width / 2) / width;
     const dy = light.y - (box.top + box.height / 2) / height;
-    style.setProperty('--shine', (dx * 230 + dy * 170 + light.turn * 130 + 20).toFixed(1));
-    style.setProperty('--glare-x', `${clamp(50 + dx * 160, -10, 110).toFixed(0)}%`);
-    style.setProperty('--glare-y', `${clamp(50 + dy * 160, -10, 110).toFixed(0)}%`);
+    const shine = (dx * 230 + dy * 170 + light.turn * 130 + 20).toFixed(0);
+    // Only the layers that move. On the whole sticker, every layer would read its pictures again.
+    const layers = sticker.querySelectorAll<HTMLElement>('.holo__foil, .holo__ring, .holo__glare');
+    for (const layer of layers.length ? layers : [sticker]) write(layer, '--shine', shine);
+    const glare = sticker.querySelector<HTMLElement>('.holo__glare');
+    if (!glare) continue;
+    write(glare, '--glare-x', `${clamp(50 + dx * 160, -10, 110).toFixed(0)}%`);
+    write(glare, '--glare-y', `${clamp(50 + dy * 160, -10, 110).toFixed(0)}%`);
   }
 }
 

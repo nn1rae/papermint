@@ -99,7 +99,8 @@ export const ReactiveWorldLayer: React.FC = () => {
       mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
       placeLamp(e.pageX, e.pageY);
     };
-    const onScroll = () => {
+    // Not during the scroll: the browser moves the page first, and the lamp would fall behind.
+    const onScrollEnd = () => {
       if (mouse) placeLamp(mouse.x + window.scrollX, mouse.y + window.scrollY);
     };
 
@@ -117,12 +118,12 @@ export const ReactiveWorldLayer: React.FC = () => {
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('pointermove', moveLamp, { passive: true });
     window.addEventListener('pointerdown', moveLamp, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', onScrollEnd);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('pointermove', moveLamp);
       window.removeEventListener('pointerdown', moveLamp);
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scrollend', onScrollEnd);
     };
   }, []);
 
