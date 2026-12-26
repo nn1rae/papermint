@@ -177,8 +177,8 @@ textarea {
 /* The ultraviolet lamp shines between this and the page, so only the root has a background. */
 html {
   background-color: var(--bg-canvas);
-  /* A cutting mat */
-  background-image: var(--mat);
+  /* A plain desk with a faint grain: no lines behind the text of a case */
+  background-image: var(--paper-grain-card);
 }
 
 /* The light in the room stays in place on a layer of its own. A fixed background is painted again on every scroll. */
@@ -1326,7 +1326,7 @@ h3 {
 }
 
 /* ---------- The front of the office: the masthead, your record, and the cases ---------- */
-/* A page without a case lies on banknote paper, not on the cutting mat. */
+/* A page without a case lies on banknote paper, not on the desk. */
 html:has(.home) {
   background-image:
     linear-gradient(rgba(28, 38, 79, 0.86), rgba(28, 38, 79, 0.86)),
@@ -5860,14 +5860,13 @@ body:has(.aftermath-bar) {
 }
 
 /* Text that stands on the desk itself keeps the writing under it away. */
-.home section > :is(.section-title, .section-subtitle),
-.section-header-row :is(.section-title, .section-subtitle),
-.section-header-row > .quiet-meta-pill {
+.home section > :is(.section-title, .section-subtitle) {
   text-shadow: 0 0 5px var(--bg-canvas), 0 0 5px var(--bg-canvas), 0 0 4px var(--bg-canvas), 0 0 3px var(--bg-canvas);
 }
 
-/* No light behind the text of a file, a dialog, the review or the debrief. */
-body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .uv-lamp {
+/* The lamp shines only where you choose a case, and not behind an open dialog. */
+body:not(:has(#case-select-title)) .uv-lamp,
+body:has(dialog[open]) .uv-lamp {
   display: none;
 }
 

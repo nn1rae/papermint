@@ -447,10 +447,9 @@ test('phone tables fit the screen, and the brief opens over the desk', async ({ 
       .locator('.saq-table-wrap, .log-table-wrap, .register')
       .evaluateAll((tables) => tables.filter((t) => t.scrollWidth > t.clientWidth + 1).length);
     expect(hidden).toBe(0);
-    // The lamp does not shine behind the text of an open file.
-    await expect(page.locator('.uv-lamp')).toBeHidden();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.uv-lamp')).toBeVisible();
+    // The lamp shines only on the case selection, not on the desk of a case.
+    await expect(page.locator('.uv-lamp')).toBeHidden();
   }
   await page.evaluate(() => window.scrollTo(0, 600));
   const header = await page.locator('.app-header').boundingBox();
