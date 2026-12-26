@@ -6,9 +6,8 @@ const NET = [
   `<g opacity="0.42">${rosette(292, 15, 10, 0.3, 'fill="none" stroke="#e3cb96" stroke-width="0.8"', 460)}</g>`,
 ].join('');
 
-/** The lamp follows the mouse. On a touch screen it stays where it stands. */
+/** The lamp follows the mouse or the finger. */
 const moveLamp = (e: React.PointerEvent<HTMLElement>) => {
-  if (e.pointerType !== 'mouse') return;
   const box = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--lamp-x', `${e.clientX - box.left}px`);
   e.currentTarget.style.setProperty('--lamp-y', `${e.clientY - box.top}px`);
@@ -19,7 +18,7 @@ export const Masthead: React.FC<{ className?: string; children: React.ReactNode 
   className = '',
   children,
 }) => (
-  <header className={`home__head ${className}`} onPointerMove={moveLamp}>
+  <header className={`home__head ${className}`} onPointerDown={moveLamp} onPointerMove={moveLamp}>
     <div className="masthead__print" aria-hidden="true">
       <svg
         viewBox="-417 -330 835 700"

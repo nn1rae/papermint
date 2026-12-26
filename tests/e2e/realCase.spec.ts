@@ -387,6 +387,48 @@ test('the edge beside the tab of a folder opens that folder, and no folder cover
   await expect(page.locator('.brief__words')).toContainText(CASE_POOL[1].briefLeadText);
 });
 
+test('the ultraviolet lamp follows the pointer, and its writing stays on the desk', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const lamp = page.locator('.uv-lamp');
+  await expect(lamp).toBeVisible();
+  // Where the lamp and its writing are on the page, for a pointer at a point on the screen
+  const point = (type: string, x: number, y: number) =>
+    page.evaluate(
+      ([type, x, y]) => {
+        window.dispatchEvent(
+          new PointerEvent('pointermove', { pointerType: type, clientX: x, clientY: y })
+        );
+      },
+      [type, x, y] as const
+    );
+  const places = () =>
+    lamp.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const words = el.firstElementChild!.getBoundingClientRect();
+      return {
+        x: box.x + 170,
+        y: box.y + 170,
+        // The writing repeats every 380 by 160 pixels.
+        wordsX: (((words.x + window.scrollX) % 380) + 380) % 380,
+        wordsY: (((words.y + window.scrollY) % 160) + 160) % 160,
+      };
+    });
+
+  await point('touch', 100, 300);
+  const first = await places();
+  expect(first).toMatchObject({ x: 100, y: 300 });
+  await point('touch', 333, 471);
+  expect(await places()).toEqual({ ...first, x: 333, y: 471 });
+  // After a touch the lamp scrolls with the desk. A mouse keeps it under the pointer.
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
+  await expect.poll(places).toEqual({ ...first, x: 333, y: 271 });
+  await point('mouse', 120, 400);
+  await page.evaluate(() => window.scrollTo({ top: 330, behavior: 'instant' }));
+  await expect.poll(places).toEqual({ ...first, x: 120, y: 400 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 test('phone tables fit the screen, and the brief opens over the desk', async ({ page }) => {
   const caseDef = CASE_POOL.find(
     (c) => c.isShort && c.documents.some((d) => d.kind === 'questionnaire')

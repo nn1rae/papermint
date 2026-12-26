@@ -77,15 +77,31 @@ export const ReactiveWorldLayer: React.FC = () => {
   const lampRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // The lamp lies on the page, so the browser scrolls it together with the desk.
+    const placeLamp = (x: number, y: number) => {
+      const lamp = lampRef.current;
+      if (!lamp) return;
+      lamp.style.transform = `translate(${x}px, ${y}px)`;
+      // The writing goes back by the same distance, less whole tiles of --uv-words (380 by 160).
+      (lamp.firstElementChild as HTMLElement).style.transform =
+        `translate(${-(x % 380)}px, ${-(y % 160)}px)`;
+    };
+    placeLamp(
+      Math.round(window.innerWidth * 0.88),
+      Math.round(window.scrollY + window.innerHeight * 0.62)
+    );
     // With reduced motion the lamp stays where it stands.
     if (prefersReducedMotion()) return;
 
+    // A mouse stays still when the page scrolls under it. A finger moves with the page.
+    let mouse: { x: number; y: number } | null = null;
     const moveLamp = (e: PointerEvent) => {
-      lampRef.current?.style.setProperty('--uv-x', `${e.clientX}px`);
-      lampRef.current?.style.setProperty('--uv-y', `${e.clientY}px`);
+      mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
+      placeLamp(e.pageX, e.pageY);
     };
-    // The writing is printed on the desk, so it scrolls with the page.
-    const onScroll = () => lampRef.current?.style.setProperty('--uv-scroll', `${window.scrollY}px`);
+    const onScroll = () => {
+      if (mouse) placeLamp(mouse.x + window.scrollX, mouse.y + window.scrollY);
+    };
 
     let keys: string[] = [];
     const onKeyDown = (e: KeyboardEvent) => {
@@ -97,7 +113,6 @@ export const ReactiveWorldLayer: React.FC = () => {
       emitMintBurst(x, y, 'leaf');
     };
 
-    onScroll();
     // In the capture phase, because open dialogs keep their keys to themselves.
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('pointermove', moveLamp, { passive: true });
@@ -173,7 +188,11 @@ export const ReactiveWorldLayer: React.FC = () => {
   return (
     <>
     {/* Behind the page, so that the papers cover it */}
-    <div ref={lampRef} className="uv-lamp" aria-hidden="true" />
+    <div className="uv-desk" aria-hidden="true">
+      <div ref={lampRef} className="uv-lamp">
+        <div className="uv-lamp__words" />
+      </div>
+    </div>
     <div className="reactive-world-layer" aria-hidden="true">
       {/* Pieces of foil and paper */}
       {bursts.map((p) => (

@@ -205,6 +205,7 @@ html.large-text body {
 }
 
 #root {
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -1371,7 +1372,6 @@ html[data-light='evening']:has(.home) {
   top: 0;
   left: 0;
   will-change: transform;
-  transition: transform 140ms ease-out;
 }
 
 .masthead__lamp {
@@ -5886,24 +5886,34 @@ body:has(.aftermath-bar) {
 }
 
 /* The lamp from the masthead, over the whole desk. It shines behind the page, on the desk itself. */
-.uv-lamp {
-  --half: 170px;
-  --x: var(--uv-x, 88vw);
-  --y: var(--uv-y, 62vh);
-  position: fixed;
-  top: 0;
-  left: 0;
+.uv-desk {
+  position: absolute;
+  inset: 0;
   z-index: -1;
-  width: calc(var(--half) * 2);
-  height: calc(var(--half) * 2);
-  border-radius: 50%;
+  overflow: hidden;
   pointer-events: none;
-  background: var(--uv-words) rgba(110, 92, 255, 0.36);
-  /* The writing stays in its place on the desk while the lamp moves over it. */
-  background-position: calc(var(--half) - var(--x)) calc(var(--half) - var(--y) - var(--uv-scroll, 0px));
+}
+
+/* The script moves the lamp one way and the writing the other way, so the writing stays on the desk. */
+.uv-lamp {
+  position: absolute;
+  top: -170px;
+  left: -170px;
+  width: 340px;
+  height: 340px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(110, 92, 255, 0.36);
   -webkit-mask: radial-gradient(closest-side, #000 35%, transparent);
   mask: radial-gradient(closest-side, #000 35%, transparent);
-  transform: translate(calc(var(--x) - var(--half)), calc(var(--y) - var(--half)));
+  will-change: transform;
+}
+
+/* One tile larger than the lamp each way */
+.uv-lamp__words {
+  width: 720px;
+  height: 500px;
+  background: var(--uv-words);
   will-change: transform;
 }
 
