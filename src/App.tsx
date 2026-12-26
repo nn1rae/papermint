@@ -1370,7 +1370,7 @@ export const App: React.FC = () => {
 
   const overlays = (
     <>
-      {/* The key restarts the drifting leaves when the motion setting changes. */}
+      {/* The key restarts the lamp when the motion setting changes. */}
       <ReactiveWorldLayer key={String(settings.reduceMotion)} />
       {startingUp && <StartupLeaf onDone={endStartup} />}
       <GlossaryTip />

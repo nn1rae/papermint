@@ -94,6 +94,8 @@
   --paper-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3CfeDiffuseLighting surfaceScale='0.13' diffuseConstant='1.13' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='62'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url%28%23g%29'/%3E%3C/svg%3E");
   --paper-grain-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3CfeDiffuseLighting surfaceScale='0.2' diffuseConstant='1.13' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='62'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 0 1'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url%28%23g%29'/%3E%3C/svg%3E");
   --mat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M0 0H100M0 0V100' stroke='%239fb0ff' stroke-width='1' opacity='.22'/%3E%3Cpath d='M0 20H100M0 40H100M0 60H100M0 80H100M20 0V100M40 0V100M60 0V100M80 0V100' stroke='%239fb0ff' stroke-width='.6' opacity='.1'/%3E%3C/svg%3E");
+  /* What the desk says under the ultraviolet lamp. A picture cannot use the fonts of the page. */
+  --uv-words: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='160'%3E%3Cg fill='%23cdf6ff' fill-opacity='.5' font-family='Gill Sans,Segoe UI,system-ui,sans-serif' font-size='16' font-weight='700' letter-spacing='2.4'%3E%3Ctext x='0' y='26'%3ESAYS WHO?%3C/text%3E%3Ctext x='190' y='26'%3EPROVE IT%3C/text%3E%3Ctext x='80' y='66'%3ESINCE WHEN?%3C/text%3E%3Ctext x='270' y='66'%3ESIGNED BY?%3C/text%3E%3Ctext x='-110' y='66'%3ESIGNED BY?%3C/text%3E%3Ctext x='0' y='106'%3EWHO CHECKED?%3C/text%3E%3Ctext x='200' y='106'%3ESAYS WHO?%3C/text%3E%3Ctext x='90' y='146'%3EPROVE IT%3C/text%3E%3Ctext x='250' y='146'%3ESINCE WHEN?%3C/text%3E%3Ctext x='-130' y='146'%3ESINCE WHEN?%3C/text%3E%3C/g%3E%3C/svg%3E");
   --ruler: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='12' viewBox='0 0 100 12'%3E%3Cpath d='M0.5 0v11M10.5 0v4M20.5 0v4M30.5 0v4M40.5 0v4M50.5 0v7M60.5 0v4M70.5 0v4M80.5 0v4M90.5 0v4' stroke='%23b9c4ff' stroke-width='1' opacity='.5'/%3E%3C/svg%3E");
   --net: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='60' viewBox='0 0 180 60'%3E%3Cpath d='M0.0 30.0L6.4 42.5L12.9 51.8L19.3 55.9L25.7 54.2L32.1 47.8L38.6 38.9L45.0 30.0L51.4 23.3L57.9 19.7L64.3 19.2L70.7 20.9L77.1 23.7L83.6 26.9L90.0 30.0L96.4 33.1L102.9 36.3L109.3 39.1L115.7 40.8L122.1 40.3L128.6 36.7L135.0 30.0L141.4 21.1L147.9 12.2L154.3 5.8L160.7 4.1L167.1 8.2L173.6 17.5L180.0 30.0' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 49.4L6.4 52.2L12.9 49.9L19.3 44.1L25.7 36.7L32.1 30.0L38.6 25.2L45.0 22.7L51.4 22.2L57.9 22.9L64.3 24.6L70.7 26.9L77.1 30.0L83.6 34.1L90.0 38.7L96.4 42.9L102.9 45.1L109.3 44.1L115.7 38.9L122.1 30.0L128.6 19.2L135.0 9.2L141.4 2.8L147.9 2.0L154.3 7.3L160.7 17.5L167.1 30.0L173.6 41.5L180.0 49.4' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 45.1L6.4 40.3L12.9 34.8L19.3 30.0L25.7 26.5L32.1 24.3L38.6 23.2L45.0 22.9L51.4 23.7L57.9 25.9L64.3 30.0L70.7 35.7L77.1 42.1L83.6 47.5L90.0 49.9L96.4 47.8L102.9 40.8L109.3 30.0L115.7 17.9L122.1 7.5L128.6 1.7L135.0 2.0L141.4 8.2L147.9 18.5L154.3 30.0L160.7 39.9L167.1 46.0L173.6 47.5L180.0 45.1' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 33.5L6.4 30.0L12.9 27.0L19.3 24.3L25.7 22.2L32.1 20.9L38.6 21.3L45.0 24.3L51.4 30.0L57.9 37.8L64.3 46.0L70.7 52.2L77.1 54.2L83.6 50.8L90.0 42.1L96.4 30.0L102.9 17.4L109.3 7.5L115.7 2.8L122.1 4.1L128.6 10.6L135.0 20.1L141.4 30.0L147.9 37.8L154.3 42.1L160.7 42.9L167.1 40.8L173.6 37.3L180.0 33.5' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 26.5L6.4 22.7L12.9 19.2L19.3 17.1L25.7 17.9L32.1 22.2L38.6 30.0L45.0 39.9L51.4 49.4L57.9 55.9L64.3 57.2L70.7 52.5L77.1 42.6L83.6 30.0L90.0 17.9L96.4 9.2L102.9 5.8L109.3 7.8L115.7 14.0L122.1 22.2L128.6 30.0L135.0 35.7L141.4 38.7L147.9 39.1L154.3 37.8L160.7 35.7L167.1 33.0L173.6 30.0L180.0 26.5' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 14.9L6.4 12.5L12.9 14.0L19.3 20.1L25.7 30.0L32.1 41.5L38.6 51.8L45.0 58.0L51.4 58.3L57.9 52.5L64.3 42.1L70.7 30.0L77.1 19.2L83.6 12.2L90.0 10.1L96.4 12.5L102.9 17.9L109.3 24.3L115.7 30.0L122.1 34.1L128.6 36.3L135.0 37.1L141.4 36.8L147.9 35.7L154.3 33.5L160.7 30.0L167.1 25.2L173.6 19.7L180.0 14.9' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3Cpath d='M0.0 10.6L6.4 18.5L12.9 30.0L19.3 42.5L25.7 52.7L32.1 58.0L38.6 57.2L45.0 50.8L51.4 40.8L57.9 30.0L64.3 21.1L70.7 15.9L77.1 14.9L83.6 17.1L90.0 21.3L96.4 25.9L102.9 30.0L109.3 33.1L115.7 35.4L122.1 37.1L128.6 37.8L135.0 37.3L141.4 34.8L147.9 30.0L154.3 23.3L160.7 15.9L167.1 10.1L173.6 7.8L180.0 10.6' fill='none' stroke='%23cfd6ff' stroke-width='0.5'/%3E%3C/svg%3E");
   --worn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .7' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 3.1'/%3E%3C/filter%3E%3Crect width='220' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -172,7 +174,7 @@ textarea {
   font-family: inherit;
 }
 
-/* The scraps of paper drift between this and the page, so only the root has a background. */
+/* The ultraviolet lamp shines between this and the page, so only the root has a background. */
 html {
   background-color: var(--bg-canvas);
   /* The light in the room, over a cutting mat */
@@ -5860,9 +5862,8 @@ body:has(.aftermath-bar) {
   animation: mintGrassRustle 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Bursts and stamps fly in front of the page. The leaves drift behind it. */
-.reactive-world-layer,
-.leaf-layer {
+/* Bursts and stamps fly in front of the page. */
+.reactive-world-layer {
   position: fixed;
   inset: 0;
   z-index: 95;
@@ -5870,21 +5871,37 @@ body:has(.aftermath-bar) {
   pointer-events: none;
 }
 
-.leaf-layer {
-  z-index: -1;
-}
-
-.ambient-mint-leaf {
-  position: absolute;
+/* The lamp from the masthead, over the whole desk. It shines behind the page, on the desk itself. */
+.uv-lamp {
+  --half: 170px;
+  --x: var(--uv-x, 88vw);
+  --y: var(--uv-y, 62vh);
+  position: fixed;
   top: 0;
   left: 0;
-  color: var(--foil);
-  opacity: 0.5;
+  z-index: -1;
+  width: calc(var(--half) * 2);
+  height: calc(var(--half) * 2);
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--uv-words) rgba(110, 92, 255, 0.36);
+  /* The writing stays in its place on the desk while the lamp moves over it. */
+  background-position: calc(var(--half) - var(--x)) calc(var(--half) - var(--y) - var(--uv-scroll, 0px));
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent);
+  mask: radial-gradient(closest-side, #000 35%, transparent);
+  transform: translate(calc(var(--x) - var(--half)), calc(var(--y) - var(--half)));
   will-change: transform;
 }
 
-/* Nothing drifts over the text of a file, a dialog, the review or the debrief. */
-body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .ambient-mint-leaf {
+/* Text that stands on the desk itself keeps the writing under it away. */
+.home section > :is(.section-title, .section-subtitle),
+.section-header-row :is(.section-title, .section-subtitle),
+.section-header-row > .quiet-meta-pill {
+  text-shadow: 0 0 5px var(--bg-canvas), 0 0 5px var(--bg-canvas), 0 0 4px var(--bg-canvas), 0 0 3px var(--bg-canvas);
+}
+
+/* No light behind the text of a file, a dialog, the review or the debrief. */
+body:has(.sheet-backdrop, dialog[open], .review, .debrief-score) .uv-lamp {
   display: none;
 }
 
@@ -8832,9 +8849,6 @@ button.clip::after {
     transition-property: none !important;
     scroll-behavior: auto !important;
   }
-  .ambient-mint-leaf {
-    display: none !important;
-  }
 }
 
 /* The same rules for players who choose less motion in the settings. */
@@ -8847,10 +8861,6 @@ button.clip::after {
   animation-iteration-count: 1 !important;
   transition-property: none !important;
   scroll-behavior: auto !important;
-}
-
-.reduce-motion .ambient-mint-leaf {
-  display: none !important;
 }
 
 /* ---------- Glossary: typed index cards ---------- */

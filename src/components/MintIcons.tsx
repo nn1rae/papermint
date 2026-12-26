@@ -24,13 +24,6 @@ export const MintLogo: React.FC<{ size?: number }> = ({ size = 36 }) => (
   </svg>
 );
 
-/** One loose leaf */
-export const MintLeaf: React.FC<{ size?: number }> = ({ size = 14 }) => (
-  <svg viewBox="-12 -25 24 26" width={size} height={size} fill="currentColor" fillRule="evenodd" aria-hidden="true">
-    <path d={LEAF} />
-  </svg>
-);
-
 /** A mug of hot mint tea, for the bar at the top */
 export const TeaMug: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg
