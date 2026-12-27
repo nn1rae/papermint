@@ -10,7 +10,7 @@ export const Claim: React.FC<{ isVoid?: boolean; children: React.ReactNode }> = 
     <FoilStrip isVoid={isVoid} />
     <span className="claim__text">
       {isVoid && <span className="visually-hidden">Void: </span>}
-      {children}
+      {isVoid ? <span className="claim__struck">{children}</span> : children}
     </span>
   </span>
 );

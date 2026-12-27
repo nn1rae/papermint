@@ -68,7 +68,7 @@ const scrawl = (x: number, y: number, loops: number) => `M${x} ${y}q3-8 5-1${'t5
 const SKETCHES: Record<Kind, string> = {
   brief: 'M0 4H220M0 13H202M0 22H213M0 31H132M0 40H220',
   questionnaire:
-    'M0 2h11v11H0zM2.5 7l3 3.500 6-8M20 8h128M0 19h11v11H0zM2.500 24l3 3.500 6-8M20 25h104M0 36h11v11H0zM20 42h118',
+    'M0 2h11v11H0zM1.8 7.4q2.4 1.3 3.2 4.2Q7.5 5 14.5 .8M20 8h128M0 19h11v11H0zM2.6 23.2q1.9 2 2.3 5.3Q6.8 22.5 12.2 17.4M20 25h104M0 36h11v11H0zM20 42h118',
   certificate: '',
   policy: 'M0 4h9M18 4h127M18 13h108M0 26h9M18 26h119M0 39h9M18 39h127M18 48h70',
   email: 'M0 4H220M0 13H185M0 22H211M0 31H88',
