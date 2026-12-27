@@ -3520,7 +3520,8 @@ body:has(.aftermath-bar) {
   content: '';
   position: absolute;
   inset: 4px;
-  border: 28px solid transparent;
+  /* Not transparent: Safari would then drop the picture while the shadow of the paper fades. */
+  border: 28px solid #efe8d6;
   border-image: var(--frame-small) 28 round;
 }
 
@@ -4662,7 +4663,8 @@ body:has(.aftermath-bar) {
   content: '';
   position: absolute;
   inset: 9px;
-  border: 74px solid transparent;
+  /* Not transparent, for Safari, as on the desk. */
+  border: 74px solid #efe8d6;
   border-image: var(--frame) 74 round;
   pointer-events: none;
 }
