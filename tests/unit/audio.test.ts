@@ -467,3 +467,83 @@ describe('Step 6 scheduling, latency compensation, and cancellation', () => {
     }
   });
 });
+
+describe('Room atmosphere (weather bed, no ticking clock)', () => {
+  it('starts room air/rain/radiator without scheduling any 1 Hz clock ticks and stops cleanly', () => {
+    vi.useFakeTimers();
+    const stopCalls: number[] = [];
+    const makeParam = () => ({
+      value: 0,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn(),
+      setTargetAtTime: vi.fn(),
+    });
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      pan: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      playbackRate: makeParam(),
+      type: 'lowpass',
+      buffer: null as unknown,
+      loop: false,
+      onended: null as null | (() => void),
+      start: vi.fn(),
+      stop: vi.fn((t: number) => stopCalls.push(t)),
+    });
+    const mockCtx = {
+      state: 'running',
+      currentTime: 5,
+      sampleRate: 48000,
+      destination: makeNode(),
+      createGain: () => makeNode(),
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+      createBufferSource: () => makeNode(),
+      createOscillator: () => makeNode(),
+      createStereoPanner: () => makeNode(),
+      createBuffer: (_ch: number, len: number) => ({
+        duration: len / 48000,
+        numberOfChannels: _ch,
+        length: len,
+        sampleRate: 48000,
+        getChannelData: () => new Float32Array(len),
+      }),
+    } as unknown as AudioContext;
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
+    try {
+      const bus = soundEngine.createBus(mockCtx, mockCtx.destination);
+      soundEngine.resetGraphStats(bus);
+      soundEngine.setLight('evening');
+      soundEngine.setUrgency(1);
+      const stop = soundEngine.startRoomOn(mockCtx, bus);
+
+      // Advance 5 seconds: previously this triggered ~10 clock-tick voices; now zero clock voices fire.
+      vi.advanceTimersByTime(5000);
+      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(0);
+
+      // Light & urgency updates adjust the live room cleanly without throwing.
+      soundEngine.setLight('morning');
+      soundEngine.setUrgency(0);
+
+      stop();
+      expect(stopCalls.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      globalThis.fetch = origFetch;
+      vi.useRealTimers();
+    }
+  });
+});

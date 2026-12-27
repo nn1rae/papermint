@@ -2048,10 +2048,13 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
   await page.goto('/');
   await startWork(page);
 
-  // The clock ticks with nobody touching anything, until the room is switched off.
-  const before = await started();
-  await expect.poll(started, { timeout: 5000 }).toBeGreaterThan(before + 3);
+  // Room atmosphere starts when enabled, stops cleanly when switched off, and never ticks while idle.
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Room atmosphere').uncheck();
+  await page.waitForTimeout(200);
+  const whileOff = await started();
+  await page.getByLabel('Room atmosphere').check();
+  await expect.poll(started, { timeout: 2000 }).toBeGreaterThan(whileOff + 3);
   await page.getByLabel('Room atmosphere').uncheck();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.waitForTimeout(300);

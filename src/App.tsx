@@ -283,7 +283,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     };
   }, [caseDef]);
 
-  // The clock grows clearer over the last third of the week.
+  // The office grows quieter and closer over the last third of the week.
   const timeLeft = 1 - state.slotsSpent / totalSlots;
   const working = !state.submission;
   useEffect(() => {

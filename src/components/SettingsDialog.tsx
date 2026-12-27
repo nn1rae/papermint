@@ -124,8 +124,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           'ambience',
           'Room atmosphere',
           <>
-            A quiet office behind the game: a clock, a{' '}
-            <HiddenButton secret="radiator">radiator</HiddenButton> and some rain.
+            A quiet office behind the game: a{' '}
+            <HiddenButton secret="radiator">radiator</HiddenButton>, passing rain and distant thunder.
           </>,
           !settings.soundOn
         )}

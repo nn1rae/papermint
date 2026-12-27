@@ -843,16 +843,16 @@ const CUES: CueDef[] = [
     'room-calm',
     'room (calm, urgency 0)',
     4,
-    'Office room air (noon LP 175 Hz) + dry mechanical 1 Hz clock ticks (2.5 s render)',
+    'Office room air (noon LP 162 Hz) + radiator bed (2.5 s render, no clock)',
     2.5,
     (e) => e.playRoomSample(2.5, 0),
     2.6
   ),
   simpleCue(
     'room-urgent',
-    'room (urgent, urgency 1)',
+    'room (late-week stillness, urgency 1)',
     4,
-    'Office room air (noon LP 175 Hz) + deadline 1 Hz mechanical clock ticks (2.5 s render)',
+    'Office room air tightened for late-week focus (LP ~130 Hz) + radiator bed (2.5 s render)',
     2.5,
     (e) => e.playRoomSample(2.5, 1),
     2.6
@@ -1834,7 +1834,7 @@ function updateTopbarState(): void {
   btnRoom.classList.toggle('active', rig.roomOn);
 
   const btnUrg = document.getElementById('btn-urgency')!;
-  btnUrg.textContent = `Clock: ${rig.urgency > 0 ? 'Urgent' : 'Calm'}`;
+  btnUrg.textContent = `Week: ${rig.urgency > 0 ? 'Late stillness' : 'Calm'}`;
   btnUrg.classList.toggle('active-gold', rig.urgency > 0);
 
   const btnFilter = document.getElementById('btn-filter-step4');

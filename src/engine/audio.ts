@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 import rainUrl from '../assets/sounds/rain-on-window.m4a';
+import thunder1Url from '../assets/sounds/thunder-1.m4a';
+import thunder2Url from '../assets/sounds/thunder-2.m4a';
+import thunder3Url from '../assets/sounds/thunder-3.m4a';
+import thunder4Url from '../assets/sounds/thunder-4.m4a';
+import thunder5Url from '../assets/sounds/thunder-5.m4a';
 import { BufferBank, getWhiteNoise, type LayerBufferSpec } from './audio/buffers';
 import {
   cardFlexSpec,
@@ -24,7 +29,7 @@ import {
   RecipeContext,
   type SpeedContour,
 } from './audio/materials';
-import { VariantPicker, type Tier } from './audio/variation';
+import { dbToGain, VariantPicker, type Tier } from './audio/variation';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
 
 /** What a file feels like in the hand. */
@@ -69,11 +74,135 @@ export interface ScheduledTimingRecord {
 
 const MAX_LATENCY_COMP_S = 0.03;
 
-const ROOM_LIGHT_CFG: Record<RoomLight, { airHz: number; airGain: number; radGain: number; rainHz: number }> = {
-  morning: { airHz: 230, airGain: 0.044, radGain: 0.015, rainHz: 2800 },
-  noon: { airHz: 175, airGain: 0.038, radGain: 0.005, rainHz: 2500 },
-  evening: { airHz: 128, airGain: 0.042, radGain: 0.018, rainHz: 1950 },
+type WeatherMood = 'quiet' | 'drips' | 'drizzle' | 'steady' | 'gusts' | 'downpour';
+
+const ROOM_LIGHT_CFG: Record<
+  RoomLight,
+  {
+    airHz: number;
+    airGain: number;
+    radGain: number;
+    rainLpScale: number;
+    rainGainScale: number;
+    thunderLp: number;
+    lampGain: number;
+  }
+> = {
+  morning: {
+    airHz: 210,
+    airGain: 0.032,
+    radGain: 0.013,
+    rainLpScale: 1.15,
+    rainGainScale: 0.85,
+    thunderLp: 2100,
+    lampGain: 0,
+  },
+  noon: {
+    airHz: 162,
+    airGain: 0.027,
+    radGain: 0.005,
+    rainLpScale: 1.0,
+    rainGainScale: 0.78,
+    thunderLp: 1850,
+    lampGain: 0,
+  },
+  evening: {
+    airHz: 118,
+    airGain: 0.03,
+    radGain: 0.017,
+    rainLpScale: 0.82,
+    rainGainScale: 1.05,
+    thunderLp: 1450,
+    lampGain: 0.0038,
+  },
 };
+
+/** 6 calm, distinct rain moods so long reading sessions stay fresh without static-noise fatigue. */
+const WEATHER_CFG: Record<
+  WeatherMood,
+  { gain: number; lpHz: number; bodyMix: number; panRange: number }
+> = {
+  quiet: { gain: 0.0035, lpHz: 880, bodyMix: 0.85, panRange: 0.06 },
+  drips: { gain: 0.009, lpHz: 1200, bodyMix: 0.72, panRange: 0.12 },
+  drizzle: { gain: 0.021, lpHz: 2150, bodyMix: 0.38, panRange: 0.16 },
+  steady: { gain: 0.038, lpHz: 1650, bodyMix: 0.6, panRange: 0.2 },
+  gusts: { gain: 0.044, lpHz: 1780, bodyMix: 0.65, panRange: 0.38 },
+  downpour: { gain: 0.068, lpHz: 1260, bodyMix: 0.88, panRange: 0.24 },
+};
+
+interface ThunderClip {
+  id: string;
+  url: string;
+  normDb: number;
+  tier: 'distant' | 'close';
+}
+
+const THUNDER_CLIPS: readonly ThunderClip[] = [
+  { id: 'thunder-1', url: thunder1Url, normDb: -11.3, tier: 'distant' },
+  { id: 'thunder-2', url: thunder2Url, normDb: -11.2, tier: 'distant' },
+  { id: 'thunder-3', url: thunder3Url, normDb: -22.5, tier: 'distant' },
+  { id: 'thunder-4', url: thunder4Url, normDb: -13.7, tier: 'close' },
+  { id: 'thunder-5', url: thunder5Url, normDb: -5.3, tier: 'close' },
+];
+
+function makeSeamlessRainBuffer(ctx: BaseAudioContext, raw: AudioBuffer): AudioBuffer {
+  const sr = raw.sampleRate;
+  const trim = Math.round(0.09 * sr);
+  const fade = Math.round(1.6 * sr);
+  const usable = raw.length - trim * 2;
+  if (usable <= fade + sr * 0.5) return raw;
+  const loopLen = usable - fade;
+  const out = ctx.createBuffer(raw.numberOfChannels, loopLen, sr);
+  for (let ch = 0; ch < raw.numberOfChannels; ch++) {
+    const src = raw.getChannelData(ch);
+    const dst = out.getChannelData(ch);
+    for (let i = 0; i < loopLen; i++) {
+      if (i < fade) {
+        const p = i / fade;
+        dst[i] =
+          src[trim + i] * Math.sin(p * Math.PI * 0.5) +
+          src[trim + loopLen + i] * Math.cos(p * Math.PI * 0.5);
+      } else {
+        dst[i] = src[trim + i];
+      }
+    }
+  }
+  return out;
+}
+
+function swapStereoBuffer(ctx: BaseAudioContext, srcBuf: AudioBuffer): AudioBuffer {
+  if (srcBuf.numberOfChannels < 2) return srcBuf;
+  const out = ctx.createBuffer(2, srcBuf.length, srcBuf.sampleRate);
+  out.getChannelData(0).set(srcBuf.getChannelData(1));
+  out.getChannelData(1).set(srcBuf.getChannelData(0));
+  return out;
+}
+
+function nextWeatherMood(cur: WeatherMood, light: RoomLight): WeatherMood {
+  const r = Math.random();
+  if (light === 'morning') {
+    if (cur === 'quiet') return r < 0.35 ? 'quiet' : r < 0.85 ? 'drizzle' : 'steady';
+    if (cur === 'drips') return r < 0.68 ? 'quiet' : 'drizzle';
+    if (cur === 'drizzle') return r < 0.45 ? 'quiet' : r < 0.85 ? 'steady' : 'drips';
+    if (cur === 'steady') return r < 0.45 ? 'drizzle' : r < 0.82 ? 'drips' : 'gusts';
+    return r < 0.65 ? 'drips' : 'drizzle';
+  }
+  if (light === 'evening') {
+    if (cur === 'quiet') return r < 0.2 ? 'quiet' : r < 0.68 ? 'drizzle' : 'steady';
+    if (cur === 'drips') return r < 0.52 ? 'quiet' : 'drizzle';
+    if (cur === 'drizzle') return r < 0.2 ? 'quiet' : r < 0.65 ? 'steady' : 'gusts';
+    if (cur === 'steady') return r < 0.18 ? 'drizzle' : r < 0.52 ? 'gusts' : r < 0.86 ? 'downpour' : 'drips';
+    if (cur === 'gusts') return r < 0.46 ? 'downpour' : r < 0.78 ? 'steady' : 'drips';
+    return r < 0.58 ? 'drips' : 'steady';
+  }
+  // noon: calm overcast middle ground
+  if (cur === 'quiet') return r < 0.3 ? 'quiet' : r < 0.82 ? 'drizzle' : 'steady';
+  if (cur === 'drips') return r < 0.62 ? 'quiet' : 'drizzle';
+  if (cur === 'drizzle') return r < 0.34 ? 'quiet' : r < 0.78 ? 'steady' : 'gusts';
+  if (cur === 'steady') return r < 0.32 ? 'drizzle' : r < 0.66 ? 'gusts' : r < 0.86 ? 'downpour' : 'drips';
+  if (cur === 'gusts') return r < 0.32 ? 'downpour' : r < 0.72 ? 'steady' : 'drips';
+  return r < 0.6 ? 'drips' : 'steady';
+}
 
 // Compact internal material spec builders (preserve identical buffer keys & DSP)
 const pc = (stock: Paper, force: number) => M.paper.contact({ stock, force });
@@ -334,7 +463,7 @@ const graphsByBus = new WeakMap<AudioNode, AudioGraph>();
  * Procedural Web Audio engine for PaperMint.
  * Routes all cues through 4 tier buses, parallel stereo room send, Tier 1 ducking,
  * safety limiter, precomputed non-repeating buffers, 16-voice / 3-per-cue voice pool,
- * and quadratic volume scaling. Rain is the only recording.
+ * and quadratic volume scaling. Rain and distant thunder are the only recordings.
  */
 class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
@@ -350,14 +479,14 @@ class ProceduralSoundEngine {
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
+  private thunderHoldUntil = 0;
   private roomControls: {
-    airFilter: BiquadFilterNode;
-    airGain: GainNode;
-    radGain: GainNode;
-    rainFilter: BiquadFilterNode;
+    apply: (tc?: number) => void;
+    onLightChange: (light: RoomLight) => void;
   } | null = null;
   private stopRoom: (() => void) | null = null;
-  private rainLoop: Promise<AudioBuffer> | null = null;
+  private readonly rainCache = new WeakMap<BaseAudioContext, Promise<AudioBuffer>>();
+  private readonly thunderCache = new WeakMap<BaseAudioContext, Map<string, Promise<AudioBuffer>>>();
   private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
   private pending: {
     ctx: BaseAudioContext;
@@ -405,28 +534,14 @@ class ProceduralSoundEngine {
 
   public playRoomSample(duration = 2.5, urgency = this.urgency, light: RoomLight = this.light): void {
     this.withGraph((graph, now) => {
-      const { stop } = this.startRoomAir(graph.ctx, graph.roomInput, now, light);
+      const { stop } = this.startRoomAir(graph.ctx, graph.roomInput, now, light, urgency);
       stop(now + duration);
-      let tick = 1;
-      for (let t = 0.25; t < duration - 0.05; t += 1) {
-        this.scheduleClockTick(graph, graph.roomInput, now + t, tick++ % 2 === 1, urgency);
-      }
     });
   }
 
   public setLight(light: RoomLight): void {
     this.light = light;
-    if (!this.roomControls || !this.ctx) return;
-    const cfg = ROOM_LIGHT_CFG[light];
-    const now = this.ctx.currentTime;
-    const smooth = (param: AudioParam, val: number) => {
-      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(val, now, 0.55);
-      else param.value = val;
-    };
-    smooth(this.roomControls.airFilter.frequency, cfg.airHz);
-    smooth(this.roomControls.airGain.gain, cfg.airGain);
-    smooth(this.roomControls.radGain.gain, cfg.radGain);
-    smooth(this.roomControls.rainFilter.frequency, cfg.rainHz);
+    this.roomControls?.onLightChange(light);
   }
 
   public setEnabled(enabled: boolean): void {
@@ -442,6 +557,7 @@ class ProceduralSoundEngine {
 
   public setUrgency(urgency: number): void {
     this.urgency = urgency;
+    this.roomControls?.apply(0.8);
   }
 
   private updateRoom(): void {
@@ -455,20 +571,23 @@ class ProceduralSoundEngine {
     }
   }
 
-  /** Dual coprime-rate noise loops for seamless air + subtle radiator warmth, never repeating audibly. */
+  /** Dual coprime-rate noise loops for seamless air + cast-iron radiator + optional evening lamp warmth. */
   private startRoomAir(
     ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
-    light: RoomLight = this.light
+    light: RoomLight = this.light,
+    urgency = this.urgency
   ): {
     airFilter: BiquadFilterNode;
     airGain: GainNode;
     radGain: GainNode;
+    lampGain: GainNode | null;
     stop: (at: number, onStopped?: () => void) => void;
   } {
     const buf = getWhiteNoise(ctx);
     const cfg = ROOM_LIGHT_CFG[light];
+    const u = Math.max(0, Math.min(1, urgency));
 
     const airA = ctx.createBufferSource();
     airA.buffer = buf;
@@ -480,9 +599,9 @@ class ProceduralSoundEngine {
 
     const airFilter = ctx.createBiquadFilter();
     airFilter.type = 'lowpass';
-    airFilter.frequency.value = cfg.airHz;
+    airFilter.frequency.value = cfg.airHz * (1 - 0.2 * u);
     const airGain = ctx.createGain();
-    airGain.gain.value = cfg.airGain;
+    airGain.gain.value = cfg.airGain * (1 - 0.14 * u);
 
     airA.connect(airFilter);
     airB.connect(airFilter);
@@ -495,8 +614,8 @@ class ProceduralSoundEngine {
     radSrc.playbackRate.value = 0.587;
     const radFilter = ctx.createBiquadFilter();
     radFilter.type = 'bandpass';
-    radFilter.frequency.value = 118;
-    radFilter.Q.value = 2.4;
+    radFilter.frequency.value = 112;
+    radFilter.Q.value = 2.3;
     const radGain = ctx.createGain();
     radGain.gain.value = cfg.radGain;
 
@@ -505,15 +624,45 @@ class ProceduralSoundEngine {
     radGain.connect(out);
 
     const nodes: AudioNode[] = [airA, airB, airFilter, airGain, radSrc, radFilter, radGain];
+    const sources: AudioScheduledSourceNode[] = [airA, airB, radSrc];
     const dur = buf.duration || 5;
     airA.start(startTime, (Math.random() * dur) % dur);
     airB.start(startTime, (2.37 + Math.random() * dur) % dur);
     radSrc.start(startTime, (1.13 + Math.random() * dur) % dur);
 
+    // Subtle warm 100/200 Hz brass desk-lamp filament glow (evening only, silent in daylight).
+    let lampGain: GainNode | null = null;
+    if (typeof ctx.createOscillator === 'function') {
+      const lamp1 = ctx.createOscillator();
+      lamp1.type = 'sine';
+      lamp1.frequency.value = 100;
+      const lamp2 = ctx.createOscillator();
+      lamp2.type = 'sine';
+      lamp2.frequency.value = 200;
+      const lamp2G = ctx.createGain();
+      lamp2G.gain.value = 0.16;
+      const lampLP = ctx.createBiquadFilter();
+      lampLP.type = 'lowpass';
+      lampLP.frequency.value = 180;
+      lampGain = ctx.createGain();
+      lampGain.gain.value = cfg.lampGain;
+
+      lamp1.connect(lampLP);
+      lamp2.connect(lamp2G);
+      lamp2G.connect(lampLP);
+      lampLP.connect(lampGain);
+      lampGain.connect(out);
+      lamp1.start(startTime);
+      lamp2.start(startTime);
+      nodes.push(lamp1, lamp2, lamp2G, lampLP, lampGain);
+      sources.push(lamp1, lamp2);
+    }
+
     return {
       airFilter,
       airGain,
       radGain,
+      lampGain,
       stop: (at: number, onStopped?: () => void) => {
         let cleaned = false;
         const cleanup = () => {
@@ -531,7 +680,7 @@ class ProceduralSoundEngine {
         };
         airA.onended = cleanup;
         let stoppedOk = false;
-        for (const s of [airA, airB, radSrc]) {
+        for (const s of sources) {
           try {
             s.stop(at);
             if (s === airA) stoppedOk = true;
@@ -561,82 +710,403 @@ class ProceduralSoundEngine {
     v.done();
   }
 
-  private scheduleClockTick(
-    graph: AudioGraph,
-    dest: AudioNode,
-    at: number,
-    odd: boolean,
-    urgency = this.urgency
-  ): void {
-    this.scheduleRoomVoice(graph, dest, 'room-clock', at, 0.06, (r) => {
-      const u = Math.max(0, Math.min(1, urgency));
-      const lightBoost = this.light === 'evening' ? 1.12 : this.light === 'morning' ? 0.94 : 1;
-      const lvl = (0.03 + u * 0.145) * lightBoost;
-      r.l(mc(0.34 + u * 0.44, odd ? 2900 : 2300), lvl, 0, 0.16, 0.55, odd ? 1.04 : 0.94);
-      r.l(wc(0.28 + u * 0.34, odd ? 1450 : 1200), lvl * 0.72, 0.001, 0.16, 0.55);
-    });
+  private getSeamlessRain(ctx: AudioContext): Promise<AudioBuffer> {
+    let p = this.rainCache.get(ctx);
+    if (!p) {
+      p = fetch(rainUrl)
+        .then((r) => {
+          if (!r.ok) throw new Error('rain fetch failed');
+          return r.arrayBuffer();
+        })
+        .then((d) => ctx.decodeAudioData(d))
+        .then((raw) => makeSeamlessRainBuffer(ctx, raw))
+        .catch((err) => {
+          this.rainCache.delete(ctx);
+          throw err;
+        });
+      this.rainCache.set(ctx, p);
+    }
+    return p;
+  }
+
+  private getThunderBuffer(ctx: AudioContext, clip: ThunderClip): Promise<AudioBuffer> {
+    let map = this.thunderCache.get(ctx);
+    if (!map) {
+      map = new Map();
+      this.thunderCache.set(ctx, map);
+    }
+    let p = map.get(clip.id);
+    if (!p) {
+      p = fetch(clip.url)
+        .then((r) => {
+          if (!r.ok) throw new Error('thunder fetch failed');
+          return r.arrayBuffer();
+        })
+        .then((d) => ctx.decodeAudioData(d))
+        .catch((err) => {
+          map!.delete(clip.id);
+          throw err;
+        });
+      map.set(clip.id, p);
+    }
+    return p;
+  }
+
+  /** Soft, muffled raindrop hitting the outer window ledge during post-shower taper. */
+  private playWindowDrip(ctx: AudioContext, dest: AudioNode, scale = 1): void {
+    if (typeof ctx.createOscillator !== 'function') return;
+    const t = ctx.currentTime + 0.01;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    const f0 = 360 + Math.random() * 260;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * (1.42 + Math.random() * 0.25), t + 0.022);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 850 + Math.random() * 400;
+
+    const g = ctx.createGain();
+    const lvl = (0.008 + Math.random() * 0.012) * scale;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(lvl, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+
+    osc.connect(lp).connect(g);
+    let pan: StereoPannerNode | null = null;
+    if (typeof ctx.createStereoPanner === 'function') {
+      pan = ctx.createStereoPanner();
+      pan.pan.value = (Math.random() * 2 - 1) * 0.65;
+      g.connect(pan).connect(dest);
+    } else {
+      g.connect(dest);
+    }
+    osc.onended = () => {
+      osc.onended = null;
+      for (const n of [osc, lp, g, pan]) {
+        try {
+          n?.disconnect();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    osc.start(t);
+    osc.stop(t + 0.06);
   }
 
   private startRoom(ctx: AudioContext, graph: AudioGraph): () => void {
     let alive = true;
     const room = ctx.createGain();
     room.gain.setValueAtTime(0, ctx.currentTime);
-    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
+    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.8);
     room.connect(graph.roomInput);
 
-    const { airFilter, airGain, radGain, stop: stopAir } = this.startRoomAir(ctx, room, ctx.currentTime);
-    const rainFilter = ctx.createBiquadFilter();
-    rainFilter.type = 'lowpass';
-    rainFilter.frequency.value = ROOM_LIGHT_CFG[this.light].rainHz;
-    rainFilter.connect(room);
+    const { airFilter, airGain, radGain, lampGain, stop: stopAir } = this.startRoomAir(
+      ctx,
+      room,
+      ctx.currentTime
+    );
 
-    const controls = { airFilter, airGain, radGain, rainFilter };
+    // Dual-layer seamless rain with anti-fatigue presence pocket (-3.5 dB @ 2.6 kHz) & glass LP.
+    const rainFineGain = ctx.createGain();
+    const rainDeepGain = ctx.createGain();
+    const rainHP = ctx.createBiquadFilter();
+    rainHP.type = 'highpass';
+    rainHP.frequency.value = 190;
+    rainHP.Q.value = Math.SQRT1_2;
+
+    const rainDip = ctx.createBiquadFilter();
+    rainDip.type = 'peaking';
+    rainDip.frequency.value = 2600;
+    rainDip.Q.value = 0.9;
+    rainDip.gain.value = -3.5;
+
+    const rainLP = ctx.createBiquadFilter();
+    rainLP.type = 'lowpass';
+
+    const rainPan = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    const rainGain = ctx.createGain();
+    rainGain.gain.value = 0;
+
+    rainFineGain.connect(rainHP);
+    rainDeepGain.connect(rainHP);
+    rainHP.connect(rainDip);
+    rainDip.connect(rainLP);
+    if (rainPan) {
+      rainLP.connect(rainPan);
+      rainPan.connect(rainGain);
+    } else {
+      rainLP.connect(rainGain);
+    }
+    rainGain.connect(room);
+
+    const rainNodes: AudioNode[] = [
+      rainFineGain,
+      rainDeepGain,
+      rainHP,
+      rainDip,
+      rainLP,
+      rainGain,
+      ...(rainPan ? [rainPan] : []),
+    ];
+    let rainSources: AudioBufferSourceNode[] = [];
+    const activeThunder: Array<{ stop: () => void }> = [];
+
+    let mood: WeatherMood =
+      this.light === 'evening'
+        ? Math.random() < 0.5
+          ? 'drizzle'
+          : 'steady'
+        : Math.random() < 0.55
+          ? 'drizzle'
+          : 'quiet';
+    let airDrift = 1;
+    let rainTone = 1;
+    let breezePan = 0;
+    let gustBoost = 0;
+    let thunderBoost = 0;
+    let lastThunderAt = performance.now() - 45000;
+
+    const smooth = (param: AudioParam, val: number, tc: number) => {
+      const now = ctx.currentTime;
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(val, now, tc);
+      else param.value = val;
+    };
+
+    const apply = (tc = 0.8) => {
+      if (!alive) return;
+      const cfg = ROOM_LIGHT_CFG[this.light];
+      const w = WEATHER_CFG[mood];
+      const u = Math.max(0, Math.min(1, this.urgency));
+
+      smooth(airFilter.frequency, cfg.airHz * airDrift * (1 - 0.2 * u), tc);
+      smooth(airGain.gain, cfg.airGain * (1 - 0.14 * u), tc);
+      smooth(radGain.gain, cfg.radGain, tc);
+      if (lampGain) smooth(lampGain.gain, cfg.lampGain, tc);
+
+      const rainLvl =
+        w.gain * cfg.rainGainScale * (1 + 0.42 * gustBoost) * (1 + 0.26 * thunderBoost) * (1 - 0.16 * u);
+      const rainCutoff = Math.max(
+        680,
+        Math.min(3500, w.lpHz * cfg.rainLpScale * rainTone * (1 + 0.25 * gustBoost) * (1 - 0.14 * u))
+      );
+      smooth(rainFineGain.gain, 1.15 - w.bodyMix * 0.55, tc);
+      smooth(rainDeepGain.gain, w.bodyMix, tc);
+      smooth(rainLP.frequency, rainCutoff, tc);
+      smooth(rainGain.gain, rainLvl, tc);
+      if (rainPan) smooth(rainPan.pan, breezePan, Math.max(1.2, tc));
+    };
+
+    const controls = {
+      apply,
+      onLightChange: (nextLight: RoomLight) => {
+        if (!alive) return;
+        // Sunrise/debrief morning gently tapers an active storm into after-rain drips.
+        if (nextLight === 'morning' && (mood === 'downpour' || mood === 'gusts')) {
+          mood = 'drips';
+          gustBoost = 0;
+        }
+        apply(1.6);
+      },
+    };
     this.roomControls = controls;
+    apply(0.08);
 
-    // Gentle non-periodic air tone drift so long sessions never sound static.
+    // Lazily load & start the dual-layer coprime seamless rain bed.
+    void this.getSeamlessRain(ctx)
+      .then((rainBuf) => {
+        if (!alive) return;
+        const swapped = swapStereoBuffer(ctx, rainBuf);
+        const t = ctx.currentTime;
+        const d = rainBuf.duration || 8;
+        const o1 = Math.random() * d;
+        const o2 = (o1 + d * 0.47) % d;
+
+        const rA = ctx.createBufferSource();
+        rA.buffer = rainBuf;
+        rA.loop = true;
+        rA.playbackRate.value = 1;
+
+        const rB = ctx.createBufferSource();
+        rB.buffer = swapped;
+        rB.loop = true;
+        rB.playbackRate.value = 0.831;
+
+        rA.connect(rainFineGain);
+        rB.connect(rainDeepGain);
+        rA.start(t, o1);
+        rB.start(t, o2);
+        rainSources = [rA, rB];
+        apply(2.2);
+      })
+      .catch(() => {
+        /* offline/mock fetch unavailable; room air and radiator continue cleanly */
+      });
+
+    // Gentle non-periodic air, tone, and wind-gust drift.
     let driftTimer = 0;
     const scheduleDrift = () => {
+      const isGusty = mood === 'gusts';
+      const waitMs = isGusty ? 4200 + Math.random() * 5200 : 8500 + Math.random() * 9500;
       driftTimer = window.setTimeout(() => {
         if (!alive) return;
-        const base = ROOM_LIGHT_CFG[this.light].airHz;
-        const targetHz = base * (0.9 + Math.random() * 0.2);
-        if (typeof airFilter.frequency.setTargetAtTime === 'function') {
-          airFilter.frequency.setTargetAtTime(targetHz, ctx.currentTime, 2.2);
-        }
+        airDrift = 0.9 + Math.random() * 0.2;
+        rainTone = 0.86 + Math.random() * 0.28;
+        breezePan = (Math.random() * 2 - 1) * WEATHER_CFG[mood].panRange;
+        gustBoost = mood === 'gusts' ? (Math.random() < 0.55 ? 0.5 + Math.random() * 0.5 : 0) : 0;
+        apply(mood === 'gusts' ? 2.0 : 3.4);
         scheduleDrift();
-      }, 6500 + Math.random() * 9500);
+      }, waitMs);
     };
     scheduleDrift();
 
-    // Mechanical desk clock: uneven odd/even escapement feel + extra pressure near deadline.
-    let tickIdx = 0;
-    let clockTimer = 0;
-    const scheduleNextTick = () => {
-      const odd = tickIdx++ % 2 === 1;
-      const u = Math.max(0, Math.min(1, this.urgency));
-      // Slight natural escapement asymmetry + tiny jitter; faster/clearer double-beat whisper at high urgency.
-      const stepMs = (odd ? 1014 : 986) + (Math.random() * 12 - 6);
-      clockTimer = window.setTimeout(() => {
+    // Sparse, muffled window-ledge drips during post-shower taper.
+    let dripTimer = 0;
+    let doubleDripTimer = 0;
+    const scheduleDrip = () => {
+      dripTimer = window.setTimeout(() => {
         if (!alive) return;
-        const at = ctx.currentTime + 0.015;
-        this.scheduleClockTick(graph, room, at, odd, u);
-        if (u > 0.45) {
-          this.scheduleClockTick(graph, room, at + 0.5, !odd, (u - 0.45) * 0.65);
+        if (mood === 'drips') {
+          this.playWindowDrip(ctx, room, 1);
+          if (Math.random() < 0.28) {
+            doubleDripTimer = window.setTimeout(() => {
+              if (alive && mood === 'drips') this.playWindowDrip(ctx, room, 0.72);
+            }, 150 + Math.random() * 240);
+          }
         }
-        scheduleNextTick();
-      }, stepMs);
+        scheduleDrip();
+      }, 800 + Math.random() * 2400);
     };
-    scheduleNextTick();
+    scheduleDrip();
 
-    // Rare distant cast-iron radiator thermal ticks on unpredictable intervals.
+    // Loudness-matched, window-filtered real thunder with smart cooldown & post-strike rain swell.
+    let thunderDelayTimer = 0;
+    let thunderSwellTimer = 0;
+    const playThunder = (allowClose: boolean) => {
+      const nowMs = performance.now();
+      const cooldownMs = 75000 + Math.random() * 75000;
+      if (!alive || nowMs - lastThunderAt < cooldownMs || nowMs < this.thunderHoldUntil) return;
+      const pool = allowClose
+        ? THUNDER_CLIPS
+        : THUNDER_CLIPS.filter((c) => c.tier === 'distant');
+      const idx = this.picker.pick(`room-thunder:${allowClose ? 'all' : 'dist'}`, pool.length);
+      const clip = pool[idx];
+      lastThunderAt = nowMs;
+
+      void this.getThunderBuffer(ctx, clip)
+        .then((buf) => {
+          if (!alive || performance.now() < this.thunderHoldUntil) return;
+          const playBuf = Math.random() < 0.5 ? swapStereoBuffer(ctx, buf) : buf;
+          const src = ctx.createBufferSource();
+          src.buffer = playBuf;
+          src.playbackRate.value = 0.95 + Math.random() * 0.1;
+
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 34;
+          hp.Q.value = Math.SQRT1_2;
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = ROOM_LIGHT_CFG[this.light].thunderLp;
+          lp.Q.value = 0.65;
+
+          const normGain = Math.min(3.5, Math.max(0.25, dbToGain(-14 - clip.normDb)));
+          const g = ctx.createGain();
+          const t = ctx.currentTime + 0.02;
+          g.gain.setValueAtTime(0.165 * normGain, t);
+
+          src.connect(hp).connect(lp).connect(g).connect(room);
+
+          // Gentle rain swell as thunder rolls past, then eases back.
+          thunderBoost = 1;
+          apply(3.2);
+          window.clearTimeout(thunderSwellTimer);
+          thunderSwellTimer = window.setTimeout(() => {
+            if (!alive) return;
+            thunderBoost = 0;
+            apply(6.0);
+          }, 13000);
+
+          let done = false;
+          const cleanup = () => {
+            if (done) return;
+            done = true;
+            src.onended = null;
+            const i = activeThunder.indexOf(handle);
+            if (i >= 0) activeThunder.splice(i, 1);
+            for (const n of [src, hp, lp, g]) {
+              try {
+                n.disconnect();
+              } catch {
+                /* ignore */
+              }
+            }
+          };
+          const handle = {
+            stop: () => {
+              try {
+                const ct = ctx.currentTime;
+                g.gain.cancelScheduledValues(ct);
+                g.gain.setTargetAtTime(0, ct, 0.12);
+                src.stop(ct + 0.6);
+              } catch {
+                cleanup();
+              }
+            },
+          };
+          activeThunder.push(handle);
+          src.onended = cleanup;
+          src.start(t);
+        })
+        .catch(() => {
+          /* ignore offline fetch error */
+        });
+    };
+
+    // Slow reading-friendly storm arc (45-105 s per mood, 6-8 s transitions).
+    let weatherTimer = 0;
+    const scheduleWeather = () => {
+      const waitMs = 45000 + Math.random() * 60000;
+      weatherTimer = window.setTimeout(() => {
+        if (!alive) return;
+        mood = nextWeatherMood(mood, this.light);
+        gustBoost = 0;
+        rainTone = 0.86 + Math.random() * 0.28;
+        apply(6.5);
+
+        const thunderChance =
+          mood === 'downpour'
+            ? this.light === 'evening'
+              ? 0.58
+              : 0.36
+            : mood === 'gusts'
+              ? 0.36
+              : mood === 'steady'
+                ? 0.2
+                : 0;
+        if (thunderChance > 0 && Math.random() < thunderChance) {
+          const allowClose = mood === 'downpour';
+          window.clearTimeout(thunderDelayTimer);
+          thunderDelayTimer = window.setTimeout(() => {
+            if (alive) playThunder(allowClose);
+          }, 6000 + Math.random() * 14000);
+        }
+        scheduleWeather();
+      }, waitMs);
+    };
+    scheduleWeather();
+
+    // Rare distant cast-iron radiator thermal settles on unpredictable intervals.
     let radTimer = 0;
     const scheduleRadiator = () => {
-      const baseWait = this.light === 'noon' ? 68000 : 38000;
-      const waitMs = baseWait + Math.random() * 64000;
+      const baseWait = this.light === 'noon' ? 75000 : 45000;
+      const waitMs = baseWait + Math.random() * 65000;
       radTimer = window.setTimeout(() => {
         if (!alive) return;
         const at = ctx.currentTime + 0.05;
-        const lvl = this.light === 'evening' ? 0.036 : this.light === 'morning' ? 0.03 : 0.02;
+        const lvl = this.light === 'evening' ? 0.032 : this.light === 'morning' ? 0.026 : 0.018;
         const doubleTick = Math.random() < 0.35;
         this.scheduleRoomVoice(graph, room, 'room-radiator', at, 0.55, (r) => {
           r.l(mb(465, 0.22, 0.42), lvl, 0, 0.6, 1.5);
@@ -647,105 +1117,37 @@ class ProceduralSoundEngine {
     };
     scheduleRadiator();
 
-    // Rare passing rain showers at unpredictable intervals and random buffer offsets.
-    let rainTimer = 0;
-    let activeShowerStop: (() => void) | null = null;
-    const scheduleRain = (first: boolean) => {
-      const waitMs = first ? 75000 + Math.random() * 95000 : 165000 + Math.random() * 185000;
-      rainTimer = window.setTimeout(() => {
-        if (!alive) return;
-        const chance = this.light === 'evening' ? 0.65 : this.light === 'morning' ? 0.45 : 0.35;
-        if (Math.random() < chance) {
-          void this.playShower(ctx, rainFilter, () => alive, () => {
-            activeShowerStop = null;
-          }).then((stopFn) => {
-            if (alive) activeShowerStop = stopFn;
-            else stopFn?.();
-          });
-        }
-        scheduleRain(false);
-      }, waitMs);
-    };
-    scheduleRain(true);
-
     return () => {
       alive = false;
       window.clearTimeout(driftTimer);
-      window.clearTimeout(clockTimer);
+      window.clearTimeout(dripTimer);
+      window.clearTimeout(doubleDripTimer);
+      window.clearTimeout(weatherTimer);
+      window.clearTimeout(thunderDelayTimer);
+      window.clearTimeout(thunderSwellTimer);
       window.clearTimeout(radTimer);
-      window.clearTimeout(rainTimer);
-      activeShowerStop?.();
-      activeShowerStop = null;
+      for (const th of [...activeThunder]) th.stop();
       if (this.roomControls === controls) this.roomControls = null;
       const now = ctx.currentTime;
       room.gain.cancelScheduledValues(now);
       room.gain.setTargetAtTime(0, now, 0.15);
-      stopAir(now + 1, () => {
+      for (const rs of rainSources) {
         try {
-          rainFilter.disconnect();
-          room.disconnect();
+          rs.stop(now + 1);
         } catch {
-          // already disconnected
+          /* ignore */
         }
+      }
+      stopAir(now + 1, () => {
+        for (const n of [...rainSources, ...rainNodes, room]) {
+          try {
+            n.disconnect();
+          } catch {
+            // already disconnected
+          }
+        }
+        rainSources = [];
       });
-    };
-  }
-
-  private async playShower(
-    ctx: AudioContext,
-    out: AudioNode,
-    isAlive: () => boolean,
-    onDone?: () => void
-  ): Promise<(() => void) | null> {
-    this.rainLoop ??= fetch(rainUrl)
-      .then((r) => {
-        if (!r.ok) throw new Error('rain fetch failed');
-        return r.arrayBuffer();
-      })
-      .then((d) => ctx.decodeAudioData(d));
-    const rain = ctx.createBufferSource();
-    try {
-      rain.buffer = await this.rainLoop;
-    } catch {
-      this.rainLoop = null;
-      return null;
-    }
-    if (!isAlive()) return null;
-    rain.loop = true;
-    const shower = ctx.createGain();
-    const now = ctx.currentTime;
-    const peak = this.light === 'evening' ? 0.068 : 0.052;
-    const fadeIn = 7 + Math.random() * 4;
-    const hold = 15 + Math.random() * 13;
-    const fadeOut = 10 + Math.random() * 4;
-    const total = fadeIn + hold + fadeOut;
-    shower.gain.setValueAtTime(0, now);
-    shower.gain.linearRampToValueAtTime(peak, now + fadeIn);
-    shower.gain.setValueAtTime(peak, now + fadeIn + hold);
-    shower.gain.linearRampToValueAtTime(0, now + total);
-    rain.connect(shower).connect(out);
-    rain.onended = () => {
-      rain.onended = null;
-      onDone?.();
-      try {
-        rain.disconnect();
-        shower.disconnect();
-      } catch {
-        // already disconnected
-      }
-    };
-    const offset = rain.buffer.duration > 1 ? Math.random() * rain.buffer.duration : 0;
-    rain.start(now, offset);
-    rain.stop(now + total);
-    return () => {
-      try {
-        const t = ctx.currentTime;
-        shower.gain.cancelScheduledValues(t);
-        shower.gain.setTargetAtTime(0, t, 0.15);
-        rain.stop(t + 0.8);
-      } catch {
-        /* ignore */
-      }
     };
   }
 
@@ -978,8 +1380,12 @@ class ProceduralSoundEngine {
         }
       }
       if (opts.duck ?? opts.tier === 1) {
-        const cancelDuck = graph.duck(now + (opts.duckAt ?? 0), opts.duckHold ?? 0.12);
+        const hold = opts.duckHold ?? 0.12;
+        const cancelDuck = graph.duck(now + (opts.duckAt ?? 0), hold);
         if (this.pending) this.pending.ducks.push(cancelDuck);
+        if (typeof performance !== 'undefined') {
+          this.thunderHoldUntil = Math.max(this.thunderHoldUntil, performance.now() + hold * 1000 + 4000);
+        }
       }
       recipe(new RecipeContext(v, this.bank, (sp) => graph.inputFor(opts.tier, sp)));
       v.done();
