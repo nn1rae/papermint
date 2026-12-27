@@ -365,18 +365,23 @@ function scheduleInkWipe(r: RecipeContext, roomBus: AudioNode): void {
 // THE EIGHT APPROVED CORE CUES (Step 4 — Locked finals: 1B, 2B, 5A)
 // ============================================================================
 
-export function playClaimVoided(engine: CueRunner = soundEngine): void {
-  engine.playCue('claim-voided', { tier: 1, space: 'room', duck: true, duckAt: 0, duckHold: 1.52 }, (r) => {
-    const roomBus = r.voice.out;
-    const claimBus = r.bus('claim');
-    r.landing([0, 0.0095], [0.88, 1], (at, f, i) => {
-      r.l(M.rubber.contact({ force: f, wet: i === 1 }), i === 0 ? 1.02 : 1.25, at, 0.25, 0.7, 0.9, undefined, roomBus);
-    });
-    r.l(proofBody('void-stamp-b', 132, 52, 20, 0.115, 1.12, 310, 0.44, 0.72, 1050), 1.52, 0, 0.2, 0.6, 1, undefined, roomBus);
-    r.l(M.felt.tail({ duration: 0.072 }), 0.28, 0.01, 0.3, 0.9, 1, undefined, roomBus);
-    scheduleChokedFoilRing(r, claimBus, roomBus);
-    scheduleInkWipe(r, roomBus);
-  });
+export function playClaimVoided(engine: CueRunner = soundEngine, reducedMotion = false): void {
+  engine.playCue(
+    'claim-voided',
+    { tier: 1, space: 'room', duck: true, duckAt: 0, duckHold: reducedMotion ? 0.24 : 1.52 },
+    (r) => {
+      const roomBus = r.voice.out;
+      r.landing([0, 0.0095], [0.88, 1], (at, f, i) => {
+        r.l(M.rubber.contact({ force: f, wet: i === 1 }), i === 0 ? 1.02 : 1.25, at, 0.25, 0.7, 0.9, undefined, roomBus);
+      });
+      r.l(proofBody('void-stamp-b', 132, 52, 20, 0.115, 1.12, 310, 0.44, 0.72, 1050), 1.52, 0, 0.2, 0.6, 1, undefined, roomBus);
+      r.l(M.felt.tail({ duration: 0.072 }), 0.28, 0.01, 0.3, 0.9, 1, undefined, roomBus);
+      if (reducedMotion) return;
+      const claimBus = r.bus('claim');
+      scheduleChokedFoilRing(r, claimBus, roomBus);
+      scheduleInkWipe(r, roomBus);
+    }
+  );
 }
 
 export function playVerdictStamp(engine: CueRunner = soundEngine): void {

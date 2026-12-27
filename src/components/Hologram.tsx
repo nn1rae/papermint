@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { soundEngine } from '../engine/audio';
 import { catchLight, tipLight } from '../engine/shine';
 import { band, rosette } from './artKit';
 
@@ -136,6 +137,7 @@ export const PressableSeal: React.FC<{ shape: StickerShape; word: string; classN
         aria-label="Tip the hologram to the light"
         aria-pressed={isRead}
         onClick={() => {
+          soundEngine.playHologramTip();
           tipLight(1);
           setIsRead(!isRead);
         }}

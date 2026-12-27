@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { soundEngine } from '../engine/audio';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
+import { prefersReducedMotion } from '../engine/motion';
 import { CoverPicture } from './CoverPicture';
 import { InkSeal } from './Postmark';
 
@@ -32,19 +33,38 @@ export function readFolder(caseId: string, title: string): OpeningFolder | null 
   };
 }
 
+/** Must match case-opening-cover delay in theme.css (960ms). */
+const CASE_COVER_DELAY_MS = 960;
+
 /** The chosen stamp lifts off the page and turns over onto the brief. Any click or key skips it. */
 export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }> = ({
   folder,
   onDone,
 }) => {
+  const folderHandleRef = useRef<ScheduledCue | null>(null);
+  const doneRef = useRef(false);
+
+  const skipOpening = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    folderHandleRef.current?.cancel();
+    folderHandleRef.current = null;
+    soundEngine.playSheetOpen('card');
+    onDone();
+  }, [onDone]);
+
   useEffect(() => {
     // A held Enter key repeats after it picks the case, so repeats do not skip.
     const skip = (e: KeyboardEvent) => {
-      if (!e.repeat) onDone();
+      if (!e.repeat) skipOpening();
     };
     window.addEventListener('keydown', skip);
-    return () => window.removeEventListener('keydown', skip);
-  }, [onDone]);
+    return () => {
+      window.removeEventListener('keydown', skip);
+      folderHandleRef.current?.cancel();
+      folderHandleRef.current = null;
+    };
+  }, [skipOpening]);
 
   const width = Math.min(440, window.innerWidth * 0.8, window.innerHeight * 0.58);
 
@@ -52,12 +72,22 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
     <div
       className="case-opening"
       aria-hidden="true"
-      onClick={onDone}
+      onClick={skipOpening}
       onAnimationStart={(e) => {
-        if (e.animationName === 'case-opening-cover') soundEngine.playFolderOpen();
+        if (e.animationName !== 'case-opening-lift' || prefersReducedMotion()) return;
+        folderHandleRef.current?.cancel();
+        folderHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+          e,
+          CASE_COVER_DELAY_MS,
+          () => soundEngine.playFolderOpen(),
+          'CaseOpening:cover'
+        );
       }}
       onAnimationEnd={(e) => {
-        if (e.target === e.currentTarget) onDone();
+        if (e.target === e.currentTarget && !doneRef.current) {
+          doneRef.current = true;
+          onDone();
+        }
       }}
       style={
         {

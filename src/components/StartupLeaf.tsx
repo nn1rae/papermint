@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { rosette } from './artKit';
 import { GoldName } from './Masthead';
 import { MintLogo } from './MintIcons';
@@ -140,8 +140,16 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     };
   }, []);
 
+  const handlesRef = useRef<ScheduledCue[]>([]);
+  const landAtRef = useRef<number>(Infinity);
+
   const handlePress = useCallback(() => {
-    soundEngine.playStartupLand();
+    for (const h of handlesRef.current) h.cancel();
+    handlesRef.current = [];
+    if (performance.now() < landAtRef.current) {
+      landAtRef.current = 0;
+      soundEngine.playStartupLand();
+    }
     onDone();
   }, [onDone]);
 
@@ -221,18 +229,24 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       }),
       play(backdropRef.current!, { opacity: [1, 0, 0], easing: 'ease-in-out' }, time(leave) - 80),
     ];
+    const land = poses.findIndex((p, i) => i > leave && Math.hypot(p.x - home.x, p.y - home.y) < 10);
+    const landMs = land >= 0 ? time(land) : flightMs - 60;
+    landAtRef.current = performance.now() + landMs;
     flight.onfinish = onDone;
-    const sounds: [atMs: number, play: () => void][] = [
-      [0, () => soundEngine.playStartupRise()],
-      [time(reveal), () => soundEngine.playStartupReveal()],
-      [time(wipe), () => soundEngine.playStartupWipe()],
-      [time(leave), () => soundEngine.playStartupFlight()],
-      [flightMs - 200, () => soundEngine.playStartupLand()],
+    const sounds: [atMs: number, play: () => void, label: string][] = [
+      [0, () => soundEngine.playStartupRise(), 'StartupLeaf:rise'],
+      [time(reveal), () => soundEngine.playStartupReveal(), 'StartupLeaf:reveal'],
+      [time(wipe), () => soundEngine.playStartupWipe(), 'StartupLeaf:wipe'],
+      [time(leave), () => soundEngine.playStartupFlight(), 'StartupLeaf:flight'],
+      [landMs, () => soundEngine.playStartupLand(), 'StartupLeaf:land'],
     ];
-    const timers = sounds.map(([at, sound]) => window.setTimeout(sound, at));
+    handlesRef.current = sounds.map(([at, sound, label]) =>
+      soundEngine.scheduleOnAnimation(flight, at, sound, label)
+    );
     return () => {
       animations.forEach((a) => a.cancel());
-      timers.forEach((t) => window.clearTimeout(t));
+      for (const h of handlesRef.current) h.cancel();
+      handlesRef.current = [];
     };
   }, [playing, onDone]);
 

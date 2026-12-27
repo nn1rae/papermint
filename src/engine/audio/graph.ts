@@ -40,7 +40,8 @@ export class AudioGraph {
   private readonly wet: Record<Tier, GainNode>;
   private readonly claim: Record<Tier, AudioNode>;
   private readonly duckBus: GainNode;
-  private duckUntil = 0;
+  private ducks: Array<{ id: number; at: number; releaseAt: number; depthDb: number }> = [];
+  private duckSeq = 1;
 
   constructor(
     public readonly ctx: BaseAudioContext,
@@ -141,13 +142,37 @@ export class AudioGraph {
     }
   }
 
-  public duck(atTime: number, holdSeconds = 0.08, depthDb = 9): void {
-    const releaseAt = Math.max(this.duckUntil, atTime + 0.03 + holdSeconds);
-    this.duckUntil = releaseAt;
+  public duck(atTime: number, holdSeconds = 0.08, depthDb = 9): () => void {
+    const now = this.ctx.currentTime;
+    const id = this.duckSeq++;
+    const releaseAt = atTime + 0.03 + holdSeconds;
+    if (now > 0) this.ducks = this.ducks.filter((d) => d.releaseAt + 1.5 >= now);
+    this.ducks.push({ id, at: atTime, releaseAt, depthDb: Math.abs(depthDb) });
+    this.applyDucks(atTime);
+    return () => {
+      const prevLen = this.ducks.length;
+      this.ducks = this.ducks.filter((d) => d.id !== id);
+      if (this.ducks.length !== prevLen) this.applyDucks(this.ctx.currentTime);
+    };
+  }
+
+  private applyDucks(fromTime: number): void {
     try {
-      this.duckBus.gain.cancelScheduledValues(atTime);
-      this.duckBus.gain.setTargetAtTime(dbToGain(-Math.abs(depthDb)), atTime, 0.01);
-      this.duckBus.gain.setTargetAtTime(1, releaseAt, 0.233);
+      const now = this.ctx.currentTime;
+      const t = Math.max(now, fromTime);
+      this.duckBus.gain.cancelScheduledValues(t);
+      const pending = this.ducks.filter((d) => d.releaseAt > t).sort((a, b) => a.at - b.at);
+      if (pending.length === 0) {
+        if (t <= now + 0.001) this.duckBus.gain.setTargetAtTime(1, now, 0.08);
+        return;
+      }
+      let curRelease = 0;
+      for (const d of pending) {
+        const start = Math.max(t, d.at);
+        this.duckBus.gain.setTargetAtTime(dbToGain(-d.depthDb), start, 0.01);
+        curRelease = Math.max(curRelease, d.releaseAt);
+      }
+      this.duckBus.gain.setTargetAtTime(1, curRelease, 0.233);
     } catch {
       /* mock context */
     }

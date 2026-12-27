@@ -13,6 +13,7 @@ import type {
   QuestionnaireDocument,
   RegisterDocument,
 } from '../engine/types';
+import { soundEngine } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
 import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
@@ -127,7 +128,12 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
             aria-label="Open another file beside this one"
             className="sheet-beside-select"
             value={besideId}
-            onChange={(e) => setBesideId(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next && next !== besideId) soundEngine.playCompareSlide(true);
+              else if (!next && besideId) soundEngine.playCompareSlide(false);
+              setBesideId(next);
+            }}
           >
             <option value="">Side by side…</option>
             {compareWith.map((d) => (
@@ -175,7 +181,14 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
                 <strong>{beside.code}</strong> <span>{kindLabel(beside)}</span>
               </p>
             </div>
-            <button type="button" className="btn-slate" onClick={() => setBesideId('')}>
+            <button
+              type="button"
+              className="btn-slate"
+              onClick={() => {
+                soundEngine.playCompareSlide(false);
+                setBesideId('');
+              }}
+            >
               Put back
             </button>
           </div>

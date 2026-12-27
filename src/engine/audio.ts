@@ -50,6 +50,31 @@ export interface CueOptions {
   duckHold?: number;
 }
 
+export interface ScheduledCue {
+  cancel: () => void;
+}
+
+export interface ScheduledTimingRecord {
+  cueId: string;
+  label?: string;
+  delayMs: number;
+  ctxNow: number;
+  scheduledCtxTime: number;
+  outputLatency: number;
+  latencyComp: number;
+  scheduledAtPerfMs: number;
+  heardPerfMs: number;
+  contactPerfMs?: number;
+}
+
+const MAX_LATENCY_COMP_S = 0.03;
+
+const ROOM_LIGHT_CFG: Record<RoomLight, { airHz: number; airGain: number; radGain: number; rainHz: number }> = {
+  morning: { airHz: 230, airGain: 0.044, radGain: 0.015, rainHz: 2800 },
+  noon: { airHz: 175, airGain: 0.038, radGain: 0.005, rainHz: 2500 },
+  evening: { airHz: 128, airGain: 0.042, radGain: 0.018, rainHz: 1950 },
+};
+
 // Compact internal material spec builders (preserve identical buffer keys & DSP)
 const pc = (stock: Paper, force: number) => M.paper.contact({ stock, force });
 const pb = (stock: Paper, duration: number, contour: SpeedContour = 'fast-start', freqHz?: number, density?: number) =>
@@ -144,10 +169,29 @@ class ProceduralSoundEngine {
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
-  private roomAirFilter: BiquadFilterNode | null = null;
+  private roomControls: {
+    airFilter: BiquadFilterNode;
+    airGain: GainNode;
+    radGain: GainNode;
+    rainFilter: BiquadFilterNode;
+  } | null = null;
   private stopRoom: (() => void) | null = null;
   private rainLoop: Promise<AudioBuffer> | null = null;
   private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
+  private pending: {
+    ctx: BaseAudioContext;
+    graph: AudioGraph;
+    time: number;
+    voices: VoiceHandle[];
+    ducks: Array<() => void>;
+    delayMs: number;
+    ctxNow: number;
+    rawLatency: number;
+    comp: number;
+    perfNow: number;
+    contactPerfMs?: number;
+    label?: string;
+  } | null = null;
 
   public at(ctx: BaseAudioContext, out: AudioNode, time: number, fn: () => void): void {
     const prev = this.target;
@@ -180,25 +224,28 @@ class ProceduralSoundEngine {
 
   public playRoomSample(duration = 2.5, urgency = this.urgency, light: RoomLight = this.light): void {
     this.withGraph((graph, now) => {
-      const { noise } = this.startRoomAir(graph.ctx, graph.roomInput, now, light);
-      noise.stop(now + duration);
+      const { stop } = this.startRoomAir(graph.ctx, graph.roomInput, now, light);
+      stop(now + duration);
       let tick = 1;
       for (let t = 0.25; t < duration - 0.05; t += 1) {
-        this.scheduleClockTick(graph, now + t, tick++ % 2 === 1, urgency);
+        this.scheduleClockTick(graph, graph.roomInput, now + t, tick++ % 2 === 1, urgency);
       }
     });
   }
 
   public setLight(light: RoomLight): void {
     this.light = light;
-    if (this.roomAirFilter && this.ctx) {
-      const freq = light === 'morning' ? 215 : light === 'evening' ? 130 : 170;
-      if (typeof this.roomAirFilter.frequency.setTargetAtTime === 'function') {
-        this.roomAirFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.45);
-      } else {
-        this.roomAirFilter.frequency.value = freq;
-      }
-    }
+    if (!this.roomControls || !this.ctx) return;
+    const cfg = ROOM_LIGHT_CFG[light];
+    const now = this.ctx.currentTime;
+    const smooth = (param: AudioParam, val: number) => {
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(val, now, 0.55);
+      else param.value = val;
+    };
+    smooth(this.roomControls.airFilter.frequency, cfg.airHz);
+    smooth(this.roomControls.airGain.gain, cfg.airGain);
+    smooth(this.roomControls.radGain.gain, cfg.radGain);
+    smooth(this.roomControls.rainFilter.frequency, cfg.rainHz);
   }
 
   public setEnabled(enabled: boolean): void {
@@ -227,96 +274,237 @@ class ProceduralSoundEngine {
     }
   }
 
+  /** Dual coprime-rate noise loops for seamless air + subtle radiator warmth, never repeating audibly. */
   private startRoomAir(
     ctx: BaseAudioContext,
     out: AudioNode,
     startTime: number,
     light: RoomLight = this.light
-  ): { noise: AudioBufferSourceNode; filter: BiquadFilterNode } {
-    const noise = ctx.createBufferSource();
-    noise.buffer = getWhiteNoise(ctx);
-    noise.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = light === 'morning' ? 215 : light === 'evening' ? 130 : 170;
-    const gain = ctx.createGain();
-    gain.gain.value = 0.052;
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(out);
-    noise.onended = () => {
-      try {
-        noise.disconnect();
-        filter.disconnect();
-        gain.disconnect();
-      } catch {
-        // already disconnected
-      }
+  ): {
+    airFilter: BiquadFilterNode;
+    airGain: GainNode;
+    radGain: GainNode;
+    stop: (at: number, onStopped?: () => void) => void;
+  } {
+    const buf = getWhiteNoise(ctx);
+    const cfg = ROOM_LIGHT_CFG[light];
+
+    const airA = ctx.createBufferSource();
+    airA.buffer = buf;
+    airA.loop = true;
+    const airB = ctx.createBufferSource();
+    airB.buffer = buf;
+    airB.loop = true;
+    airB.playbackRate.value = 0.731;
+
+    const airFilter = ctx.createBiquadFilter();
+    airFilter.type = 'lowpass';
+    airFilter.frequency.value = cfg.airHz;
+    const airGain = ctx.createGain();
+    airGain.gain.value = cfg.airGain;
+
+    airA.connect(airFilter);
+    airB.connect(airFilter);
+    airFilter.connect(airGain);
+    airGain.connect(out);
+
+    const radSrc = ctx.createBufferSource();
+    radSrc.buffer = buf;
+    radSrc.loop = true;
+    radSrc.playbackRate.value = 0.587;
+    const radFilter = ctx.createBiquadFilter();
+    radFilter.type = 'bandpass';
+    radFilter.frequency.value = 118;
+    radFilter.Q.value = 2.4;
+    const radGain = ctx.createGain();
+    radGain.gain.value = cfg.radGain;
+
+    radSrc.connect(radFilter);
+    radFilter.connect(radGain);
+    radGain.connect(out);
+
+    const nodes: AudioNode[] = [airA, airB, airFilter, airGain, radSrc, radFilter, radGain];
+    const dur = buf.duration || 5;
+    airA.start(startTime, (Math.random() * dur) % dur);
+    airB.start(startTime, (2.37 + Math.random() * dur) % dur);
+    radSrc.start(startTime, (1.13 + Math.random() * dur) % dur);
+
+    return {
+      airFilter,
+      airGain,
+      radGain,
+      stop: (at: number, onStopped?: () => void) => {
+        airA.onended = () => {
+          for (const n of nodes) {
+            try {
+              n.disconnect();
+            } catch {
+              /* ignore */
+            }
+          }
+          onStopped?.();
+        };
+        for (const s of [airA, airB, radSrc]) {
+          try {
+            s.stop(at);
+          } catch {
+            /* ignore */
+          }
+        }
+      },
     };
-    noise.start(startTime);
-    return { noise, filter };
   }
 
-  private scheduleRoomVoice(graph: AudioGraph, id: string, at: number, dur: number, fn: (r: RecipeContext) => void): void {
-    const v = new VoiceHandle(graph.ctx, graph.roomInput, graph.pool, at);
-    const mv = graph.pool.admit(id, 4, at, at + dur, (t, f) => v.fadeOut(t, f));
+  private scheduleRoomVoice(
+    graph: AudioGraph,
+    dest: AudioNode,
+    id: string,
+    at: number,
+    dur: number,
+    fn: (r: RecipeContext) => void
+  ): void {
+    const v = new VoiceHandle(graph.ctx, dest, graph.pool, at);
+    const pruneNow = this.target ? at : graph.ctx.currentTime;
+    const mv = graph.pool.admit(id, 4, pruneNow, at + dur, (t, f) => v.fadeOut(t, f));
     if (!mv) return v.release();
     v.bind(mv);
     fn(new RecipeContext(v, this.bank));
     v.done();
   }
 
-  private scheduleClockTick(graph: AudioGraph, at: number, odd: boolean, urgency = this.urgency): void {
-    this.scheduleRoomVoice(graph, 'room-clock', at, 0.06, (r) => {
+  private scheduleClockTick(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    odd: boolean,
+    urgency = this.urgency
+  ): void {
+    this.scheduleRoomVoice(graph, dest, 'room-clock', at, 0.06, (r) => {
       const u = Math.max(0, Math.min(1, urgency));
-      const lvl = 0.032 + u * 0.14;
-      r.l(mc(0.35 + u * 0.4, odd ? 2900 : 2300), lvl, 0, 0.15, 0.5, odd ? 1.04 : 0.94);
-      r.l(wc(0.3 + u * 0.3, odd ? 1450 : 1200), lvl * 0.72, 0.001, 0.15, 0.5);
+      const lightBoost = this.light === 'evening' ? 1.12 : this.light === 'morning' ? 0.94 : 1;
+      const lvl = (0.03 + u * 0.145) * lightBoost;
+      r.l(mc(0.34 + u * 0.44, odd ? 2900 : 2300), lvl, 0, 0.16, 0.55, odd ? 1.04 : 0.94);
+      r.l(wc(0.28 + u * 0.34, odd ? 1450 : 1200), lvl * 0.72, 0.001, 0.16, 0.55);
     });
   }
 
   private startRoom(ctx: AudioContext, graph: AudioGraph): () => void {
+    let alive = true;
     const room = ctx.createGain();
     room.gain.setValueAtTime(0, ctx.currentTime);
     room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
     room.connect(graph.roomInput);
 
-    const { noise, filter } = this.startRoomAir(ctx, room, ctx.currentTime);
-    this.roomAirFilter = filter;
+    const { airFilter, airGain, radGain, stop: stopAir } = this.startRoomAir(ctx, room, ctx.currentTime);
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'lowpass';
+    rainFilter.frequency.value = ROOM_LIGHT_CFG[this.light].rainHz;
+    rainFilter.connect(room);
 
-    let second = 0;
-    const clock = window.setInterval(() => {
-      second++;
-      const now = ctx.currentTime + 0.01;
-      this.scheduleClockTick(graph, now, second % 2 === 1);
-      if (second % 95 === 40 && Math.random() < 0.55) {
-        this.scheduleRoomVoice(graph, 'room-radiator', now + 0.3, 0.25, (r) => {
-          r.l(mb(465, 0.2, 0.4), 0.03, 0, 0.6, 1.5);
+    const controls = { airFilter, airGain, radGain, rainFilter };
+    this.roomControls = controls;
+
+    // Gentle non-periodic air tone drift so long sessions never sound static.
+    let driftTimer = 0;
+    const scheduleDrift = () => {
+      driftTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const base = ROOM_LIGHT_CFG[this.light].airHz;
+        const targetHz = base * (0.9 + Math.random() * 0.2);
+        if (typeof airFilter.frequency.setTargetAtTime === 'function') {
+          airFilter.frequency.setTargetAtTime(targetHz, ctx.currentTime, 2.2);
+        }
+        scheduleDrift();
+      }, 6500 + Math.random() * 9500);
+    };
+    scheduleDrift();
+
+    // Mechanical desk clock: uneven odd/even escapement feel + extra pressure near deadline.
+    let tickIdx = 0;
+    let clockTimer = 0;
+    const scheduleNextTick = () => {
+      const odd = tickIdx++ % 2 === 1;
+      const u = Math.max(0, Math.min(1, this.urgency));
+      // Slight natural escapement asymmetry + tiny jitter; faster/clearer double-beat whisper at high urgency.
+      const stepMs = (odd ? 1014 : 986) + (Math.random() * 12 - 6);
+      clockTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const at = ctx.currentTime + 0.015;
+        this.scheduleClockTick(graph, room, at, odd, u);
+        if (u > 0.45) {
+          this.scheduleClockTick(graph, room, at + 0.5, !odd, (u - 0.45) * 0.65);
+        }
+        scheduleNextTick();
+      }, stepMs);
+    };
+    scheduleNextTick();
+
+    // Rare distant cast-iron radiator thermal ticks on unpredictable intervals.
+    let radTimer = 0;
+    const scheduleRadiator = () => {
+      const baseWait = this.light === 'noon' ? 68000 : 38000;
+      const waitMs = baseWait + Math.random() * 64000;
+      radTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const at = ctx.currentTime + 0.05;
+        const lvl = this.light === 'evening' ? 0.036 : this.light === 'morning' ? 0.03 : 0.02;
+        const doubleTick = Math.random() < 0.35;
+        this.scheduleRoomVoice(graph, room, 'room-radiator', at, 0.55, (r) => {
+          r.l(mb(465, 0.22, 0.42), lvl, 0, 0.6, 1.5);
+          if (doubleTick) r.l(mb(510, 0.18, 0.35), lvl * 0.72, 0.14 + Math.random() * 0.12, 0.6, 1.5);
         });
-      }
-      if (second % 300 === 120 && Math.random() < 0.6) void this.playShower(ctx, room);
-    }, 1000);
+        scheduleRadiator();
+      }, waitMs);
+    };
+    scheduleRadiator();
+
+    // Rare passing rain showers at unpredictable intervals and random buffer offsets.
+    let rainTimer = 0;
+    let activeShowerStop: (() => void) | null = null;
+    const scheduleRain = (first: boolean) => {
+      const waitMs = first ? 75000 + Math.random() * 95000 : 165000 + Math.random() * 185000;
+      rainTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const chance = this.light === 'evening' ? 0.65 : this.light === 'morning' ? 0.45 : 0.35;
+        if (Math.random() < chance) {
+          void this.playShower(ctx, rainFilter, () => alive).then((stopFn) => {
+            if (alive) activeShowerStop = stopFn;
+            else stopFn?.();
+          });
+        }
+        scheduleRain(false);
+      }, waitMs);
+    };
+    scheduleRain(true);
 
     return () => {
-      window.clearInterval(clock);
-      if (this.roomAirFilter === filter) this.roomAirFilter = null;
+      alive = false;
+      window.clearTimeout(driftTimer);
+      window.clearTimeout(clockTimer);
+      window.clearTimeout(radTimer);
+      window.clearTimeout(rainTimer);
+      activeShowerStop?.();
+      activeShowerStop = null;
+      if (this.roomControls === controls) this.roomControls = null;
       const now = ctx.currentTime;
       room.gain.cancelScheduledValues(now);
       room.gain.setTargetAtTime(0, now, 0.15);
-      noise.stop(now + 1);
-      const prevEnded = noise.onended;
-      noise.onended = (ev) => {
-        if (prevEnded) prevEnded.call(noise, ev);
+      stopAir(now + 1, () => {
         try {
+          rainFilter.disconnect();
           room.disconnect();
         } catch {
           // already disconnected
         }
-      };
+      });
     };
   }
 
-  private async playShower(ctx: AudioContext, out: AudioNode): Promise<void> {
+  private async playShower(
+    ctx: AudioContext,
+    out: AudioNode,
+    isAlive: () => boolean
+  ): Promise<(() => void) | null> {
     this.rainLoop ??= fetch(rainUrl)
       .then((r) => r.arrayBuffer())
       .then((d) => ctx.decodeAudioData(d));
@@ -325,15 +513,21 @@ class ProceduralSoundEngine {
       rain.buffer = await this.rainLoop;
     } catch {
       this.rainLoop = null;
-      return;
+      return null;
     }
+    if (!isAlive()) return null;
     rain.loop = true;
     const shower = ctx.createGain();
     const now = ctx.currentTime;
+    const peak = this.light === 'evening' ? 0.068 : 0.052;
+    const fadeIn = 7 + Math.random() * 4;
+    const hold = 15 + Math.random() * 13;
+    const fadeOut = 10 + Math.random() * 4;
+    const total = fadeIn + hold + fadeOut;
     shower.gain.setValueAtTime(0, now);
-    shower.gain.linearRampToValueAtTime(0.06, now + 7);
-    shower.gain.setValueAtTime(0.06, now + 26);
-    shower.gain.linearRampToValueAtTime(0, now + 38);
+    shower.gain.linearRampToValueAtTime(peak, now + fadeIn);
+    shower.gain.setValueAtTime(peak, now + fadeIn + hold);
+    shower.gain.linearRampToValueAtTime(0, now + total);
     rain.connect(shower).connect(out);
     rain.onended = () => {
       try {
@@ -343,8 +537,19 @@ class ProceduralSoundEngine {
         // already disconnected
       }
     };
-    rain.start(now);
-    rain.stop(now + 38);
+    const offset = rain.buffer.duration > 1 ? Math.random() * rain.buffer.duration : 0;
+    rain.start(now, offset);
+    rain.stop(now + total);
+    return () => {
+      try {
+        const t = ctx.currentTime;
+        shower.gain.cancelScheduledValues(t);
+        shower.gain.setTargetAtTime(0, t, 0.15);
+        rain.stop(t + 0.8);
+      } catch {
+        /* ignore */
+      }
+    };
   }
 
   public setVolume(volume: number): void {
@@ -409,7 +614,126 @@ class ProceduralSoundEngine {
     return { ctx: this.ctx, graph: this.graph! };
   }
 
+  private getRawOutputLatency(ctx: BaseAudioContext): number {
+    const raw = (ctx as AudioContext).outputLatency;
+    return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+
+  /**
+   * Schedules cue(s) directly on the Web Audio clock `delayMs` from now,
+   * starting earlier by `outputLatency` (capped at 30 ms, 0 if unavailable).
+   * Returns a handle whose `.cancel()` aborts pending sounds and ducking cleanly.
+   */
+  public schedule(
+    delayMs: number,
+    fn: () => void,
+    opts?: { label?: string; contactPerfMs?: number }
+  ): ScheduledCue {
+    const callPerfMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    const voices: VoiceHandle[] = [];
+    const ducks: Array<() => void> = [];
+    let cancelled = false;
+    const cancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      for (const d of ducks) d();
+      ducks.length = 0;
+      const now = this.ctx?.currentTime ?? 0;
+      for (const v of voices) v.cancel(now);
+      voices.length = 0;
+    };
+
+    this.withGraph((graph) => {
+      if (cancelled) return;
+      const perfNow = typeof performance !== 'undefined' ? performance.now() : callPerfMs;
+      const elapsedS = Math.max(0, (perfNow - callPerfMs) / 1000);
+      const rawLatency = this.getRawOutputLatency(graph.ctx);
+      const comp = Math.min(MAX_LATENCY_COMP_S, rawLatency);
+      const reqS = Math.max(0, delayMs / 1000);
+      const ctxNow = graph.ctx.currentTime;
+      const startAt =
+        delayMs > 0
+          ? ctxNow + Math.max(0.002, reqS - comp - elapsedS)
+          : ctxNow + 0.004;
+      const prev = this.pending;
+      this.pending = {
+        ctx: graph.ctx,
+        graph,
+        time: startAt,
+        voices,
+        ducks,
+        delayMs,
+        ctxNow,
+        rawLatency,
+        comp,
+        perfNow,
+        contactPerfMs: opts?.contactPerfMs,
+        label: opts?.label,
+      };
+      try {
+        fn();
+      } finally {
+        this.pending = prev;
+      }
+    });
+
+    return { cancel };
+  }
+
+  /** Schedules a landing sound against a WAAPI Animation once its startTime is live. */
+  public scheduleOnAnimation(
+    anim: Animation | undefined,
+    contactMs: number,
+    fn: () => void,
+    label?: string
+  ): ScheduledCue {
+    if (!anim) return this.schedule(contactMs, fn, { label });
+    let cancelled = false;
+    let inner: ScheduledCue | null = null;
+    const trigger = () => {
+      if (cancelled) return;
+      const now = performance.now();
+      const started = typeof anim.startTime === 'number' ? anim.startTime : now;
+      const elapsed = Math.max(0, now - started);
+      // Aim ~4 ms after exact contact so audio-clock jitter never lands before the contact frame.
+      const waitMs = contactMs > 0 ? Math.max(0, contactMs - elapsed + 4) : 0;
+      inner = this.schedule(waitMs, fn, { label, contactPerfMs: started + contactMs });
+    };
+    if (anim.startTime !== null) trigger();
+    else if (anim.ready) void anim.ready.then(trigger, () => {});
+    else trigger();
+    return {
+      cancel: () => {
+        cancelled = true;
+        inner?.cancel();
+      },
+    };
+  }
+
+  /** Schedules a landing sound from a CSS onAnimationStart event using its live CSSAnimation clock. */
+  public scheduleFromAnimationEvent(
+    e: { target?: EventTarget | null; currentTarget: EventTarget; animationName: string },
+    contactMs: number,
+    fn: () => void,
+    label?: string
+  ): ScheduledCue {
+    const el = (e.target ?? e.currentTarget) as Element | null;
+    const anim = el
+      ?.getAnimations?.()
+      .find((a) => (a as CSSAnimation).animationName === e.animationName);
+    if (anim && typeof anim.startTime === 'number') {
+      const timing = anim.effect?.getComputedTiming?.();
+      const delay = typeof timing?.delay === 'number' && Number.isFinite(timing.delay) ? timing.delay : 0;
+      const activeStart = anim.startTime + delay;
+      const elapsed = Math.max(0, performance.now() - activeStart);
+      const waitMs = contactMs > 0 ? Math.max(0, contactMs - elapsed + 4) : 0;
+      return this.schedule(waitMs, fn, { label, contactPerfMs: activeStart + contactMs });
+    }
+    return this.schedule(contactMs, fn, { label });
+  }
+
   private withGraph(fn: (graph: AudioGraph, now: number) => void): void {
+    if (this.pending) return fn(this.pending.graph, this.pending.time);
     if (this.target) return fn(this.target.graph, this.target.time);
     if (this.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive === false) return;
     const s = this.getOrCreateGraph();
@@ -431,10 +755,33 @@ class ProceduralSoundEngine {
     this.withGraph((graph, now) => {
       const dest = graph.inputFor(opts.tier, opts.space ?? 'room');
       const v = new VoiceHandle(graph.ctx, dest, graph.pool, now);
-      const mv = graph.pool.admit(cueId, opts.tier, now, now + 0.5, (t, f) => v.fadeOut(t, f));
+      const pruneNow = this.target ? now : graph.ctx.currentTime;
+      const mv = graph.pool.admit(cueId, opts.tier, pruneNow, now + 0.5, (t, f) => v.fadeOut(t, f));
       if (!mv) return v.release();
       v.bind(mv);
-      if (opts.duck ?? opts.tier === 1) graph.duck(now + (opts.duckAt ?? 0), opts.duckHold ?? 0.12);
+      if (this.pending) {
+        this.pending.voices.push(v);
+        const log = (window as unknown as { __soundTiming?: ScheduledTimingRecord[] }).__soundTiming;
+        if (log) {
+          const { ctxNow, rawLatency, comp, perfNow, delayMs, contactPerfMs, label } = this.pending;
+          log.push({
+            cueId,
+            label,
+            delayMs,
+            ctxNow,
+            scheduledCtxTime: now,
+            outputLatency: rawLatency,
+            latencyComp: comp,
+            scheduledAtPerfMs: perfNow,
+            heardPerfMs: perfNow + (now - ctxNow) * 1000 + rawLatency * 1000,
+            contactPerfMs,
+          });
+        }
+      }
+      if (opts.duck ?? opts.tier === 1) {
+        const cancelDuck = graph.duck(now + (opts.duckAt ?? 0), opts.duckHold ?? 0.12);
+        if (this.pending) this.pending.ducks.push(cancelDuck);
+      }
       recipe(new RecipeContext(v, this.bank, (sp) => graph.inputFor(opts.tier, sp)));
       v.done();
     });
@@ -446,8 +793,8 @@ class ProceduralSoundEngine {
 
   // --- Eight approved core cues (Step 4) ---
 
-  public playClaimVoided(): void {
-    playCoreClaimVoided(this);
+  public playClaimVoided(reducedMotion = false): void {
+    playCoreClaimVoided(this, reducedMotion);
   }
   public playVerdictStamp(): void {
     playCoreVerdictStamp(this);
@@ -693,11 +1040,11 @@ class ProceduralSoundEngine {
   }
 
   public playNewStatement(): void {
-    this.playCue('new-statement', { tier: 2, space: 'room', duck: true, duckHold: 0.55 }, (r) => {
+    this.playCue('new-statement', { tier: 2, space: 'room', duck: true, duckHold: 0.65 }, (r) => {
       r.noise({ at: 0, duration: 0.34, freq: 285, endFreq: 240, q: 3.4, gain: 0.52, attack: 0.045 });
       r.noise({ at: 0.015, duration: 0.3, freq: 415, endFreq: 350, q: 3.8, gain: 0.28, attack: 0.05 });
       r.l(ft(0.11), 0.32, 0.01, 0.3, 0.9);
-      this.schedulePenStrokes(r, 0.7, 1.25, 4);
+      this.schedulePenStrokes(r, 0.8, 1.25, 4);
     });
   }
 

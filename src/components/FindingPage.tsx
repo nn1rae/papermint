@@ -9,10 +9,10 @@ import type {
   RiskLevel,
   StatementOption,
 } from '../engine/types';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
-import { flyFrom } from '../engine/motion';
+import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
 import { Claim } from './Claim';
 import { Fold } from './Fold';
@@ -146,14 +146,46 @@ export const FindingForm: React.FC<{
   }, [openGap]);
 
   // A chosen strip flies from the tray to the page.
-  const flight = useRef<{ target: string; from: DOMRect } | null>(null);
+  const flight = useRef<{
+    target: string;
+    from: DOMRect;
+    land: () => void;
+    label: string;
+  } | null>(null);
+  const pendingRef = useRef<Set<ScheduledCue>>(new Set());
+  useEffect(() => {
+    const pending = pendingRef.current;
+    return () => {
+      pending.forEach((h) => h.cancel());
+      pending.clear();
+    };
+  }, []);
   useLayoutEffect(() => {
     const landing = flight.current;
     flight.current = null;
     if (!landing) return;
     const strip = formRef.current?.querySelector<HTMLElement>(landing.target);
-    if (strip) flyFrom(strip, landing.from);
+    if (!strip) {
+      landing.land();
+      return;
+    }
+    const anim = flyFrom(strip, landing.from);
+    if (!anim) {
+      landing.land();
+      return;
+    }
+    const handle = soundEngine.scheduleOnAnimation(anim, flyContactMs(), landing.land, landing.label);
+    pendingRef.current.add(handle);
+    void anim.finished?.then(
+      () => pendingRef.current.delete(handle),
+      () => pendingRef.current.delete(handle)
+    );
   });
+
+  const openGapByUser = (id: string) => {
+    if (openGap !== id) soundEngine.playGapOpen();
+    goToGap(id);
+  };
 
   const usedIn = (editing: string | undefined, uses: (f: PlayerFinding) => boolean) => {
     const numbers = findings.flatMap((f, i) => (f.id !== editing && uses(f) ? [i + 1] : []));
@@ -164,10 +196,18 @@ export const FindingForm: React.FC<{
 
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
     if (!parts[gap.list].some((part) => part.id === partId)) return;
-    if (gap.key === 'claimPartId') soundEngine.playClaimStripLand();
-    else soundEngine.playProofStripLand();
-    if (strip) {
-      flight.current = { target: `#${gap.id} > *`, from: strip.getBoundingClientRect() };
+    const isClaim = gap.key === 'claimPartId';
+    const land = () => (isClaim ? soundEngine.playClaimStripLand() : soundEngine.playProofStripLand());
+    if (strip && !prefersReducedMotion()) {
+      soundEngine.playStripTakeoff();
+      flight.current = {
+        target: `#${gap.id} > *`,
+        from: strip.getBoundingClientRect(),
+        land,
+        label: isClaim ? 'FindingPage:claim-strip' : 'FindingPage:proof-strip',
+      };
+    } else {
+      land();
     }
     const next = { ...draft, [gap.key]: partId };
     onChange(next);
@@ -177,12 +217,16 @@ export const FindingForm: React.FC<{
   const togglePin = (pinId: string, strip?: HTMLElement) => {
     if (!pinStrips.some((pin) => pin.id === pinId)) return;
     const adding = !pinIds.includes(pinId);
-    soundEngine.playPin(adding);
-    if (adding && strip) {
+    if (adding && strip && !prefersReducedMotion()) {
+      soundEngine.playStripTakeoff();
       flight.current = {
         target: `[data-clip="${CSS.escape(pinId)}"]`,
         from: strip.getBoundingClientRect(),
+        land: () => soundEngine.playPin(true),
+        label: 'FindingPage:pin-clip',
       };
+    } else {
+      soundEngine.playPin(adding);
     }
     update({ pinIds: adding ? [...pinIds, pinId] : pinIds.filter((id) => id !== pinId) });
   };
@@ -241,7 +285,7 @@ export const FindingForm: React.FC<{
               className={`gap${part && !isOpen ? '' : ' hole'}${isOpen ? ' hole--open' : ''}`}
               aria-expanded={isOpen}
               aria-describedby={`${gap.id}-lead`}
-              onClick={() => goToGap(gap.id)}
+              onClick={() => openGapByUser(gap.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -293,7 +337,7 @@ export const FindingForm: React.FC<{
             className={`gap hole${openGap === 'gap-pins' ? ' hole--open' : ''}`}
             aria-expanded={openGap === 'gap-pins'}
             aria-describedby="gap-pins-lead"
-            onClick={() => goToGap('gap-pins')}
+            onClick={() => openGapByUser('gap-pins')}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();

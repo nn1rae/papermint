@@ -325,3 +325,143 @@ describe('Step 5 full cue family routing', () => {
     }
   });
 });
+
+describe('Step 6 scheduling, latency compensation, and cancellation', () => {
+  it('compensates scheduled start by outputLatency capped at 30 ms, and cancels pending voices and ducks', () => {
+    const cancelled: number[] = [];
+    const targetCalls: Array<[number, number, number]> = [];
+    const stopped: number[] = [];
+    const started: number[] = [];
+
+    const makeParam = () => ({
+      value: 1,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+      setValueCurveAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn((t: number) => cancelled.push(t)),
+      setTargetAtTime: vi.fn((v: number, t: number, tc: number) => targetCalls.push([v, t, tc])),
+    });
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      pan: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      playbackRate: makeParam(),
+      type: 'lowpass',
+      buffer: null as unknown,
+      onended: null as null | (() => void),
+      start: vi.fn((t: number) => started.push(t)),
+      stop: vi.fn((t: number) => stopped.push(t)),
+    });
+
+    const fakeCtx = {
+      state: 'running',
+      currentTime: 10.0,
+      sampleRate: 48000,
+      outputLatency: 0.05, // 50 ms raw -> must be clamped to 30 ms compensation
+      destination: makeNode(),
+      resume: vi.fn(() => Promise.resolve()),
+      createGain: () => makeNode(),
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+      createBufferSource: () => makeNode(),
+      createOscillator: () => makeNode(),
+      createStereoPanner: () => makeNode(),
+      createBuffer: (_ch: number, len: number) => ({
+        duration: len / 48000,
+        getChannelData: () => new Float32Array(len),
+      }),
+    };
+
+    // Inject mock context cleanly on the singleton for scheduling verification
+    const eng = soundEngine as unknown as {
+      ctx: unknown;
+      graph: unknown;
+      enabled: boolean;
+      createBus: (c: unknown, d: unknown) => unknown;
+    };
+    const prevCtx = eng.ctx;
+    const prevGraph = eng.graph;
+    const prevEnabled = eng.enabled;
+    const timingLog: Array<{
+      cueId: string;
+      scheduledCtxTime: number;
+      outputLatency: number;
+      latencyComp: number;
+    }> = [];
+    (window as unknown as { __soundTiming?: typeof timingLog }).__soundTiming = timingLog;
+
+    try {
+      eng.enabled = true;
+      eng.graph = null;
+      eng.ctx = null;
+
+      vi.stubGlobal(
+        'AudioContext',
+        class {
+          state = 'running';
+          currentTime = 10.0;
+          sampleRate = 48000;
+          outputLatency = 0.05;
+          destination = fakeCtx.destination;
+          resume = fakeCtx.resume;
+          createGain = fakeCtx.createGain;
+          createDynamicsCompressor = fakeCtx.createDynamicsCompressor;
+          createBiquadFilter = fakeCtx.createBiquadFilter;
+          createBufferSource = fakeCtx.createBufferSource;
+          createOscillator = fakeCtx.createOscillator;
+          createStereoPanner = fakeCtx.createStereoPanner;
+          createBuffer = fakeCtx.createBuffer;
+        }
+      );
+
+      // Warm up AudioContext + AudioGraph (room impulse) before measuring schedule latency math
+      void soundEngine.wake();
+
+      // Schedule 169 ms ahead -> with 50 ms outputLatency clamped to 30 ms, starts at 10 + 0.139 = 10.139 s
+      const handle = soundEngine.schedule(169, () => soundEngine.playScoreStamp(), {
+        label: 'test:stamp',
+      });
+      expect(timingLog).toHaveLength(1);
+      expect(timingLog[0].cueId).toBe('score-stamp');
+      expect(timingLog[0].outputLatency).toBeCloseTo(0.05, 5);
+      expect(timingLog[0].latencyComp).toBeCloseTo(0.03, 5);
+      expect(timingLog[0].scheduledCtxTime).toBeCloseTo(10.139, 2);
+      expect(started.length).toBeGreaterThan(0);
+
+      // Cancelling before startTime disconnects & stops all pending sources and cancels the scheduled duck
+      const stoppedBefore = stopped.length;
+      const cancelledBefore = cancelled.length;
+      handle.cancel();
+      expect(stopped.length).toBeGreaterThan(stoppedBefore);
+      expect(cancelled.length).toBeGreaterThan(cancelledBefore);
+
+      // When browser does not expose outputLatency, compensation is 0
+      (eng.ctx as { outputLatency?: number }).outputLatency = undefined;
+      const h2 = soundEngine.schedule(198, () => soundEngine.playProofStripLand(), {
+        label: 'test:strip',
+      });
+      expect(timingLog).toHaveLength(2);
+      expect(timingLog[1].outputLatency).toBe(0);
+      expect(timingLog[1].latencyComp).toBe(0);
+      expect(timingLog[1].scheduledCtxTime).toBeCloseTo(10.198, 2);
+      h2.cancel();
+    } finally {
+      delete (window as unknown as { __soundTiming?: unknown }).__soundTiming;
+      eng.ctx = prevCtx;
+      eng.graph = prevGraph;
+      eng.enabled = prevEnabled;
+      vi.unstubAllGlobals();
+    }
+  });
+});

@@ -137,7 +137,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
         touched.current.delete(a.id);
         touched.current.delete(b.id);
         soundEngine.playSouvenir(SOUVENIRS[a.id].sound);
-        soundEngine.playSouvenir(SOUVENIRS[b.id].sound);
+        soundEngine.schedule(70, () => soundEngine.playSouvenir(SOUVENIRS[b.id].sound));
         setOpenIds((ids) => [...new Set([...ids, a.id, b.id])]);
         setLine(friends.text);
         const known = loadMet();

@@ -113,7 +113,9 @@ const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
 const light: { day: Light; fixed?: Light } = { day: 'morning' };
 function showLight(change: Partial<typeof light>): void {
   Object.assign(light, change);
-  document.documentElement.dataset.light = light.fixed ?? light.day;
+  const current = light.fixed ?? light.day;
+  document.documentElement.dataset.light = current;
+  soundEngine.setLight(current);
 }
 
 function applySettings(settings: Settings): void {
@@ -233,10 +235,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   useEffect(() => {
     const isLater = day > lastDay.current;
     lastDay.current = day;
-    if (!isLater || state.submission || prefersReducedMotion()) return;
-    // A requested file lands on the desk first.
-    const timer = window.setTimeout(() => {
+    if (!isLater || state.submission) return;
+    if (prefersReducedMotion()) {
       soundEngine.playDayTear();
+      return;
+    }
+    // A requested file lands on the desk first. DayCard plays playDayTear on page-tears animationstart.
+    const timer = window.setTimeout(() => {
       setNewDay(day);
     }, 700);
     return () => window.clearTimeout(timer);
@@ -565,13 +570,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (!person) return;
 
     const cellIds = pinRegistry.get(pin.pinId)?.cellIds;
-    if (replyToPin(person, pin, state, cellIds)?.responsePinId) {
-      soundEngine.playNewStatement();
-    } else {
-      soundEngine.playNoteTaking();
-      // They read first, and then they drink.
-      if (state.hasTea) window.setTimeout(() => soundEngine.playTeaClink(), 900);
-    }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev, cellIds);
       const existing = prev.transcripts[personId] ?? [];
@@ -878,10 +876,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className="quiet-header-btn"
-                onClick={() => {
-                  soundEngine.playControlTap();
-                  setShowBrief(true);
-                }}
+                onClick={() => setShowBrief(true)}
               >
                 Brief
               </button>
@@ -910,10 +905,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             tools={tools}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
-            onReadEmail={() => {
-              soundEngine.playSheetOpen();
-              setReadingEmail('midweek');
-            }}
+            onReadEmail={() => setReadingEmail('midweek')}
           />
         )}
 
@@ -1121,10 +1113,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           inert={covered}
           kicker="Email about this case"
           subject={midweekEvent.email.subject}
-          onRead={() => {
-            soundEngine.playSheetOpen();
-            setReadingEmail('midweek');
-          }}
+          onRead={() => setReadingEmail('midweek')}
           // The investigation log can open it again.
           onDismiss={() => setState((prev) => ({ ...prev, midweek: 'read' }))}
         />
@@ -1136,10 +1125,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             inert={covered}
             kicker="Email about an earlier case"
             subject={aftermathNews.subject}
-            onRead={() => {
-              soundEngine.playSheetOpen();
-              setReadingEmail('aftermath');
-            }}
+            onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
             onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}
           />
@@ -1314,8 +1300,8 @@ export const App: React.FC = () => {
     if (patch.volume) soundEngine.playVolumeCheck();
   };
 
-  const openCase = (next: CaseSummary) => {
-    soundEngine.playControlTap();
+  const openCase = (next: CaseSummary, silent = false) => {
+    if (!silent) soundEngine.playSheetOpen('card');
     setBadLink(false);
     // Before the download, so that a reload comes back to this case.
     saveActiveCaseId(next.id);
@@ -1325,8 +1311,9 @@ export const App: React.FC = () => {
   };
 
   const handleChooseCase = (next: CaseSummary) => {
-    setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
-    openCase(next);
+    const folder = prefersReducedMotion() ? null : readFolder(next.id, next.title);
+    setOpeningFolder(folder);
+    openCase(next, Boolean(folder));
   };
 
   const handleShowCases = () => {

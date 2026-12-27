@@ -226,6 +226,35 @@ export class VoiceHandle {
     if (this.srcs.length === 0) this.release();
   }
 
+  public cancel(atTime: number): void {
+    if (this.dead) return;
+    const t = Math.max(this.ctx.currentTime, atTime);
+    if (t < this.startTime) {
+      for (const g of this.outs) {
+        try {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(0, t);
+        } catch {
+          /* mock context */
+        }
+      }
+      for (const s of this.srcs) {
+        if (s.done) continue;
+        try {
+          s.n.disconnect();
+          s.n.stop(s.t0);
+        } catch {
+          /* ignore */
+        }
+        s.done = true;
+      }
+      this.left = 0;
+      this.release();
+      return;
+    }
+    this.fadeOut(t, STEAL_FADE_S);
+  }
+
   public fadeOut(atTime: number, fadeSeconds: number): void {
     if (this.dead) return;
     const t = Math.max(this.ctx.currentTime, atTime);
@@ -242,7 +271,7 @@ export class VoiceHandle {
     let live = 0;
     for (const s of this.srcs) {
       if (s.done) continue;
-      if (s.t0 >= cutAt) {
+      if (s.t0 >= t) {
         try {
           s.n.disconnect();
           s.n.stop(s.t0);
