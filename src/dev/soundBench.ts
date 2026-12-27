@@ -151,10 +151,10 @@ const CUES: CueDef[] = [
     'folder-open',
     'playFolderOpen',
     1,
-    'Case folder opens — perforated stamp-edge peel, stiff card cover turn, and three aligned file slides',
-    1.15,
+    'Case opens — hollow gap breath, engraved cotton stamp rushes past both ears (680–700 ms), desk arrival, 3 starting files slide out (720/790/860 ms)',
+    1.45,
     (e) => e.playFolderOpen(),
-    0.78
+    1.25
   ),
 
   // Tier 2 — Decision
@@ -388,6 +388,15 @@ const CUES: CueDef[] = [
   ),
 
   // Tier 3 — Touch
+  simpleCue(
+    'case-lift',
+    'playCaseLift',
+    3,
+    'Case stamp lifts off grid — stiff cotton card peel & flex (0 ms) + brief foil sheen (160 ms)',
+    0.75,
+    (e) => e.playCaseLift(),
+    0.55
+  ),
   simpleCue(
     'hologram-tip',
     'playHologramTip',
@@ -911,6 +920,18 @@ const SCENES: SceneDef[] = [
       { atMs: 198, label: 'Paper lands', play: (e) => e.playTablePaperLand() },
       { atMs: 700, label: 'New statement', play: (e) => e.playNewStatement() },
       { atMs: 1550, label: 'Tea sip', play: (e) => e.playTeaClink() },
+    ],
+  },
+  {
+    id: 'scene-case-open',
+    label: 'Case opens (lift & dive)',
+    durationSeconds: 1.9,
+    description: 'Stamp lifts off grid (0 ms, sheen 160 ms) → camera dives through hole (240 ms, pass-through ~930 ms) → 3 files slide out (960/1030/1100 ms)',
+    events: [
+      { atMs: 0, label: 'Stamp lifts', play: (e) => e.playCaseLift() },
+      { atMs: 240, label: 'Camera dive', play: (e) => e.playFolderOpen() },
+      { atMs: 938, label: 'Pass hole' },
+      { atMs: 960, label: 'Files slide' },
     ],
   },
   {

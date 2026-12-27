@@ -279,6 +279,7 @@ describe('Step 5 full cue family routing', () => {
     try {
       soundEngine.playScoreStamp();
       soundEngine.playFolderOpen();
+      soundEngine.playCaseLift();
       soundEngine.playCommitteeStamp();
       soundEngine.playDayTear();
       soundEngine.playFileArrives();
@@ -308,6 +309,7 @@ describe('Step 5 full cue family routing', () => {
       const byId = new Map(spy.mock.calls.map(([id, opts]) => [id, opts]));
       expect(byId.get('score-stamp')?.tier).toBe(1);
       expect(byId.get('folder-open')?.tier).toBe(1);
+      expect(byId.get('case-lift')?.tier).toBe(3);
       expect(byId.get('committee-stamp')?.tier).toBe(2);
       expect(byId.get('startup-reveal')?.space).toBe('claim');
       expect(byId.get('control-tap')?.tier).toBe(3);

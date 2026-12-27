@@ -234,6 +234,72 @@ function whisperSpec(key: string, durS: number, density: number, freqHz: number,
   };
 }
 
+/**
+ * Precomputed accelerating stiff cotton-paper rush for the stamp flying past the viewer
+ * as the camera glides through its cut-out hole (CaseOpening PAST_STAMP curve).
+ * Uses rising-speed paper-edge grains + warm card air turbulence, peaking right at the pass-through.
+ */
+function stampPassSpec(): LayerBufferSpec {
+  return {
+    key: 'office:stamp-pass-v1',
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const dur = 0.44;
+      const len = Math.round(dur * sr);
+      const grains = new Float32Array(len);
+      const air = new Float32Array(len);
+
+      // Speed envelope follows 1/(1-camera): gentle build, steep rush into u=0.88, quick cut behind lens
+      const speedAt = (u: number): number => {
+        if (u < 0.88) return 0.1 + 0.9 * Math.pow(u / 0.88, 2.35);
+        return Math.max(0, 1 - (u - 0.88) / 0.12);
+      };
+
+      let t = 0.004;
+      while (t < dur - 0.008) {
+        const u = t / dur;
+        const spd = speedAt(u);
+        const rate = 55 + 135 * spd;
+        t += Math.max(0.0014, -Math.log(Math.max(1e-4, 1 - rng())) / rate);
+        if (t >= dur - 0.008) break;
+        const gMs = 1.4 + (1 - 0.35 * spd) * 1.8 + rng() * 0.8;
+        const gLen = Math.max(6, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.18 + 0.82 * Math.pow(rng(), 1.8)) * (0.2 + 0.95 * spd);
+        const tau = (gMs / 1000) * 0.4;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          grains[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+
+      // Warm moving-card air body (low-passed turbulence, stays organic and paper-like)
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const u = i / len;
+        const spd = speedAt(u);
+        const fc = 260 + 1050 * spd;
+        const a = 1 - Math.exp((-Math.PI * 2 * fc) / sr);
+        lp += a * (rng() * 2 - 1 - lp);
+        // Subtle card-edge pressure flutter right as the frame sweeps past (u=0.80..0.93)
+        const edge = u > 0.78 && u < 0.94 ? Math.sin(((u - 0.78) / 0.16) * Math.PI) : 0;
+        air[i] = lp * (0.25 + 0.85 * spd) + lp * edge * 0.55;
+      }
+
+      filterBiquad(grains, sr, 'bandpass', 1950, 0.85);
+      filterBiquad(grains, sr, 'highpass', 340, Math.SQRT1_2);
+      filterBiquad(air, sr, 'bandpass', 620, 0.72);
+      filterBiquad(air, sr, 'highpass', 140, Math.SQRT1_2);
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        out[i] = grains[i] * 0.72 + air[i] * 0.58;
+      }
+      fadeEnd(out, sr, 12);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
 /** Precomputed 2.1 s office-cat purr (4 slow dry low-frequency breaths in one buffer). */
 function purrSpec(): LayerBufferSpec {
   return {
@@ -962,27 +1028,47 @@ class ProceduralSoundEngine {
     });
   }
 
+  public playCaseLift(): void {
+    this.cue('case-lift', 3, (r) => {
+      // Crisp cotton-stamp lift off the case sheet (0 ms) + soft card flex as it tilts toward the lamp
+      r.l(pc('card', 0.84), 1.48, 0, 0.35, 0.9, 0.94);
+      r.l(cardFlexSpec(), 0.78, 0.008, 0.35, 0.9, 0.92);
+      r.l(pb('card', 0.19, 'fast-start', 1950, 74), 1.12, 0.004, 0.35, 0.9, 1, undefined, undefined, ['bandpass', 1150, 2350, 0.8]);
+      // Brief iridescent foil sheen as case-opening-light runs over the stamp (160 ms)
+      const cb = r.bus('claim');
+      const sheenPan = r.pan(-0.48, 0.48, 0.36, 0.16);
+      r.l(foilGlideSpec(), 0.38, 0.16, 0.35, 0.9, 0.75, undefined, cb);
+      r.l(M.foil.tail({ duration: 0.3, freqHz: 5600 }), 0.24, 0.17, 0.35, 0.9, 1, undefined, sheenPan);
+    });
+  }
+
   public playFolderOpen(): void {
-    this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.45 }, (r) => {
-      r.landing([0, 0.0085, 0.0175, 0.028, 0.039, 0.048], [0.96, 0.84, 0.9, 0.78, 0.86, 0.72], (at, f, i) => {
-        r.l(pc(i % 2 === 0 ? 'card' : 'thin', f), i === 0 ? 1.42 : 0.82 - i * 0.06, at, 0.35, 0.8, 0.96 + i * 0.05, -0.18 + i * 0.05);
-      });
-      r.l(cardFlexSpec(), 0.76, 0.018, 0.3, 0.8, 0.94);
-      const cp = r.pan(-0.22, 0.16, 0.25, 0.02);
-      r.l(pb('card', 0.24, 'swell', 2100, 84), 1.3, 0.022, 0.3, 0.8, 1, undefined, cp, ['bandpass', 1150, 2650, 0.75]);
-      r.landing([0.248, 0.262], [0.76, 0.62], (at, f, i) => {
-        r.l(pc('card', f), i === 0 ? 0.78 : 0.6, at, 0.3, 0.8, i === 0 ? 0.86 : 0.78, 0.14);
-      });
+    this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.95 }, (r) => {
+      // 1. Approaching & diving through the stamp's cut-out gap (80..680 ms): hollow paper cavity breath
+      r.noise({ at: 0.08, duration: 0.58, freq: 245, endFreq: 345, q: 2.5, gain: 0.44, attack: 0.18 });
+      r.noise({ at: 0.12, duration: 0.54, freq: 385, endFreq: 500, q: 2.8, gain: 0.25, attack: 0.18 });
+
+      // 2. Giant engraved cotton stamp rushing past both sides of the monitor (280..715 ms, crests at 675-700 ms)
+      r.l(stampPassSpec(), 0.78, 0.28, 0.25, 0.7, 0.98, -0.84, undefined, ['bandpass', 620, 2050, 0.75]);
+      r.l(stampPassSpec(), 0.76, 0.295, 0.25, 0.7, 1.03, 0.84, undefined, ['bandpass', 700, 2250, 0.75]);
+
+      // 3. Die-cut stamp edges glide past left & right as camera clears the hole (~675-695 ms) onto the desk
+      r.l(pc('card', 0.8), 0.56, 0.672, 0.28, 0.8, 0.88, -0.82);
+      r.l(pc('card', 0.76), 0.52, 0.688, 0.28, 0.8, 0.94, 0.82);
+      r.l(cardFlexSpec(), 0.48, 0.678, 0.25, 0.8, 0.84);
+      r.l(proofBody('case-arrive', 124, 64, 18, 0.095, 0.78, 280, 0.3, 0.34, 880), 0.46, 0.692, 0.22, 0.7);
+
+      // 4. Three starting case files slide out onto the brief (case-file-out: 720, 790, 860 ms)
       const slides: ReadonlyArray<[number, Paper, number, number, number]> = [
-        [0.36, 'sheet', 1, 0.12, 0.14],
-        [0.44, 'stack', 0.88, 0.22, 0.16],
-        [0.52, 'thin', 1.12, 0.34, 0.15],
+        [0.72, 'sheet', 1, 0.1, 0.15],
+        [0.79, 'stack', 0.88, 0.22, 0.17],
+        [0.86, 'thin', 1.12, 0.34, 0.16],
       ];
       for (const [at, s, rt, pan, dur] of slides) {
-        r.l(pc(s, 0.72), 0.8, at, 0.35, 0.9, rt, pan);
-        r.l(pb(s, dur), 0.96, at + 0.004, 0.35, 0.9, rt, pan);
+        r.l(pc(s, 0.74), 0.72, at, 0.35, 0.9, rt, pan);
+        r.l(pb(s, dur), 0.86, at + 0.004, 0.35, 0.9, rt, pan);
       }
-      r.l(pt('sheet', 0.13), 0.38, 0.56, 0.35, 0.9, 1, 0.24);
+      r.l(pt('sheet', 0.15), 0.34, 0.94, 0.35, 0.9, 1, 0.22);
     });
   }
 

@@ -80,18 +80,31 @@ interface CaseOpeningProps {
  * missing piece, and comes to rest at the brief behind it. Any click or key skips it.
  */
 export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDark, onDone }) => {
+  const liftHandleRef = useRef<ScheduledCue | null>(null);
   const folderHandleRef = useRef<ScheduledCue | null>(null);
   const doneRef = useRef(false);
+
+  const cancelAudio = useCallback(() => {
+    liftHandleRef.current?.cancel();
+    liftHandleRef.current = null;
+    folderHandleRef.current?.cancel();
+    folderHandleRef.current = null;
+  }, []);
 
   const skipOpening = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
-    folderHandleRef.current?.cancel();
-    folderHandleRef.current = null;
+    cancelAudio();
     soundEngine.playSheetOpen('card');
     onDone();
-  }, [onDone]);
+  }, [cancelAudio, onDone]);
+
   useEffect(() => {
+    if (!prefersReducedMotion()) {
+      liftHandleRef.current = soundEngine.schedule(0, () => soundEngine.playCaseLift(), {
+        label: 'CaseOpening:lift',
+      });
+    }
     // A held Enter key repeats after it picks the case, so repeats do not skip.
     const skip = (e: KeyboardEvent) => {
       if (!e.repeat) skipOpening();
@@ -99,10 +112,9 @@ export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDar
     window.addEventListener('keydown', skip);
     return () => {
       window.removeEventListener('keydown', skip);
-      folderHandleRef.current?.cancel();
-      folderHandleRef.current = null;
+      cancelAudio();
     };
-  }, [skipOpening]);
+  }, [cancelAudio, skipOpening]);
 
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
