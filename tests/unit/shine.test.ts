@@ -69,3 +69,54 @@ it('lights only the hologram on the paper under the pointer, and lets it rest ag
   settle();
   expect([mine.look(), other.look()]).toEqual(rest);
 });
+
+it('follows the gyroscope of a phone in place of the scroll, after Safari may read it', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
+  const requestPermission = vi.fn(() => Promise.resolve('granted'));
+  vi.stubGlobal('DeviceMotionEvent', { requestPermission });
+  vi.resetModules();
+  const fresh = await import('../../src/engine/shine');
+  let next: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => ((next = run), 1));
+  const settle = () => {
+    for (let i = 0; next && i < 500; i++) {
+      const run = next;
+      next = undefined;
+      run(0);
+    }
+  };
+  const sticker = document.createElement('i');
+  sticker.getBoundingClientRect = () => new DOMRect(0, 0, 80, 80);
+  const glare = sticker.appendChild(document.createElement('i'));
+  glare.className = 'holo__glare';
+  const drop = fresh.catchLight(sticker);
+  const x = () => parseFloat(glare.style.getPropertyValue('--glare-x'));
+  const turn = (timeStamp: number, beta: number | null) => {
+    const event = Object.assign(new Event('devicemotion'), { rotationRate: { alpha: 0, beta, gamma: 0 } });
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+    window.dispatchEvent(event);
+    settle();
+  };
+
+  turn(1000, 90);
+  expect(x()).toBe(50);
+  window.dispatchEvent(new Event('click'));
+  await Promise.resolve();
+  expect(requestPermission).toHaveBeenCalledOnce();
+
+  turn(1000, null);
+  turn(1000, 0);
+  // 10 degrees, with the right edge down: the light runs to the left.
+  turn(1100, 100);
+  expect(x()).toBeLessThan(30);
+  expect(x()).toBeGreaterThan(15);
+  const lit = sticker.style.cssText + glare.style.cssText;
+  window.scrollY = 900;
+  window.dispatchEvent(new Event('scroll'));
+  settle();
+  expect(sticker.style.cssText + glare.style.cssText).toBe(lit);
+
+  for (let at = 1200; at < 40000; at += 100) turn(at, 0);
+  expect(Math.abs(x() - 50)).toBeLessThanOrEqual(1);
+  drop();
+});

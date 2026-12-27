@@ -9,9 +9,11 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
  * Every hologram has its own light, and it follows the pointer only over the paper that the hologram
  * is on. x and y are parts of that paper, depth is how many windows a finger scrolled down, and turn
  * counts the times that somebody tipped the light by hand: those two are the same for all of them.
+ * A phone that turns in the hand moves x and y of all of them, by tilt.
  */
 const REST = { x: 0.5, y: 0.3 };
 const shared = { depth: 0, turn: 0 };
+const tilt = { x: 0, y: 0 };
 type Light = typeof REST & typeof shared;
 interface Lit {
   /** The paper that the hologram is on, or the hologram itself */
@@ -59,14 +61,12 @@ function shine(moved: Iterable<[HTMLElement, Lit]>) {
 function glide() {
   const moved: [HTMLElement, Lit][] = [];
   for (const [sticker, lit] of stickers) {
-    let left = 0;
-    const aim: Light = { ...lit.aim, ...shared };
-    for (const part of Object.keys(aim) as (keyof Light)[]) {
-      const step = aim[part] - lit.light[part];
-      lit.light[part] += step * 0.13;
-      left = Math.max(left, Math.abs(step));
-    }
-    if (left > 0.002) moved.push([sticker, lit]);
+    const aim: Light = { x: lit.aim.x + tilt.x, y: lit.aim.y + tilt.y, ...shared };
+    const parts = Object.keys(aim) as (keyof Light)[];
+    // A step too small to draw waits, or a slow light would move unseen and then jump.
+    if (parts.every((part) => Math.abs(aim[part] - lit.light[part]) <= 0.002)) continue;
+    for (const part of parts) lit.light[part] += (aim[part] - lit.light[part]) * 0.13;
+    moved.push([sticker, lit]);
   }
   shine(moved);
   frame = moved.length ? requestAnimationFrame(glide) : 0;
@@ -122,12 +122,50 @@ const onPointer = (event: PointerEvent) => {
   lean(event);
 };
 
-/** A finger has no way to point without pressing, so there the scroll moves the light. */
+const isTouch = () => window.matchMedia('(hover: none)').matches;
+
+/** A finger has no way to point without pressing, so without a gyroscope the scroll moves the light. */
 const onScroll = (event: Event) => {
-  if (!window.matchMedia('(hover: none)').matches) return;
+  if (lastTurn || !isTouch()) return;
   const page = event.target instanceof Element ? event.target.scrollTop : window.scrollY;
   shared.depth = page / window.innerHeight;
   follow();
+};
+
+/* ---------- The light stays in the room when the phone turns, as on a card in a wallet ---------- */
+/** When the gyroscope last spoke, or 0 if this device has none that we may read */
+let lastTurn = 0;
+/** After a turn the light comes back to rest slowly, so every way to hold the phone is a good one. */
+const SETTLE_MS = 4000;
+
+const onMotion = ({ rotationRate, timeStamp }: DeviceMotionEvent) => {
+  // The browser gives degrees per second: alpha is around the width of the phone, beta around its height.
+  const { alpha, beta } = rotationRate ?? {};
+  if (alpha == null || beta == null || !isTouch()) return;
+  // The gyroscope stops while the page is hidden, and that gap is not a turn.
+  const ms = lastTurn ? clamp(timeStamp - lastTurn, 0, 100) : 0;
+  lastTurn = timeStamp;
+  shared.depth = 0;
+  const kept = Math.exp(-ms / SETTLE_MS);
+  const radians = (ms / 1000) * (Math.PI / 180);
+  // Light runs to the edge that comes up.
+  tilt.x = tilt.x * kept - beta * radians;
+  tilt.y = tilt.y * kept - alpha * radians;
+  follow();
+};
+
+// Only Safari on iPhone and iPad has this, and it may ask only after a tap.
+const askSafari = () =>
+  (window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined)?.requestPermission;
+
+const onTap = () => {
+  if (isStill()) return;
+  window.removeEventListener('click', onTap);
+  askSafari()?.call(DeviceMotionEvent)
+    .then((answer) => {
+      if (answer === 'granted' && stickers.size > 0) window.addEventListener('devicemotion', onMotion);
+    })
+    .catch(() => {}); // Without the gyroscope, the scroll still moves the light.
 };
 
 /** Puts a hologram under the light. The result takes it away again. */
@@ -136,6 +174,9 @@ export function catchLight(sticker: HTMLElement): () => void {
     window.addEventListener('pointermove', onPointer, { passive: true });
     window.addEventListener('pointerdown', onPointer, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    // Safari remembers the answer, so a second time it does not show the question again.
+    if (askSafari()) window.addEventListener('click', onTap);
+    else window.addEventListener('devicemotion', onMotion);
   }
   const lit = { paper: sticker.closest(PAPERS) ?? sticker, light: { ...REST, ...shared }, aim: REST };
   stickers.set(sticker, lit);
@@ -146,5 +187,7 @@ export function catchLight(sticker: HTMLElement): () => void {
     window.removeEventListener('pointermove', onPointer);
     window.removeEventListener('pointerdown', onPointer);
     window.removeEventListener('scroll', onScroll, { capture: true });
+    window.removeEventListener('click', onTap);
+    window.removeEventListener('devicemotion', onMotion);
   };
 }
