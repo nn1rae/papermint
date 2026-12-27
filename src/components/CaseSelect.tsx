@@ -17,6 +17,7 @@ import { loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
 import { readableTime } from '../engine/workday';
+import { AboutDialog } from './AboutDialog';
 import { AftermathEmail, EmailDialog } from './AftermathEmail';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -46,6 +47,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   onChooseCase,
   onOpenIntake,
 }) => {
+  const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
   const [inbox, setInbox] = useState(() => readInbox(cases));
   const [readingId, setReadingId] = useState<string | null>(null);
@@ -153,6 +155,9 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           </span>
           <p className="masthead__trade">Third-party risk investigations</p>
           <div className="home__actions">
+            <button type="button" className="btn-slate" onClick={() => setShowAbout(true)}>
+              About me
+            </button>
             <button type="button" className="btn-slate" onClick={onShowSettings}>
               Settings
             </button>
@@ -255,6 +260,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       )}
 
       {!inboxFirst && inboxSection}
+
+      {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
       {reading && (
         <EmailDialog
