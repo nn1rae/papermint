@@ -89,6 +89,105 @@ const fc = (force: number) => M.felt.contact({ force });
 const fb = (decay: number, force: number) => M.felt.body({ decay, force });
 const ft = (duration: number) => M.felt.tail({ duration });
 
+/**
+ * Precomputed pen-nib-on-cotton-paper stroke buffer for crisp ticks, circles, and fast note-taking.
+ * Uses fine dense paper-tooth micro-impulses (200-340/s) with a resonant steel-nib ring (2.8-5.2 kHz)
+ * shaped by stroke velocity ('tick' = downstroke -> corner pivot -> fast whip upstroke;
+ * 'circle' = continuous looping oval with curve-turn grit; 'word' = rapid cursive flick).
+ */
+function penStrokeSpec(
+  key: string,
+  durS: number,
+  shape: 'tick' | 'circle' | 'word',
+  brightHz: number
+): LayerBufferSpec {
+  return {
+    key: `pen:${key}`,
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const len = Math.max(64, Math.round(durS * sr));
+      const out = new Float32Array(len);
+      const twoPi = Math.PI * 2;
+
+      // Velocity & pressure profile across the stroke (0..1)
+      const profile = (u: number): [speed: number, press: number] => {
+        if (shape === 'tick') {
+          // Brisk downstroke (0..0.32), crisp corner pivot (0.32..0.41), fast bright upstroke whip (0.41..1.0)
+          if (u < 0.32) {
+            const p = u / 0.32;
+            return [0.58 + 0.52 * Math.sin(p * Math.PI), 0.96];
+          }
+          if (u < 0.41) return [0.09, 1.15];
+          const p = (u - 0.41) / 0.59;
+          return [0.48 + 0.98 * Math.sin(Math.pow(p, 0.7) * Math.PI), 0.88 * (1 - 0.32 * p)];
+        }
+        if (shape === 'circle') {
+          // Continuous looping oval: brisk top-left -> deeper bottom curve -> whipping close + clean lift
+          const env = Math.min(1, u / 0.06) * Math.min(1, (1 - u) / 0.12);
+          const arc = 0.5 + 0.5 * Math.sin(twoPi * 2 * u - 0.35);
+          return [(0.48 + 0.76 * arc) * env, (0.7 + 0.38 * (1 - arc)) * env];
+        }
+        // 'word': quick cursive pen flick with natural taper
+        const env = Math.sin(Math.pow(u, 0.8) * Math.PI);
+        return [0.42 + 0.82 * env, 0.62 + 0.44 * env];
+      };
+
+      // 1. Crisp nib-down micro-contact at 0 ms (and corner pivot grit for tick / overlap for circle)
+      const addNibTap = (atS: number, amp: number, hz: number) => {
+        const start = Math.floor(atS * sr);
+        const nLen = Math.round(0.004 * sr);
+        const w = (twoPi * hz * (0.92 + rng() * 0.16)) / sr;
+        for (let i = 0; i < nLen && start + i < len; i++) {
+          const env = Math.exp(-(i / sr) / 0.0011);
+          out[start + i] += ((rng() * 2 - 1) * 0.65 + Math.sin(w * i) * 0.35) * amp * env;
+        }
+      };
+      addNibTap(0, 0.92, brightHz * 0.98);
+      if (shape === 'tick') addNibTap(durS * 0.35, 0.68, brightHz * 0.66);
+      else if (shape === 'circle') addNibTap(durS * 0.86, 0.46, brightHz * 0.92);
+
+      // 2. Dense paper-tooth micro-grains with steel-nib tip resonance
+      let t = 0.0015;
+      const baseRate = shape === 'tick' ? 310 : shape === 'circle' ? 275 : 290;
+      while (t < durS - 0.003) {
+        const u = t / durS;
+        const [spd, press] = profile(u);
+        const rate = Math.max(45, baseRate * (0.45 + 0.95 * spd));
+        t += Math.max(0.0007, -Math.log(Math.max(1e-4, 1 - rng())) / rate);
+        if (t >= durS - 0.003) break;
+        const gMs = 0.65 + rng() * 1.15;
+        const gLen = Math.max(4, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.22 + 0.78 * Math.pow(rng(), 1.65)) * press * (0.45 + 0.65 * spd);
+        const tau = (gMs / 1000) * 0.34;
+        const nibHz = brightHz * (0.72 + 0.56 * spd) * (0.9 + rng() * 0.2);
+        const w1 = (twoPi * nibHz) / sr;
+        const w2 = (twoPi * nibHz * 1.43) / sr;
+        const ph = rng() * twoPi;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          const e = Math.exp(-(i / sr) / tau);
+          const tone = Math.sin(w1 * i + ph) * 0.44 + Math.sin(w2 * i + ph) * 0.22;
+          out[idx + i] += ((rng() * 2 - 1) * 0.55 + tone) * amp * e;
+        }
+      }
+
+      // 3. Subtle continuous friction carrier underneath (-14 dB below grains) for ink-glide continuity
+      const glide = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        const [spd, press] = profile(i / len);
+        glide[i] = (rng() * 2 - 1) * spd * press;
+      }
+      filterBiquad(glide, sr, 'bandpass', brightHz * 0.85, 1.3);
+      for (let i = 0; i < len; i++) out[i] += glide[i] * 0.14;
+
+      filterBiquad(out, sr, 'bandpass', brightHz, 0.85);
+      filterBiquad(out, sr, 'highpass', 720, Math.SQRT1_2);
+      fadeEnd(out, sr, 5);
+      return normalizePeak(out, 0.92);
+    },
+  };
+}
+
 /** Precomputed 5-variant whisper grain cloud for high-repeat hover/typing/intake cues. */
 function whisperSpec(key: string, durS: number, density: number, freqHz: number, q: number): LayerBufferSpec {
   return {
@@ -1025,18 +1124,26 @@ class ProceduralSoundEngine {
   }
 
   private schedulePenStrokes(r: RecipeContext, baseAt = 0, gain = 1, count = 4): void {
-    const lens = [0.075, 0.048, 0.105, 0.062];
-    let at = baseAt + 0.015;
+    const lens = [0.068, 0.048, 0.088, 0.056];
+    let at = baseAt + 0.008;
     for (let i = 0; i < Math.min(count, lens.length); i++) {
-      r.l(pb('thin', lens[i], 'swell', 2650, 135), gain * (0.9 + (i % 2) * 0.18), at, 0.55, 1.2, 0.94 + i * 0.05, undefined, undefined, [
-        'bandpass',
-        2400,
-        3350,
+      const dur = lens[i];
+      const hz = 2900 + (i % 2) * 550;
+      r.l(
+        penStrokeSpec(`note-${i}`, dur, 'word', hz),
+        gain * (0.68 + (i % 2) * 0.12),
+        at,
+        0.5,
         1.1,
-      ]);
-      at += lens[i] + 0.026;
+        0.95 + i * 0.04,
+        undefined,
+        undefined,
+        ['bandpass', 2400 + i * 180, 3900 + i * 160, 0.9]
+      );
+      at += dur + 0.018;
     }
-    r.l(pc('sheet', 0.62), gain * 0.95, at + 0.025, 0.45, 1, 0.92);
+    r.l(mc(0.42, 3400), gain * 0.48, at + 0.01, 0.4, 0.9, 1.05);
+    r.l(pc('sheet', 0.52), gain * 0.46, at + 0.012, 0.4, 0.9, 0.94);
   }
 
   public playNewStatement(): void {
@@ -1165,20 +1272,62 @@ class ProceduralSoundEngine {
     });
   }
 
-  public playPencil(weight: number): void {
+  public playPencil(weight: number, shape: 'tick' | 'circle' = 'tick'): void {
     const n = Math.max(1, Math.min(3, Math.round(weight)));
-    this.cue(`pencil-${n}`, 3, (r) => {
-      const g = n === 1 ? 1.95 : n === 2 ? 1.38 : 1.32;
-      const offs = n === 1 ? [0] : n === 2 ? [0, 0.072] : [0, 0.068, 0.145];
-      const durs = n === 1 ? [0.055] : n === 2 ? [0.055, 0.068] : [0.052, 0.058, 0.095];
-      for (let i = 0; i < offs.length; i++) {
-        r.l(pb('thin', durs[i], i === offs.length - 1 ? 'fast-start' : 'swell', 2950, 138), g, offs[i], 0.5, 1.1, 0.96 + i * 0.06, undefined, undefined, [
-          'bandpass',
-          2450,
-          3750,
-          1.15,
-        ]);
-        if (i === 0) r.l(wc(0.45, 2250), 0.9, 0, 0.45, 1);
+    this.cue(`pencil-${shape === 'circle' ? 'circle-' : ''}${n}`, 3, (r) => {
+      if (shape === 'circle') {
+        const dur = n === 1 ? 0.175 : n === 2 ? 0.195 : 0.215;
+        const hz = n === 1 ? 3250 : n === 2 ? 3050 : 2850;
+        const g = n === 1 ? 1.15 : n === 2 ? 1.1 : 1.05;
+        r.l(wc(0.45, 1950), 0.5, 0, 0.4, 0.9);
+        // Two-half sweeping curve so the ear hears the pen loop down around the cell and whip back up
+        r.l(
+          penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
+          g,
+          0.001,
+          0.45,
+          1,
+          1,
+          undefined,
+          undefined,
+          ['bandpass', 3300, 2150, 0.95]
+        );
+        r.l(
+          penStrokeSpec(`circle-close-${n}`, 0.088, 'word', hz + 450),
+          g * 0.85,
+          dur * 0.52,
+          0.45,
+          1,
+          1.06,
+          undefined,
+          undefined,
+          ['bandpass', 2200, 4050, 0.9]
+        );
+        if (n === 3) {
+          r.l(penStrokeSpec('circle-tail', 0.068, 'word', 3550), 0.72, dur * 0.84, 0.45, 1, 1.05);
+        }
+        return;
+      }
+      // Crisp pen-tick (downstroke -> corner pivot -> fast upstroke flick)
+      const dur = n === 1 ? 0.112 : n === 2 ? 0.122 : 0.132;
+      const g = n === 1 ? 1.15 : n === 2 ? 1.04 : 0.98;
+      r.l(wc(0.45, 2150), 0.52, 0, 0.4, 0.9);
+      r.l(
+        penStrokeSpec(`tick-${n}`, dur, 'tick', 3450),
+        g,
+        0.001,
+        0.45,
+        1,
+        n === 1 ? 1.02 : n === 2 ? 0.98 : 0.95,
+        undefined,
+        undefined,
+        ['bandpass', 2300, 4350, 0.85]
+      );
+      if (n >= 2) {
+        r.l(penStrokeSpec('tick-dash', 0.056, 'word', 3650), 0.72, dur + 0.015, 0.45, 1, 1.04);
+      }
+      if (n === 3) {
+        r.l(penStrokeSpec('tick-dot', 0.044, 'word', 3800), 0.62, dur + 0.08, 0.45, 1, 1.08);
       }
     });
   }

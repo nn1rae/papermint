@@ -393,7 +393,7 @@ export const FindingForm: React.FC<{
                   aria-pressed={likelihood === l && impact === i}
                   aria-label={`Likelihood ${l}, impact ${i}`}
                   onClick={() => {
-                    soundEngine.playPencil(LEVELS.indexOf(riskLevel(l, i)) + 1);
+                    soundEngine.playPencil(LEVELS.indexOf(riskLevel(l, i)) + 1, 'circle');
                     update({ likelihood: l, impact: i });
                   }}
                 >
