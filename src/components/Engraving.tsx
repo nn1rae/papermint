@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { engrave, engraveForm, KIND_STEP, type Grain } from '../engine/engrave';
+import { engraveFormGpu } from '../engine/engraveGpu';
 import { prefersLowGraphics } from '../engine/motion';
 import { KINDS, SHADES } from './artKit';
 
@@ -32,25 +33,68 @@ const getSharpness = () =>
 
 let workbench: CanvasRenderingContext2D | null = null;
 
-/** Finished prints, oldest first. Cutting one takes Safari about 35 ms, or 60 for a head, and the home page has dozens. */
-const prints = new Map<string, ImageData>();
-const MOST_PRINTS = 60;
+type CachedPrint = ImageData | HTMLCanvasElement;
 
-function show(canvas: HTMLCanvasElement, picture: ImageData) {
+/** Finished prints in LRU order, bounded by both count and pixel budget so Home never thrashes and Safari frees evicted backing stores. */
+const prints = new Map<string, CachedPrint>();
+const MOST_PRINTS = 120;
+const MAX_CACHE_PIXELS = 24_000_000;
+let cachedPixels = 0;
+
+function rememberPrint(key: string, picture: CachedPrint) {
+  const existing = prints.get(key);
+  if (existing) {
+    cachedPixels -= existing.width * existing.height;
+    prints.delete(key);
+  }
+  prints.set(key, picture);
+  cachedPixels += picture.width * picture.height;
+  while (prints.size > MOST_PRINTS || (cachedPixels > MAX_CACHE_PIXELS && prints.size > 1)) {
+    const oldestKey = prints.keys().next().value!;
+    const oldest = prints.get(oldestKey)!;
+    prints.delete(oldestKey);
+    cachedPixels -= oldest.width * oldest.height;
+    if (typeof HTMLCanvasElement !== 'undefined' && oldest instanceof HTMLCanvasElement) {
+      oldest.width = 0;
+      oldest.height = 0;
+    }
+  }
+}
+
+function recallPrint(key: string): CachedPrint | undefined {
+  const hit = prints.get(key);
+  if (!hit) return undefined;
+  prints.delete(key);
+  prints.set(key, hit);
+  return hit;
+}
+
+function show(canvas: HTMLCanvasElement, picture: CachedPrint) {
   canvas.width = picture.width;
   canvas.height = picture.height;
-  canvas.getContext('2d')?.putImageData(picture, 0, 0);
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    if (typeof HTMLCanvasElement !== 'undefined' && picture instanceof HTMLCanvasElement) {
+      ctx.drawImage(picture, 0, 0);
+    } else {
+      ctx.putImageData(picture as ImageData, 0, 0);
+    }
+  }
   canvas.classList.add('is-printed');
 }
 
-/** The pixels of a drawing. A rough one is drawn small first, and then stretched. */
-async function draw(art: string, view: number[], width: number, height: number, rough = 1) {
+/** Rasterizes an SVG fragment into a decoded Image without blocking on a shared canvas. */
+async function decodeSvg(art: string, view: number[], width: number, height: number, rough = 1) {
   const [w, h] = [Math.ceil(width / rough), Math.ceil(height / rough)];
   const image = new Image();
   image.src = `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" preserveAspectRatio="none" viewBox="${view.join(' ')}">${SHADES}${art}</svg>`
   )}`;
   await image.decode();
+  return { image, w, h };
+}
+
+function imageToData(image: HTMLImageElement, w: number, h: number, width: number, height: number, rough: number) {
   workbench ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   workbench.canvas.width = width;
   workbench.canvas.height = height;
@@ -59,44 +103,153 @@ async function draw(art: string, view: number[], width: number, height: number, 
   return workbench.getImageData(0, 0, width, height);
 }
 
-async function print(canvas: HTMLCanvasElement, { art, viewBox, turn = 4, foil = false, grains }: EngravingProps) {
+/** Bitmask of KINDS that can appear in `PLAN + art` (kind 0 `ground` is always injected by PLAN). */
+function presentKindsMask(art: string, grains: readonly (Grain | null)[]): number {
+  let mask = 0;
+  for (let i = 0; i < grains.length && i < KINDS.length; i++) {
+    if (grains[i] && (i === 0 || art.includes(KINDS[i]))) mask |= 1 << i;
+  }
+  return mask;
+}
+
+/** Bounded concurrency pool for parallel SVG image decodes so multiple engravings decode off the critical path. */
+const MAX_CONCURRENT_DECODES = 6;
+let activeDecodes = 0;
+const decodeWaiters: Array<() => void> = [];
+
+function acquireDecodeSlot(): Promise<void> {
+  if (activeDecodes < MAX_CONCURRENT_DECODES) {
+    activeDecodes++;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    decodeWaiters.push(() => {
+      activeDecodes++;
+      resolve();
+    });
+  });
+}
+
+function releaseDecodeSlot() {
+  activeDecodes--;
+  const next = decodeWaiters.shift();
+  if (next) next();
+}
+
+/** Serializes the final synchronous render/blit step (shared GL context / CPU workbench) and yields on bursts. */
+let renderTail = Promise.resolve();
+let burstStart = 0;
+
+function scheduleRender(fn: () => void): Promise<void> {
+  renderTail = renderTail
+    .then(
+      () =>
+        new Promise<void>((resolve) => {
+          const now = performance.now();
+          if (burstStart && now - burstStart > 10) {
+            burstStart = 0;
+            setTimeout(() => {
+              burstStart = performance.now();
+              fn();
+              resolve();
+            }, 0);
+          } else {
+            if (!burstStart) burstStart = now;
+            fn();
+            if (performance.now() - burstStart > 10) burstStart = 0;
+            resolve();
+          }
+        })
+    )
+    .catch(() => {});
+  return renderTail;
+}
+
+async function print(
+  canvas: HTMLCanvasElement,
+  { art, viewBox, turn = 4, foil = false, grains }: EngravingProps,
+  isGone: () => boolean
+) {
   const sharpness = getSharpness();
   const width = Math.round(canvas.clientWidth * sharpness);
   const height = Math.round(canvas.clientHeight * sharpness);
   if (!width || !height) return;
   const colour = getComputedStyle(canvas).color;
   const key = [width, height, sharpness, turn, foil, colour, viewBox, art].join('|');
-  const ready = prints.get(key);
-  if (ready) return show(canvas, ready);
+  const ready = recallPrint(key);
+  if (ready) {
+    show(canvas, ready);
+    return;
+  }
+
   const [x, y, w, h] = viewBox.split(' ').map(Number);
   const scale = Math.min(width / w, height / h);
   const view = [x + (w - width / scale) / 2, y + (h - height / scale) / 2, width / scale, height / scale];
   // The solid cuts of a face get thicker in a small picture, or they would be lost.
   const bold = grains ? Math.max(0, 1.7 / scale - 0.55) : 1.1;
   const cuts = `<style>[fill="#00f"]{stroke:#00f;stroke-width:${bold}}</style>${art}`;
-  // The tones of a head are soft, and Safari takes long over soft shapes, so they are drawn at one dot per CSS pixel.
-  const picture = await (grains ? draw(TONES + art, view, width, height, Math.max(1, sharpness)) : draw(cuts, view, width, height));
-  const cut = {
-    // A line needs three dots of the screen, or the picture breaks up into false bands.
-    pitch: Math.max(3, 1.85 * sharpness),
-    ink: colour.match(/[\d.]+/g)!.map(Number),
-    foil,
-  };
-  if (grains) {
-    const plan = await draw(PLAN + cuts, view, width, height);
-    // A small face needs finer lines, and a large one shows how they run.
-    const pitch = Math.max(2.7, Math.min(scale, 1.65 * sharpness));
-    engraveForm(picture.data, plan.data, width, height, { ...cut, pitch, place: [view[0], view[1], scale], grains });
-  } else {
-    engrave(picture.data, width, height, { ...cut, turn, scale });
-  }
-  prints.set(key, picture);
-  if (prints.size > MOST_PRINTS) prints.delete(prints.keys().next().value!);
-  show(canvas, picture);
-}
+  const rough = grains ? Math.max(1, sharpness) : 1;
 
-/** Pictures wait for each other, so that a page full of them still scrolls. */
-let queue = Promise.resolve();
+  await acquireDecodeSlot();
+  let tonesDecoded: { image: HTMLImageElement; w: number; h: number };
+  let planDecoded: { image: HTMLImageElement; w: number; h: number } | null = null;
+  try {
+    if (isGone()) return;
+    const hitAfterWait = recallPrint(key);
+    if (hitAfterWait) {
+      show(canvas, hitAfterWait);
+      return;
+    }
+    if (grains) {
+      [tonesDecoded, planDecoded] = await Promise.all([
+        decodeSvg(TONES + art, view, width, height, rough),
+        decodeSvg(PLAN + cuts, view, width, height, 1),
+      ]);
+    } else {
+      tonesDecoded = await decodeSvg(cuts, view, width, height, 1);
+    }
+  } finally {
+    releaseDecodeSlot();
+  }
+
+  if (isGone()) return;
+
+  await scheduleRender(() => {
+    if (isGone()) return;
+    const hitBeforeRender = recallPrint(key);
+    if (hitBeforeRender) {
+      show(canvas, hitBeforeRender);
+      return;
+    }
+    const cut = {
+      // A line needs three dots of the screen, or the picture breaks up into false bands.
+      pitch: Math.max(3, 1.85 * sharpness),
+      ink: colour.match(/[\d.]+/g)!.map(Number),
+      foil,
+    };
+
+    let result: CachedPrint | null = null;
+    if (grains && planDecoded) {
+      // A small face needs finer lines, and a large one shows how they run.
+      const pitch = Math.max(2.7, Math.min(scale, 1.65 * sharpness));
+      const formCut = { ...cut, pitch, place: [view[0], view[1], scale] as const, grains };
+      const presentMask = presentKindsMask(art, grains);
+      result = engraveFormGpu(tonesDecoded.image, planDecoded.image, width, height, formCut, presentMask);
+      if (!result) {
+        const picture = imageToData(tonesDecoded.image, tonesDecoded.w, tonesDecoded.h, width, height, rough);
+        const plan = imageToData(planDecoded.image, planDecoded.w, planDecoded.h, width, height, 1);
+        engraveForm(picture.data, plan.data, width, height, formCut);
+        result = picture;
+      }
+    } else {
+      const picture = imageToData(tonesDecoded.image, tonesDecoded.w, tonesDecoded.h, width, height, 1);
+      engrave(picture.data, width, height, { ...cut, turn, scale });
+      result = picture;
+    }
+    rememberPrint(key, result);
+    show(canvas, result);
+  });
+}
 
 /** A picture cut in lines, like the ones on a banknote. It prints in its own text colour. */
 export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, grains, className = '' }) => {
@@ -112,9 +265,7 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
       const size = `${canvas.clientWidth} ${canvas.clientHeight} ${getSharpness()}`;
       if (!near || size === printed) return;
       printed = size;
-      queue = queue
-        .then(() => (gone ? undefined : print(canvas, { art, viewBox, turn, foil, grains })))
-        .catch(() => {});
+      void print(canvas, { art, viewBox, turn, foil, grains }, () => gone).catch(() => {});
     };
     const approach = new IntersectionObserver(
       ([entry]) => {

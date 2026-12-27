@@ -12,10 +12,9 @@ const GLOW_RADIUS = 150;
 
 /** x, y, half length, half width, turn in degrees, strength */
 type Patch = readonly [number, number, number, number, number, number];
-const LIGHTS: { colour: string; seconds: number; patches: readonly Patch[] }[] = [
+const LIGHTS: { colour: string; patches: readonly Patch[] }[] = [
   {
     colour: '73, 57, 120',
-    seconds: 90,
     patches: [
       [90, 140, 260, 50, -30, 1],
       [420, 60, 200, 60, -14, 0.8],
@@ -29,7 +28,6 @@ const LIGHTS: { colour: string; seconds: number; patches: readonly Patch[] }[] =
   },
   {
     colour: '43, 73, 113',
-    seconds: -120,
     patches: [
       [200, 250, 280, 44, -24, 1],
       [650, 90, 220, 58, -34, 0.9],
@@ -42,13 +40,61 @@ const LIGHTS: { colour: string; seconds: number; patches: readonly Patch[] }[] =
 ];
 
 const pictures: Partial<Record<LinePattern, ReturnType<typeof printLines>>> = {};
+let driftTiles: [string, string] | null = null;
+
+/** Pre-renders each ambient light layer once into a seamless tile so the GPU compositor drifts it with zero idle JS. */
+function getDriftTiles(): [string, string] {
+  if (driftTiles) return driftTiles;
+  const size = Math.ceil(DRIFT / ROUGH);
+  const tiles = LIGHTS.map(({ colour, patches }) => {
+    if (typeof document === 'undefined') return '';
+    const tile = document.createElement('canvas');
+    tile.width = size;
+    tile.height = size;
+    const pen = tile.getContext('2d');
+    if (!pen) return '';
+    const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, `rgba(${colour}, 1)`);
+    light.addColorStop(0.45, `rgba(${colour}, 0.45)`);
+    light.addColorStop(1, `rgba(${colour}, 0)`);
+    pen.globalCompositeOperation = 'lighter';
+    pen.fillStyle = light;
+    for (const [x, y, rx, ry, turn, strength] of patches) {
+      pen.globalAlpha = strength;
+      const rad = (turn * Math.PI) / 180;
+      for (const ox of [-DRIFT, 0, DRIFT]) {
+        const px = x + ox;
+        if (px + rx < 0 || px - rx > DRIFT) continue;
+        for (const oy of [-DRIFT, 0, DRIFT]) {
+          const py = y + oy;
+          if (py + rx < 0 || py - rx > DRIFT) continue;
+          pen.setTransform(1 / ROUGH, 0, 0, 1 / ROUGH, px / ROUGH, py / ROUGH);
+          pen.rotate(rad);
+          pen.scale(rx, ry);
+          pen.fillRect(-1, -1, 2, 2);
+        }
+      }
+    }
+    try {
+      return `url("${tile.toDataURL('image/png')}")`;
+    } catch {
+      return '';
+    }
+  });
+  driftTiles = [tiles[0] ?? '', tiles[1] ?? ''];
+  return driftTiles;
+}
 
 /** Faint lines behind a tab, and a slow light that makes them shine. The lines near the mouse shine too. */
-export const DeskLines: React.FC<{ pattern: LinePattern }> = ({ pattern }) => {
+export const DeskLines: React.FC<{ pattern: LinePattern; paused?: boolean }> = ({
+  pattern,
+  paused = false,
+}) => {
   const { ink, shine } = useMemo(
     () => (pictures[pattern] ??= printLines(LINE_PATTERNS[pattern]())),
     [pattern]
   );
+  const [tileA, tileB] = useMemo(() => getDriftTiles(), []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -56,82 +102,81 @@ export const DeskLines: React.FC<{ pattern: LinePattern }> = ({ pattern }) => {
     const pen = canvas?.getContext('2d');
     if (!canvas || !pen) return;
     // The player can change this in the settings while the desk is open.
-    const isStill = () => prefersReducedMotion() || prefersLowGraphics();
+    const isStill = () => paused || prefersReducedMotion() || prefersLowGraphics();
 
-    const soft = (colour: string) => {
-      const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
-      light.addColorStop(0, `rgba(${colour}, 1)`);
-      light.addColorStop(0.45, `rgba(${colour}, 0.45)`);
-      light.addColorStop(1, `rgba(${colour}, 0)`);
-      return light;
-    };
-    const lights = LIGHTS.map((light) => ({ ...light, paint: soft(light.colour) }));
-    const glow = soft('138, 118, 224');
+    const glow = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
+    glow.addColorStop(0, 'rgba(138, 118, 224, 1)');
+    glow.addColorStop(0.45, 'rgba(138, 118, 224, 0.45)');
+    glow.addColorStop(1, 'rgba(138, 118, 224, 0)');
 
     /** Where the mouse was, and when it left that place. The last one is where it is now. */
     let trail: { x: number; y: number; from: number; left: number }[] = [];
+    let frame = 0;
+    let last = 0;
 
-    const spot = (x: number, y: number, rx: number, ry: number, turn: number) => {
-      pen.setTransform(1 / ROUGH, 0, 0, 1 / ROUGH, x / ROUGH, y / ROUGH);
-      pen.rotate((turn * Math.PI) / 180);
-      pen.scale(rx, ry);
-      pen.fillRect(-1, -1, 2, 2);
+    const clear = () => {
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, canvas.width, canvas.height);
     };
 
-    const draw = (now: number) => {
-      const [width, height] = [window.innerWidth, window.innerHeight];
-      pen.setTransform(1, 0, 0, 1, 0, 0);
-      pen.globalCompositeOperation = 'source-over';
-      pen.globalAlpha = 1;
-      pen.fillStyle = '#000';
-      pen.fillRect(0, 0, canvas.width, canvas.height);
-
-      pen.globalCompositeOperation = 'lighter';
-      for (const { paint, seconds, patches } of lights) {
-        const moved = ((now / 1000 / seconds) % 1) * DRIFT;
-        pen.fillStyle = paint;
-        for (const [x, y, rx, ry, turn, strength] of patches) {
-          pen.globalAlpha = strength;
-          const [left, top] = [x + moved, y + moved].map((n) => (((n + rx) % DRIFT) + DRIFT) % DRIFT - rx);
-          for (let px = left; px < width + rx; px += DRIFT) {
-            for (let py = top; py < height + rx; py += DRIFT) spot(px, py, rx, ry, turn);
-          }
-        }
+    const drawTrail = (now: number) => {
+      clear();
+      if (isStill()) {
+        trail = [];
+        return;
       }
-
+      trail = trail.filter((place) => now - place.left < FADE_MS);
+      if (trail.length === 0) return;
       // The strongest light wins, so that a slow mouse does not pile it up.
       pen.globalCompositeOperation = 'lighten';
       pen.fillStyle = glow;
-      trail = trail.filter((place) => now - place.left < FADE_MS);
       for (const { x, y, from, left } of trail) {
         const rise = Math.min(1, Math.max(0, now - from) / 260);
         const fall = 1 - Math.max(0, now - left) / FADE_MS;
         pen.globalAlpha = rise * fall * fall;
-        spot(x, y, GLOW_RADIUS, GLOW_RADIUS, 0);
+        pen.setTransform(1 / ROUGH, 0, 0, 1 / ROUGH, x / ROUGH, y / ROUGH);
+        pen.scale(GLOW_RADIUS, GLOW_RADIUS);
+        pen.fillRect(-1, -1, 2, 2);
+      }
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      if (isStill() || trail.length === 0) {
+        clear();
+        trail = [];
+        return;
+      }
+      if (now - last >= FRAME_MS - 4) {
+        last = now;
+        drawTrail(now);
+      }
+      const animating = trail.some((place) => place.left < Infinity || now - place.from < 260);
+      if (animating && !isStill()) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const wake = () => {
+      if (!frame && trail.length > 0 && !isStill()) {
+        frame = requestAnimationFrame(tick);
       }
     };
 
     const fit = () => {
       canvas.width = Math.ceil(window.innerWidth / ROUGH);
       canvas.height = Math.ceil(window.innerHeight / ROUGH);
-      draw(performance.now());
+      if (trail.length > 0) drawTrail(performance.now());
     };
     fit();
     window.addEventListener('resize', fit);
 
-    let frame = 0;
-    let last = 0;
-    const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      if (now - last < FRAME_MS - 4 || isStill()) return;
-      last = now;
-      draw(now);
-    };
-    frame = requestAnimationFrame(tick);
-
     const leave = () => {
       const place = trail.at(-1);
-      if (place?.left === Infinity) place.left = performance.now();
+      if (place?.left === Infinity) {
+        place.left = performance.now();
+        wake();
+      }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || isStill() || document.querySelector('dialog[open]')) return leave();
@@ -139,23 +184,33 @@ export const DeskLines: React.FC<{ pattern: LinePattern }> = ({ pattern }) => {
       if (place?.left === Infinity && Math.hypot(place.x - e.clientX, place.y - e.clientY) < 30) return;
       leave();
       trail.push({ x: e.clientX, y: e.clientY, from: performance.now(), left: Infinity });
+      wake();
     };
     window.addEventListener('pointermove', move, { passive: true });
     document.documentElement.addEventListener('pointerleave', leave);
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
+      clear();
       window.removeEventListener('resize', fit);
       window.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('pointerleave', leave);
     };
-  }, []);
+  }, [paused]);
 
   const size = `${LINES_TILE}px ${LINES_TILE}px`;
   return (
     <>
       <div className="desk-ink" aria-hidden="true" style={{ backgroundImage: ink, backgroundSize: size }} />
-      <div className="desk-light" aria-hidden="true" style={{ backgroundImage: shine, backgroundSize: size }}>
-        <canvas ref={canvasRef} />
+      <div
+        className={`desk-light${paused ? ' desk-light--paused' : ''}`}
+        aria-hidden="true"
+        style={{ backgroundImage: shine, backgroundSize: size }}
+      >
+        <div className="desk-light__mask">
+          {tileA && <div className="desk-light__drift desk-light__drift--a" style={{ backgroundImage: tileA }} />}
+          {tileB && <div className="desk-light__drift desk-light__drift--b" style={{ backgroundImage: tileB }} />}
+          <canvas ref={canvasRef} />
+        </div>
       </div>
     </>
   );

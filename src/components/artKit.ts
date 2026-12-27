@@ -94,3 +94,20 @@ export const band = (length: number, height: number, lines: number, waves: numbe
     });
     return `<path d="M${points.join('L')}" ${paint}/>`;
   }).join('');
+
+/** Turns an SVG string into a short CSS url(...), using a blob URL so browsers never re-parse large data URIs. */
+export function svgCssUrl(svg: string): string {
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof Blob !== 'undefined') {
+    return `url("${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}")`;
+  }
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** Appends a static stylesheet once so generated SVG URLs are parsed once instead of re-evaluated via :root custom properties. */
+export function injectStockCss(id: string, css: string): void {
+  if (typeof document === 'undefined' || !document.head || document.getElementById(id)) return;
+  const tag = document.createElement('style');
+  tag.id = id;
+  tag.textContent = css;
+  document.head.appendChild(tag);
+}

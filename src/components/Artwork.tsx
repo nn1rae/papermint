@@ -1,7 +1,7 @@
 import React from 'react';
 import type { EvidenceDocument } from '../engine/types';
 import { GLOSSARY } from '../glossary';
-import { band, rosette } from './artKit';
+import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
 import { FoilStrip, Hologram, PressableSeal, type StickerShape } from './Hologram';
 import { InkSeal } from './InkSeal';
 
@@ -105,7 +105,7 @@ const PETROL = 'fill="none" stroke="#2c6a78" stroke-width=".75"';
 const GOLD = 'fill="none" stroke="#8a6224" stroke-width=".65"';
 
 const print = (width: number, height: number, inner: string) =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${inner}</svg>`)}")`;
+  svgCssUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${inner}</svg>`);
 
 /**
  * The border of a certificate, to be cut in nine for a `border-image`: a rosette in each corner, and
@@ -126,7 +126,7 @@ ${places.map(([x, y]) => `<use href="#r" x="${x}" y="${y}"/>`).join('')}`
   );
 }
 
-// Every certificate and every form uses the same prints, so they are made once and kept on the page.
+// Every certificate and every form uses the same prints, so they are made once as static stylesheet rules.
 const PRINTS = {
   '--frame': frame(38, 74),
   '--frame-small': frame(15, 28),
@@ -137,7 +137,16 @@ const PRINTS = {
   ),
   '--form-band': print(420, 34, band(420, 34, 8, 8, 'fill="none" stroke="#1b2040" stroke-opacity=".5" stroke-width=".7"')),
 };
-for (const [name, value] of Object.entries(PRINTS)) document.documentElement.style.setProperty(name, value);
+injectStockCss(
+  'papermint-artwork-stock',
+  `
+.paper--certificate::before{border-image-source:${PRINTS['--frame-small']};}
+.sheet--certificate .white-sheet__body::before,.intake__pile::before,.intake__pile::after,.intake__paper{border-image-source:${PRINTS['--frame']};}
+.sheet--certificate{background-image:${PRINTS['--rosette']},var(--paper-light),var(--paper-grain-light);}
+.intake__paper{background-image:linear-gradient(115deg,rgba(255,255,255,0.32),transparent 34%,rgba(20,24,60,0.09)),${PRINTS['--rosette']};}
+.sheet--questionnaire .sheet-head{background-image:linear-gradient(rgba(27,32,64,0.72),rgba(27,32,64,0.72)),${PRINTS['--form-band']};}
+`
+);
 
 const LAUREL = [
   [48, 64, -150], [39, 60, -135], [31, 53, -118], [26, 44, -102], [24, 34, -86], [26, 24, -70],

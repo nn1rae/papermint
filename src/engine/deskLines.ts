@@ -209,10 +209,13 @@ export function printLines(lines: number[][]): { ink: string; shine: string } {
   // A line that leaves the tile comes back in on the other side.
   const sides = [-LINES_TILE, 0, LINES_TILE];
   const copies = sides.flatMap((x) => sides.map((y) => `<use href='#l' x='${x}' y='${y}'/>`)).join('');
-  const picture = (body: string) =>
-    `url("data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns='http://www.w3.org/2000/svg' width='${LINES_TILE}' height='${LINES_TILE}'><defs><g id='l' fill='none' stroke-linecap='round'>${paths}</g></defs>${body}</svg>`
-    )}")`;
+  const picture = (body: string) => {
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${LINES_TILE}' height='${LINES_TILE}'><defs><g id='l' fill='none' stroke-linecap='round'>${paths}</g></defs>${body}</svg>`;
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof Blob !== 'undefined') {
+      return `url("${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}")`;
+    }
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  };
   return {
     ink: picture(`<g stroke='#8f9ee6' opacity='.15'>${copies}</g>`),
     shine: picture(`<rect width='100%' height='100%'/><g stroke='#fff' opacity='.9'>${copies}</g>`),

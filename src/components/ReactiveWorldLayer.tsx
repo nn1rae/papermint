@@ -95,13 +95,16 @@ export const ReactiveWorldLayer: React.FC = () => {
 
     // A mouse stays still when the page scrolls under it. A finger moves with the page.
     let mouse: { x: number; y: number } | null = null;
+    const isLampShown = () =>
+      Boolean(document.getElementById('case-select-title')) && !document.querySelector('dialog[open]');
     const moveLamp = (e: PointerEvent) => {
       mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
+      if (!isLampShown()) return;
       placeLamp(e.pageX, e.pageY);
     };
     // Not during the scroll: the browser moves the page first, and the lamp would fall behind.
     const onScrollEnd = () => {
-      if (mouse) placeLamp(mouse.x + window.scrollX, mouse.y + window.scrollY);
+      if (mouse && isLampShown()) placeLamp(mouse.x + window.scrollX, mouse.y + window.scrollY);
     };
 
     let keys: string[] = [];

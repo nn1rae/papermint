@@ -898,7 +898,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         </div>
       </header>
 
-      <DeskLines pattern={activeTab} />
+      <DeskLines pattern={activeTab} paused={covered} />
       <main className="workspace-container" inert={covered}>
         {activeTab === 'desk' && (
           <InvestigationDesk

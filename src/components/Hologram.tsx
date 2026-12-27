@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
 import { catchLight, tipLight } from '../engine/shine';
-import { band, rosette } from './artKit';
+import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
 
 export type StickerShape = 'seal' | 'round' | 'label' | 'hexagon';
 
@@ -44,9 +44,9 @@ const etched = (art: string) =>
   `<g fill="none" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"><g stroke="#12173a" stroke-opacity=".42" transform="translate(.25 .32)">${art}</g><g stroke="#f6f8fc" stroke-opacity=".86" transform="translate(-.15 -.2)">${art}</g></g>`;
 
 const picture = (inner: string) =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${inner}</svg>`)}")`;
+  svgCssUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${inner}</svg>`);
 
-// Every sticker uses the same few pictures, so they are made once and kept on the page itself.
+// Every sticker uses the same few pictures, so they are made once as static stylesheet rules (not :root custom properties).
 const stock: Record<string, string> = {
   '--holo-crest': picture(etched(CREST)),
   '--holo-void': picture(etched(VOIDS)),
@@ -56,7 +56,7 @@ const stock: Record<string, string> = {
 };
 for (const [shape, cut] of Object.entries(CUTS)) stock[`--cut-${shape}`] = picture(cut);
 const sheet = (width: number, height: number, inner: string) =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${inner}</svg>`)}")`;
+  svgCssUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${inner}</svg>`);
 // The gold paper of a claim, and what is left of it when somebody proves it false
 stock['--waves'] = sheet(420, 74, band(420, 74, 9, 6, 'fill="none" stroke="#a37d3e" stroke-width=".7"'));
 stock['--voids'] = sheet(
@@ -118,11 +118,33 @@ const FLOW = Array.from({ length: 8 }, (_, i) => {
 stock['--holo-flow'] = picture(`<g fill="none" stroke="#fff" stroke-opacity=".34">${FLOW}</g>`);
 // Its colours move one way in the medallions, and the other way around them.
 stock['--strip-spots'] = sheet(40, 160, '<circle cx="20" cy="80" r="14.5"/><circle cx="20" cy="0" r="9"/><circle cx="20" cy="160" r="9"/>');
-for (const [name, value] of Object.entries(stock)) document.documentElement.style.setProperty(name, value);
+injectStockCss(
+  'papermint-holo-stock',
+  `
+${(Object.keys(CUTS) as StickerShape[])
+  .map(
+    (shape) =>
+      `.holo--${shape}::before,.holo--${shape} .holo__body{-webkit-mask-image:${stock[`--cut-${shape}`]};mask-image:${stock[`--cut-${shape}`]};}`
+  )
+  .join('\n')}
+.holo__ring{-webkit-mask-image:radial-gradient(closest-side,transparent calc(82% - 0.5px),#000 82% 100%,transparent calc(100% + 0.5px)),${stock['--holo-flow']};mask-image:radial-gradient(closest-side,transparent calc(82% - 0.5px),#000 82% 100%,transparent calc(100% + 0.5px)),${stock['--holo-flow']};}
+.holo__ring + .holo__ring{-webkit-mask-image:radial-gradient(closest-side,transparent calc(58% - 0.5px),#000 58% 82%,transparent calc(82% + 0.5px)),${stock['--holo-flow']};mask-image:radial-gradient(closest-side,transparent calc(58% - 0.5px),#000 58% 82%,transparent calc(82% + 0.5px)),${stock['--holo-flow']};}
+.holo__ring + .holo__ring + .holo__ring{-webkit-mask-image:radial-gradient(closest-side,transparent -0.5px,#000 0% 58%,transparent calc(58% + 0.5px)),${stock['--holo-flow']};mask-image:radial-gradient(closest-side,transparent -0.5px,#000 0% 58%,transparent calc(58% + 0.5px)),${stock['--holo-flow']};}
+.holo__crest{background-image:${stock['--holo-crest']};}
+.holo__crest--void{background-image:${stock['--holo-void']};}
+.holo__net{background-image:${stock['--holo-net']};}
+.foil-strip__colour{-webkit-mask-image:${stock['--holo-flow']};mask-image:${stock['--holo-flow']};}
+.foil-strip__colour--spots{-webkit-mask-image:${stock['--strip-spots']};mask-image:${stock['--strip-spots']};}
+.foil-strip__art{background-image:${stock['--strip-genuine']};}
+.foil-strip__art--void{background-image:${stock['--strip-void']};}
+.claim{background-image:${stock['--waves']},linear-gradient(100deg,#dcc58b,#efe2b6 45%,#d5b977);}
+.claim--void{background-image:${stock['--voids']},linear-gradient(100deg,#cdc5b2,#dad4c4 45%,#c9c0aa);}
+`
+);
 
-const useLight = <T extends HTMLElement>() => {
+const useLight = <T extends HTMLElement>(active = true) => {
   const ref = useRef<T>(null);
-  useEffect(() => (ref.current ? catchLight(ref.current) : undefined), []);
+  useEffect(() => (active && ref.current ? catchLight(ref.current) : undefined), [active]);
   return ref;
 };
 
@@ -152,8 +174,7 @@ export const Hologram: React.FC<{ shape: StickerShape; word: string; className?:
   return (
     <span
       ref={ref}
-      className={`holo ${className}`}
-      style={{ '--cut': `var(--cut-${shape})` } as React.CSSProperties}
+      className={`holo holo--${shape} ${className}`}
       aria-hidden="true"
     >
       <span className="holo__body">
@@ -210,7 +231,7 @@ export const FoilStrip: React.FC<{ isVoid?: boolean; style?: React.CSSProperties
   isVoid = false,
   style,
 }) => {
-  const ref = useLight<HTMLSpanElement>();
+  const ref = useLight<HTMLSpanElement>(!isVoid);
   return (
     <span ref={ref} className="foil-strip" style={style} aria-hidden="true">
       <i className="foil-strip__foil" data-shine />

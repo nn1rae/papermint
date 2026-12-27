@@ -23,10 +23,35 @@ interface Lit {
   aim: typeof REST;
   /** How many windows a mouse scrolled the page under this hologram */
   scrolled: number;
+  layers: HTMLElement[];
+  glare: HTMLElement | null;
+  genuine: HTMLElement[];
+  voids: HTMLElement[];
+  box: DOMRect | null;
+  around: DOMRect | null;
+  boxEpoch: number;
+  lastFlip: string;
+  lastShine: string;
+  lastGlareX: string;
+  lastGlareY: string;
 }
 const PAPERS = '[data-lean], .white-sheet, .claim, .visitor, .intake__paper';
 const stickers = new Map<HTMLElement, Lit>();
+const paperRects = new WeakMap<Element, { epoch: number; rect: DOMRect }>();
+let rectEpoch = 1;
 let frame = 0;
+
+function invalidateRects() {
+  rectEpoch++;
+}
+
+function getPaperRect(paper: Element): DOMRect {
+  const cached = paperRects.get(paper);
+  if (cached && cached.epoch === rectEpoch) return cached.rect;
+  const rect = paper.getBoundingClientRect();
+  paperRects.set(paper, { epoch: rectEpoch, rect });
+  return rect;
+}
 
 /** 0 is the side that looks genuine, and 1 is the side that says VOID. It starts on 0. */
 export function flipAt({ x, y, depth, turn }: Light): number {
@@ -34,34 +59,75 @@ export function flipAt({ x, y, depth, turn }: Light): number {
   return clamp(0.5 - 7 * Math.cos(lean * Math.PI), 0, 1);
 }
 
-/** Writes only what changed, because each write makes the browser work out the styles again. */
-function write({ style }: HTMLElement, name: string, value: string) {
-  if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
-}
-
 function shine(moved: Iterable<[HTMLElement, Lit]>) {
-  // Read every place first and write after that, or the browser lays out the page once per sticker.
-  const places = [...moved].map(
-    ([sticker, { paper, light }]) =>
-      [sticker, light, sticker.getBoundingClientRect(), paper.getBoundingClientRect()] as const
-  );
-  for (const [sticker, light, box, around] of places) {
+  const list = [...moved];
+  // Refresh any stale rects in one read pass before writing any styles, avoiding forced synchronous layouts.
+  for (const [sticker, lit] of list) {
+    if (lit.boxEpoch !== rectEpoch || !lit.box || !lit.around) {
+      lit.box = sticker.getBoundingClientRect();
+      lit.around = lit.paper === sticker ? lit.box : getPaperRect(lit.paper);
+      lit.boxEpoch = rectEpoch;
+    }
+  }
+
+  for (const [sticker, lit] of list) {
+    const { light, box, around } = lit;
+    const flip = flipAt(light);
+    const flipStr = flip.toFixed(2);
     // Also off the screen: with reduced motion nothing runs again when a sticker scrolls into view.
-    write(sticker, '--flip', flipAt(light).toFixed(2));
-    if (!box.width || box.bottom < 0 || box.top > window.innerHeight) continue;
+    if (lit.lastFlip !== flipStr) {
+      lit.lastFlip = flipStr;
+      sticker.style.setProperty('--flip', flipStr);
+      const genuineOpacity = (1 - flip).toFixed(2);
+      for (const el of lit.genuine) el.style.opacity = genuineOpacity;
+      for (const el of lit.voids) el.style.opacity = flipStr;
+    }
+    if (!box || !around || !box.width || box.bottom < 0 || box.top > window.innerHeight) continue;
     const dx = light.x - (box.left + box.width / 2 - around.left) / around.width;
     const dy = light.y - (box.top + box.height / 2 - around.top) / around.height;
-    const shine = (dx * 230 + dy * 170 + light.depth * 170 + light.turn * 130 + 20).toFixed(0);
-    // Only the layers that move. On the whole sticker, every layer would read its pictures again.
-    for (const layer of sticker.querySelectorAll<HTMLElement>('[data-shine]')) write(layer, '--shine', shine);
-    const glare = sticker.querySelector<HTMLElement>('.holo__glare');
-    if (!glare) continue;
-    write(glare, '--glare-x', `${clamp(50 + dx * 160, -10, 110).toFixed(0)}%`);
-    write(glare, '--glare-y', `${clamp(50 + dy * 160, -10, 110).toFixed(0)}%`);
+    const shineVal = (dx * 230 + dy * 170 + light.depth * 170 + light.turn * 130 + 20).toFixed(0);
+    if (lit.lastShine !== shineVal) {
+      lit.lastShine = shineVal;
+      for (const layer of lit.layers) layer.style.setProperty('--shine', shineVal);
+    }
+    if (!lit.glare) continue;
+    const gx = `${clamp(50 + dx * 160, -10, 110).toFixed(0)}%`;
+    const gy = `${clamp(50 + dy * 160, -10, 110).toFixed(0)}%`;
+    if (lit.lastGlareX !== gx) {
+      lit.lastGlareX = gx;
+      lit.glare.style.setProperty('--glare-x', gx);
+    }
+    if (lit.lastGlareY !== gy) {
+      lit.lastGlareY = gy;
+      lit.glare.style.setProperty('--glare-y', gy);
+    }
   }
 }
 
+/* ---------- Papers lean a little under the mouse ---------- */
+let leaningTarget: HTMLElement | null = null;
+let pendingLean: { paper: HTMLElement | null; clientX: number; clientY: number } | null = null;
+
+function flushLean() {
+  if (!pendingLean) return;
+  const { paper, clientX, clientY } = pendingLean;
+  pendingLean = null;
+  const target = paper?.firstElementChild instanceof HTMLElement ? paper.firstElementChild : null;
+  if (leaningTarget && leaningTarget !== target) {
+    leaningTarget.style.removeProperty('transform');
+  }
+  leaningTarget = target;
+  if (!paper || !target) return;
+  const box = getPaperRect(paper);
+  if (!box.width || !box.height) return;
+  const most = Number(paper.dataset.lean);
+  const ry = (((clientX - box.left) / box.width - 0.5) * most).toFixed(2);
+  const rx = ((0.5 - (clientY - box.top) / box.height) * most).toFixed(2);
+  target.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+}
+
 function glide() {
+  frame = 0;
   const moved: [HTMLElement, Lit][] = [];
   for (const [sticker, lit] of stickers) {
     const aim: Light = { x: lit.aim.x + tilt.x, y: lit.aim.y + tilt.y, depth: shared.depth + lit.scrolled, turn: shared.turn };
@@ -71,12 +137,15 @@ function glide() {
     for (const part of parts) lit.light[part] += (aim[part] - lit.light[part]) * 0.13;
     moved.push([sticker, lit]);
   }
-  shine(moved);
-  frame = moved.length ? requestAnimationFrame(glide) : 0;
+  // Read phase: ensure pending lean paper rect is cached before any DOM writes occur.
+  if (pendingLean?.paper) getPaperRect(pendingLean.paper);
+  if (moved.length) shine(moved);
+  flushLean();
+  if (moved.length) frame = requestAnimationFrame(glide);
 }
 
 function follow() {
-  if (frame || stickers.size === 0) return;
+  if (frame || (stickers.size === 0 && !pendingLean)) return;
   // With reduced motion or simpler graphics the light stays where it is, until somebody tips it.
   if (!isStill()) frame = requestAnimationFrame(glide);
 }
@@ -92,43 +161,33 @@ export function tipLight(turns: 1 | 2 = 1) {
   }
 }
 
-/* ---------- Papers lean a little under the mouse ---------- */
-let leaning: HTMLElement | null = null;
-
-function lean(event: PointerEvent) {
+const onPointer = (event: PointerEvent) => {
+  const target = event.target instanceof Node ? event.target : null;
+  for (const lit of stickers.values()) {
+    if (!target || !lit.paper.contains(target)) {
+      lit.aim = REST;
+      continue;
+    }
+    const box = lit.boxEpoch === rectEpoch && lit.around ? lit.around : getPaperRect(lit.paper);
+    if (box.width && box.height) {
+      lit.aim = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+    }
+  }
   const paper =
     event.pointerType === 'mouse' && event.target instanceof Element && !isStill()
       ? event.target.closest<HTMLElement>('[data-lean]')
       : null;
-  if (leaning && leaning !== paper) {
-    leaning.style.removeProperty('--lean-x');
-    leaning.style.removeProperty('--lean-y');
-  }
-  leaning = paper;
-  if (!paper) return;
-  const box = paper.getBoundingClientRect();
-  const most = Number(paper.dataset.lean);
-  paper.style.setProperty('--lean-y', `${(((event.clientX - box.left) / box.width - 0.5) * most).toFixed(2)}deg`);
-  paper.style.setProperty('--lean-x', `${((0.5 - (event.clientY - box.top) / box.height) * most).toFixed(2)}deg`);
-}
-
-const onPointer = (event: PointerEvent) => {
-  for (const lit of stickers.values()) {
-    if (!lit.paper.contains(event.target as Node)) {
-      lit.aim = REST;
-      continue;
-    }
-    const box = lit.paper.getBoundingClientRect();
-    lit.aim = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+  if (paper || leaningTarget) {
+    pendingLean = { paper, clientX: event.clientX, clientY: event.clientY };
   }
   follow();
-  lean(event);
 };
 
 const isTouch = () => window.matchMedia('(hover: none)').matches;
 
 /** The scroll moves the light too, unless a gyroscope does it. Papers that lean have the mouse for that. */
 const onScroll = (event: Event) => {
+  invalidateRects();
   if (lastTurn || isStill()) return;
   const page = event.target instanceof Element ? event.target.scrollTop : window.scrollY;
   const depth = page / window.innerHeight;
@@ -181,19 +240,46 @@ export function catchLight(sticker: HTMLElement): () => void {
     window.addEventListener('pointermove', onPointer, { passive: true });
     window.addEventListener('pointerdown', onPointer, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('resize', invalidateRects, { passive: true });
     // Safari remembers the answer, so a second time it does not show the question again.
     if (askSafari()) window.addEventListener('click', onTap);
     else window.addEventListener('devicemotion', onMotion);
   }
-  const lit = { paper: sticker.closest(PAPERS) ?? sticker, light: { ...REST, ...shared }, aim: REST, scrolled: 0 };
+  const lit: Lit = {
+    paper: sticker.closest(PAPERS) ?? sticker,
+    light: { ...REST, ...shared },
+    aim: REST,
+    scrolled: 0,
+    layers: [...sticker.querySelectorAll<HTMLElement>('[data-shine]')],
+    glare: sticker.querySelector<HTMLElement>('.holo__glare'),
+    genuine: [...sticker.querySelectorAll<HTMLElement>('.holo__genuine')],
+    voids: [...sticker.querySelectorAll<HTMLElement>('.holo__void')],
+    box: null,
+    around: null,
+    boxEpoch: 0,
+    lastFlip: '',
+    lastShine: '',
+    lastGlareX: '',
+    lastGlareY: '',
+  };
   stickers.set(sticker, lit);
   shine([[sticker, lit]]);
   return () => {
     stickers.delete(sticker);
     if (stickers.size > 0) return;
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    if (leaningTarget) {
+      leaningTarget.style.removeProperty('transform');
+      leaningTarget = null;
+    }
+    pendingLean = null;
     window.removeEventListener('pointermove', onPointer);
     window.removeEventListener('pointerdown', onPointer);
     window.removeEventListener('scroll', onScroll, { capture: true });
+    window.removeEventListener('resize', invalidateRects);
     window.removeEventListener('click', onTap);
     window.removeEventListener('devicemotion', onMotion);
   };
