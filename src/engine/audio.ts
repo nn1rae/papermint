@@ -90,9 +90,10 @@ const fb = (decay: number, force: number) => M.felt.body({ decay, force });
 const ft = (duration: number) => M.felt.tail({ duration });
 
 /**
- * Precomputed dry pen-on-cotton-paper stroke buffer for crisp ticks, circles, and fast note-taking.
- * Pure velocity-modulated paper-fiber friction (zero sine tones, zero metallic rattle):
- * warm papery body (1.1-2.2 kHz) + crisp dry nib-on-fiber scratch (2.0-3.8 kHz) shaped by hand motion.
+ * Precomputed steel-nib pen-on-cotton-paper stroke buffer for crisp ticks, circles, and fast note-taking.
+ * Models fine metal-tip stick-slip on paper weave: lean dry friction filtered through tight steel-nib
+ * body resonances (~2.7 kHz & ~5.1 kHz) with crisp micro-contact at nib-down and pivot — no blurry
+ * sand wash and no loose metallic rattle.
  */
 function penStrokeSpec(
   key: string,
@@ -101,67 +102,86 @@ function penStrokeSpec(
   brightHz: number
 ): LayerBufferSpec {
   return {
-    key: `pen-dry:${key}`,
+    key: `pen-nib:${key}`,
     variants: 4,
     build: (sr, _v, rng) => {
       const len = Math.max(64, Math.round(durS * sr));
-      const out = new Float32Array(len);
-      const body = new Float32Array(len);
+      const base = new Float32Array(len);
+      const sheen = new Float32Array(len);
+      const click = new Float32Array(len);
       const twoPi = Math.PI * 2;
 
-      // Hand speed & downward pressure across the stroke (0..1)
+      // Hand speed & nib pressure across the stroke (0..1)
       const profile = (u: number): [speed: number, press: number] => {
         if (shape === 'tick') {
-          // Brisk short downstroke (0..0.30), brief corner stop (0.30..0.39), swift bright upstroke flick (0.39..1.0)
-          if (u < 0.3) {
-            const p = u / 0.3;
-            return [0.45 + 0.55 * Math.sin(p * Math.PI), 0.95 * Math.sin(Math.pow(p, 0.5) * Math.PI)];
+          // Snappy short downstroke (0..0.28), tight corner pivot (0.28..0.37), swift whip upstroke (0.37..1.0)
+          if (u < 0.28) {
+            const p = u / 0.28;
+            return [0.55 + 0.55 * Math.sin(p * Math.PI), 0.95 * Math.sin(Math.pow(p, 0.45) * Math.PI)];
           }
-          if (u < 0.39) return [0.04, 0.12];
-          const p = (u - 0.39) / 0.61;
-          return [0.55 + 0.95 * Math.sin(Math.pow(p, 0.68) * Math.PI), 0.85 * Math.sin(Math.pow(p, 0.55) * Math.PI)];
+          if (u < 0.37) return [0.05, 0.14];
+          const p = (u - 0.37) / 0.63;
+          return [0.6 + 0.95 * Math.sin(Math.pow(p, 0.65) * Math.PI), 0.88 * Math.sin(Math.pow(p, 0.5) * Math.PI)];
         }
         if (shape === 'circle') {
-          // Smooth continuous oval swipe: two brisk curves with gentle pressure variation
-          const env = Math.min(1, u / 0.09) * Math.min(1, (1 - u) / 0.15);
-          const curve = 0.5 + 0.5 * Math.sin(twoPi * 1.85 * u - 0.5);
-          return [(0.52 + 0.58 * curve) * env, (0.72 + 0.28 * (1 - curve)) * env];
+          // Brisk continuous oval loop with subtle pressure lift at end
+          const env = Math.min(1, u / 0.07) * Math.min(1, (1 - u) / 0.13);
+          const curve = 0.5 + 0.5 * Math.sin(twoPi * 1.9 * u - 0.4);
+          return [(0.55 + 0.62 * curve) * env, (0.74 + 0.26 * (1 - curve)) * env];
         }
-        // 'word': brisk dry shorthand pen stroke with natural lift
-        const env = Math.sin(Math.pow(u, 0.72) * Math.PI);
-        return [0.4 + 0.8 * env, 0.55 + 0.45 * env];
+        const env = Math.sin(Math.pow(u, 0.68) * Math.PI);
+        return [0.48 + 0.82 * env, 0.58 + 0.42 * env];
       };
 
-      // Smoothly evolving paper-fiber micro-roughness (slow random walk + soft fiber bumps, no clicks)
-      let rough = 0.7;
-      let lpNoise = 0;
-      const alphaRough = 1 - Math.exp((-twoPi * 110) / sr);
-      const alphaPaper = 1 - Math.exp((-twoPi * 2600) / sr);
+      // Subtle crisp steel-tip touch on paper (0.7 ms — crisp nib landing, never a loud clink)
+      const addTipTouch = (atS: number, amp: number) => {
+        const start = Math.floor(atS * sr);
+        const nLen = Math.round(0.0022 * sr);
+        for (let i = 0; i < nLen && start + i < len; i++) {
+          click[start + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / 0.00055);
+        }
+      };
+      addTipTouch(0, 0.95);
+      if (shape === 'tick') addTipTouch(durS * 0.36, 0.62);
+      else if (shape === 'circle') addTipTouch(durS * 0.86, 0.38);
 
+      // Continuous paper-weave stick-slip excitation (modulated smoothly by nib velocity)
+      let weavePh = rng() * twoPi;
+      let drift = 0.85;
+      const alphaDrift = 1 - Math.exp((-twoPi * 95) / sr);
       for (let i = 0; i < len; i++) {
         const u = i / len;
         const [spd, press] = profile(u);
+        // Fine paper weave ridges (~220-480 Hz scaled by hand speed) drive continuous stick-slip bite
+        const weaveHz = (210 + 290 * spd) * (0.9 + 0.2 * drift);
+        weavePh += (twoPi * weaveHz) / sr;
+        drift += alphaDrift * (rng() - drift);
+        const ridge = 0.38 + 0.62 * Math.pow(0.5 + 0.5 * Math.sin(weavePh), 2.2);
         const w = rng() * 2 - 1;
-        // Paper grain texture: smooth low-frequency roughness modulation (feels like cotton fibers)
-        rough += alphaRough * ((0.55 + 0.9 * rng()) - rough);
-        lpNoise += alphaPaper * (w - lpNoise);
-        const dryScratch = (w * 0.55 + lpNoise * 0.45) * rough * spd * press;
-        // Subtle directional tone shift: brighter on upstroke of tick / fast arc of circle
-        const brightBoost = shape === 'tick' && u >= 0.39 ? 1.25 : 1;
-        out[i] = dryScratch * brightBoost;
-        body[i] = lpNoise * press * (0.45 + 0.55 * spd);
+        const dirBoost = shape === 'tick' && u >= 0.37 ? 1.28 : 1;
+        const exc = w * ridge * spd * press * dirBoost;
+        base[i] = exc;
+        sheen[i] = exc * (0.55 + 0.45 * spd);
       }
 
-      // Main dry nib-on-paper friction band (warm-crisp, never metallic)
-      filterBiquad(out, sr, 'bandpass', brightHz, 0.72);
-      filterBiquad(out, sr, 'highpass', 950, Math.SQRT1_2);
-      filterBiquad(out, sr, 'lowpass', 4800, 0.7);
+      // Sculpt out blurry sand mids (< 1.7 kHz); shape into two resonant steel-nib modes
+      // Mode 1: tight crisp nib scratch (brightHz ~ 2.7-3.2 kHz, Q 2.6)
+      filterBiquad(base, sr, 'bandpass', brightHz, 2.5);
+      filterBiquad(base, sr, 'highpass', 1650, Math.SQRT1_2);
 
-      // Quiet papery desk-pressure underlay (gives tactile weight without thump or rattle)
-      filterBiquad(body, sr, 'bandpass', 1050, 0.9);
-      for (let i = 0; i < len; i++) out[i] += body[i] * 0.28;
+      // Mode 2: sleek metallic steel-nib harmonic sheen (~1.82x brightHz ~ 4.9-5.8 kHz, Q 3.4)
+      const sheenHz = Math.min(sr * 0.42, brightHz * (1.78 + rng() * 0.1));
+      filterBiquad(sheen, sr, 'bandpass', sheenHz, 3.4);
 
-      fadeEnd(out, sr, 6);
+      // Tip touch shaped around metallic nib bite (~4.1 kHz)
+      filterBiquad(click, sr, 'bandpass', 4100, 1.8);
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        out[i] = base[i] * 0.72 + sheen[i] * 0.52 + click[i] * 0.26;
+      }
+      filterBiquad(out, sr, 'highpass', 1450, Math.SQRT1_2);
+      fadeEnd(out, sr, 5);
       return normalizePeak(out, 0.9);
     },
   };
@@ -1103,25 +1123,25 @@ class ProceduralSoundEngine {
   }
 
   private schedulePenStrokes(r: RecipeContext, baseAt = 0, gain = 1, count = 4): void {
-    const lens = [0.068, 0.048, 0.088, 0.056];
+    const lens = [0.066, 0.048, 0.086, 0.056];
     let at = baseAt + 0.008;
     for (let i = 0; i < Math.min(count, lens.length); i++) {
       const dur = lens[i];
-      const hz = 2250 + (i % 2) * 420;
+      const hz = 2750 + (i % 2) * 380;
       r.l(
         penStrokeSpec(`note-${i}`, dur, 'word', hz),
-        gain * (0.38 + (i % 2) * 0.07),
+        gain * (0.41 + (i % 2) * 0.07),
         at,
         0.5,
         1.1,
-        0.95 + i * 0.04,
+        0.96 + i * 0.04,
         undefined,
         undefined,
-        ['bandpass', 1850 + i * 160, 3150 + i * 140, 0.8]
+        ['highpass', 1550, 1850, 0.7]
       );
       at += dur + 0.02;
     }
-    r.l(pc('sheet', 0.45), gain * 0.28, at + 0.012, 0.4, 0.9, 0.9);
+    r.l(pc('sheet', 0.45), gain * 0.26, at + 0.012, 0.4, 0.9, 0.96);
   }
 
   public playNewStatement(): void {
@@ -1254,10 +1274,10 @@ class ProceduralSoundEngine {
     const n = Math.max(1, Math.min(3, Math.round(weight)));
     this.cue(`pencil-${shape === 'circle' ? 'circle-' : ''}${n}`, 3, (r) => {
       if (shape === 'circle') {
-        const dur = n === 1 ? 0.175 : n === 2 ? 0.195 : 0.215;
-        const hz = n === 1 ? 2450 : n === 2 ? 2250 : 2050;
-        const g = n === 1 ? 0.68 : n === 2 ? 0.64 : 0.62;
-        // Dry continuous oval pen swipe: curves down warmly, then whips up to close the circle
+        const dur = n === 1 ? 0.17 : n === 2 ? 0.19 : 0.21;
+        const hz = n === 1 ? 2950 : n === 2 ? 2750 : 2580;
+        const g = n === 1 ? 0.78 : n === 2 ? 0.74 : 0.72;
+        // Sleek steel-nib oval pen swipe: subtle curve sweep down then brisk lift closing the circle
         r.l(
           penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
           g,
@@ -1267,43 +1287,37 @@ class ProceduralSoundEngine {
           1,
           undefined,
           undefined,
-          ['bandpass', 2700, 1650, 0.85]
+          ['peaking', 3600, 2400, 1.4]
         );
         r.l(
-          penStrokeSpec(`circle-close-${n}`, 0.088, 'word', hz + 450),
-          g * 0.85,
-          dur * 0.52,
+          penStrokeSpec(`circle-close-${n}`, 0.084, 'word', hz + 420),
+          g * 0.82,
+          dur * 0.54,
           0.45,
           1,
-          1.05,
-          undefined,
-          undefined,
-          ['bandpass', 1850, 3350, 0.8]
+          1.06
         );
         if (n === 3) {
-          r.l(penStrokeSpec('circle-tail', 0.068, 'word', 2650), 0.42, dur * 0.84, 0.45, 1, 1.04);
+          r.l(penStrokeSpec('circle-tail', 0.064, 'word', 3100), 0.46, dur * 0.84, 0.45, 1, 1.05);
         }
         return;
       }
-      // Crisp dry pen tick: short downstroke -> clean pivot -> fast bright upstroke flick
-      const dur = n === 1 ? 0.115 : n === 2 ? 0.125 : 0.135;
-      const g = n === 1 ? 0.68 : n === 2 ? 0.6 : 0.58;
+      // Crisp steel-nib pen tick: snappy downstroke -> tight corner pivot -> swift bright upstroke flick
+      const dur = n === 1 ? 0.112 : n === 2 ? 0.122 : 0.132;
+      const g = n === 1 ? 0.78 : n === 2 ? 0.7 : 0.68;
       r.l(
-        penStrokeSpec(`tick-${n}`, dur, 'tick', 2550),
+        penStrokeSpec(`tick-${n}`, dur, 'tick', 2950),
         g,
         0,
         0.45,
         1,
-        n === 1 ? 1.02 : n === 2 ? 0.98 : 0.95,
-        undefined,
-        undefined,
-        ['bandpass', 1750, 3450, 0.8]
+        n === 1 ? 1.02 : n === 2 ? 0.98 : 0.95
       );
       if (n >= 2) {
-        r.l(penStrokeSpec('tick-dash', 0.058, 'word', 2750), 0.42, dur + 0.016, 0.45, 1, 1.04);
+        r.l(penStrokeSpec('tick-dash', 0.056, 'word', 3200), 0.48, dur + 0.015, 0.45, 1, 1.04);
       }
       if (n === 3) {
-        r.l(penStrokeSpec('tick-dot', 0.046, 'word', 2950), 0.36, dur + 0.082, 0.45, 1, 1.08);
+        r.l(penStrokeSpec('tick-dot', 0.044, 'word', 3400), 0.42, dur + 0.08, 0.45, 1, 1.08);
       }
     });
   }
