@@ -4,7 +4,7 @@ In a new chat, say **“Open GPTSUGGESTED.md and do task 1.”** Replace 1 with 
 
 | Task | What to improve | Suggested share of effort | Status |
 | --- | --- | ---: | --- |
-| 1 | Make findings quicker to write | 35% | Open |
+| 1 | Make findings quicker to write | 35% | Done |
 | 2 | Let players verify what happened after their verdict | 25% | Open |
 | 3 | Explain the result on the first debrief screen | 20% | Open |
 | 4 | Make repeat play less predictable | 12% | Open |
@@ -95,3 +95,5 @@ At the planning baseline, 15 of 18 quick cases recommended approval with conditi
 ## Handoff notes
 
 Append one short entry per task with the date, task number, changes, checks and outstanding issues. Keep case solutions out of this log.
+
+**2026-12-27 — Task 1 complete.** Both board views keep the writing controls in reach. Drafts show full quotes, offer source jumps and protect unfinished work. Searches and positions last for the session. With 26 pins, two selections and one click now start a finding without scrolling back or reopening list view for the next one. Verified two findings, an edit and a reload with distinct proof, a 40-pin board and a five-minute case at 320 × 568. Rebased onto `50c47ef`. Build, 118 unit tests, 157 Chrome tests and four focused WebKit runs passed. Lint passed excluding Git-ignored `.claude/` and `gameplay-test-logs-spoilers/`. Phones were emulated. No known regressions.

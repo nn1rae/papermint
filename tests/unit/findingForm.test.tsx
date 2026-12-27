@@ -77,6 +77,47 @@ describe('Finding page', () => {
     expect(strips()).toEqual(ids);
   });
 
+  it('offers source jumps in file order and keeps each search until the page is cleared', () => {
+    const pins = ['a', 'b', 'c'].map(pin);
+    pins[2].sourceCode = 'S-2';
+    pins[2].sourceTitle = 'Correspondence';
+    open({ pins, draftFinding: { pinIds: ['c'] } });
+    const search = () => page.querySelector<HTMLInputElement>('.tray input')!;
+    click(page.querySelector('#gap-pins'));
+    expect([...page.querySelectorAll('.source-jump option')].map((o) => o.textContent))
+      .toEqual(['Jump to a source…', 'S-1 · S', 'S-2 · Correspondence']);
+    act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(search(), 'CORRESPONDENCE');
+      search().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(strips()).toEqual(['c']);
+    expect(page.querySelector('.source-jump')).toBeNull();
+    click(page.querySelector('#gap-claim'));
+    expect(search().value).toBe('');
+    click(page.querySelector('#gap-pins'));
+    expect(search().value).toBe('CORRESPONDENCE');
+    click(button('Clear the page'));
+    expect(openGap()).toBe('gap-claim');
+    click(page.querySelector('#gap-pins'));
+    expect(strips()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('can reread the full proof across gaps without taking it off the page', () => {
+    const long = 'The page was left blank by a committee of twelve. '.repeat(12);
+    open({ pins: [{ ...pin('a'), text: long }, pin('b')], draftFinding: { pinIds: ['a'] } });
+    click(page.querySelector('.reference button'));
+    for (const gap of ['claim', 'evidence', 'impact']) {
+      click(page.querySelector(`#gap-${gap}`));
+      expect(page.querySelector('#proof-quotes')!.hasAttribute('hidden')).toBe(false);
+      expect(page.querySelector('#proof-quotes blockquote')!.textContent).toContain(long);
+      expect(page.querySelectorAll('.clip')).toHaveLength(1);
+    }
+    click(page.querySelector('.clip__remove'));
+    expect(page.querySelector('.reference')).toBeNull();
+    expect(document.activeElement?.id).toBe('gap-pins');
+  });
+
   it('starts blank, cannot be saved, and names every missing part', () => {
     open();
     expect(gaps()).toEqual(['', '', '']);

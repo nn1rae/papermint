@@ -17,7 +17,7 @@ import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatme
 import { Claim } from './Claim';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
-import { Tray, usePinStrips } from './Tray';
+import { Tray, usePinStrips, type Strip, type TrayPlace } from './Tray';
 
 /** The three gaps in the sentence. `id` marks the gap on the page. */
 export const GAPS = [
@@ -101,6 +101,65 @@ function PlanSelect<Key extends string>({
 const alphabetical = (options: StatementOption[]) =>
   [...options].sort((a, b) => a.text.localeCompare(b.text, 'en'));
 
+/** A bookmark for this draft only. Searches and scroll positions stay out of the save. */
+export interface FindingPlace {
+  gap?: string;
+  trays: Record<string, TrayPlace>;
+  expanded?: boolean;
+  quoteTop?: number;
+}
+
+export const freshPage = (): FindingPlace => ({
+  trays: { 'gap-claim': {}, 'gap-evidence': {}, 'gap-impact': {}, 'gap-pins': {} },
+});
+
+const besidePage = () => window.matchMedia?.('(min-width: 1108px)').matches ?? false;
+
+const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = ({
+  clipped,
+  bookmark,
+}) => {
+  const [expanded, setExpanded] = useState(() => bookmark.expanded ?? besidePage());
+  const quotes = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const box = quotes.current!;
+    box.scrollTop = bookmark.quoteTop ?? 0;
+    return () => { bookmark.quoteTop = box.scrollTop; };
+  }, [bookmark, expanded]);
+
+  return (
+    <div className="reference">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="proof-quotes"
+        onClick={() => {
+          bookmark.expanded = !expanded;
+          setExpanded(!expanded);
+        }}
+      >
+        Proof for this finding ({clipped.length})
+      </button>
+      <div
+        ref={quotes}
+        id="proof-quotes"
+        role="region"
+        aria-label="Clipped evidence"
+        tabIndex={0}
+        hidden={!expanded}
+      >
+        {clipped.map((pin) => (
+          <blockquote key={pin.id} className={`clipping kind--${pin.kind}`}>
+            <span className="strip__source">{pin.source}</span>
+            {pin.text}
+          </blockquote>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 /** A finding while it is being written: a page with gaps, and the strips that could fill them. */
 export const FindingForm: React.FC<{
   caseDef: CaseDefinition;
@@ -108,13 +167,15 @@ export const FindingForm: React.FC<{
   pins: BoardPin[];
   findings: PlayerFinding[];
   draft?: FindingDraft;
+  place: FindingPlace;
   onChange: (draft?: FindingDraft) => void;
   onSave: (finding: PlayerFinding) => void;
   onNeedPins: () => void;
-}> = ({ caseDef, number, pins, findings, draft = {}, onChange, onSave, onNeedPins }) => {
+}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins }) => {
   const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
+  const clipped = pinStrips.filter((pin) => pinIds.includes(pin.id));
   const parts = useMemo(
     () => ({
       claims: alphabetical(caseDef.statementParts.claims),
@@ -126,12 +187,13 @@ export const FindingForm: React.FC<{
 
   const firstGap = (from: FindingDraft): string =>
     GAPS.find((gap) => !from[gap.key])?.id ?? 'gap-pins';
-  const [openGap, setOpenGap] = useState(() => firstGap(draft));
+  const [openGap, setOpenGap] = useState(() => bookmark.gap ?? firstGap(draft));
   const formRef = useRef<HTMLFormElement>(null);
 
   // The next gap opens by itself. On a computer the cursor waits in its filter.
-  const moved = useRef(false);
+  const moved = useRef(Boolean(bookmark.gap) && !besidePage());
   const goToGap = (id: string) => {
+    bookmark.gap = id;
     moved.current = true;
     setOpenGap(id);
   };
@@ -142,7 +204,10 @@ export const FindingForm: React.FC<{
     const canType = window.matchMedia?.('(hover: hover)').matches;
     const field = formRef.current?.querySelector<HTMLElement>('.tray input');
     (canType ? field : gap)?.focus({ preventScroll: true });
-    gap?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    gap?.scrollIntoView({
+      block: besidePage() ? 'nearest' : 'start',
+      behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+    });
   }, [openGap]);
 
   // A chosen strip flies from the tray to the page.
@@ -301,11 +366,14 @@ export const FindingForm: React.FC<{
             {isOpen && (
               <Tray
                 title={gap.lead}
+                place={bookmark.trays[gap.id]}
                 strips={parts[gap.list]}
                 chosen={part ? [part.id] : []}
                 usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
                 onChoose={(id, strip) => place(gap, id, strip)}
-              />
+              >
+                {clipped.length > 0 && <ProofReference clipped={clipped} bookmark={bookmark} />}
+              </Tray>
             )}
           </div>
         );
@@ -316,21 +384,23 @@ export const FindingForm: React.FC<{
           The proof
         </span>
         <div className="clips">
-          {pinStrips
-            .filter((pin) => pinIds.includes(pin.id))
-            .map((pin) => (
+          {clipped.map((pin) => (
+            <div key={pin.id} className={`clip clipping kind--${pin.kind}`} data-clip={pin.id}>
+              <span className="strip__source">{pin.source}</span>
+              <span className="clip__text">{pin.text}</span>
               <button
-                key={pin.id}
                 type="button"
-                className={`clip clipping kind--${pin.kind}`}
-                data-clip={pin.id}
+                className="clip__remove"
                 aria-label={`Take off ${pin.source}`}
-                onClick={() => togglePin(pin.id)}
-              >
-                <span className="strip__source">{pin.source}</span>
-                <span className="clip__text">{pin.text}</span>
-              </button>
-            ))}
+                onClick={(e) => {
+                  const next = e.currentTarget.parentElement?.nextElementSibling;
+                  (next?.querySelector('button') ?? formRef.current?.querySelector<HTMLElement>('#gap-pins'))
+                    ?.focus({ preventScroll: true });
+                  togglePin(pin.id);
+                }}
+              >×</button>
+            </div>
+          ))}
           <button
             id="gap-pins"
             type="button"
@@ -354,6 +424,7 @@ export const FindingForm: React.FC<{
           (pins.length > 0 ? (
             <Tray
               title="Your pins"
+              place={bookmark.trays['gap-pins']}
               strips={pinStrips}
               chosen={pinIds}
               usedIn={(id) => usedIn(editingId, (f) => f.pinIds.includes(id))}

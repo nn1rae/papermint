@@ -4,6 +4,8 @@ import { useCardDialog } from './useCardDialog';
 export interface ConfirmRequest {
   title: string;
   detail: string;
+  cancel?: string;
+  alternative?: { action: string; onConfirm: () => void };
   action: string;
   onConfirm: () => void;
 }
@@ -37,21 +39,24 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ request, onClose }
       </div>
       <div className="aftermath-dialog__footer">
         <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
-          Keep it
+          {request.cancel ?? 'Keep it'}
         </button>
-        <button
-          type="button"
-          className="btn-slate"
-          onClick={(e) => {
-            // The second half of a double click on the button that asked.
-            if (e.detail > 1) return;
-            ref.current?.close();
-            onClose();
-            request.onConfirm();
-          }}
-        >
-          {request.action}
-        </button>
+        {[request, ...(request.alternative ? [request.alternative] : [])].map((choice) => (
+          <button
+            key={choice.action}
+            type="button"
+            className="btn-slate"
+            onClick={(e) => {
+              // The second half of a double click on the button that asked.
+              if (e.detail > 1) return;
+              ref.current?.close();
+              onClose();
+              choice.onConfirm();
+            }}
+          >
+            {choice.action}
+          </button>
+        ))}
       </div>
     </dialog>
   );

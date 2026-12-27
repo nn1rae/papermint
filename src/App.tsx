@@ -12,7 +12,8 @@ import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
 import { DeskLines } from './components/DeskLines';
 import { DocumentSheet } from './components/DocumentSheet';
-import { EvidenceBoard } from './components/EvidenceBoard';
+import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
+import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { GlossaryDialog, GlossaryTip } from './components/Glossary';
 import { IntakeTray } from './components/IntakeTray';
@@ -175,6 +176,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const totalSlots = getTotalSlots(caseDef.schedule);
 
   const [state, setState] = useState<GameState>(() => loadGameState(caseDef));
+  const boardPlace = useRef<BoardPlace>({});
+  const [selection, setSelection] = useState<string[]>([]);
+  const findingPlace = useRef(freshPage());
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('desk');
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
   const [highlightPinId, setHighlightPinId] = useState<string | null>(null);
@@ -314,6 +318,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   };
 
   const goToTab = (tab: WorkspaceTab) => {
+    if (activeTab === 'board') boardPlace.current.top = window.scrollY;
     soundEngine.playSection(tab);
     setActiveTab(tab);
   };
@@ -321,8 +326,37 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const switchTab = (tab: WorkspaceTab) => {
     if (tab !== activeTab) {
       goToTab(tab);
-      window.scrollTo({ top: 0 });
+      if (tab !== 'board') window.scrollTo({ top: 0 });
     }
+  };
+
+  const draftFromBoard = (pinIds: string[]) => {
+    const draft = state.draftFinding;
+    const start = (keep: boolean) => {
+      setSelection([]);
+      if (!keep) findingPlace.current = freshPage();
+      setState((prev) => {
+        const base = keep ? prev.draftFinding : undefined;
+        const available = new Set(prev.pins.map((pin) => pin.pinId));
+        const pins = [...new Set([...(base?.pinIds ?? []), ...pinIds])].filter((id) => available.has(id));
+        return { ...prev, draftFinding: { ...base, pinIds: pins } };
+      });
+      switchTab('findings');
+    };
+    if (!draft) return start(false);
+    const editing = state.findings.findIndex((f) => f.id === draft.id);
+    const count = pinIds.filter((id) => !draft.pinIds?.includes(id)).length;
+    onAskFirst({
+      title: editing < 0 ? 'You have an unfinished finding' : `You are changing finding ${editing + 1}`,
+      detail: (count
+        ? `${count} new pin${count === 1 ? '' : 's'} to clip to the draft.`
+        : 'All the selected pins are already on this draft.') +
+        ' Starting afresh keeps only the selected pins. Any saved pages stay in the report.',
+      cancel: 'Back to the board',
+      action: count ? 'Add to the draft' : 'Resume the draft',
+      onConfirm: () => start(true),
+      alternative: { action: 'Discard draft and start afresh', onConfirm: () => start(false) },
+    });
   };
 
   const handleExportMarkdown = useCallback(() => {
@@ -360,6 +394,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         const without = (pinIds: string[]) => pinIds.filter((id) => id !== pinId);
         const unpin = () => {
           soundEngine.playPin(false);
+          setSelection(without);
           setState((prev) => ({
             ...prev,
             pins: prev.pins.filter((p) => p.pinId !== pinId),
@@ -373,6 +408,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           }));
         };
         const losses = [
+          state.draftFinding?.pinIds?.includes(pinId) && 'Your unfinished finding will lose this evidence.',
           existing.note.trim() && 'Its note will be deleted.',
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
             'Its strings on the board will be deleted.',
@@ -413,7 +449,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         };
       });
     },
-    [pinRegistry, state.submission, state.pins, state.connections, state.findings, onAskFirst]
+    [pinRegistry, state.submission, state.pins, state.connections, state.findings, state.draftFinding, onAskFirst]
   );
 
   /**
@@ -914,6 +950,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'board' && (
           <EvidenceBoard
+            place={boardPlace.current}
+            selection={selection}
+            onSelect={setSelection}
             caseDef={caseDef}
             pins={state.pins}
             groups={state.groups}
@@ -1042,17 +1081,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               }))
             }
             onJumpToSource={handleJumpToSource}
-            onDraftFindingFromPins={(pinIds) => {
-              // Adds to an unfinished finding instead of replacing it.
-              setState((prev) => ({
-                ...prev,
-                draftFinding: {
-                  ...prev.draftFinding,
-                  pinIds: [...new Set([...(prev.draftFinding?.pinIds ?? []), ...pinIds])],
-                },
-              }));
-              goToTab('findings');
-            }}
+            onDraftFindingFromPins={draftFromBoard}
           />
         )}
 
@@ -1071,6 +1100,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'findings' && (
           <FindingsAndVerdict
+            bookmark={findingPlace}
             caseDef={caseDef}
             state={state}
             onAskFirst={onAskFirst}
@@ -1105,7 +1135,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               draftRationale?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
-            onNeedPins={() => goToTab('desk')}
+            onNeedPins={() => switchTab('desk')}
           />
         )}
       </main>

@@ -11,13 +11,14 @@ import { CLAUSE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
-import { FindingForm, FindingSheet } from './FindingPage';
+import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
 import { Fold } from './Fold';
 import { useScreenFocus } from './useScreenFocus';
 
 interface FindingsAndVerdictProps {
   caseDef: CaseDefinition;
   state: GameState;
+  bookmark?: React.RefObject<FindingPlace>;
   onAskFirst: (request: ConfirmRequest) => void;
   onSaveFinding: (finding: PlayerFinding) => void;
   onDeleteFinding: (findingId: string) => void;
@@ -46,6 +47,7 @@ const VERDICTS: { value: VerdictChoice; title: string; means: string }[] = [
 export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   caseDef,
   state,
+  bookmark,
   onAskFirst,
   onSaveFinding,
   onDeleteFinding,
@@ -53,6 +55,9 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   onSubmitFinalReport,
   onNeedPins,
 }) => {
+  const local = useRef(freshPage());
+  const [revision, setRevision] = useState(0);
+  const place = bookmark ?? local;
   const { findings, draftFinding: draft, submission } = state;
   const isFiled = Boolean(submission);
   /** The id of a finding, or one of the two other pages. */
@@ -75,6 +80,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   // There is room for one unsaved page at a time.
   const replaceDraft = (next?: FindingDraft) => {
     const replace = () => {
+      place.current = freshPage();
+      window.scrollTo({ top: 0 });
       setSaved(null);
       onUpdateDraft({ draftFinding: next });
     };
@@ -182,16 +189,24 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         </FindingSheet>
       ) : (
         <FindingForm
-          key={page}
+          key={`${page}-${revision}`}
+          place={!isBeingChanged && draft?.id ? local.current : place.current}
           caseDef={caseDef}
           number={shown ? findings.indexOf(shown) + 1 : findings.length + 1}
           pins={state.pins}
           findings={findings}
           draft={isBeingChanged || !draft?.id ? draft : undefined}
-          onChange={(next) =>
-            !isBeingChanged && draft?.id ? replaceDraft(next) : onUpdateDraft({ draftFinding: next })
-          }
+          onChange={(next) => {
+            if (!isBeingChanged && draft?.id) return replaceDraft(next);
+            if (!next) {
+              place.current = freshPage();
+              setRevision((n) => n + 1);
+              window.scrollTo({ top: 0 });
+            }
+            onUpdateDraft({ draftFinding: next });
+          }}
           onSave={(finding) => {
+            place.current = freshPage();
             onSaveFinding(finding);
             setSaved({ id: finding.id });
             setPage(finding.id);

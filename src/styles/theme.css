@@ -5280,8 +5280,8 @@ body:has(.aftermath-bar) {
 
 .board__view {
   position: relative;
-  height: calc(100vh - 262px);
-  min-height: 430px;
+  height: calc(100vh - 330px);
+  min-height: 380px;
   overflow: auto;
   overscroll-behavior: contain;
   background-color: var(--bar);
@@ -5317,11 +5317,74 @@ body:has(.aftermath-bar) {
   box-shadow: inset 5px 0 0 var(--violet-ink), var(--paper-shadow-lifted);
 }
 
-.board__linking--tools {
-  gap: 10px;
-  height: 62px;
-  margin-bottom: -46px;
-  padding: 0 10px 0 15px;
+/* Keep the writing tools on the ruler, clear of the cards and their strings. */
+.board__selection {
+  position: sticky;
+  top: 60px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 6px 14px;
+  box-shadow: inset 5px 0 0 var(--violet-ink), 0 4px 8px #05081966;
+}
+
+.board__hint {
+  margin-right: auto;
+}
+
+.board__selection [role='status'] {
+  font-weight: 700;
+}
+
+.board__selection .quiet-text-btn {
+  min-height: 44px;
+}
+
+.board__selection .quiet-text-btn:disabled {
+  opacity: 0.5;
+  text-decoration: none;
+  cursor: default;
+}
+
+.board__selection .source-jump {
+  min-width: 0;
+  max-width: 26rem;
+  margin-right: auto;
+  flex: 1;
+}
+
+.board__selection ~ .board__list :is(.note, button, input, summary, select) {
+  scroll-margin-top: 80px;
+}
+
+.board__selection ~ .board__frame .board__linking {
+  top: 124px;
+}
+
+@media (max-width: 680px) {
+  .board__hint {
+    display: none;
+  }
+  .board__selection {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 5px 7px 5px 10px;
+    font-size: 0.88rem;
+  }
+  .board__selection .btn-mint {
+    padding-inline: 10px;
+    font-size: inherit;
+  }
+  .board__selection .source-jump {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+  .board__selection:has(.source-jump) ~ .board__list :is(.note, button, input, summary, select) {
+    scroll-margin-top: 120px;
+  }
 }
 
 .board__foot {
@@ -6370,21 +6433,22 @@ body:has(dialog[open]) .uv-lamp {
   box-shadow: 0 2px 2px rgba(5, 8, 25, 0.6);
 }
 
-button.clip {
-  padding-right: 34px;
-  cursor: pointer;
+.clip:has(.clip__remove) {
+  padding-right: 42px;
 }
 
-/* A press takes it off again. */
-button.clip::after {
-  content: '';
+.clip__remove {
   position: absolute;
-  top: 12px;
-  right: 11px;
-  width: 15px;
-  height: 15px;
-  background: linear-gradient(var(--violet-ink) 0 0) center / 100% 2.4px no-repeat, linear-gradient(var(--violet-ink) 0 0) center / 2.4px 100% no-repeat;
-  rotate: 45deg;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--violet-ink);
+  background: none;
+  font: 700 1.35rem var(--font-sans);
+  cursor: pointer;
 }
 
 .strip__source {
@@ -6411,7 +6475,7 @@ button.clip::after {
   --focus: #c9c2ff;
   display: flex;
   flex-direction: column;
-  max-height: 74vh;
+  max-height: max(360px, 78vh);
   padding: 14px 14px 0;
   background: var(--mat), var(--hole);
   box-shadow: inset 2px 0 4px rgba(3, 5, 15, 0.6), 0 10px 14px -6px rgba(5, 8, 25, 0.6);
@@ -6429,6 +6493,54 @@ button.clip::after {
     linear-gradient(#54649f 0 1.5px, #323f77 1.5px, #212b57);
 }
 
+.tray__box > .source-jump {
+  flex: none;
+  margin-bottom: 10px;
+}
+
+/* The cuttings can be read in full without taking them off the report. */
+.reference {
+  flex: none;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #7f8dca;
+}
+
+.reference button {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reference button::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.reference button[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+.reference [role='region'] {
+  max-height: 23vh;
+  overflow-y: auto;
+  padding: 0 3px;
+}
+
+.reference blockquote {
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  font: 500 1rem/1.32 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+
 .tray__head {
   display: flex;
   align-items: center;
@@ -6442,6 +6554,7 @@ button.clip::after {
 }
 
 .tray__head .dd-input {
+  min-width: 0;
   border-color: #7f8dca;
   background-color: rgba(10, 15, 38, 0.7);
   color: #f1ead8;
@@ -6558,8 +6671,8 @@ button.clip::after {
   .gap.hole:hover {
     background-color: #262f6e;
   }
-  button.clip:hover {
-    box-shadow: 0 2px 3px rgba(5, 8, 25, 0.6), 0 14px 16px -4px rgba(5, 8, 25, 0.6);
+  .clip__remove:hover {
+    background-color: var(--sheet-pin-bg);
   }
 }
 
@@ -6578,7 +6691,7 @@ button.clip::after {
   .tray__box {
     position: sticky;
     top: 76px;
-    max-height: calc(100vh - 100px);
+    max-height: max(360px, 100vh - 100px);
     box-shadow: inset 0 4px 7px #03050f, inset 2px 0 4px rgba(3, 5, 15, 0.6), 0 0 0 1.5px #44528f, var(--paper-shadow-lifted);
   }
 }

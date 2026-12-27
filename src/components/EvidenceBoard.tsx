@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
 import { CARD, tidyPlaces } from '../engine/board';
 import { STRINGS_READ } from '../engine/evaluator';
@@ -13,10 +13,20 @@ import type {
 } from '../engine/types';
 import { Fold } from './Fold';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
-import { usePinStrips } from './Tray';
+import { SourceJump, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
 
+export interface BoardPlace {
+  mode?: 'canvas' | 'list';
+  zoom?: number;
+  top?: number;
+  canvas?: { top: number; left: number };
+}
+
 interface EvidenceBoardProps {
+  place: BoardPlace;
+  selection: string[];
+  onSelect: (ids: string[]) => void;
   caseDef: CaseDefinition;
   pins: BoardPin[];
   groups: BoardGroup[];
@@ -73,6 +83,9 @@ const Thread: React.FC<{ d: string; isNew?: boolean }> = ({ d, isNew = false }) 
 
 export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   caseDef,
+  place,
+  selection,
+  onSelect,
   pins,
   groups,
   connections,
@@ -93,12 +106,11 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   onDraftFindingFromPins,
 }) => {
   const [viewMode, setViewMode] = useState<'canvas' | 'list'>(() =>
-    window.innerWidth < 768 ? 'list' : 'canvas'
+    place.mode ?? (window.innerWidth < 768 ? 'list' : 'canvas')
   );
   // Only a string tied while the board is open snaps tight.
   const [oldConnectionIds] = useState(() => new Set(connections.map((c) => c.id)));
-  const [zoom, setZoom] = useState(1);
-  const [selectedPinIds, setSelectedPinIds] = useState<string[]>([]);
+  const [zoom, setZoom] = useState(place.zoom ?? 1);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [draggingPinId, setDraggingPinId] = useState<string | null>(null);
   const [tilt, setTilt] = useState(0);
@@ -106,6 +118,22 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const [stringEnd, setStringEnd] = useState<Point | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const canvasRef = useRef<HTMLDivElement>(null);
+
+  const view = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: place.top ?? 0 });
+  }, [place]);
+  useLayoutEffect(() => {
+    place.mode = viewMode;
+    const mat = view.current;
+    if (!mat) return;
+    if (place.canvas) mat.scrollTo(place.canvas);
+    return () => {
+      place.canvas = { top: mat.scrollTop, left: mat.scrollLeft };
+    };
+  }, [place, viewMode]);
+  useEffect(() => { place.zoom = zoom; }, [place, zoom]);
 
   const drag = useRef<
     | { kind: 'pin'; pinId: string; startX: number; startY: number; lastX: number; from: Point }
@@ -139,7 +167,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const strips = usePinStrips(caseDef, pins);
   const kinds = new Map(strips.map((strip) => [strip.id, strip.kind]));
   const pinMap = new Map(pins.map((p) => [p.pinId, p]));
-  const selected = selectedPinIds.filter((id) => pinMap.has(id));
+  const selected = selection.filter((id) => pinMap.has(id));
   const findingsWith = (pinId: string) =>
     findings.flatMap((f, i) => (f.pinIds.includes(pinId) ? [i + 1] : []));
   const usedIn = (pinId: string) => {
@@ -183,7 +211,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const toggleSelect = (pinId: string) => {
     const isAdding = !selected.includes(pinId);
     soundEngine.playCardSelect(isAdding);
-    setSelectedPinIds(isAdding ? [...selected, pinId] : selected.filter((id) => id !== pinId));
+    onSelect(isAdding ? [...selected, pinId] : selected.filter((id) => id !== pinId));
   };
 
   /** Starts a link at this card, or ends the one that was started. */
@@ -304,19 +332,6 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
   const pulledFrom = linkFrom && stringEnd ? pinMap.get(linkFrom) : undefined;
 
-  const selectionTools = selected.length > 0 && (
-    <>
-      {!isReadOnly && (
-        <button type="button" className="btn-mint" onClick={() => onDraftFindingFromPins(selected)}>
-          Write a finding with {selected.length} pin{selected.length === 1 ? '' : 's'}
-        </button>
-      )}
-      <button type="button" className="btn-slate" onClick={() => setSelectedPinIds([])}>
-        Clear selection
-      </button>
-    </>
-  );
-
   return (
     <section aria-labelledby="board-heading" className="board">
       <div aria-live="polite" className="visually-hidden">
@@ -337,7 +352,6 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
         {pins.length > 0 && (
           <div className="board__actions">
-            {viewMode === 'list' && selectionTools}
             {!isReadOnly && (
               <button type="button" className="btn-slate" onClick={onAddGroup}>
                 New group
@@ -358,6 +372,42 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           </div>
         )}
       </div>
+
+      {pins.length > 0 && !isReadOnly && (
+        <div className="board__selection paper-surface">
+          {viewMode === 'list' && (
+            <SourceJump
+              strips={strips}
+              onJump={(i) => {
+                const card = list.current!.children[i] as HTMLElement;
+                card.focus({ preventScroll: true });
+                card.scrollIntoView({ block: 'start' });
+              }}
+            />
+          )}
+          {viewMode === 'canvas' && <span className="board__hint">Click a card or press Space to select it.</span>}
+          <span role="status">
+            {selected.length ? `${selected.length} selected` : 'Select pins'}
+          </span>
+          <button
+            type="button"
+            className="btn-mint"
+            disabled={!selected.length}
+            onClick={() => onDraftFindingFromPins(selected)}
+          >
+            Write a finding
+          </button>
+          <button
+            type="button"
+            className="quiet-text-btn"
+            aria-label="Clear selection"
+            disabled={!selected.length}
+            onClick={() => onSelect([])}
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {pins.length === 0 ? (
         <div className="board__frame board__empty">
@@ -380,9 +430,6 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       ) : viewMode === 'canvas' ? (
         <>
           <div className="board__frame">
-            {selected.length > 0 && !linkFrom && (
-              <div className="board__linking board__linking--tools paper-surface">{selectionTools}</div>
-            )}
             {linkFrom && !stringEnd && (
               <p className="board__linking paper-surface">
                 <strong>Choose the card to tie it to.</strong>
@@ -392,6 +439,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
               </p>
             )}
             <div
+              ref={view}
               className="board__view"
               role="group"
               aria-label="Board"
@@ -665,7 +713,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
         </>
       ) : (
         /* The same cards in the order of the files. Phones start with this. */
-        <ul className="board__list">
+        <ul ref={list} className="board__list">
           {strips.map(({ id, text, source, kind }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
@@ -673,6 +721,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             return (
               <li
                 key={id}
+                tabIndex={-1}
                 className={`note note--flat clipping kind--${kind}${isSelected ? ' note--selected' : ''}`}
               >
                 <span className="strip__source">{source}</span>
