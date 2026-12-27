@@ -168,7 +168,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         ) : (
           <>
             <p className="masthead__motto">
-              It looks official. <em>Prove it.</em>
+              Fully compliant. On paper. <em>Prove it.</em>
             </p>
             {pickOne}
           </>

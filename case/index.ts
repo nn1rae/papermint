@@ -4,8 +4,9 @@ import type { CaseDefinition } from '../src/engine/types';
  * Central registry of all playable PaperMint levels. Each case is a separate download.
  * Add future AI-generated cases here: they appear on the case selection screen in this order,
  * the build makes their summaries, and unit tests automatically validate every entry.
- * The titles that most make people want to click come first. A new player starts with the first short case.
- * The first three short cases are on the share picture, so keep seasonal titles out of them.
+ * The titles that most make people want to click come first. A new player starts with the first short case,
+ * and Welcome.tsx says in one line what it is about.
+ * The share picture shows case03, case02 and realCase, because they show best what the game is about.
  */
 export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case15').then((m) => m.CASE_15),

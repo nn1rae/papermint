@@ -1,8 +1,8 @@
 # PaperMint
 
-[![“The cat is on the payroll. It looks official. Prove it.” beside three cases drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
+[![“Fully compliant. On paper. Prove it.” beside three cases, for an NHS trust, a water company and a pension fund, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
 
-**The cat is on the payroll. The tortoise is writing letters. The third ghost is not ours.**
+**The certificate is valid. The questionnaire is perfect. Something is missing.**
 
 Every case starts with a supplier who wants a contract. Its paperwork looks clean, and some of it may be untrue.
 
@@ -10,7 +10,7 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 
 **[Play it in your browser](https://nn1rae.github.io/papermint/)**. There is nothing to install and no account.
 
-![The opening brief for a case set on a snowbound sleeper train, with its first files stacked beside it](docs/opening.png)
+![The opening brief for a case about an NHS trust and its patients’ test results, with its first files stacked beside it](docs/opening.png)
 
 ## How it plays
 

@@ -22,17 +22,18 @@ export const Welcome: React.FC<{
     </ul>
     <div className="welcome__pitch">
       <h2 id="welcome-title">
-        It looks official. <em>Prove it.</em>
+        Fully compliant. On paper. <em>Prove it.</em>
       </h2>
-      <p>People hire us before they sign. We tell them what the paperwork leaves out.</p>
+      <p>Every supplier says that it is safe. You check before your client signs.</p>
       <p>
-        A GRC game: investigate a supplier, rate the risks, decide whether to approve.
+        <strong>Find the gaps · Rate the risk · Approve&nbsp;or&nbsp;reject</strong>
       </p>
       <p className="welcome__first">
-        Your first case, 5 minutes: <strong>{firstTitle}</strong>
+        Your first review, 5 minutes: <strong>{firstTitle}</strong>
+        A museum wants a supplier to run its pay.
       </p>
       <button type="button" className="btn-mint" onClick={onStart}>
-        Open your first folder
+        Start your first review
       </button>
       {children}
     </div>
@@ -43,8 +44,10 @@ export const Welcome: React.FC<{
 export const WelcomeLetter: React.FC = () => (
   <div className="welcome-letter paper-surface">
     <p>
-      Welcome to PaperMint. You are our new analyst, and every folder below is a client with a
-      decision to make. Start with a small one. Nobody is marked on their first cup of tea.
+      Welcome to PaperMint. You are our new risk analyst. Every folder below is a client who is
+      about to trust a supplier with something that matters. Read what the supplier claims, find the
+      evidence, and tell the client whether to sign. A certificate is not evidence. Nor is a nice
+      hologram.
     </p>{' '}
     <p>
       <HiddenButton secret="signature" clicks={3} className="signature">
