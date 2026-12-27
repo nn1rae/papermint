@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useCardDialog } from './useCardDialog';
 
 export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const ref = useCardDialog();
+  // Opening moves focus to the first link, which scrolls the card to its end on small phones.
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [ref]);
   return (
     <dialog
       ref={ref}
@@ -14,10 +18,33 @@ export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <h2 id="about-title" className="section-title">
           About me
         </h2>
-        <p>Hi, I’m a cyber security student, and I made PaperMint.</p>
         <p>
+          Hi, I’m Igor, a second-year Cyber Security student at Manchester Metropolitan University.
+        </p>
+        <p>
+          It is hard to get a first job in GRC without experience, and hard to get experience without
+          a first job. There are not many junior roles for students and new graduates. So I made
+          PaperMint, a fun way to practise the work: read what a supplier claims, find what is
+          missing, and decide if the risk is worth it.
+        </p>
+        <p>
+          I started on the attacking side, in my own home lab. It taught me that the harder question
+          is which risks matter, and who owns them.
+        </p>
+        <p>
+          <strong>
+            I’m looking for a 12-month placement in GRC or cyber risk, from summer 2027.
+          </strong>{' '}
+          I’m also happy to hear about internships and other junior roles. The best way to reach me
+          is LinkedIn.
+        </p>
+        <p>
+          <a href="https://www.linkedin.com/in/igor-agibaylov" target="_blank" rel="noreferrer">
+            LinkedIn
+          </a>
+          {' · '}
           <a href="https://github.com/nn1rae" target="_blank" rel="noreferrer">
-            github.com/nn1rae
+            GitHub
           </a>
         </p>
       </div>
