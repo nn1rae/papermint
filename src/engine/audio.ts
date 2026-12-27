@@ -183,19 +183,19 @@ function penStrokeSpec(
       if (shape === 'tick') addDeskTouch(durS * 0.44, 0.72);
 
       // Shape Body into warm woody-paper desk resonance (320-1150 Hz)
-      filterBiquad(body, sr, 'bandpass', 640, 0.85);
+      filterBiquad(body, sr, 'bandpass', 680, 0.85);
       filterBiquad(body, sr, 'highpass', 260, Math.SQRT1_2);
 
-      // Shape Grit into dry, crisp mid-high nib bite (1.3-3.1 kHz, NEVER sharp >3.8 kHz)
-      filterBiquad(grit, sr, 'bandpass', gritHz, 1.05);
-      filterBiquad(grit, sr, 'highpass', 1100, Math.SQRT1_2);
-      filterBiquad(grit, sr, 'lowpass', 3800, 0.72);
+      // Shape Grit into dry, crisp mid-high nib bite (1.2-3.9 kHz, subtle crisp edge without shrillness)
+      filterBiquad(grit, sr, 'bandpass', gritHz, 1.0);
+      filterBiquad(grit, sr, 'highpass', 1150, Math.SQRT1_2);
+      filterBiquad(grit, sr, 'lowpass', 4700, 0.72);
 
       const out = new Float32Array(len);
       for (let i = 0; i < len; i++) {
-        out[i] = body[i] * 0.56 + grit[i] * 0.88;
+        out[i] = body[i] * 0.46 + grit[i] * 0.96;
       }
-      filterBiquad(out, sr, 'lowpass', 3750, 0.72);
+      filterBiquad(out, sr, 'lowpass', 4600, 0.72);
       filterBiquad(out, sr, 'highpass', 240, Math.SQRT1_2);
       fadeEnd(out, sr, 7);
       return normalizePeak(out, 0.92);
@@ -1143,21 +1143,21 @@ class ProceduralSoundEngine {
     let at = baseAt + 0.008;
     for (let i = 0; i < Math.min(count, lens.length); i++) {
       const dur = lens[i];
-      const hz = 2050 + (i % 2) * 320;
+      const hz = 2450 + (i % 2) * 340;
       r.l(
         penStrokeSpec(`note-${i}`, dur, 'word', hz),
-        gain * (0.4 + (i % 2) * 0.07),
+        gain * (0.39 + (i % 2) * 0.07),
         at,
         0.45,
         1,
         0.95 + i * 0.04,
         undefined,
         undefined,
-        ['lowpass', 3500, 3000, 0.7]
+        ['lowpass', 4300, 3700, 0.7]
       );
       at += dur + 0.024;
     }
-    r.l(pc('sheet', 0.48), gain * 0.24, at + 0.012, 0.4, 0.9, 0.88);
+    r.l(pc('sheet', 0.48), gain * 0.24, at + 0.012, 0.4, 0.9, 0.92);
   }
 
   public playNewStatement(): void {
@@ -1291,8 +1291,8 @@ class ProceduralSoundEngine {
     this.cue(`pencil-${shape === 'circle' ? 'circle-' : ''}${n}`, 3, (r) => {
       if (shape === 'circle') {
         const dur = n === 1 ? 0.195 : n === 2 ? 0.215 : 0.235;
-        const hz = n === 1 ? 2250 : n === 2 ? 2100 : 1980;
-        const g = n === 1 ? 0.72 : n === 2 ? 0.68 : 0.66;
+        const hz = n === 1 ? 2650 : n === 2 ? 2500 : 2380;
+        const g = n === 1 ? 0.7 : n === 2 ? 0.66 : 0.64;
         // Warm, desk-coupled oval pen circle looping smoothly around the risk cell
         r.l(
           penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
@@ -1303,10 +1303,10 @@ class ProceduralSoundEngine {
           1,
           undefined,
           undefined,
-          ['lowpass', 3600, 2800, 0.75]
+          ['lowpass', 4300, 3500, 0.72]
         );
         r.l(
-          penStrokeSpec(`circle-close-${n}`, 0.092, 'word', hz + 280),
+          penStrokeSpec(`circle-close-${n}`, 0.092, 'word', hz + 300),
           g * 0.78,
           dur * 0.54,
           0.4,
@@ -1314,15 +1314,15 @@ class ProceduralSoundEngine {
           1.05
         );
         if (n === 3) {
-          r.l(penStrokeSpec('circle-tail', 0.072, 'word', 2350), 0.42, dur * 0.84, 0.4, 0.95, 1.04);
+          r.l(penStrokeSpec('circle-tail', 0.072, 'word', 2750), 0.42, dur * 0.84, 0.4, 0.95, 1.04);
         }
         return;
       }
       // Warm, gritty two-beat desk-coupled pen tick ('kr-KRRK'): downstroke -> pivot -> brisk upstroke
       const dur = n === 1 ? 0.155 : n === 2 ? 0.168 : 0.175;
-      const g = n === 1 ? 0.7 : n === 2 ? 0.66 : 0.64;
+      const g = n === 1 ? 0.68 : n === 2 ? 0.64 : 0.62;
       r.l(
-        penStrokeSpec(`tick-${n}`, dur, 'tick', 2180),
+        penStrokeSpec(`tick-${n}`, dur, 'tick', 2600),
         g,
         0,
         0.4,
@@ -1330,10 +1330,10 @@ class ProceduralSoundEngine {
         n === 1 ? 1.02 : n === 2 ? 0.97 : 0.94
       );
       if (n >= 2) {
-        r.l(penStrokeSpec('tick-dash', 0.068, 'word', 2380), 0.44, dur + 0.014, 0.4, 0.95, 1.04);
+        r.l(penStrokeSpec('tick-dash', 0.068, 'word', 2800), 0.44, dur + 0.014, 0.4, 0.95, 1.04);
       }
       if (n === 3) {
-        r.l(penStrokeSpec('tick-dot', 0.052, 'word', 2520), 0.38, dur + 0.09, 0.4, 0.95, 1.06);
+        r.l(penStrokeSpec('tick-dot', 0.052, 'word', 2950), 0.38, dur + 0.09, 0.4, 0.95, 1.06);
       }
     });
   }
