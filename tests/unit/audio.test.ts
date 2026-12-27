@@ -1,20 +1,42 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { soundEngine } from '../../src/engine/audio';
+import {
+  playClaimStripLand,
+  playClaimVoided,
+  playFileClose,
+  playFileOpen,
+  playHologramTip,
+  playPinLine,
+  playProofStripLand,
+  playVerdictStamp,
+} from '../../src/engine/audio/coreCues';
+import { materials } from '../../src/engine/audio/materials';
+import { seededRandom, VariantPicker, volumeToGain } from '../../src/engine/audio/variation';
+import { VoicePool } from '../../src/engine/audio/voices';
 
 it('plays in silent mode and wakes at the end of a touch on an iPhone', () => {
   const param = { setValueAtTime: vi.fn() };
   const node = {
-    connect: vi.fn(), gain: param, threshold: param, knee: param, ratio: param, attack: param, release: param,
+    connect: vi.fn(),
+    gain: param,
+    threshold: param,
+    knee: param,
+    ratio: param,
+    attack: param,
+    release: param,
   };
   const resume = vi.fn(() => Promise.resolve());
-  vi.stubGlobal('AudioContext', class {
-    state = 'interrupted';
-    currentTime = 0;
-    resume = resume;
-    createGain = () => node;
-    createDynamicsCompressor = () => node;
-  });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'interrupted';
+      currentTime = 0;
+      resume = resume;
+      createGain = () => node;
+      createDynamicsCompressor = () => node;
+    }
+  );
   const audioSession = { type: 'auto' };
   Object.assign(navigator, { audioSession });
 
@@ -23,4 +45,423 @@ it('plays in silent mode and wakes at the end of a touch on an iPhone', () => {
 
   expect(audioSession.type).toBe('playback');
   expect(resume).toHaveBeenCalledOnce();
+});
+
+describe('VoicePool (voice limit and priority stealing)', () => {
+  it('caps total active voices at 16, stealing lowest tier then oldest with a 5 ms fade', () => {
+    const pool = new VoicePool(16, 3, 0.005);
+    const faded: Array<{ id: string; at: number; fade: number }> = [];
+
+    // Fill 16 voices: 2x Tier 1, 4x Tier 2, 6x Tier 3, 4x Tier 4
+    for (let i = 0; i < 2; i++) {
+      pool.admit(`t1-${i}`, 1, 0, 5, (at, fade) => faded.push({ id: `t1-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 4; i++) {
+      pool.admit(`t2-${i}`, 2, 0.01 * i, 5, (at, fade) => faded.push({ id: `t2-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 6; i++) {
+      pool.admit(`t3-${i}`, 3, 0.01 * i, 5, (at, fade) => faded.push({ id: `t3-${i}`, at, fade }));
+    }
+    for (let i = 0; i < 4; i++) {
+      pool.admit(`t4-${i}`, 4, 0.01 * i, 5, (at, fade) => faded.push({ id: `t4-${i}`, at, fade }));
+    }
+    expect(pool.getActiveCount(0.1)).toBe(16);
+
+    // 5 new Tier 2 cues arrive: must steal all 4 Tier 4s (oldest first), then the oldest Tier 3.
+    for (let i = 0; i < 5; i++) {
+      const v = pool.admit(`new-t2-${i}`, 2, 0.2 + i * 0.01, 5, () => {});
+      expect(v).not.toBeNull();
+      expect(pool.getActiveCount()).toBe(16);
+    }
+
+    expect(faded.map((f) => f.id)).toEqual(['t4-0', 't4-1', 't4-2', 't4-3', 't3-0']);
+    for (const f of faded) expect(f.fade).toBe(0.005);
+    expect(pool.getStats().peakVoices).toBe(16);
+  });
+
+  it('caps identical cues at 3 active voices and steals the oldest of that cue', () => {
+    const pool = new VoicePool(16, 3, 0.005);
+    const faded: number[] = [];
+
+    for (let i = 0; i < 5; i++) {
+      const v = pool.admit('hover', 4, i * 0.05, 2, () => faded.push(i));
+      expect(v).not.toBeNull();
+    }
+
+    expect(pool.getActiveCount()).toBe(3);
+    expect(faded).toEqual([0, 1]);
+  });
+
+  it('never cuts Tier 1 voices and never lets a lower tier steal a higher tier', () => {
+    const pool = new VoicePool(4, 3, 0.005);
+    const cutT1 = vi.fn();
+    const cutT2 = vi.fn();
+
+    pool.admit('sig-a', 1, 0, 5, cutT1);
+    pool.admit('sig-b', 1, 0, 5, cutT1);
+    pool.admit('dec-a', 2, 0, 5, cutT2);
+    pool.admit('dec-b', 2, 0, 5, cutT2);
+
+    // A Tier 4 whisper must be dropped rather than cutting Tier 2 or Tier 1.
+    expect(pool.admit('hover', 4, 0.1, 5, () => {})).toBeNull();
+    expect(cutT1).not.toHaveBeenCalled();
+    expect(cutT2).not.toHaveBeenCalled();
+
+    // Fill all 4 slots with Tier 1 (stealing the two Tier 2s first), then a 5th Tier 1 must NOT cut Tier 1.
+    expect(pool.admit('sig-c', 1, 0.2, 5, cutT1)).not.toBeNull();
+    expect(pool.admit('sig-d', 1, 0.2, 5, cutT1)).not.toBeNull();
+    expect(cutT2).toHaveBeenCalledTimes(2);
+    expect(pool.admit('sig-e', 1, 0.3, 5, () => {})).toBeNull();
+    expect(cutT1).not.toHaveBeenCalled();
+
+    // 4th of the same Tier 1 cue must also never cut Tier 1.
+    const pool2 = new VoicePool(16, 3, 0.005);
+    const cutSameT1 = vi.fn();
+    expect(pool2.admit('stamp', 1, 0, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.01, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.02, 5, cutSameT1)).not.toBeNull();
+    expect(pool2.admit('stamp', 1, 0.03, 5, cutSameT1)).toBeNull();
+    expect(cutSameT1).not.toHaveBeenCalled();
+  });
+
+  it('prunes expired voices before stealing', () => {
+    const pool = new VoicePool(2, 3, 0.005);
+    const faded = vi.fn();
+    pool.admit('a', 3, 0, 0.1, faded);
+    pool.admit('b', 3, 0, 0.1, faded);
+
+    // At t = 0.2 both voices have finished, so admitting a 3rd does not steal anything.
+    expect(pool.admit('c', 3, 0.2, 0.5, () => {})).not.toBeNull();
+    expect(faded).not.toHaveBeenCalled();
+    expect(pool.getActiveCount(0.2)).toBe(1);
+  });
+});
+
+describe('VariantPicker (no direct repeats)', () => {
+  it('never repeats the same variant back-to-back across random or adversarial RNGs', () => {
+    const picker = new VariantPicker();
+    const rng = seededRandom(42);
+
+    for (const count of [2, 3, 4, 5]) {
+      let prev = -1;
+      for (let i = 0; i < 200; i++) {
+        const idx = picker.pick(`k-${count}`, count, rng);
+        expect(idx).toBeGreaterThanOrEqual(0);
+        expect(idx).toBeLessThan(count);
+        expect(idx).not.toBe(prev);
+        prev = idx;
+      }
+    }
+
+    // Even a stuck RNG returning 0 or 0.999999 must alternate rather than repeat.
+    for (const stuck of [() => 0, () => 0.999999]) {
+      picker.reset('stuck');
+      let prev = -1;
+      for (let i = 0; i < 20; i++) {
+        const idx = picker.pick('stuck', 3, stuck);
+        expect(idx).not.toBe(prev);
+        prev = idx;
+      }
+    }
+
+    expect(picker.pick('single', 1, rng)).toBe(0);
+  });
+});
+
+describe('volumeToGain (perceptual quadratic hearing curve)', () => {
+  it('squares the 0..1 slider, clamps out-of-range values, and stays strictly monotonic', () => {
+    expect(volumeToGain(0)).toBe(0);
+    expect(volumeToGain(1)).toBeCloseTo(0.85, 6);
+    // Half slider = 1/4 amplitude (-12 dB), well below linear half (0.425)
+    expect(volumeToGain(0.5)).toBeCloseTo(0.85 * 0.25, 6);
+    expect(volumeToGain(0.5)).toBeLessThan(0.85 * 0.5);
+    // 10% slider = 1/100 amplitude (-40 dB)
+    expect(volumeToGain(0.1)).toBeCloseTo(0.85 * 0.01, 6);
+
+    // Clamping & non-finite safety
+    expect(volumeToGain(-0.5)).toBe(0);
+    expect(volumeToGain(1.5)).toBeCloseTo(0.85, 6);
+    expect(volumeToGain(Number.NaN)).toBe(0);
+
+    // Strictly monotonic on [0, 1]
+    let prev = -1;
+    for (let step = 0; step <= 20; step++) {
+      const g = volumeToGain(step / 20);
+      expect(g).toBeGreaterThan(prev);
+      prev = g;
+    }
+  });
+});
+
+describe('material tools (contact, body, tail buffers)', () => {
+  it('builds finite, non-silent buffers with >= 3 variants for all 7 materials', () => {
+    const sr = 48000;
+    const rng = seededRandom(12345);
+    const list = [
+      materials.paper,
+      materials.wood,
+      materials.rubber,
+      materials.metal,
+      materials.glass,
+      materials.foil,
+      materials.felt,
+      materials.cork,
+    ];
+
+    for (const mat of list) {
+      for (const spec of [mat.contact(), mat.body(), mat.tail()]) {
+        expect(spec.variants).toBeGreaterThanOrEqual(3);
+        const samples = spec.build(sr, 0, rng);
+        expect(samples.length).toBeGreaterThan(16);
+        let peak = 0;
+        for (let i = 0; i < samples.length; i++) {
+          expect(Number.isFinite(samples[i])).toBe(true);
+          const a = Math.abs(samples[i]);
+          if (a > peak) peak = a;
+        }
+        expect(peak).toBeGreaterThan(0.1);
+        expect(peak).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
+describe('Step 4 core cues (dedicated functions)', () => {
+  it('routes all eight core cues through playCue with proper tier, space, and ducking', () => {
+    const calls: Array<{ id: string; tier: number; space?: string; duck?: boolean }> = [];
+    const runner = {
+      playCue: (
+        id: string,
+        opts: { tier: number; space?: string; duck?: boolean },
+        _recipe: unknown
+      ) => {
+        calls.push({ id, tier: opts.tier, space: opts.space, duck: opts.duck });
+      },
+    };
+
+    playClaimVoided(runner as never);
+    playVerdictStamp(runner as never);
+    playPinLine(runner as never);
+    playProofStripLand(runner as never);
+    playClaimStripLand(runner as never);
+    playHologramTip(runner as never);
+    playFileOpen('sheet', runner as never);
+    playFileOpen('card', runner as never);
+    playFileOpen('thin', runner as never);
+    playFileOpen('stack', runner as never);
+    playFileClose(runner as never);
+
+    expect(calls.map((c) => c.id)).toEqual([
+      'claim-voided',
+      'verdict-stamp',
+      'pin-line',
+      'proof-strip-land',
+      'claim-strip-land',
+      'hologram-tip',
+      'file-open-sheet',
+      'file-open-card',
+      'file-open-thin',
+      'file-open-stack',
+      'file-close',
+    ]);
+    // Claims use 'claim' bus (400 Hz HPF, no room send); proof & paper use 'room' bus
+    expect(calls.find((c) => c.id === 'claim-strip-land')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'hologram-tip')?.space).toBe('claim');
+    expect(calls.find((c) => c.id === 'proof-strip-land')?.space).toBe('room');
+    expect(calls.find((c) => c.id === 'verdict-stamp')?.duck).toBe(true);
+    expect(calls.find((c) => c.id === 'claim-voided')?.duck).toBe(true);
+  });
+});
+
+describe('Step 5 full cue family routing', () => {
+  it('routes every tier cue through playCue and removes legacy identity methods', () => {
+    const spy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    try {
+      soundEngine.playScoreStamp();
+      soundEngine.playFolderOpen();
+      soundEngine.playCommitteeStamp();
+      soundEngine.playDayTear();
+      soundEngine.playFileArrives();
+      soundEngine.playFolderShut();
+      soundEngine.playMeetingBooked();
+      soundEngine.playSoundReady();
+      soundEngine.playIntakeRule();
+      soundEngine.playIntakePunch();
+      soundEngine.playIntakeStamp();
+      soundEngine.playStartupReveal();
+      soundEngine.playControlTap();
+      soundEngine.playVolumeCheck();
+      soundEngine.playPageTurn();
+      soundEngine.playIntakeClick();
+      soundEngine.playSecretFound();
+      soundEngine.playGapOpen();
+      soundEngine.playTablePaperLand();
+      soundEngine.playEmailArrive();
+      soundEngine.playCompareSlide(true);
+      soundEngine.playVisitorSelect();
+      soundEngine.playDisconnect();
+      soundEngine.playLogoFoil();
+      soundEngine.playSouvenirPickup();
+      soundEngine.playStripTakeoff();
+      soundEngine.playIntakeSlideAway();
+
+      const byId = new Map(spy.mock.calls.map(([id, opts]) => [id, opts]));
+      expect(byId.get('score-stamp')?.tier).toBe(1);
+      expect(byId.get('folder-open')?.tier).toBe(1);
+      expect(byId.get('committee-stamp')?.tier).toBe(2);
+      expect(byId.get('startup-reveal')?.space).toBe('claim');
+      expect(byId.get('control-tap')?.tier).toBe(3);
+      expect(byId.get('gap-open')?.tier).toBe(3);
+      expect(byId.get('strip-takeoff')?.tier).toBe(4);
+      expect(byId.get('intake-slide-away')?.tier).toBe(4);
+
+      const api = soundEngine as unknown as Record<string, unknown>;
+      expect(api.playSealReport).toBeUndefined();
+      expect(api.playSoundEnabledChime).toBeUndefined();
+      expect(api.playGlassTap).toBeUndefined();
+      expect(api.playLeafRustle).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('Step 6 scheduling, latency compensation, and cancellation', () => {
+  it('compensates scheduled start by outputLatency capped at 30 ms, and cancels pending voices and ducks', () => {
+    const cancelled: number[] = [];
+    const targetCalls: Array<[number, number, number]> = [];
+    const stopped: number[] = [];
+    const started: number[] = [];
+
+    const makeParam = () => ({
+      value: 1,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+      setValueCurveAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn((t: number) => cancelled.push(t)),
+      setTargetAtTime: vi.fn((v: number, t: number, tc: number) => targetCalls.push([v, t, tc])),
+    });
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      pan: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      playbackRate: makeParam(),
+      type: 'lowpass',
+      buffer: null as unknown,
+      onended: null as null | (() => void),
+      start: vi.fn((t: number) => started.push(t)),
+      stop: vi.fn((t: number) => stopped.push(t)),
+    });
+
+    const fakeCtx = {
+      state: 'running',
+      currentTime: 10.0,
+      sampleRate: 48000,
+      outputLatency: 0.05, // 50 ms raw -> must be clamped to 30 ms compensation
+      destination: makeNode(),
+      resume: vi.fn(() => Promise.resolve()),
+      createGain: () => makeNode(),
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+      createBufferSource: () => makeNode(),
+      createOscillator: () => makeNode(),
+      createStereoPanner: () => makeNode(),
+      createBuffer: (_ch: number, len: number) => ({
+        duration: len / 48000,
+        getChannelData: () => new Float32Array(len),
+      }),
+    };
+
+    // Inject mock context cleanly on the singleton for scheduling verification
+    const eng = soundEngine as unknown as {
+      ctx: unknown;
+      graph: unknown;
+      enabled: boolean;
+      createBus: (c: unknown, d: unknown) => unknown;
+    };
+    const prevCtx = eng.ctx;
+    const prevGraph = eng.graph;
+    const prevEnabled = eng.enabled;
+    const timingLog: Array<{
+      cueId: string;
+      scheduledCtxTime: number;
+      outputLatency: number;
+      latencyComp: number;
+    }> = [];
+    (window as unknown as { __soundTiming?: typeof timingLog }).__soundTiming = timingLog;
+
+    try {
+      eng.enabled = true;
+      eng.graph = null;
+      eng.ctx = null;
+
+      vi.stubGlobal(
+        'AudioContext',
+        class {
+          state = 'running';
+          currentTime = 10.0;
+          sampleRate = 48000;
+          outputLatency = 0.05;
+          destination = fakeCtx.destination;
+          resume = fakeCtx.resume;
+          createGain = fakeCtx.createGain;
+          createDynamicsCompressor = fakeCtx.createDynamicsCompressor;
+          createBiquadFilter = fakeCtx.createBiquadFilter;
+          createBufferSource = fakeCtx.createBufferSource;
+          createOscillator = fakeCtx.createOscillator;
+          createStereoPanner = fakeCtx.createStereoPanner;
+          createBuffer = fakeCtx.createBuffer;
+        }
+      );
+
+      // Warm up AudioContext + AudioGraph (room impulse) before measuring schedule latency math
+      void soundEngine.wake();
+
+      // Schedule 169 ms ahead -> with 50 ms outputLatency clamped to 30 ms, starts at 10 + 0.139 = 10.139 s
+      const handle = soundEngine.schedule(169, () => soundEngine.playScoreStamp(), {
+        label: 'test:stamp',
+      });
+      expect(timingLog).toHaveLength(1);
+      expect(timingLog[0].cueId).toBe('score-stamp');
+      expect(timingLog[0].outputLatency).toBeCloseTo(0.05, 5);
+      expect(timingLog[0].latencyComp).toBeCloseTo(0.03, 5);
+      expect(timingLog[0].scheduledCtxTime).toBeCloseTo(10.139, 2);
+      expect(started.length).toBeGreaterThan(0);
+
+      // Cancelling before startTime disconnects & stops all pending sources and cancels the scheduled duck
+      const stoppedBefore = stopped.length;
+      const cancelledBefore = cancelled.length;
+      handle.cancel();
+      expect(stopped.length).toBeGreaterThan(stoppedBefore);
+      expect(cancelled.length).toBeGreaterThan(cancelledBefore);
+
+      // When browser does not expose outputLatency, compensation is 0
+      (eng.ctx as { outputLatency?: number }).outputLatency = undefined;
+      const h2 = soundEngine.schedule(198, () => soundEngine.playProofStripLand(), {
+        label: 'test:strip',
+      });
+      expect(timingLog).toHaveLength(2);
+      expect(timingLog[1].outputLatency).toBe(0);
+      expect(timingLog[1].latencyComp).toBe(0);
+      expect(timingLog[1].scheduledCtxTime).toBeCloseTo(10.198, 2);
+      h2.cancel();
+    } finally {
+      delete (window as unknown as { __soundTiming?: unknown }).__soundTiming;
+      eng.ctx = prevCtx;
+      eng.graph = prevGraph;
+      eng.enabled = prevEnabled;
+      vi.unstubAllGlobals();
+    }
+  });
 });

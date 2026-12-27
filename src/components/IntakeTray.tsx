@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import {
   explainMistake,
   formatDay,
@@ -10,6 +10,12 @@ import {
   rulesAfter,
   saveIntakeBest,
 } from '../engine/intake';
+import {
+  EMAIL_DROP_CONTACT_MS,
+  INTAKE_PUNCH_CONTACT_MS,
+  INTAKE_STAMP_CONTACT_MS,
+  prefersReducedMotion,
+} from '../engine/motion';
 import { Autograph, Crest } from './Artwork';
 import { Hologram } from './Hologram';
 import { MintLogo } from './MintIcons';
@@ -19,6 +25,7 @@ import { HiddenButton } from './Secrets';
 
 /** The stamp lands, then the form slides away. Must match intake-gone in theme.css. */
 const NEXT_FILE_MS = 720;
+const INTAKE_GONE_DELAY_MS = 430;
 
 function startShift() {
   const today = pickToday();
@@ -34,8 +41,15 @@ function startShift() {
   };
 }
 
-const RubberStamp: React.FC = () => (
-  <svg className="intake__tool" viewBox="0 0 120 150" aria-hidden="true">
+const RubberStamp: React.FC<{ onAnimationStart?: React.AnimationEventHandler<SVGSVGElement> }> = ({
+  onAnimationStart,
+}) => (
+  <svg
+    className="intake__tool"
+    viewBox="0 0 120 150"
+    aria-hidden="true"
+    onAnimationStart={onAnimationStart}
+  >
     <path d="M60 4a25 25 0 0 1 17 43c-6 6-8 20-7 40H50c1-20-1-34-7-40A25 25 0 0 1 60 4z" />
     <path d="M18 87h84a8 8 0 0 1 8 8v28H10V95a8 8 0 0 1 8-8z" />
     <path d="M6 123h108v14H6z" />
@@ -53,6 +67,11 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   const [best, setBest] = useState(loadIntakeBest);
   const [bestBefore, setBestBefore] = useState(best);
   const passRef = useRef<HTMLButtonElement>(null);
+  const pendingRef = useRef<ScheduledCue[]>([]);
+  const cancelPending = () => {
+    for (const h of pendingRef.current) h.cancel();
+    pendingRef.current = [];
+  };
   const { today, done, score, mistakes, file, answer, over } = shift;
   const rules = rulesAfter(done);
   const newRule = done > 0 && rules.length > rulesAfter(done - 1).length ? rules.at(-1) : undefined;
@@ -60,16 +79,22 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   // Braces, because scrollTo returns a promise in new browsers and React would call it to clean up.
   useEffect(() => {
     window.scrollTo(0, 0);
+    return cancelPending;
   }, []);
 
   const nextFile = () => {
+    cancelPending();
     setShift((prev) => {
       const nextDone = prev.done + 1;
       if (prev.mistakes === MAX_MISTAKES) return { ...prev, done: nextDone, over: true };
       return { ...prev, done: nextDone, file: makeFile(nextDone, prev.today), answer: null };
     });
-    if (mistakes < MAX_MISTAKES && rulesAfter(done + 1).length > rules.length) {
-      soundEngine.playSheetOpen();
+    if (
+      prefersReducedMotion() &&
+      mistakes < MAX_MISTAKES &&
+      rulesAfter(done + 1).length > rules.length
+    ) {
+      soundEngine.playIntakeRule();
     }
     passRef.current?.focus({ preventScroll: true });
   };
@@ -93,11 +118,10 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
       mistakes: prev.mistakes + (mistake ? 1 : 0),
     }));
     if (mistake) {
-      soundEngine.playSealReport();
+      if (prefersReducedMotion()) soundEngine.playIntakePunch();
       return;
     }
-    soundEngine.playSealReport();
-    soundEngine.playScoreEscalationTick(score % 15);
+    if (prefersReducedMotion()) soundEngine.playIntakeStamp();
     const { left, top, width } = target.getBoundingClientRect();
     emitMintBurst(left + width / 2, top, 'spark');
     if (score + 1 > best) {
@@ -107,7 +131,8 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   };
 
   const startAgain = () => {
-    soundEngine.playSheetOpen();
+    cancelPending();
+    soundEngine.playSheetOpen('stack');
     setBestBefore(best);
     setShift(startShift());
     window.scrollTo(0, 0);
@@ -142,7 +167,21 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
             {/* A mistake punches a hole in the ticket. */}
             <span className="intake__marks" aria-hidden="true">
               {Array.from({ length: MAX_MISTAKES }, (_, i) => (
-                <i key={i} className={i < mistakes ? 'intake__punched' : undefined} />
+                <i
+                  key={i}
+                  className={i < mistakes ? 'intake__punched' : undefined}
+                  onAnimationStart={(e) => {
+                    if (e.animationName !== 'intake-punch' || prefersReducedMotion()) return;
+                    pendingRef.current.push(
+                      soundEngine.scheduleFromAnimationEvent(
+                        e,
+                        INTAKE_PUNCH_CONTACT_MS,
+                        () => soundEngine.playIntakePunch(),
+                        'IntakeTray:intake-punch'
+                      )
+                    );
+                  }}
+                />
               ))}
             </span>
           </div>
@@ -176,7 +215,25 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
               <h2 id="intake-rules-title">House rules</h2>
               <ol>
                 {rules.map((rule) => (
-                  <li key={rule.id} className={rule === newRule ? 'intake__rule--new' : undefined}>
+                  <li
+                    key={rule.id}
+                    className={rule === newRule ? 'intake__rule--new' : undefined}
+                    onAnimationStart={
+                      rule === newRule
+                        ? (e) => {
+                            if (e.animationName !== 'email-drop' || prefersReducedMotion()) return;
+                            pendingRef.current.push(
+                              soundEngine.scheduleFromAnimationEvent(
+                                e,
+                                EMAIL_DROP_CONTACT_MS,
+                                () => soundEngine.playIntakeRule(),
+                                'IntakeTray:intake-rule'
+                              )
+                            );
+                          }
+                        : undefined
+                    }
+                  >
                     {rule === newRule && <strong>New rule: </strong>}
                     {rule.text}
                   </li>
@@ -235,7 +292,31 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                       <span className="ink intake__stamp" aria-hidden="true">
                         {answer?.choice ? 'Sent back' : 'Passed'}
                       </span>
-                      <RubberStamp />
+                      <RubberStamp
+                        onAnimationStart={(e) => {
+                          if (e.animationName !== 'intake-tool' || prefersReducedMotion()) return;
+                          pendingRef.current.push(
+                            soundEngine.scheduleFromAnimationEvent(
+                              e,
+                              INTAKE_STAMP_CONTACT_MS,
+                              () => soundEngine.playIntakeStamp(),
+                              'IntakeTray:intake-stamp'
+                            ),
+                            soundEngine.scheduleFromAnimationEvent(
+                              e,
+                              INTAKE_STAMP_CONTACT_MS + 20,
+                              () => soundEngine.playIntakeClick(),
+                              'IntakeTray:intake-click'
+                            ),
+                            soundEngine.scheduleFromAnimationEvent(
+                              e,
+                              INTAKE_GONE_DELAY_MS,
+                              () => soundEngine.playIntakeSlideAway(),
+                              'IntakeTray:intake-gone'
+                            )
+                          );
+                        }}
+                      />
                     </>
                   )}
                   <HiddenButton

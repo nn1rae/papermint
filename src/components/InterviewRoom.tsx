@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
-import { flyFrom, prefersReducedMotion } from '../engine/motion';
+import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry } from '../engine/pinRegistry';
 import { getDayIndex, getTotalSlots } from '../engine/storage';
 import { readable } from '../engine/workday';
@@ -120,17 +121,79 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
   const tableRef = useRef<HTMLDivElement>(null);
   const flight = useRef<DOMRect>(undefined);
+  const tableHandleRef = useRef<ScheduledCue | null>(null);
+  const replyHandlesRef = useRef<ScheduledCue[]>([]);
+  const cancelReplyAudio = () => {
+    for (const h of replyHandlesRef.current) h.cancel();
+    replyHandlesRef.current = [];
+  };
+  useEffect(() => {
+    return () => {
+      tableHandleRef.current?.cancel();
+      tableHandleRef.current = null;
+      cancelReplyAudio();
+    };
+  }, []);
   const present = (pinId: string, strip?: HTMLElement) => {
     const pin = state.pins.find((p) => p.pinId === pinId);
     if (!pin || !isBooked || sips === 0 || state.submission) return;
-    flight.current = strip?.getBoundingClientRect();
+    if (strip && !prefersReducedMotion()) {
+      soundEngine.playStripTakeoff();
+      flight.current = strip.getBoundingClientRect();
+    } else {
+      flight.current = undefined;
+      soundEngine.playTablePaperLand();
+    }
     onPresentPin(person.id, pin);
     showReply();
   };
   useLayoutEffect(() => {
-    if (flight.current && tableRef.current) flyFrom(tableRef.current, flight.current);
+    const from = flight.current;
     flight.current = undefined;
+    if (!from || !tableRef.current) return;
+    const anim = flyFrom(tableRef.current, from);
+    if (!anim) {
+      soundEngine.playTablePaperLand();
+      return;
+    }
+    tableHandleRef.current?.cancel();
+    tableHandleRef.current = soundEngine.scheduleOnAnimation(
+      anim,
+      flyContactMs(),
+      () => soundEngine.playTablePaperLand(),
+      'InterviewRoom:table-paper'
+    );
   }, [onTable?.id]);
+
+  // Reply sounds after a paper is put on the table (synced to READ_MS / room-hush, cancelled on switch/leave).
+  const soundedReplyId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!isFresh || !lastEntry?.presentedPinId) return;
+    if (soundedReplyId.current === lastEntry.id) return;
+    soundedReplyId.current = lastEntry.id;
+    cancelReplyAudio();
+    if (lastEntry.responsePinId) {
+      if (prefersReducedMotion()) soundEngine.playNewStatement();
+      return () => cancelReplyAudio();
+    }
+    if (prefersReducedMotion()) {
+      soundEngine.playNoteTaking();
+      return;
+    }
+    replyHandlesRef.current.push(
+      soundEngine.schedule(READ_MS, () => soundEngine.playNoteTaking(), {
+        label: 'InterviewRoom:note-taking',
+      })
+    );
+    if (state.hasTea) {
+      replyHandlesRef.current.push(
+        soundEngine.schedule(READ_MS, () => soundEngine.playTeaClink(), {
+          label: 'InterviewRoom:tea-sip',
+        })
+      );
+    }
+    return () => cancelReplyAudio();
+  }, [isFresh, lastEntry?.id, lastEntry?.presentedPinId, lastEntry?.responsePinId, state.hasTea]);
 
   // The papers leave with the last sip, and would take the player's place on the page with them.
   const sipsBefore = useRef({ id: person.id, sips });
@@ -163,6 +226,18 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
           key={hush.id}
           className="room-hush"
           aria-hidden="true"
+          onAnimationStart={(e) => {
+            if (e.animationName !== 'room-hush' || prefersReducedMotion()) return;
+            cancelReplyAudio();
+            replyHandlesRef.current.push(
+              soundEngine.scheduleFromAnimationEvent(
+                e,
+                0,
+                () => soundEngine.playNewStatement(),
+                'InterviewRoom:room-hush'
+              )
+            );
+          }}
           onAnimationEnd={() => setHushedId(hush.id)}
         />
       )}
@@ -184,6 +259,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     className="visitor"
                     aria-pressed={p.id === person.id}
                     onClick={() => {
+                      if (p.id !== person.id) {
+                        cancelReplyAudio();
+                        soundEngine.playVisitorSelect();
+                      }
                       onSelectPerson(p.id);
                       jumpToRoom();
                     }}

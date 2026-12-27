@@ -205,6 +205,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       const dx = e.clientX - now.startX;
       const dy = e.clientY - now.startY;
       if (Math.hypot(dx, dy) < 4 && !hasMoved.current) return;
+      if (!hasMoved.current) soundEngine.playCardPickup();
       hasMoved.current = true;
       setDraggingPinId(now.pinId);
       // The card swings with the speed of the hand.
@@ -264,7 +265,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const handleTidy = () => {
     const ordered = strips.map((strip) => pinMap.get(strip.id)!);
     for (const [pinId, place] of tidyPlaces(ordered, groups)) onMovePin(pinId, place.x, place.y);
-    soundEngine.playCardDrop();
+    soundEngine.playCardsTidy();
     setAnnouncement('The loose cards lie in rows, file by file.');
   };
 
@@ -512,7 +513,6 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                           setLinkFrom(pin.pinId);
                           return;
                         }
-                        soundEngine.playCardPickup();
                         drag.current = {
                           kind: 'pin',
                           pinId: pin.pinId,
@@ -615,7 +615,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                           type="button"
                           className="tag__cut"
                           aria-label={`Remove the string ${conn.label}`}
-                          onClick={() => onRemoveConnection(conn.id)}
+                          onClick={() => {
+                            soundEngine.playDisconnect();
+                            onRemoveConnection(conn.id);
+                          }}
                         >
                           ×
                         </button>

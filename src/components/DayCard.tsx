@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
+import { prefersReducedMotion } from '../engine/motion';
 
 interface DayCardProps {
   /** The day that is over. Its stub tears off. */
@@ -12,30 +14,59 @@ interface DayCardProps {
 }
 
 const SHOWN_MS = 2600;
+/** Must match page-tears delay in theme.css (360ms). */
+const DAY_TEAR_DELAY_MS = 360;
 
 /** A new day: yesterday tears off the planner. Any key or click goes on at once. */
 export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, gossip, slots, onDone }) => {
   const done = useRef(onDone);
   done.current = onDone;
+  const tearAtRef = useRef<number>(Infinity);
+  const tearHandleRef = useRef<ScheduledCue | null>(null);
+
+  const finish = useCallback((skipped: boolean) => {
+    if (skipped && performance.now() < tearAtRef.current) {
+      tearHandleRef.current?.cancel();
+      tearHandleRef.current = null;
+      tearAtRef.current = 0;
+      soundEngine.playDayTear();
+    }
+    done.current();
+  }, []);
 
   useEffect(() => {
-    const end = () => done.current();
     const onKey = (e: KeyboardEvent) => {
       // The key would also press whatever has the focus under the card.
       e.preventDefault();
       e.stopPropagation();
-      end();
+      finish(true);
     };
-    const timer = window.setTimeout(end, SHOWN_MS);
+    const timer = window.setTimeout(() => finish(false), SHOWN_MS);
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKey, true);
+      tearHandleRef.current?.cancel();
+      tearHandleRef.current = null;
     };
-  }, []);
+  }, [finish]);
 
   return (
-    <div className="day-card" onClick={onDone}>
+    <div
+      className="day-card"
+      onClick={() => finish(true)}
+      onAnimationStart={(e) => {
+        if (e.animationName !== 'day-card-in' || prefersReducedMotion()) return;
+        if (tearHandleRef.current) return;
+        tearAtRef.current = performance.now() + DAY_TEAR_DELAY_MS;
+        tearHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+          e,
+          DAY_TEAR_DELAY_MS,
+          () => soundEngine.playDayTear(),
+          'DayCard:page-tears'
+        );
+      }}
+    >
       <div className="day-card__ticket" aria-hidden="true">
         {[yesterday, today].map((day, i) => (
           <div key={day} className={`day-card__page day-card__page--${i ? 'today' : 'torn'}`}>

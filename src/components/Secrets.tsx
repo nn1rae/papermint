@@ -63,7 +63,7 @@ export const SecretNote: React.FC = () => {
     ref.current?.showPopover?.();
     if (find.secret.id === 'cat') soundEngine.playPurr();
     else if (find.secret.id === 'radiator') soundEngine.playRadiator();
-    else if (find.isNew) soundEngine.playSoundEnabledChime();
+    else if (find.isNew) soundEngine.playSecretFound();
     else soundEngine.playCardSlide(true);
     const timer = window.setTimeout(() => setFind(null), NOTE_MS);
     return () => window.clearTimeout(timer);

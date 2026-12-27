@@ -113,7 +113,9 @@ const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
 const light: { day: Light; fixed?: Light } = { day: 'morning' };
 function showLight(change: Partial<typeof light>): void {
   Object.assign(light, change);
-  document.documentElement.dataset.light = light.fixed ?? light.day;
+  const current = light.fixed ?? light.day;
+  document.documentElement.dataset.light = current;
+  soundEngine.setLight(current);
 }
 
 function applySettings(settings: Settings): void {
@@ -233,10 +235,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   useEffect(() => {
     const isLater = day > lastDay.current;
     lastDay.current = day;
-    if (!isLater || state.submission || prefersReducedMotion()) return;
-    // A requested file lands on the desk first.
+    if (!isLater || state.submission) return;
+    if (prefersReducedMotion()) {
+      soundEngine.playDayTear();
+      return;
+    }
+    // A requested file lands on the desk first. DayCard plays playDayTear on page-tears animationstart.
     const timer = window.setTimeout(() => {
-      soundEngine.playSheetOpen('card');
       setNewDay(day);
     }, 700);
     return () => window.clearTimeout(timer);
@@ -288,7 +293,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const handleRustleLogo = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     emitMintBurst(rect.left + rect.width * 0.35, rect.top + rect.height * 0.5, 'leaf');
-    soundEngine.playLeafRustle();
+    soundEngine.playLogoFoil();
     setLogoWiggling(false);
     window.requestAnimationFrame(() => setLogoWiggling(true));
     window.setTimeout(() => setLogoWiggling(false), 460);
@@ -494,7 +499,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const remaining = totalSlots - state.slotsSpent;
     if (remaining < person.slotCost || state.unlockedPersonIds.includes(personId)) return;
 
-    soundEngine.playSlotAdvance();
+    soundEngine.playMeetingBooked();
     emitFloatingChip(
       window.innerWidth * 0.5,
       110,
@@ -565,13 +570,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (!person) return;
 
     const cellIds = pinRegistry.get(pin.pinId)?.cellIds;
-    if (replyToPin(person, pin, state, cellIds)?.responsePinId) {
-      soundEngine.playNewStatement();
-    } else {
-      soundEngine.playNoteTaking();
-      // They read first, and then they drink.
-      if (state.hasTea) window.setTimeout(() => soundEngine.playTeaClink(), 900);
-    }
     setState((prev) => {
       const reply = replyToPin(person, pin, prev, cellIds);
       const existing = prev.transcripts[personId] ?? [];
@@ -703,7 +701,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             state.findings.length === 1 ? '' : 's'
           }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
           onReveal={() => {
-            soundEngine.playGlassTap();
+            soundEngine.playControlTap();
             setShowSealTheatre(false);
             setReviewing(state.findings.length > 0);
           }}
@@ -721,7 +719,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           state={state}
           submission={state.submission}
           onDone={() => {
-            soundEngine.playGlassTap();
+            soundEngine.playControlTap();
             setReviewing(false);
             window.scrollTo({ top: 0 });
           }}
@@ -878,10 +876,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className="quiet-header-btn"
-                onClick={() => {
-                  soundEngine.playGlassTap();
-                  setShowBrief(true);
-                }}
+                onClick={() => setShowBrief(true)}
               >
                 Brief
               </button>
@@ -910,10 +905,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             tools={tools}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
-            onReadEmail={() => {
-              soundEngine.playSheetOpen();
-              setReadingEmail('midweek');
-            }}
+            onReadEmail={() => setReadingEmail('midweek')}
           />
         )}
 
@@ -999,7 +991,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               }))
             }
             onToggleConnection={(fromPinId, toPinId) => {
-              soundEngine.playConnect();
+              const hasLink = state.connections.some(
+                (c) =>
+                  (c.fromPinId === fromPinId && c.toPinId === toPinId) ||
+                  (c.fromPinId === toPinId && c.toPinId === fromPinId)
+              );
+              if (hasLink) soundEngine.playDisconnect();
+              else soundEngine.playConnect();
               setState((prev) => {
                 const existing = prev.connections.find(
                   (c) =>
@@ -1115,10 +1113,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           inert={covered}
           kicker="Email about this case"
           subject={midweekEvent.email.subject}
-          onRead={() => {
-            soundEngine.playSheetOpen();
-            setReadingEmail('midweek');
-          }}
+          onRead={() => setReadingEmail('midweek')}
           // The investigation log can open it again.
           onDismiss={() => setState((prev) => ({ ...prev, midweek: 'read' }))}
         />
@@ -1130,10 +1125,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             inert={covered}
             kicker="Email about an earlier case"
             subject={aftermathNews.subject}
-            onRead={() => {
-              soundEngine.playSheetOpen();
-              setReadingEmail('aftermath');
-            }}
+            onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
             onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}
           />
@@ -1306,8 +1298,8 @@ export const App: React.FC = () => {
     saveSettings(next);
     // The engravings print again at their new sharpness.
     if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
-    if (patch.soundOn) soundEngine.playSoundEnabledChime();
-    if (patch.volume) soundEngine.playGlassTap();
+    if (patch.soundOn) soundEngine.playSoundReady();
+    if (patch.volume) soundEngine.playVolumeCheck();
   };
 
   const showCase = (next: CaseSummary) => {
@@ -1320,14 +1312,13 @@ export const App: React.FC = () => {
   };
 
   const openCase = (next: CaseSummary) => {
-    soundEngine.playGlassTap();
+    soundEngine.playSheetOpen('card');
     showCase(next);
   };
 
   const handleChooseCase = (next: CaseSummary) => {
     const folder = prefersReducedMotion() ? null : liftFolder(next);
     if (!folder) return openCase(next);
-    soundEngine.playGlassTap();
     // The download starts now. If it fails, the case page asks again and says so.
     loadCase(next.id).catch(() => undefined);
     setFolderIsOpen(false);
@@ -1343,7 +1334,7 @@ export const App: React.FC = () => {
 
   const handleShowCases = () => {
     setOpeningFolder(null);
-    soundEngine.playGlassTap();
+    soundEngine.playControlTap();
     clearActiveCaseId();
     setBadLink(false);
     setActive(null);

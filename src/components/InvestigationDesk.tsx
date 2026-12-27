@@ -27,6 +27,10 @@ interface InvestigationDeskProps {
   onReadEmail: () => void;
 }
 
+const FILE_ARRIVE_DURATION_MS = 560;
+const FILE_ARRIVE_CONTACT_OFFSET = 0.76;
+const FILE_ARRIVE_CONTACT_MS = Math.round(FILE_ARRIVE_DURATION_MS * FILE_ARRIVE_CONTACT_OFFSET);
+
 export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
@@ -78,7 +82,10 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     if (paper && paper.getBoundingClientRect().bottom > 0) {
       paper.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
-    if (!paper || prefersReducedMotion()) return;
+    if (!paper || prefersReducedMotion()) {
+      if (prefersReducedMotion()) soundEngine.playFileArrives();
+      return;
+    }
     const to = paper.getBoundingClientRect();
     const x = request.from.left - to.left;
     const y = request.from.top - to.top;
@@ -86,19 +93,30 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     const flight = paper.animate?.(
       [
         { transform: `translate(${x}px, ${y}px) rotate(-6deg)`, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
-        { transform: 'translateY(8px) scale(1.04, 0.95) rotate(1deg)', offset: 0.76 },
+        {
+          transform: 'translateY(8px) scale(1.04, 0.95) rotate(1deg)',
+          offset: FILE_ARRIVE_CONTACT_OFFSET,
+        },
         { transform: 'none' },
       ],
-      560
+      FILE_ARRIVE_DURATION_MS
     );
     const land = () => {
       paper.style.zIndex = '';
     };
-    if (!flight) return land();
-    const landing = window.setTimeout(() => soundEngine.playCardDrop(), 420);
+    if (!flight) {
+      soundEngine.playFileArrives();
+      return land();
+    }
+    const landing = soundEngine.scheduleOnAnimation(
+      flight,
+      FILE_ARRIVE_CONTACT_MS,
+      () => soundEngine.playFileArrives(),
+      'InvestigationDesk:file-arrives'
+    );
     flight.onfinish = land;
     return () => {
-      window.clearTimeout(landing);
+      landing.cancel();
       flight.cancel();
       land();
     };

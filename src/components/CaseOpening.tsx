@@ -1,6 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { CaseSummary } from '../engine/caseSummary';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
+import { prefersReducedMotion } from '../engine/motion';
 import { CoverPicture } from './CoverPicture';
 
 export interface OpeningFolder {
@@ -79,14 +80,29 @@ interface CaseOpeningProps {
  * missing piece, and comes to rest at the brief behind it. Any click or key skips it.
  */
 export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDark, onDone }) => {
+  const folderHandleRef = useRef<ScheduledCue | null>(null);
+  const doneRef = useRef(false);
+
+  const skipOpening = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    folderHandleRef.current?.cancel();
+    folderHandleRef.current = null;
+    soundEngine.playSheetOpen('card');
+    onDone();
+  }, [onDone]);
   useEffect(() => {
     // A held Enter key repeats after it picks the case, so repeats do not skip.
     const skip = (e: KeyboardEvent) => {
-      if (!e.repeat) onDone();
+      if (!e.repeat) skipOpening();
     };
     window.addEventListener('keydown', skip);
-    return () => window.removeEventListener('keydown', skip);
-  }, [onDone]);
+    return () => {
+      window.removeEventListener('keydown', skip);
+      folderHandleRef.current?.cancel();
+      folderHandleRef.current = null;
+    };
+  }, [skipOpening]);
 
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -109,13 +125,23 @@ export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDar
       ref={room}
       className={`case-opening ${isReady ? 'is-ready' : ''}`}
       aria-hidden="true"
-      onClick={onDone}
+      onClick={skipOpening}
       onAnimationStart={(e) => {
-        if (e.animationName === 'case-opening-camera') soundEngine.playFolderOpen();
+        if (e.animationName !== 'case-opening-camera' || prefersReducedMotion()) return;
+        folderHandleRef.current?.cancel();
+        folderHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+          e,
+          0,
+          () => soundEngine.playFolderOpen(),
+          'CaseOpening:camera'
+        );
       }}
       onAnimationEnd={(e) => {
         if (e.animationName === 'case-opening-dark') onDark();
-        if (e.animationName === 'case-opening-camera') onDone();
+        if (e.animationName === 'case-opening-camera' && !doneRef.current) {
+          doneRef.current = true;
+          onDone();
+        }
       }}
       style={
         {

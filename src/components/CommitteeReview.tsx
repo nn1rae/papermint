@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { soundEngine } from '../engine/audio';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_FINDING_POINTS } from '../engine/evaluator';
-import { prefersReducedMotion } from '../engine/motion';
+import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { tipLight } from '../engine/shine';
 import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
 import { Claim } from './Claim';
@@ -57,6 +57,14 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   const isLast = idx === state.findings.length - 1;
   const isVoid = stamped && kind === 'caught';
 
+  const stampHandleRef = useRef<ScheduledCue | null>(null);
+  const playOutcomeStamp = (outcome: keyof typeof OUTCOMES, reduced: boolean) => {
+    if (outcome === 'accused') soundEngine.playFindingRejected();
+    else if (outcome === 'duplicate') soundEngine.playFindingRepeated();
+    else if (outcome === 'caught') soundEngine.playClaimVoided(reduced);
+    else soundEngine.playCommitteeStamp();
+  };
+
   useEffect(() => {
     window.scrollTo(0, 0);
     if (stamped) return;
@@ -66,13 +74,16 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
 
   useEffect(() => {
     if (!stamped) return;
-    if (kind === 'accused') soundEngine.playFindingRejected();
-    else if (kind === 'duplicate') soundEngine.playFindingRepeated();
-    else soundEngine.playSealReport();
+    if (prefersReducedMotion()) {
+      playOutcomeStamp(kind, true);
+    }
     if (kind === 'caught') {
-      soundEngine.playFindingSaved();
       tipLight(2);
     }
+    return () => {
+      stampHandleRef.current?.cancel();
+      stampHandleRef.current = null;
+    };
   }, [idx, stamped, kind]);
 
   const next = () => {
@@ -133,6 +144,16 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
             <>
               <span
                 className={`ink${kind === 'duplicate' ? ' ink--dull' : ''} review__stamp review__stamp--${kind}`}
+                onAnimationStart={(e) => {
+                  if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
+                  stampHandleRef.current?.cancel();
+                  stampHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+                    e,
+                    SCORE_STAMP_CONTACT_MS,
+                    () => playOutcomeStamp(kind, false),
+                    `CommitteeReview:${kind}`
+                  );
+                }}
               >
                 {OUTCOMES[kind].stamp}
               </span>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { findFriends, FRIENDS, loadMet, saveMet } from '../engine/friends';
 import { prefersReducedMotion } from '../engine/motion';
 import { findSecret } from '../engine/secrets';
@@ -117,6 +117,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
     let last = 0;
     let calm = 0;
     let lastKnock = 0;
+    const pendingAudio: ScheduledCue[] = [];
 
     const draw = () => {
       const still = prefersReducedMotion();
@@ -128,7 +129,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
 
     const react = (hits: Hit[]) => {
       for (const { a, b, speed } of hits) {
-        if (speed > 1.5 && performance.now() - lastKnock > 70) {
+        if (speed > 1.5 && performance.now() - lastKnock > 85) {
           lastKnock = performance.now();
           soundEngine.playKnock(speed / 11);
         }
@@ -137,14 +138,14 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
         touched.current.delete(a.id);
         touched.current.delete(b.id);
         soundEngine.playSouvenir(SOUVENIRS[a.id].sound);
-        soundEngine.playSouvenir(SOUVENIRS[b.id].sound);
+        pendingAudio.push(soundEngine.schedule(70, () => soundEngine.playSouvenir(SOUVENIRS[b.id].sound)));
         setOpenIds((ids) => [...new Set([...ids, a.id, b.id])]);
         setLine(friends.text);
         const known = loadMet();
         if (known.includes(friends.id)) continue;
         saveMet([...known, friends.id]);
         setMet(loadMet());
-        soundEngine.playSoundEnabledChime();
+        pendingAudio.push(soundEngine.schedule(150, () => soundEngine.playSecretFound()));
         const at = list.getBoundingClientRect();
         emitMintBurst(at.left + (a.x + a.w / 2 + b.x + b.w / 2) / 2, at.top + Math.min(a.y, b.y), 'spark');
       }
@@ -201,6 +202,8 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      for (const h of pendingAudio) h.cancel();
+      pendingAudio.length = 0;
     };
   }, [ownedKey]);
 
@@ -260,7 +263,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
                 if (!moved) {
                   if (Math.hypot(e.clientX - x, e.clientY - y) < 5) return;
                   grip.current.moved = true;
-                  soundEngine.playCardPickup();
+                  soundEngine.playSouvenirPickup();
                 }
                 touched.current.add(id);
                 thing.held = { x: e.clientX + dx, y: e.clientY + dy };

@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PaperMint — Sound Bench</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        --bg: #0c1220;
+        --panel: #131b2e;
+        --panel-2: #18233b;
+        --border: #263556;
+        --border-strong: #394e7a;
+        --ink: #e8ecf4;
+        --muted: #93a3c2;
+        --gold: #d9b25f;
+        --gold-dim: rgba(217, 178, 95, 0.16);
+        --violet: #9d7be8;
+        --violet-dim: rgba(157, 123, 232, 0.18);
+        --ok: #5bc489;
+        --warn: #e6a94b;
+        --bad: #e8636b;
+        --mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      button,
+      input {
+        font-family: inherit;
+        font-size: inherit;
+        color: inherit;
+      }
+
+      button {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 5px 10px;
+        cursor: pointer;
+        transition: background 0.12s ease, border-color 0.12s ease;
+      }
+
+      button:hover:not(:disabled) {
+        background: #213050;
+        border-color: var(--border-strong);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.active {
+        background: var(--violet-dim);
+        border-color: var(--violet);
+        color: #f3eeff;
+      }
+
+      button.active-gold {
+        background: var(--gold-dim);
+        border-color: var(--gold);
+        color: #fff4d6;
+      }
+
+      button.verdict-keep.active {
+        background: rgba(91, 196, 137, 0.2);
+        border-color: var(--ok);
+        color: #c8f5dc;
+      }
+
+      button.verdict-change.active {
+        background: rgba(230, 169, 75, 0.2);
+        border-color: var(--warn);
+        color: #fde4b4;
+      }
+
+      button.verdict-wrong.active {
+        background: rgba(232, 99, 107, 0.22);
+        border-color: var(--bad);
+        color: #ffd0d3;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(12, 18, 32, 0.96);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-right: auto;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--gold);
+      }
+
+      .status-pill {
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--muted);
+      }
+
+      .status-pill.ok {
+        border-color: var(--ok);
+        color: #aef0cb;
+      }
+
+      .status-pill.fail {
+        border-color: var(--bad);
+        background: rgba(232, 99, 107, 0.16);
+        color: #ffc2c6;
+      }
+
+      .toolbar-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 6px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--panel);
+      }
+
+      .toolbar-group label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--muted);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .kbd {
+        font-family: var(--mono);
+        font-size: 10px;
+        padding: 1px 4px;
+        border: 1px solid var(--border-strong);
+        border-radius: 3px;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 410px;
+        gap: 14px;
+        padding: 14px 16px 40px;
+        align-items: start;
+      }
+
+      @media (max-width: 1180px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .inspector {
+          position: static !important;
+          order: -1;
+        }
+      }
+
+      .scenes-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+      }
+
+      .scenes-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+
+      .scenes-head h2 {
+        margin: 0;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--gold);
+      }
+
+      .scenes-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .scene-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .scene-btn .dur {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .tier-section {
+        margin-bottom: 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+
+      .tier-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 8px 12px;
+        background: var(--panel-2);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .tier-header h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .tier-header .target {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--gold);
+      }
+
+      .cue-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .cue-table th {
+        text-align: left;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        padding: 6px 6px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(12, 18, 32, 0.35);
+        white-space: nowrap;
+      }
+
+      .cue-table th.num,
+      .cue-table td.num {
+        text-align: right;
+        font-family: var(--mono);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .cue-row {
+        border-bottom: 1px solid rgba(38, 53, 86, 0.55);
+        cursor: pointer;
+        transition: background 0.1s ease;
+      }
+
+      .cue-row:last-child {
+        border-bottom: none;
+      }
+
+      .cue-row:hover {
+        background: rgba(157, 123, 232, 0.07);
+      }
+
+      .cue-row.selected {
+        background: rgba(157, 123, 232, 0.14);
+      }
+
+      .cue-row.failed {
+        background: rgba(232, 99, 107, 0.14);
+      }
+
+      .cue-row td {
+        padding: 5px 6px;
+        vertical-align: middle;
+      }
+
+      .play-cell {
+        white-space: nowrap;
+        width: 1%;
+      }
+
+      .play-cell button {
+        padding: 3px 7px;
+        font-size: 11px;
+        margin-right: 3px;
+      }
+
+      .cue-name {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .step-badge {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #0b101d;
+        background: var(--gold);
+        border-radius: 3px;
+        padding: 1px 4px;
+      }
+
+      .cue-desc {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      .fail-badge {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: #ffd0d3;
+        background: rgba(232, 99, 107, 0.28);
+        border: 1px solid var(--bad);
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
+
+      .feedback-cell {
+        white-space: nowrap;
+      }
+
+      .verdict-group {
+        display: inline-flex;
+        gap: 3px;
+        margin-right: 5px;
+      }
+
+      .verdict-group button {
+        padding: 2px 6px;
+        font-size: 11px;
+      }
+
+      .ab-group {
+        display: inline-flex;
+        gap: 2px;
+        margin-right: 5px;
+      }
+
+      .ab-group button {
+        padding: 2px 6px;
+        font-size: 11px;
+        font-family: var(--mono);
+      }
+
+      .note-input {
+        width: 100px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 3px 6px;
+        font-size: 11px;
+        color: var(--ink);
+      }
+
+      .note-input:focus {
+        outline: none;
+        border-color: var(--violet);
+      }
+
+      .inspector {
+        position: sticky;
+        top: 62px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .inspector-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .inspector-title {
+        font-family: var(--mono);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--gold);
+        margin: 0;
+      }
+
+      .inspector-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .inspector-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .canvas-box {
+        background: #080d18;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px;
+      }
+
+      .canvas-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        font-family: var(--mono);
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 3px;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .metric-tile {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+
+      .metric-tile .k {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+
+      .metric-tile .v {
+        font-family: var(--mono);
+        font-size: 13.5px;
+        font-weight: 700;
+        margin-top: 2px;
+        color: var(--ink);
+      }
+
+      .metric-tile .sub {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .targets-box {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 7px 9px;
+        background: rgba(12, 18, 32, 0.55);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .targets-box table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        margin-top: 4px;
+      }
+
+      .targets-box th,
+      .targets-box td {
+        text-align: left;
+        padding: 2px 4px;
+        border-top: 1px solid rgba(38, 53, 86, 0.5);
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        background: #1c2947;
+        border: 1px solid var(--gold);
+        color: var(--ink);
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        z-index: 40;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease;
+      }
+
+      .toast.show {
+        opacity: 1;
+      }
+
+      dialog.export-dialog {
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        width: min(680px, 92vw);
+        padding: 14px;
+      }
+
+      dialog.export-dialog::backdrop {
+        background: rgba(5, 8, 15, 0.72);
+      }
+
+      dialog.export-dialog textarea {
+        width: 100%;
+        height: 280px;
+        background: var(--bg);
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 8px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>PaperMint Sound Bench</h1>
+        <span id="bench-status" class="status-pill">Measuring…</span>
+      </div>
+
+      <div class="toolbar-group" aria-label="Monitoring">
+        <button id="btn-small-speaker" type="button" title="High-pass 250 Hz, mono (S)">
+          Small speaker <span class="kbd">S</span>
+        </button>
+        <button id="btn-room" type="button" title="Play live room behind cues (M)">
+          Room: Off <span class="kbd">M</span>
+        </button>
+        <button id="btn-urgency" type="button" title="Toggle room clock urgency">
+          Clock: Calm
+        </button>
+      </div>
+
+      <div class="toolbar-group" aria-label="Actions">
+        <button id="btn-filter-step4" type="button" title="Show only the 8 Step 4 cues">
+          Filter: All cues
+        </button>
+        <button id="btn-stop" type="button" title="Stop playback (Esc)">
+          Stop <span class="kbd">Esc</span>
+        </button>
+        <button id="btn-remeasure" type="button">Re-measure (5×)</button>
+        <button id="btn-copy" type="button" class="active-gold">Copy feedback</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="left-col">
+        <div class="scenes-card">
+          <div class="scenes-head">
+            <h2>Scenes (real timing) &amp; Stress Test</h2>
+            <span style="font-size: 11px; color: var(--muted)">
+              Click to play &amp; inspect · Shortcuts: <span class="kbd">Space</span> play
+              <span class="kbd">R</span> ×8
+              <span class="kbd">S</span> speaker
+              <span class="kbd">M</span> room
+            </span>
+          </div>
+          <div id="scenes-list" class="scenes-grid"></div>
+          <div
+            style="
+              margin-top: 8px;
+              padding-top: 8px;
+              border-top: 1px solid var(--border);
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 8px;
+            "
+          >
+            <button id="btn-stress" type="button" class="active-gold">
+              Run 60 cues / 2 s stress test
+            </button>
+            <span id="stress-result" class="status-pill">Not run yet</span>
+          </div>
+        </div>
+
+        <div id="tiers-root"></div>
+      </section>
+
+      <aside class="inspector" aria-label="Cue inspector">
+        <div class="inspector-head">
+          <div>
+            <h2 id="insp-title" class="inspector-title">Select a cue</h2>
+            <div id="insp-desc" class="inspector-sub">Click any cue or scene to play and inspect.</div>
+          </div>
+          <span id="insp-renders" class="status-pill">—</span>
+        </div>
+
+        <div class="inspector-actions">
+          <button id="insp-play" type="button">▶ Play <span class="kbd">Space</span></button>
+          <button id="insp-play8" type="button">×8 Variation <span class="kbd">R</span></button>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-label">
+            <span>Waveform (loudest of 5 offline renders)</span>
+            <span id="wave-meta">—</span>
+          </div>
+          <canvas id="wave-canvas" width="400" height="118"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-label">
+            <span>Spectrogram (log 40 Hz – 18 kHz · 60 dB range)</span>
+            <span id="spec-meta">—</span>
+          </div>
+          <canvas id="spec-canvas" width="400" height="186"></canvas>
+        </div>
+
+        <div id="insp-metrics" class="metrics-grid"></div>
+
+        <div class="targets-box">
+          <div><strong>Starting targets (Tiers 1 &amp; 2, brief §7)</strong></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>1st peak</th>
+                <th>Decay</th>
+                <th>&lt;200 Hz</th>
+                <th>Centroid</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Claim</td>
+                <td>&lt;10 ms</td>
+                <td>0.5–1.5 s</td>
+                <td>&lt;1%</td>
+                <td>3–7 kHz</td>
+              </tr>
+              <tr>
+                <td>Proof hit</td>
+                <td>&lt;3 ms</td>
+                <td>60–200 ms</td>
+                <td>25–50%</td>
+                <td>0.3–1.2 kHz</td>
+              </tr>
+              <tr>
+                <td>Paper</td>
+                <td>&lt;5 ms</td>
+                <td>100–350 ms</td>
+                <td>&lt;5%</td>
+                <td>2–5 kHz</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="export-dialog" class="export-dialog">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <strong>Sound bench feedback (ready to paste into chat)</strong>
+        <button id="export-close" type="button">Close</button>
+      </div>
+      <textarea id="export-text" readonly></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 6px">
+        <button id="export-copy-again" type="button" class="active-gold">Copy to clipboard</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/dev/soundBench.ts"></script>
+  </body>
+</html>

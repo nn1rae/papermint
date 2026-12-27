@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { DESK_TOOLS, formatPounds, readCareerStep, STRING_PAY } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
@@ -17,7 +17,7 @@ import {
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
-import { prefersReducedMotion } from '../engine/motion';
+import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
@@ -173,15 +173,21 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   const { copied, copy } = useCopyText();
 
-  // The score counts up in time with the rising ticks, then the committee stamps it.
+  const stampHandleRef = useRef<ScheduledCue | null>(null);
+
+  // The score counts up in time with the clicks, then the committee stamps it.
+  // Under reduced motion, skip the count-up ticks and play only the final stamp once.
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      soundEngine.playScoreStamp();
+      return;
+    }
     const timers: number[] = [];
     const steps = Math.min(8, Math.max(4, caught.length + 3));
     for (let i = 0; i < steps; i++) {
       timers.push(
         window.setTimeout(() => {
           soundEngine.playScoreEscalationTick(i);
-          if (prefersReducedMotion()) return;
           setShownScore(Math.round((normalizedScore * (i + 1)) / steps));
         }, 90 + i * 85)
       );
@@ -189,11 +195,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     timers.push(
       window.setTimeout(() => {
         setStamped(true);
-        soundEngine.playSealReport();
       }, 90 + steps * 85 + 160)
     );
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
+      stampHandleRef.current?.cancel();
+      stampHandleRef.current = null;
     };
   }, [caught.length, normalizedScore]);
 
@@ -266,6 +273,16 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <span
             className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
             aria-hidden="true"
+            onAnimationStart={(e) => {
+              if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
+              stampHandleRef.current?.cancel();
+              stampHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+                e,
+                SCORE_STAMP_CONTACT_MS,
+                () => soundEngine.playScoreStamp(),
+                'DebriefScreen:score-stamp'
+              );
+            }}
           >
             {scoreGrade(normalizedScore)}
           </span>

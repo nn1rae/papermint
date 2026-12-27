@@ -108,7 +108,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             <button
               type="button"
               onClick={() => {
-                soundEngine.playSheetOpen();
                 setReadingId(caseDef.id);
                 markAftermathRead(caseDef.id);
                 setInbox(readInbox(cases));

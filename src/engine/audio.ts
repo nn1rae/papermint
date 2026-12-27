@@ -1,769 +1,1588 @@
 /// <reference types="vite/client" />
 import rainUrl from '../assets/sounds/rain-on-window.m4a';
+import { BufferBank, getWhiteNoise, type LayerBufferSpec } from './audio/buffers';
+import {
+  cardFlexSpec,
+  foilGlideSpec,
+  playClaimStripLand as playCoreClaimStripLand,
+  playClaimVoided as playCoreClaimVoided,
+  playFileClose as playCoreFileClose,
+  playFileOpen as playCoreFileOpen,
+  playHologramTip as playCoreHologramTip,
+  playPinLine as playCorePinLine,
+  playProofStripLand as playCoreProofStripLand,
+  playVerdictStamp as playCoreVerdictStamp,
+  proofBody,
+  wetInkSmackSpec,
+} from './audio/coreCues';
+import { AudioGraph, type SpaceMode } from './audio/graph';
+import {
+  fadeEnd,
+  filterBiquad,
+  materials as M,
+  normalizePeak,
+  RecipeContext,
+  type SpeedContour,
+} from './audio/materials';
+import { VariantPicker, type Tier } from './audio/variation';
+import { VoiceHandle, type VoiceStats } from './audio/voices';
+
 /** What a file feels like in the hand. */
 export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
+export type RoomLight = 'morning' | 'noon' | 'evening';
+export type SouvenirSound =
+  | 'bell'
+  | 'coin'
+  | 'drip'
+  | 'metal'
+  | 'soft'
+  | 'spark'
+  | 'squeak'
+  | 'tick'
+  | 'whoosh'
+  | 'wood';
 
-/** What a souvenir sounds like: from, to (Hz), length (s), wave, loudness, and how much air is in it. */
-const SOUVENIR_SOUNDS = {
-  bell: [1568, 1560, 0.9, 'sine', 0.22, 0],
-  coin: [2300, 2900, 0.16, 'triangle', 0.16, 0.2],
-  drip: [520, 1500, 0.11, 'sine', 0.3, 0],
-  metal: [920, 880, 0.35, 'triangle', 0.2, 0.15],
-  soft: [190, 120, 0.12, 'sine', 0.35, 0.12],
-  spark: [110, 116, 0.4, 'sawtooth', 0.07, 0.1],
-  squeak: [880, 1500, 0.16, 'triangle', 0.18, 0],
-  tick: [1250, 900, 0.04, 'sine', 0.25, 0.4],
-  whoosh: [240, 520, 0.22, 'sine', 0.08, 0.35],
-  wood: [310, 210, 0.09, 'sine', 0.4, 0.3],
-} as const;
-export type SouvenirSound = keyof typeof SOUVENIR_SOUNDS;
+export interface CueOptions {
+  tier: Tier;
+  space?: SpaceMode;
+  duck?: boolean;
+  duckAt?: number;
+  duckHold?: number;
+}
+
+export interface ScheduledCue {
+  cancel: () => void;
+}
+
+export interface ScheduledTimingRecord {
+  cueId: string;
+  label?: string;
+  delayMs: number;
+  ctxNow: number;
+  scheduledCtxTime: number;
+  outputLatency: number;
+  latencyComp: number;
+  scheduledAtPerfMs: number;
+  heardPerfMs: number;
+  contactPerfMs?: number;
+}
+
+const MAX_LATENCY_COMP_S = 0.03;
+
+const ROOM_LIGHT_CFG: Record<RoomLight, { airHz: number; airGain: number; radGain: number; rainHz: number }> = {
+  morning: { airHz: 230, airGain: 0.044, radGain: 0.015, rainHz: 2800 },
+  noon: { airHz: 175, airGain: 0.038, radGain: 0.005, rainHz: 2500 },
+  evening: { airHz: 128, airGain: 0.042, radGain: 0.018, rainHz: 1950 },
+};
+
+// Compact internal material spec builders (preserve identical buffer keys & DSP)
+const pc = (stock: Paper, force: number) => M.paper.contact({ stock, force });
+const pb = (stock: Paper, duration: number, contour: SpeedContour = 'fast-start', freqHz?: number, density?: number) =>
+  M.paper.body({ stock, duration, contour, freqHz, density });
+const pt = (stock: Paper, duration: number) => M.paper.tail({ stock, duration });
+const wc = (force: number, freqHz: number) => M.wood.contact({ force, freqHz });
+const wb = (baseHz: number, decay: number, force: number) => M.wood.body({ baseHz, decay, force });
+const rc = (force: number, wet = false) => M.rubber.contact({ force, wet });
+const mc = (force: number, freqHz: number) => M.metal.contact({ force, freqHz });
+const mb = (baseHz: number, decay: number, force: number) => M.metal.body({ baseHz, decay, force });
+const fc = (force: number) => M.felt.contact({ force });
+const fb = (decay: number, force: number) => M.felt.body({ decay, force });
+const ft = (duration: number) => M.felt.tail({ duration });
 
 /**
- * Procedural cozy + tactile Web Audio foley engine for PaperMint.
- * Inspired by Stardew Valley (randomized pitch variation & material foley)
- * and Balatro (snappy card-shuffle ticks, spring snaps & pitch-escalating chimes).
- * On by default (choice persisted in localStorage). The rain is the only recording.
+ * Precomputed warm, desk-coupled dry pen-on-heavy-paper stroke buffer (ticks, circles, fast notes).
+ * Combines woody desk-under-paper body (300-1000 Hz) with coarse, dry paper-tooth nib grit
+ * (1.2-2.9 kHz, rolled off above 3.3 kHz so it is never sharp, sandy, or metallic-rattling).
+ */
+function penStrokeSpec(
+  key: string,
+  durS: number,
+  shape: 'tick' | 'circle' | 'word',
+  gritHz: number
+): LayerBufferSpec {
+  return {
+    key: `pen-desk:${key}`,
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const len = Math.max(64, Math.round(durS * sr));
+      const body = new Float32Array(len);
+      const grit = new Float32Array(len);
+      const twoPi = Math.PI * 2;
+
+      // Hand speed & downward pressure onto the wood desk (0..1)
+      const profile = (u: number): [speed: number, press: number, lift: number] => {
+        if (shape === 'tick') {
+          // Two-beat 'kr-KRRK' checkmark: firm short downstroke -> brief pivot -> brisker brighter upstroke
+          if (u < 0.34) {
+            const p = u / 0.34;
+            const e = Math.sin(Math.pow(p, 0.55) * Math.PI);
+            return [0.5 + 0.55 * e, 0.95 * e, 0];
+          }
+          if (u < 0.44) return [0.06, 0.1, 0];
+          const p = (u - 0.44) / 0.56;
+          const e = Math.sin(Math.pow(p, 0.58) * Math.PI);
+          return [0.65 + 0.85 * e, 1.0 * e, 1];
+        }
+        if (shape === 'circle') {
+          // Continuous oval loop: two warm gritty arcs around the box, lifting cleanly at the end
+          const env = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.14);
+          const arc = 0.5 + 0.5 * Math.sin(twoPi * 1.85 * u - 0.45);
+          return [(0.52 + 0.62 * arc) * env, (0.7 + 0.35 * (1 - arc)) * env, u > 0.5 ? 0.7 : 0.2];
+        }
+        // 'word': quick shorthand stroke with firm start and clean release
+        const e = Math.sin(Math.pow(u, 0.62) * Math.PI);
+        return [0.55 + 0.75 * e, 0.85 * e, u];
+      };
+
+      // 1. Warm desk-coupled scrape body (gives real hand-and-paper weight on a solid wood desk)
+      let rough = 0.75;
+      let lp = 0;
+      const aRough = 1 - Math.exp((-twoPi * 85) / sr);
+      const aLp = 1 - Math.exp((-twoPi * 1200) / sr);
+      for (let i = 0; i < len; i++) {
+        const u = i / len;
+        const [spd, press] = profile(u);
+        const w = rng() * 2 - 1;
+        rough += aRough * (0.45 + 1.1 * rng() - rough);
+        lp += aLp * (w - lp);
+        body[i] = lp * rough * press * (0.55 + 0.45 * spd);
+      }
+
+      // 2. Coarse, organic dry paper-tooth nib scrapes (95-175/s uneven damped bursts — tactile grit, no sine pings)
+      let t = 0.002;
+      const baseRate = shape === 'tick' ? 145 : shape === 'circle' ? 135 : 150;
+      while (t < durS - 0.004) {
+        const u = t / durS;
+        const [spd, press, lift] = profile(u);
+        const rate = Math.max(30, baseRate * (0.45 + 0.9 * spd));
+        t += Math.max(0.0018, -Math.log(Math.max(1e-4, 1 - rng())) / rate);
+        if (t >= durS - 0.004) break;
+        if (press < 0.12) continue;
+        const gMs = 1.4 + rng() * 2.1;
+        const gLen = Math.max(8, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.28 + 0.72 * Math.pow(rng(), 1.5)) * press * (0.6 + 0.5 * spd) * (0.88 + 0.28 * lift);
+        const tau = (gMs / 1000) * 0.42;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          const env = Math.exp(-(i / sr) / tau);
+          grit[idx + i] += (rng() * 2 - 1) * amp * env;
+        }
+      }
+
+      // Subtle dry pen-tip touch onto paper/desk at downstroke & pivot
+      const addDeskTouch = (atS: number, amp: number) => {
+        const start = Math.floor(atS * sr);
+        const nLen = Math.round(0.005 * sr);
+        for (let i = 0; i < nLen && start + i < len; i++) {
+          const e = Math.exp(-(i / sr) / 0.0016);
+          body[start + i] += (rng() * 2 - 1) * amp * 0.65 * e;
+          grit[start + i] += (rng() * 2 - 1) * amp * 0.55 * e;
+        }
+      };
+      addDeskTouch(0, 0.85);
+      if (shape === 'tick') addDeskTouch(durS * 0.44, 0.72);
+
+      // Shape Body into warm woody-paper desk resonance (320-1150 Hz)
+      filterBiquad(body, sr, 'bandpass', 680, 0.85);
+      filterBiquad(body, sr, 'highpass', 260, Math.SQRT1_2);
+
+      // Shape Grit into dry, crisp mid-high nib bite (1.2-3.9 kHz, subtle crisp edge without shrillness)
+      filterBiquad(grit, sr, 'bandpass', gritHz, 1.0);
+      filterBiquad(grit, sr, 'highpass', 1150, Math.SQRT1_2);
+      filterBiquad(grit, sr, 'lowpass', 4700, 0.72);
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) {
+        out[i] = body[i] * 0.46 + grit[i] * 0.96;
+      }
+      filterBiquad(out, sr, 'lowpass', 4600, 0.72);
+      filterBiquad(out, sr, 'highpass', 240, Math.SQRT1_2);
+      fadeEnd(out, sr, 7);
+      return normalizePeak(out, 0.92);
+    },
+  };
+}
+
+/** Precomputed 5-variant whisper grain cloud for high-repeat hover/typing/intake cues. */
+function whisperSpec(key: string, durS: number, density: number, freqHz: number, q: number): LayerBufferSpec {
+  return {
+    key: `whisper:${key}`,
+    variants: 5,
+    build: (sr, _v, rng) => {
+      const len = Math.max(32, Math.round(durS * sr));
+      const out = new Float32Array(len);
+      let t = 0.001;
+      const maxGap = Math.max(0.006, durS * 0.28);
+      while (t < durS - 0.002) {
+        const spd = 0.35 + 0.65 * Math.sin((t / durS) * Math.PI);
+        const gap = Math.min(maxGap, Math.max(0.0012, -Math.log(Math.max(1e-4, 1 - rng())) / (density * spd)));
+        t += gap;
+        if (t >= durS - 0.002) break;
+        const gLen = Math.max(4, Math.round(((1.1 + rng() * 1.4) / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.14 + 0.86 * Math.pow(rng(), 2.1)) * spd;
+        const tau = (gLen / sr) * 0.36;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          out[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+      filterBiquad(out, sr, 'bandpass', freqHz * (0.9 + rng() * 0.2), q);
+      filterBiquad(out, sr, 'highpass', 380, Math.SQRT1_2);
+      fadeEnd(out, sr, 4);
+      return normalizePeak(out, 0.88);
+    },
+  };
+}
+
+/** Precomputed 2.1 s office-cat purr (4 slow dry low-frequency breaths in one buffer). */
+function purrSpec(): LayerBufferSpec {
+  return {
+    key: 'office:cat-purr',
+    variants: 3,
+    build: (sr, _v, rng) => {
+      const dur = 2.08;
+      const len = Math.round(dur * sr);
+      const out = new Float32Array(len);
+      const purrHz = 24.5 + rng() * 2.5;
+      const breathHz = 4 / dur;
+      let ph = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const env = Math.min(1, t / 0.08) * Math.min(1, (dur - t) / 0.14);
+        const breath = 0.28 + 0.72 * Math.pow(Math.abs(Math.sin(Math.PI * breathHz * t)), 1.3);
+        const pulse = 0.5 + 0.5 * Math.sin(Math.PI * 2 * purrHz * t);
+        ph += (Math.PI * 2 * (76 + 14 * pulse)) / sr;
+        out[i] = (Math.sin(ph) * 0.32 + (rng() * 2 - 1) * (0.35 + 0.65 * pulse * pulse) * 0.68) * breath * env;
+      }
+      filterBiquad(out, sr, 'lowpass', 320, 0.9);
+      filterBiquad(out, sr, 'highpass', 55, Math.SQRT1_2);
+      fadeEnd(out, sr, 24);
+      return normalizePeak(out, 0.85);
+    },
+  };
+}
+
+const graphsByBus = new WeakMap<AudioNode, AudioGraph>();
+
+/**
+ * Procedural Web Audio engine for PaperMint.
+ * Routes all cues through 4 tier buses, parallel stereo room send, Tier 1 ducking,
+ * safety limiter, precomputed non-repeating buffers, 16-voice / 3-per-cue voice pool,
+ * and quadratic volume scaling. Rain is the only recording.
  */
 class ProceduralSoundEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
+  private graph: AudioGraph | null = null;
+  private readonly picker = new VariantPicker();
+  private readonly bank = new BufferBank(this.picker);
   private enabled = false;
   private volume = 1;
-  private lastHoverAt = 0;
-  private pinComboCount = 0;
-  private lastPinAt = 0;
+  private lastHoverAt = -Infinity;
   private unlockBound = false;
-  private lastScribbleAt = 0;
+  private lastScribbleAt = -Infinity;
+  private lastVolumeCheckAt = -Infinity;
   private ambience = false;
   private urgency = 0;
+  private light: RoomLight = 'noon';
+  private roomControls: {
+    airFilter: BiquadFilterNode;
+    airGain: GainNode;
+    radGain: GainNode;
+    rainFilter: BiquadFilterNode;
+  } | null = null;
   private stopRoom: (() => void) | null = null;
   private rainLoop: Promise<AudioBuffer> | null = null;
+  private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
+  private pending: {
+    ctx: BaseAudioContext;
+    graph: AudioGraph;
+    time: number;
+    voices: VoiceHandle[];
+    ducks: Array<() => void>;
+    delayMs: number;
+    ctxNow: number;
+    rawLatency: number;
+    comp: number;
+    perfNow: number;
+    contactPerfMs?: number;
+    label?: string;
+  } | null = null;
+
+  public at(ctx: BaseAudioContext, out: AudioNode, time: number, fn: () => void): void {
+    const prev = this.target;
+    this.target = { ctx, graph: this.resolveGraph(ctx, out), time };
+    try {
+      fn();
+    } finally {
+      this.target = prev;
+    }
+  }
+
+  public createBus(ctx: BaseAudioContext, dest: AudioNode = ctx.destination): GainNode {
+    const g = new AudioGraph(ctx, dest, this.volume);
+    graphsByBus.set(g.master, g);
+    return g.master;
+  }
+
+  public getGraphStats(bus?: AudioNode, atTime?: number): VoiceStats | null {
+    const g = bus ? graphsByBus.get(bus) : this.graph;
+    return g ? g.getStats(atTime) : null;
+  }
+
+  public resetGraphStats(bus?: AudioNode): void {
+    (bus ? graphsByBus.get(bus) : this.graph)?.resetStats();
+  }
+
+  public startRoomOn(ctx: AudioContext, out: AudioNode): () => void {
+    return this.startRoom(ctx, this.resolveGraph(ctx, out));
+  }
+
+  public playRoomSample(duration = 2.5, urgency = this.urgency, light: RoomLight = this.light): void {
+    this.withGraph((graph, now) => {
+      const { stop } = this.startRoomAir(graph.ctx, graph.roomInput, now, light);
+      stop(now + duration);
+      let tick = 1;
+      for (let t = 0.25; t < duration - 0.05; t += 1) {
+        this.scheduleClockTick(graph, graph.roomInput, now + t, tick++ % 2 === 1, urgency);
+      }
+    });
+  }
+
+  public setLight(light: RoomLight): void {
+    this.light = light;
+    if (!this.roomControls || !this.ctx) return;
+    const cfg = ROOM_LIGHT_CFG[light];
+    const now = this.ctx.currentTime;
+    const smooth = (param: AudioParam, val: number) => {
+      if (typeof param.setTargetAtTime === 'function') param.setTargetAtTime(val, now, 0.55);
+      else param.value = val;
+    };
+    smooth(this.roomControls.airFilter.frequency, cfg.airHz);
+    smooth(this.roomControls.airGain.gain, cfg.airGain);
+    smooth(this.roomControls.radGain.gain, cfg.radGain);
+    smooth(this.roomControls.rainFilter.frequency, cfg.rainHz);
+  }
 
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (enabled) {
-      this.bindGestureUnlock();
-    }
+    if (enabled) this.bindGestureUnlock();
     this.updateRoom();
   }
 
-  /** The quiet office behind the game. */
   public setAmbience(on: boolean): void {
     this.ambience = on;
     this.updateRoom();
   }
 
-  /** From 0 to 1. The clock grows clearer as the deadline comes closer. */
   public setUrgency(urgency: number): void {
     this.urgency = urgency;
   }
 
-  /** The room is only heard while sound is on, the browser allows it and the tab is in front. */
   private updateRoom(): void {
     const wanted =
       this.enabled && this.ambience && this.ctx?.state === 'running' && !document.hidden;
     if (wanted && !this.stopRoom) {
-      this.stopRoom = this.startRoom(this.ctx!, this.masterGain!);
+      this.stopRoom = this.startRoom(this.ctx!, this.graph!);
     } else if (!wanted && this.stopRoom) {
       this.stopRoom();
       this.stopRoom = null;
     }
   }
 
-  private startRoom(ctx: AudioContext, out: AudioNode): () => void {
-    const room = ctx.createGain();
-    room.gain.setValueAtTime(0, ctx.currentTime);
-    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
-    room.connect(out);
+  /** Dual coprime-rate noise loops for seamless air + subtle radiator warmth, never repeating audibly. */
+  private startRoomAir(
+    ctx: BaseAudioContext,
+    out: AudioNode,
+    startTime: number,
+    light: RoomLight = this.light
+  ): {
+    airFilter: BiquadFilterNode;
+    airGain: GainNode;
+    radGain: GainNode;
+    stop: (at: number, onStopped?: () => void) => void;
+  } {
+    const buf = getWhiteNoise(ctx);
+    const cfg = ROOM_LIGHT_CFG[light];
 
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-    const layer = (type: BiquadFilterType, freq: number, level: number) => {
-      const filter = ctx.createBiquadFilter();
-      filter.type = type;
-      filter.frequency.value = freq;
-      const gain = ctx.createGain();
-      gain.gain.value = level;
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(room);
-      return gain;
-    };
-    layer('lowpass', 170, 0.07);
-    noise.start();
+    const airA = ctx.createBufferSource();
+    airA.buffer = buf;
+    airA.loop = true;
+    const airB = ctx.createBufferSource();
+    airB.buffer = buf;
+    airB.loop = true;
+    airB.playbackRate.value = 0.731;
 
-    let second = 0;
-    const clock = window.setInterval(() => {
-      second++;
-      const now = ctx.currentTime + 0.01;
-      const level = 0.02 + this.urgency * 0.07;
-      this.playFilteredNoise(ctx, room, now, 0.012, second % 2 ? 2600 : 2100, 3, level * 2);
-      this.playTone(ctx, room, now, 0.03, second % 2 ? 1250 : 1050, 900, 'sine', level * 0.5);
-      // Every five minutes or so, a shower may pass the window.
-      if (second % 300 === 120 && Math.random() < 0.6) {
-        void this.playShower(ctx, room);
-      }
-    }, 1000);
+    const airFilter = ctx.createBiquadFilter();
+    airFilter.type = 'lowpass';
+    airFilter.frequency.value = cfg.airHz;
+    const airGain = ctx.createGain();
+    airGain.gain.value = cfg.airGain;
 
-    return () => {
-      window.clearInterval(clock);
-      const now = ctx.currentTime;
-      room.gain.cancelScheduledValues(now);
-      room.gain.setTargetAtTime(0, now, 0.15);
-      noise.stop(now + 1);
-      noise.onended = () => room.disconnect();
+    airA.connect(airFilter);
+    airB.connect(airFilter);
+    airFilter.connect(airGain);
+    airGain.connect(out);
+
+    const radSrc = ctx.createBufferSource();
+    radSrc.buffer = buf;
+    radSrc.loop = true;
+    radSrc.playbackRate.value = 0.587;
+    const radFilter = ctx.createBiquadFilter();
+    radFilter.type = 'bandpass';
+    radFilter.frequency.value = 118;
+    radFilter.Q.value = 2.4;
+    const radGain = ctx.createGain();
+    radGain.gain.value = cfg.radGain;
+
+    radSrc.connect(radFilter);
+    radFilter.connect(radGain);
+    radGain.connect(out);
+
+    const nodes: AudioNode[] = [airA, airB, airFilter, airGain, radSrc, radFilter, radGain];
+    const dur = buf.duration || 5;
+    airA.start(startTime, (Math.random() * dur) % dur);
+    airB.start(startTime, (2.37 + Math.random() * dur) % dur);
+    radSrc.start(startTime, (1.13 + Math.random() * dur) % dur);
+
+    return {
+      airFilter,
+      airGain,
+      radGain,
+      stop: (at: number, onStopped?: () => void) => {
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          airA.onended = null;
+          for (const n of nodes) {
+            try {
+              n.disconnect();
+            } catch {
+              /* ignore */
+            }
+          }
+          onStopped?.();
+        };
+        airA.onended = cleanup;
+        let stoppedOk = false;
+        for (const s of [airA, airB, radSrc]) {
+          try {
+            s.stop(at);
+            if (s === airA) stoppedOk = true;
+          } catch {
+            /* ignore */
+          }
+        }
+        if (!stoppedOk) cleanup();
+      },
     };
   }
 
-  /** One shower passes: it fades in, stays a while and fades out. The recording loads when first needed. */
-  private async playShower(ctx: AudioContext, out: AudioNode): Promise<void> {
+  private scheduleRoomVoice(
+    graph: AudioGraph,
+    dest: AudioNode,
+    id: string,
+    at: number,
+    dur: number,
+    fn: (r: RecipeContext) => void
+  ): void {
+    const v = new VoiceHandle(graph.ctx, dest, graph.pool, at);
+    const pruneNow = this.target ? at : graph.ctx.currentTime;
+    const mv = graph.pool.admit(id, 4, pruneNow, at + dur, (t, f) => v.fadeOut(t, f));
+    if (!mv) return v.release();
+    v.bind(mv);
+    fn(new RecipeContext(v, this.bank));
+    v.done();
+  }
+
+  private scheduleClockTick(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    odd: boolean,
+    urgency = this.urgency
+  ): void {
+    this.scheduleRoomVoice(graph, dest, 'room-clock', at, 0.06, (r) => {
+      const u = Math.max(0, Math.min(1, urgency));
+      const lightBoost = this.light === 'evening' ? 1.12 : this.light === 'morning' ? 0.94 : 1;
+      const lvl = (0.03 + u * 0.145) * lightBoost;
+      r.l(mc(0.34 + u * 0.44, odd ? 2900 : 2300), lvl, 0, 0.16, 0.55, odd ? 1.04 : 0.94);
+      r.l(wc(0.28 + u * 0.34, odd ? 1450 : 1200), lvl * 0.72, 0.001, 0.16, 0.55);
+    });
+  }
+
+  private startRoom(ctx: AudioContext, graph: AudioGraph): () => void {
+    let alive = true;
+    const room = ctx.createGain();
+    room.gain.setValueAtTime(0, ctx.currentTime);
+    room.gain.linearRampToValueAtTime(1, ctx.currentTime + 3);
+    room.connect(graph.roomInput);
+
+    const { airFilter, airGain, radGain, stop: stopAir } = this.startRoomAir(ctx, room, ctx.currentTime);
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'lowpass';
+    rainFilter.frequency.value = ROOM_LIGHT_CFG[this.light].rainHz;
+    rainFilter.connect(room);
+
+    const controls = { airFilter, airGain, radGain, rainFilter };
+    this.roomControls = controls;
+
+    // Gentle non-periodic air tone drift so long sessions never sound static.
+    let driftTimer = 0;
+    const scheduleDrift = () => {
+      driftTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const base = ROOM_LIGHT_CFG[this.light].airHz;
+        const targetHz = base * (0.9 + Math.random() * 0.2);
+        if (typeof airFilter.frequency.setTargetAtTime === 'function') {
+          airFilter.frequency.setTargetAtTime(targetHz, ctx.currentTime, 2.2);
+        }
+        scheduleDrift();
+      }, 6500 + Math.random() * 9500);
+    };
+    scheduleDrift();
+
+    // Mechanical desk clock: uneven odd/even escapement feel + extra pressure near deadline.
+    let tickIdx = 0;
+    let clockTimer = 0;
+    const scheduleNextTick = () => {
+      const odd = tickIdx++ % 2 === 1;
+      const u = Math.max(0, Math.min(1, this.urgency));
+      // Slight natural escapement asymmetry + tiny jitter; faster/clearer double-beat whisper at high urgency.
+      const stepMs = (odd ? 1014 : 986) + (Math.random() * 12 - 6);
+      clockTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const at = ctx.currentTime + 0.015;
+        this.scheduleClockTick(graph, room, at, odd, u);
+        if (u > 0.45) {
+          this.scheduleClockTick(graph, room, at + 0.5, !odd, (u - 0.45) * 0.65);
+        }
+        scheduleNextTick();
+      }, stepMs);
+    };
+    scheduleNextTick();
+
+    // Rare distant cast-iron radiator thermal ticks on unpredictable intervals.
+    let radTimer = 0;
+    const scheduleRadiator = () => {
+      const baseWait = this.light === 'noon' ? 68000 : 38000;
+      const waitMs = baseWait + Math.random() * 64000;
+      radTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const at = ctx.currentTime + 0.05;
+        const lvl = this.light === 'evening' ? 0.036 : this.light === 'morning' ? 0.03 : 0.02;
+        const doubleTick = Math.random() < 0.35;
+        this.scheduleRoomVoice(graph, room, 'room-radiator', at, 0.55, (r) => {
+          r.l(mb(465, 0.22, 0.42), lvl, 0, 0.6, 1.5);
+          if (doubleTick) r.l(mb(510, 0.18, 0.35), lvl * 0.72, 0.14 + Math.random() * 0.12, 0.6, 1.5);
+        });
+        scheduleRadiator();
+      }, waitMs);
+    };
+    scheduleRadiator();
+
+    // Rare passing rain showers at unpredictable intervals and random buffer offsets.
+    let rainTimer = 0;
+    let activeShowerStop: (() => void) | null = null;
+    const scheduleRain = (first: boolean) => {
+      const waitMs = first ? 75000 + Math.random() * 95000 : 165000 + Math.random() * 185000;
+      rainTimer = window.setTimeout(() => {
+        if (!alive) return;
+        const chance = this.light === 'evening' ? 0.65 : this.light === 'morning' ? 0.45 : 0.35;
+        if (Math.random() < chance) {
+          void this.playShower(ctx, rainFilter, () => alive, () => {
+            activeShowerStop = null;
+          }).then((stopFn) => {
+            if (alive) activeShowerStop = stopFn;
+            else stopFn?.();
+          });
+        }
+        scheduleRain(false);
+      }, waitMs);
+    };
+    scheduleRain(true);
+
+    return () => {
+      alive = false;
+      window.clearTimeout(driftTimer);
+      window.clearTimeout(clockTimer);
+      window.clearTimeout(radTimer);
+      window.clearTimeout(rainTimer);
+      activeShowerStop?.();
+      activeShowerStop = null;
+      if (this.roomControls === controls) this.roomControls = null;
+      const now = ctx.currentTime;
+      room.gain.cancelScheduledValues(now);
+      room.gain.setTargetAtTime(0, now, 0.15);
+      stopAir(now + 1, () => {
+        try {
+          rainFilter.disconnect();
+          room.disconnect();
+        } catch {
+          // already disconnected
+        }
+      });
+    };
+  }
+
+  private async playShower(
+    ctx: AudioContext,
+    out: AudioNode,
+    isAlive: () => boolean,
+    onDone?: () => void
+  ): Promise<(() => void) | null> {
     this.rainLoop ??= fetch(rainUrl)
-      .then((response) => response.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data));
+      .then((r) => {
+        if (!r.ok) throw new Error('rain fetch failed');
+        return r.arrayBuffer();
+      })
+      .then((d) => ctx.decodeAudioData(d));
     const rain = ctx.createBufferSource();
     try {
       rain.buffer = await this.rainLoop;
     } catch {
-      // The game works without rain. The next shower tries again.
       this.rainLoop = null;
-      return;
+      return null;
     }
+    if (!isAlive()) return null;
     rain.loop = true;
     const shower = ctx.createGain();
     const now = ctx.currentTime;
+    const peak = this.light === 'evening' ? 0.068 : 0.052;
+    const fadeIn = 7 + Math.random() * 4;
+    const hold = 15 + Math.random() * 13;
+    const fadeOut = 10 + Math.random() * 4;
+    const total = fadeIn + hold + fadeOut;
     shower.gain.setValueAtTime(0, now);
-    shower.gain.linearRampToValueAtTime(0.06, now + 7);
-    shower.gain.setValueAtTime(0.06, now + 26);
-    shower.gain.linearRampToValueAtTime(0, now + 38);
+    shower.gain.linearRampToValueAtTime(peak, now + fadeIn);
+    shower.gain.setValueAtTime(peak, now + fadeIn + hold);
+    shower.gain.linearRampToValueAtTime(0, now + total);
     rain.connect(shower).connect(out);
-    rain.start(now);
-    rain.stop(now + 38);
+    rain.onended = () => {
+      rain.onended = null;
+      onDone?.();
+      try {
+        rain.disconnect();
+        shower.disconnect();
+      } catch {
+        // already disconnected
+      }
+    };
+    const offset = rain.buffer.duration > 1 ? Math.random() * rain.buffer.duration : 0;
+    rain.start(now, offset);
+    rain.stop(now + total);
+    return () => {
+      try {
+        const t = ctx.currentTime;
+        shower.gain.cancelScheduledValues(t);
+        shower.gain.setTargetAtTime(0, t, 0.15);
+        rain.stop(t + 0.8);
+      } catch {
+        /* ignore */
+      }
+    };
   }
 
-  /** Takes a volume from 0 to 1. */
   public setVolume(volume: number): void {
     this.volume = volume;
-    if (this.masterGain) this.masterGain.gain.value = 0.85 * volume;
+    if (this.graph) this.graph.setVolume(volume);
   }
 
   public isEnabled(): boolean {
     return this.enabled;
   }
 
-  /**
-   * Ensures AudioContext wakes cleanly on the first user gesture when
-   * sound is already on at page load.
-   */
   public bindGestureUnlock(): void {
     if (this.unlockBound || typeof window === 'undefined') return;
     this.unlockBound = true;
     const unlock = () => {
       if (!this.enabled) return;
-      const setup = this.getOrCreateGraph();
-      // iOS also has an 'interrupted' state, after a call or a locked screen.
-      if (setup && setup.ctx.state !== 'running') {
-        setup.ctx.resume().catch(() => {});
-      }
+      const s = this.getOrCreateGraph();
+      if (s && s.ctx.state !== 'running') s.ctx.resume().catch(() => {});
     };
     // Starting the audio takes up to 0.2s, which would hold up the first click.
     window.addEventListener('pointermove', () => this.getOrCreateGraph(), { passive: true, once: true });
     window.addEventListener('pointerdown', unlock, { passive: true });
-    // iOS does not count the start of a touch as a gesture, only its end.
     window.addEventListener('touchend', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
     document.addEventListener('visibilitychange', () => this.updateRoom());
   }
 
-  /** Tries to start the audio. False when sound is off, or when the browser wants a click first. */
   public async wake(): Promise<boolean> {
-    const graph = this.getOrCreateGraph();
-    if (!graph) return false;
-    // Without a click, resume() can stay pending for ever.
+    const s = this.getOrCreateGraph();
+    if (!s) return false;
     await Promise.race([
-      graph.ctx.resume().catch(() => {}),
+      s.ctx.resume().catch(() => {}),
       new Promise((resolve) => window.setTimeout(resolve, 120)),
     ]);
-    return graph.ctx.state === 'running';
+    return s.ctx.state === 'running';
   }
 
-  private getOrCreateGraph(): { ctx: AudioContext; out: AudioNode } | null {
+  private resolveGraph(ctx: BaseAudioContext, out: AudioNode): AudioGraph {
+    let g = graphsByBus.get(out);
+    if (!g) {
+      g = new AudioGraph(ctx, out, this.volume);
+      graphsByBus.set(out, g);
+      graphsByBus.set(g.master, g);
+    }
+    return g;
+  }
+
+  private getOrCreateGraph(): { ctx: AudioContext; graph: AudioGraph } | null {
     if (!this.enabled || typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      // Without this, an iPhone in silent mode mutes all Web Audio. Only Safari has audioSession.
       const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'playback';
-      const ctx = new AudioCtx();
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, ctx.currentTime);
-      compressor.knee.setValueAtTime(18, ctx.currentTime);
-      compressor.ratio.setValueAtTime(6, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
-      compressor.release.setValueAtTime(0.12, ctx.currentTime);
-
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.85 * this.volume, ctx.currentTime);
-      master.connect(compressor);
-      compressor.connect(ctx.destination);
-
+      const ctx = new AudioCtx({ latencyHint: 'interactive' });
+      const graph = new AudioGraph(ctx, ctx.destination, this.volume);
+      graphsByBus.set(graph.master, graph);
       this.ctx = ctx;
-      this.masterGain = master;
+      this.graph = graph;
       ctx.onstatechange = () => this.updateRoom();
     }
-    return { ctx: this.ctx, out: this.masterGain! };
+    return { ctx: this.ctx, graph: this.graph! };
+  }
+
+  private getRawOutputLatency(ctx: BaseAudioContext): number {
+    const raw = (ctx as AudioContext).outputLatency;
+    return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 0;
   }
 
   /**
-   * Schedules audio safely even when AudioContext is waking up from 'suspended',
-   * preventing silent dropped notes in Safari and Chrome.
+   * Schedules cue(s) directly on the Web Audio clock `delayMs` from now,
+   * starting earlier by `outputLatency` (capped at 30 ms, 0 if unavailable).
+   * Returns a handle whose `.cancel()` aborts pending sounds and ducking cleanly.
    */
-  private withAudio(fn: (ctx: AudioContext, out: AudioNode, now: number) => void): void {
-    // Before the first gesture, resume() stays pending and hover sounds would all play at once later.
+  public schedule(
+    delayMs: number,
+    fn: () => void,
+    opts?: { label?: string; contactPerfMs?: number }
+  ): ScheduledCue {
+    const callPerfMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    const voices: VoiceHandle[] = [];
+    const ducks: Array<() => void> = [];
+    let cancelled = false;
+    const cancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      for (const d of ducks) d();
+      ducks.length = 0;
+      const now = this.ctx?.currentTime ?? 0;
+      for (const v of voices) v.cancel(now);
+      voices.length = 0;
+    };
+
+    this.withGraph((graph) => {
+      if (cancelled) return;
+      const perfNow = typeof performance !== 'undefined' ? performance.now() : callPerfMs;
+      const elapsedS = Math.max(0, (perfNow - callPerfMs) / 1000);
+      const rawLatency = this.getRawOutputLatency(graph.ctx);
+      const comp = Math.min(MAX_LATENCY_COMP_S, rawLatency);
+      const reqS = Math.max(0, delayMs / 1000);
+      const ctxNow = graph.ctx.currentTime;
+      const startAt =
+        delayMs > 0
+          ? ctxNow + Math.max(0.002, reqS - comp - elapsedS)
+          : ctxNow + 0.004;
+      const prev = this.pending;
+      this.pending = {
+        ctx: graph.ctx,
+        graph,
+        time: startAt,
+        voices,
+        ducks,
+        delayMs,
+        ctxNow,
+        rawLatency,
+        comp,
+        perfNow,
+        contactPerfMs: opts?.contactPerfMs,
+        label: opts?.label,
+      };
+      try {
+        fn();
+      } finally {
+        this.pending = prev;
+      }
+    });
+
+    return { cancel };
+  }
+
+  /** Schedules a landing sound against a WAAPI Animation once its startTime is live. */
+  public scheduleOnAnimation(
+    anim: Animation | undefined,
+    contactMs: number,
+    fn: () => void,
+    label?: string
+  ): ScheduledCue {
+    if (!anim) return this.schedule(contactMs, fn, { label });
+    let cancelled = false;
+    let inner: ScheduledCue | null = null;
+    const trigger = () => {
+      if (cancelled) return;
+      const now = performance.now();
+      const started = typeof anim.startTime === 'number' ? anim.startTime : now;
+      const elapsed = Math.max(0, now - started);
+      // Aim ~4 ms after exact contact so audio-clock jitter never lands before the contact frame.
+      const waitMs = contactMs > 0 ? Math.max(0, contactMs - elapsed + 4) : 0;
+      inner = this.schedule(waitMs, fn, { label, contactPerfMs: started + contactMs });
+    };
+    if (anim.startTime !== null) trigger();
+    else if (anim.ready) void anim.ready.then(trigger, () => {});
+    else trigger();
+    return {
+      cancel: () => {
+        cancelled = true;
+        inner?.cancel();
+      },
+    };
+  }
+
+  /** Schedules a landing sound from a CSS onAnimationStart event using its live CSSAnimation clock. */
+  public scheduleFromAnimationEvent(
+    e: { target?: EventTarget | null; currentTarget: EventTarget; animationName: string },
+    contactMs: number,
+    fn: () => void,
+    label?: string
+  ): ScheduledCue {
+    const el = (e.target ?? e.currentTarget) as Element | null;
+    const anim = el
+      ?.getAnimations?.()
+      .find((a) => (a as CSSAnimation).animationName === e.animationName);
+    if (anim && typeof anim.startTime === 'number') {
+      const timing = anim.effect?.getComputedTiming?.();
+      const delay = typeof timing?.delay === 'number' && Number.isFinite(timing.delay) ? timing.delay : 0;
+      const activeStart = anim.startTime + delay;
+      const elapsed = Math.max(0, performance.now() - activeStart);
+      const waitMs = contactMs > 0 ? Math.max(0, contactMs - elapsed + 4) : 0;
+      return this.schedule(waitMs, fn, { label, contactPerfMs: activeStart + contactMs });
+    }
+    return this.schedule(contactMs, fn, { label });
+  }
+
+  private withGraph(fn: (graph: AudioGraph, now: number) => void): void {
+    if (this.pending) return fn(this.pending.graph, this.pending.time);
+    if (this.target) return fn(this.target.graph, this.target.time);
     if (this.ctx?.state !== 'running' && navigator.userActivation?.hasBeenActive === false) return;
-    const graph = this.getOrCreateGraph();
-    if (!graph) return;
-    const { ctx, out } = graph;
+    const s = this.getOrCreateGraph();
+    if (!s) return;
+    const { ctx, graph } = s;
     if (ctx.state === 'running') {
-      fn(ctx, out, ctx.currentTime + 0.004);
+      fn(graph, ctx.currentTime + 0.004);
     } else {
       void ctx
         .resume()
         .then(() => {
-          if (this.enabled && ctx.state === 'running') {
-            fn(ctx, out, ctx.currentTime + 0.012);
-          }
+          if (this.enabled && ctx.state === 'running') fn(graph, ctx.currentTime + 0.012);
         })
-        .catch(() => {
-          // Ignore autoplay restriction errors before a user gesture
-        });
+        .catch(() => {});
     }
   }
 
-  private jitter(base: number, spread = 0.07): number {
-    return base * (1 + (Math.random() * 2 - 1) * spread);
+  public playCue(cueId: string, opts: CueOptions, recipe: (r: RecipeContext) => void): void {
+    this.withGraph((graph, now) => {
+      const dest = graph.inputFor(opts.tier, opts.space ?? 'room');
+      const v = new VoiceHandle(graph.ctx, dest, graph.pool, now);
+      const pruneNow = this.target ? now : graph.ctx.currentTime;
+      const mv = graph.pool.admit(cueId, opts.tier, pruneNow, now + 0.5, (t, f) => v.fadeOut(t, f));
+      if (!mv) return v.release();
+      v.bind(mv);
+      if (this.pending) {
+        this.pending.voices.push(v);
+        const log = (window as unknown as { __soundTiming?: ScheduledTimingRecord[] }).__soundTiming;
+        if (log) {
+          const { ctxNow, rawLatency, comp, perfNow, delayMs, contactPerfMs, label } = this.pending;
+          log.push({
+            cueId,
+            label,
+            delayMs,
+            ctxNow,
+            scheduledCtxTime: now,
+            outputLatency: rawLatency,
+            latencyComp: comp,
+            scheduledAtPerfMs: perfNow,
+            heardPerfMs: perfNow + (now - ctxNow) * 1000 + rawLatency * 1000,
+            contactPerfMs,
+          });
+        }
+      }
+      if (opts.duck ?? opts.tier === 1) {
+        const cancelDuck = graph.duck(now + (opts.duckAt ?? 0), opts.duckHold ?? 0.12);
+        if (this.pending) this.pending.ducks.push(cancelDuck);
+      }
+      recipe(new RecipeContext(v, this.bank, (sp) => graph.inputFor(opts.tier, sp)));
+      v.done();
+    });
   }
 
-  private playFilteredNoise(
-    ctx: AudioContext,
-    out: AudioNode,
-    startTime: number,
-    duration: number,
-    centerFreq: number,
-    q: number,
-    peakGain: number,
-    endFreq = centerFreq
-  ): void {
-    const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      const env = Math.sin((i / bufferSize) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * env;
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(centerFreq, startTime);
-    filter.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
-    filter.Q.setValueAtTime(q, startTime);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + duration * 0.22);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(out);
-    noise.start(startTime);
+  private cue(id: string, tier: Tier, fn: (r: RecipeContext) => void, space: SpaceMode = 'room'): void {
+    this.playCue(id, { tier, space }, fn);
   }
 
-  private playTone(
-    ctx: AudioContext,
-    out: AudioNode,
-    startTime: number,
-    duration: number,
-    startFreq: number,
-    endFreq: number,
-    type: OscillatorType,
-    peakGain: number
-  ): void {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(startFreq, startTime);
-    if (endFreq !== startFreq) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration * 0.85);
-    }
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  // --- Eight approved core cues (Step 4) ---
 
-    osc.connect(gain);
-    gain.connect(out);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.01);
+  public playClaimVoided(reducedMotion = false): void {
+    playCoreClaimVoided(this, reducedMotion);
+  }
+  public playVerdictStamp(): void {
+    playCoreVerdictStamp(this);
+  }
+  public playClaimStripLand(): void {
+    playCoreClaimStripLand(this);
+  }
+  public playProofStripLand(): void {
+    playCoreProofStripLand(this);
+  }
+  public playHologramTip(): void {
+    playCoreHologramTip(this);
+  }
+  public playSheetOpen(paper: Paper = 'sheet'): void {
+    playCoreFileOpen(paper, this);
+  }
+  public playSheetClose(): void {
+    playCoreFileClose(this);
   }
 
-  /** Crisp ascending Balatro-meets-Stardew chime when toggling sound ON. */
-  public playSoundEnabledChime(): void {
-    this.withAudio((ctx, out, now) => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        this.playTone(ctx, out, now + i * 0.055, 0.22, freq, freq * 1.01, 'triangle', 0.22);
+  // --- Tier 1 Signature ---
+
+  public playScoreStamp(): void {
+    this.playCue('score-stamp', { tier: 1, space: 'room', duck: true, duckHold: 0.18 }, (r) => {
+      r.landing([0, 0.0095], [0.85, 0.96], (at, f, i) => {
+        r.l(rc(f, true), i === 0 ? 1.4 : 1.62, at, 0.25, 0.6, 0.96);
+        if (i === 0) r.l(wc(0.9, 1920), 1.14, at, 0.25, 0.6);
+      });
+      r.l(wetInkSmackSpec(), 0.94, 0.009, 0.25, 0.7, 1.06);
+      r.l(proofBody('score-stamp', 148, 64, 16, 0.082, 1.06, 405, 0.54, 0.78, 1320), 1.86, 0, 0.22, 0.6);
+      r.l(M.rubber.tail({ duration: 0.044 }), 0.32, 0.009, 0.25, 0.8);
+    });
+  }
+
+  public playFolderOpen(): void {
+    this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.45 }, (r) => {
+      r.landing([0, 0.0085, 0.0175, 0.028, 0.039, 0.048], [0.96, 0.84, 0.9, 0.78, 0.86, 0.72], (at, f, i) => {
+        r.l(pc(i % 2 === 0 ? 'card' : 'thin', f), i === 0 ? 1.42 : 0.82 - i * 0.06, at, 0.35, 0.8, 0.96 + i * 0.05, -0.18 + i * 0.05);
+      });
+      r.l(cardFlexSpec(), 0.76, 0.018, 0.3, 0.8, 0.94);
+      const cp = r.pan(-0.22, 0.16, 0.25, 0.02);
+      r.l(pb('card', 0.24, 'swell', 2100, 84), 1.3, 0.022, 0.3, 0.8, 1, undefined, cp, ['bandpass', 1150, 2650, 0.75]);
+      r.landing([0.248, 0.262], [0.76, 0.62], (at, f, i) => {
+        r.l(pc('card', f), i === 0 ? 0.78 : 0.6, at, 0.3, 0.8, i === 0 ? 0.86 : 0.78, 0.14);
+      });
+      const slides: ReadonlyArray<[number, Paper, number, number, number]> = [
+        [0.36, 'sheet', 1, 0.12, 0.14],
+        [0.44, 'stack', 0.88, 0.22, 0.16],
+        [0.52, 'thin', 1.12, 0.34, 0.15],
+      ];
+      for (const [at, s, rt, pan, dur] of slides) {
+        r.l(pc(s, 0.72), 0.8, at, 0.35, 0.9, rt, pan);
+        r.l(pb(s, dur), 0.96, at + 0.004, 0.35, 0.9, rt, pan);
+      }
+      r.l(pt('sheet', 0.13), 0.38, 0.56, 0.35, 0.9, 1, 0.24);
+    });
+  }
+
+  // --- Tier 2 Decision ---
+
+  public playPin(adding: boolean): void {
+    if (adding) return playCorePinLine(this);
+    this.cue('pin-remove', 2, (r) => {
+      r.l(pb('thin', 0.038, 'fast-start', 3200, 110), 1.45, 0, 0.5, 1.1);
+      r.l(mc(0.45, 3900), 1.55, 0.005, 0.45, 1, 1.18);
+      r.l(pc('sheet', 0.48), 1.1, 0.011, 0.45, 1, 1.08);
+    });
+  }
+
+  public playSoundReady(): void {
+    this.cue('sound-ready', 2, (r) => {
+      r.l(pc('card', 0.72), 0.85, 0, 0.3, 0.8);
+      r.l(wc(0.78, 1950), 0.92, 0.044, 0.25, 0.8);
+      r.l(wb(330, 0.075, 0.75), 0.88, 0.044, 0.25, 0.8);
+      r.l(ft(0.055), 0.26, 0.052, 0.3, 0.8);
+    });
+  }
+
+  public playCommitteeStamp(): void {
+    this.cue('committee-stamp', 2, (r) => {
+      r.landing([0, 0.0085], [0.82, 0.9], (at, f, i) => r.l(rc(f), i === 0 ? 1.05 : 1.2, at, 0.3, 0.8, 1.02));
+      r.l(proofBody('committee-stamp', 140, 66, 14, 0.072, 1, 385, 0.5, 0.84, 1420), 1.4, 0, 0.28, 0.8);
+      r.l(ft(0.045), 0.22, 0.01, 0.3, 0.8);
+    });
+  }
+
+  public playDayTear(): void {
+    this.cue('day-tear', 2, (r) => {
+      const p = r.pan(-0.28, 0.32, 0.21, 0);
+      r.landing([0, 0.032, 0.068, 0.11, 0.155], [0.85, 0.72, 0.8, 0.76, 0.88], (at, f, i) => {
+        r.l(pc(i % 2 === 0 ? 'card' : 'thin', f), i === 0 ? 1.55 : 0.95 + i * 0.06, at, 0.45, 1, 0.9 + i * 0.07, undefined, p);
+      });
+      r.l(pb('card', 0.19, 'swell', 2400, 115), 1.55, 0.004, 0.4, 1, 1, undefined, p, ['bandpass', 1450, 3500, 0.75]);
+      r.l(pc('sheet', 0.82), 1.25, 0.195, 0.4, 1, 1.15, 0.32);
+      r.l(pt('sheet', 0.09), 0.42, 0.18, 0.4, 1, 1, 0.28);
+    });
+  }
+
+  public playFileArrives(): void {
+    this.cue('file-arrives', 2, (r) => {
+      const p = r.pan(0.32, 0.04, 0.09, 0);
+      r.l(pc('stack', 0.78), 0.85, 0, 0.4, 1, 1, undefined, p);
+      r.l(pb('stack', 0.095), 0.95, 0.002, 0.4, 1, 1, undefined, p);
+      r.landing([0.048, 0.062], [0.85, 0.72], (at, f, i) => {
+        r.l(pc('card', f), i === 0 ? 0.95 : 0.72, at, 0.4, 1, i === 0 ? 0.92 : 0.82);
+        if (i === 0) {
+          r.l(wc(0.72, 1550), 0.88, at, 0.35, 0.9);
+          r.l(wb(245, 0.072, 0.7), 0.8, at, 0.35, 0.9);
+        }
       });
     });
   }
 
-  /** Snappy Balatro-style cardstock hover flick + soft paper brush (debounced & pitch-varied). */
-  public playHoverPaper(): void {
-    const nowMs = performance.now();
-    if (nowMs - this.lastHoverAt < 120) return;
-    this.lastHoverAt = nowMs;
-
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.055, this.jitter(1900, 0.14), 1.4, 0.16);
-      this.playTone(ctx, out, now, 0.038, this.jitter(620, 0.1), 840, 'triangle', 0.08);
+  public playFolderShut(): void {
+    this.cue('folder-shut', 2, (r) => {
+      r.l(pb('card', 0.06, 'fast-end', 1900), 0.58, 0, 0.35, 0.9);
+      r.landing([0.028, 0.04], [0.92, 0.82], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.1 : 0.86, at, 0.3, 0.8, i === 0 ? 0.88 : 0.78));
+      r.l(proofBody('folder-shut', 136, 68, 14, 0.065, 0.68, 310, 0.44, 0.95, 1180), 1.12, 0.028, 0.3, 0.8);
+      r.l(pt('card', 0.068), 0.35, 0.036, 0.3, 0.9);
     });
   }
 
-  /** Crisp Liquid Glass tap for nav tabs & floating glass controls. */
-  public playGlassTap(): void {
-    this.withAudio((ctx, out, now) => {
-      const f = this.jitter(880, 0.07);
-      this.playTone(ctx, out, now, 0.075, f, f * 1.24, 'sine', 0.18);
-      this.playTone(ctx, out, now + 0.01, 0.05, f * 2, f * 2.1, 'sine', 0.07);
+  public playMeetingBooked(): void {
+    this.cue('meeting-booked', 2, (r) => {
+      r.landing([0, 0.056], [0.82, 0.74], (at, f, i) => {
+        r.l(mc(f, i === 0 ? 3100 : 2100), i === 0 ? 0.88 : 0.72, at, 0.35, 0.9);
+        r.l(wb(i === 0 ? 290 : 240, 0.058, 0.65), i === 0 ? 0.7 : 0.55, at, 0.35, 0.9);
+      });
+      r.l(M.wood.tail({ duration: 0.11, freqHz: 420 }), 0.55, 0.115, 0.4, 1);
+      r.l(wc(0.58, 1350), 0.6, 0.21, 0.4, 1);
+      this.schedulePenStrokes(r, 0.25, 0.68, 2);
     });
   }
 
-  /**
-   * Tactile Balatro/Stardew tack pop with escalating pentatonic combo pitch
-   * when pinning multiple evidence items in a streak.
-   */
-  public playPin(adding: boolean): void {
-    const nowMs = performance.now();
-    if (adding && nowMs - this.lastPinAt < 4500) {
-      this.pinComboCount = Math.min(6, this.pinComboCount + 1);
-    } else {
-      this.pinComboCount = 0;
+  public playIntakeRule(): void {
+    this.cue('intake-rule', 2, (r) => {
+      r.l(pc('thin', 0.65), 1, 0, 0.75, 1.5);
+      r.l(pb('sheet', 0.085), 0.95, 0.002, 0.75, 1.5);
+    });
+  }
+
+  public playIntakePunch(): void {
+    this.cue('intake-punch', 2, (r) => {
+      r.l(mc(0.78, 3200), 1.04, 0, 0.75, 1.4);
+      r.l(pc('card', 0.82), 1.06, 0.0055, 0.75, 1.4, 1.15);
+      r.l(cardFlexSpec(), 0.54, 0.005, 0.7, 1.4, 1.38);
+    });
+  }
+
+  public playIntakeStamp(): void {
+    this.cue('intake-stamp', 2, (r) => {
+      r.landing([0, 0.0065], [0.72, 0.78], (at, f, i) => r.l(rc(f), i === 0 ? 0.52 : 0.59, at, 0.85, 1.6, 1.14));
+      r.l(proofBody('intake-stamp', 146, 78, 11, 0.048, 0.82, 450, 0.45, 0.85, 1580, 5), 0.66, 0, 0.8, 1.6);
+    });
+  }
+
+  public playStampPickup(): void {
+    this.cue('stamp-pickup', 2, (r) => {
+      r.l(wc(0.68, 1550), 0.84, 0, 0.35, 0.9);
+      r.l(wb(295, 0.055, 0.62), 0.75, 0, 0.35, 0.9);
+      r.l(wetInkSmackSpec(), 0.82, 0.068, 0.35, 0.9, 0.84);
+      r.l(fc(0.58), 0.68, 0.072, 0.35, 0.9);
+    });
+  }
+
+  public playFindingRejected(): void {
+    this.cue('finding-rejected', 2, (r) => {
+      r.landing([0, 0.012], [0.78, 0.68], (at, f, i) => {
+        r.l(i === 0 ? rc(f) : pc('card', f), i === 0 ? 1.28 : 0.96, at, 0.35, 0.9, 0.82);
+      });
+      r.l(proofBody('finding-rejected', 124, 68, 14, 0.064, 0.88, 290, 0.36, 0.68, 940), 1.52, 0, 0.3, 0.9);
+      r.l(ft(0.052), 0.34, 0.012, 0.35, 0.9);
+    });
+  }
+
+  public playFindingRepeated(): void {
+    this.cue('finding-repeated', 2, (r) => {
+      r.landing([0, 0.013], [0.8, 0.72], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.45 : 1.15, at, 0.4, 1, i === 0 ? 0.92 : 0.8));
+      r.l(pb('card', 0.082, 'fast-start', 1950, 76), 1.5, 0.002, 0.4, 1, 1, undefined, undefined, ['lowpass', 2700, 1150, 0.7]);
+      r.l(pt('card', 0.055), 0.48, 0.015, 0.4, 1);
+    });
+  }
+
+  public playStartupReveal(): void {
+    this.cue(
+      'startup-reveal',
+      2,
+      (r) => {
+        const s = r.pan(-0.68, 0.68, 0.52, 0);
+        r.l(M.foil.contact({ force: 0.78, freqHz: 5900 }), 0.92, 0, 0.3, 0.8, 1, undefined, s);
+        r.l(foilGlideSpec(), 0.68, 0.002, 0.3, 0.8, 0.72, undefined, s);
+        r.l(M.foil.body({ baseHz: 2920, decay: 0.72, force: 0.58 }), 0.48, 0.015, 0.25, 0.8, 1, undefined, s);
+        r.l(M.foil.tail({ duration: 0.4, freqHz: 6100 }), 0.34, 0.04, 0.3, 0.8, 1, undefined, s);
+      },
+      'claim'
+    );
+  }
+
+  public playStartupWipe(): void {
+    this.cue('startup-wipe', 2, (r) => {
+      const s = r.pan(0.68, -0.68, 0.38, 0);
+      r.l(pc('card', 0.72), 1.05, 0, 0.35, 0.8, 1, undefined, s);
+      r.l(pb('card', 0.36, 'swell', 2100, 96), 1.35, 0.004, 0.35, 0.8, 1, undefined, s, ['bandpass', 3100, 1250, 0.75]);
+      r.l(fc(0.6), 0.9, 0.35, 0.3, 0.8, 1, -0.68);
+    });
+  }
+
+  public playStartupLand(): void {
+    this.cue('startup-land', 2, (r) => {
+      r.landing([0, 0.01], [0.85, 0.78], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 1.3 : 1.12, at, 0.3, 0.8));
+      r.l(proofBody('startup-land', 142, 72, 14, 0.068, 0.78, 390, 0.44, 0.85, 1460), 1.4, 0, 0.28, 0.8);
+      r.l(pt('card', 0.065), 0.38, 0.012, 0.3, 0.8);
+    });
+  }
+
+  public playEnvelopeOpen(delay = 0): void {
+    this.cue('envelope-open', 2, (r) => {
+      const t = delay;
+      const p = r.pan(-0.34, 0.34, 0.17, t);
+      r.landing([t, t + 0.026, t + 0.056, t + 0.088, t + 0.122, t + 0.152], [0.84, 0.72, 0.78, 0.74, 0.82, 0.68], (at, f, i) => {
+        r.l(pc('thin', f), i === 0 ? 1.12 : 0.74, at, 0.45, 1, 0.92 + i * 0.05, undefined, p);
+      });
+      r.l(pb('thin', 0.165, 'swell', 2900, 132), 1.2, t + 0.002, 0.4, 1, 1, undefined, p, ['bandpass', 1650, 3650, 0.8]);
+      r.l(pc('sheet', 0.65), 0.8, t + 0.2, 0.4, 1);
+      r.l(pb('sheet', 0.155), 1.05, t + 0.205, 0.4, 1, 1, undefined, undefined, ['bandpass', 2500, 1450, 0.75]);
+      r.l(pt('sheet', 0.095), 0.36, t + 0.29, 0.4, 1);
+    });
+  }
+
+  private schedulePenStrokes(r: RecipeContext, baseAt = 0, gain = 1, count = 4): void {
+    const lens = [0.078, 0.056, 0.098, 0.068];
+    let at = baseAt + 0.008;
+    for (let i = 0; i < Math.min(count, lens.length); i++) {
+      const dur = lens[i];
+      const hz = 2450 + (i % 2) * 340;
+      r.l(
+        penStrokeSpec(`note-${i}`, dur, 'word', hz),
+        gain * (0.39 + (i % 2) * 0.07),
+        at,
+        0.45,
+        1,
+        0.95 + i * 0.04,
+        undefined,
+        undefined,
+        ['lowpass', 4300, 3700, 0.7]
+      );
+      at += dur + 0.024;
     }
-    this.lastPinAt = nowMs;
+    r.l(pc('sheet', 0.48), gain * 0.24, at + 0.012, 0.4, 0.9, 0.92);
+  }
 
-    const scale = [1, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245];
-    const mult = adding ? scale[this.pinComboCount] : 1;
+  public playNewStatement(): void {
+    this.playCue('new-statement', { tier: 2, space: 'room', duck: true, duckHold: 0.65 }, (r) => {
+      r.noise({ at: 0, duration: 0.34, freq: 285, endFreq: 240, q: 3.4, gain: 0.52, attack: 0.045 });
+      r.noise({ at: 0.015, duration: 0.3, freq: 415, endFreq: 350, q: 3.8, gain: 0.28, attack: 0.05 });
+      r.l(ft(0.11), 0.32, 0.01, 0.3, 0.9);
+      this.schedulePenStrokes(r, 0.8, 1.25, 4);
+    });
+  }
 
-    this.withAudio((ctx, out, now) => {
-      const base = this.jitter(adding ? 440 * mult : 340, 0.04);
-      // Tactile wooden/card pop body
-      this.playTone(ctx, out, now, 0.095, base, adding ? base * 1.55 : base * 0.6, 'triangle', 0.28);
-      // Crisp bright harmonic ping
-      if (adding) {
-        this.playTone(ctx, out, now + 0.025, 0.13, base * 2, base * 2.02, 'sine', 0.14);
+  public playSlotAdvance(): void {
+    this.cue('slot-advance', 2, (r) => {
+      r.l(mc(0.82, 3450), 1.16, 0, 0.35, 0.9);
+      r.l(wc(0.72, 1800), 0.9, 0.002, 0.35, 0.9);
+      r.l(wb(295, 0.058, 0.68), 0.96, 0.002, 0.35, 0.9);
+      r.l(mc(0.76, 2350), 1.02, 0.026, 0.35, 0.9);
+      r.l(mb(1140, 0.048, 0.52), 0.52, 0.026, 0.35, 0.9);
+    });
+  }
+
+  public playScoreEscalationTick(_step = 0): void {
+    void _step;
+    this.cue('score-tick', 2, (r) => {
+      r.l(mc(0.82, 3000), 1.78, 0, 0.28, 0.9);
+      r.l(mc(0.68, 1850), 1.4, 0.013, 0.28, 0.9);
+      r.l(wc(0.6, 1350), 1.02, 0.014, 0.28, 0.9);
+    });
+  }
+
+  public playFindingSaved(): void {
+    this.cue('finding-saved', 2, (r) => {
+      r.l(pc('sheet', 0.74), 0.72, 0, 0.35, 0.9);
+      r.l(pb('sheet', 0.12), 0.85, 0.004, 0.35, 0.9);
+      r.landing([0.15, 0.161], [0.92, 0.84], (at, f, i) => r.l(mc(f, i === 0 ? 3750 : 2100), i === 0 ? 1.05 : 0.86, at, 0.3, 0.8));
+      r.l(mb(1180, 0.068, 0.72), 0.54, 0.151, 0.3, 0.8);
+      r.l(pc('card', 0.76), 0.68, 0.162, 0.3, 0.8, 0.9);
+    });
+  }
+
+  public playFilingPaper(): void {
+    this.cue('filing-paper', 2, (r) => {
+      r.landing([0, 0.011], [0.82, 0.74], (at, f, i) => r.l(pc('sheet', f), i === 0 ? 0.92 : 0.72, at, 0.45, 1, i === 0 ? 0.98 : 0.86));
+      r.l(pb('sheet', 0.088), 0.95, 0.002, 0.45, 1, 1, undefined, undefined, ['lowpass', 3600, 1750, 0.7]);
+      r.l(pt('sheet', 0.058), 0.3, 0.012, 0.45, 1);
+    });
+  }
+
+  // --- Tier 3 Touch ---
+
+  public playControlTap(): void {
+    this.cue('control-tap', 3, (r) => {
+      r.l(pc('card', 0.64), 1.52, 0, 0.45, 1);
+      r.l(wc(0.56, 1700), 1.26, 0.002, 0.45, 1);
+      r.l(wb(340, 0.042, 0.55), 0.82, 0.001, 0.45, 1);
+    });
+  }
+
+  public playVolumeCheck(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastVolumeCheckAt < 75) return;
+      this.lastVolumeCheckAt = nowMs;
+    }
+    this.cue('volume-check', 3, (r) => {
+      r.l(wc(0.7, 1850), 1.65, 0, 0.3, 0.8);
+      r.l(wb(320, 0.055, 0.62), 1.56, 0, 0.3, 0.8);
+    });
+  }
+
+  public playPageTurn(): void {
+    this.cue('page-turn', 3, (r) => {
+      r.l(pc('sheet', 0.72), 1.28, 0, 0.5, 1.1);
+      r.l(pb('sheet', 0.095), 1.15, 0.002, 0.5, 1.1);
+    });
+  }
+
+  public playIntakeClick(): void {
+    this.cue('intake-click', 3, (r) => {
+      r.l(mc(0.58, 2650), 1.66, 0, 0.85, 1.6);
+      r.l(pc('thin', 0.45), 1.08, 0.005, 0.85, 1.6);
+    });
+  }
+
+  public playSecretFound(): void {
+    this.cue('secret-found', 3, (r) => {
+      r.l(pc('card', 0.68), 1.25, 0, 0.35, 0.9);
+      r.l(mc(0.65, 2950), 1.4, 0.032, 0.3, 0.9);
+      r.l(mb(1260, 0.2, 0.52), 0.85, 0.032, 0.3, 0.9);
+    });
+  }
+
+  public playGapOpen(): void {
+    this.cue('gap-open', 3, (r) => {
+      r.noise({ at: 0, duration: 0.12, freq: 285, endFreq: 315, q: 2.8, gain: 6.2, attack: 0.012 });
+      r.noise({ at: 0.004, duration: 0.115, freq: 420, endFreq: 395, q: 3.1, gain: 4, attack: 0.014 });
+      r.l(pc('card', 0.42), 1.4, 0, 0.4, 1, 0.8);
+    });
+  }
+
+  public playTablePaperLand(): void {
+    this.cue('table-paper-land', 3, (r) => {
+      r.l(pb('sheet', 0.068), 1.35, 0, 0.45, 1);
+      r.landing([0.024, 0.036], [0.72, 0.6], (at, f, i) => {
+        r.l(pc('card', f), i === 0 ? 1.4 : 1.05, at, 0.4, 1, i === 0 ? 0.94 : 0.84);
+        if (i === 0) r.l(wc(0.55, 1450), 1.05, at, 0.4, 1);
+      });
+    });
+  }
+
+  public playEmailArrive(): void {
+    this.cue('email-arrive', 3, (r) => {
+      const p = r.pan(0.45, 0.18, 0.09, 0);
+      r.l(pb('thin', 0.095), 1.25, 0, 0.45, 1, 1, undefined, p);
+      r.landing([0.04, 0.054], [0.68, 0.54], (at, f, i) => r.l(pc('sheet', f), i === 0 ? 1.3 : 0.9, at, 0.45, 1, 1, 0.18));
+    });
+  }
+
+  public playCompareSlide(opening: boolean): void {
+    this.cue(opening ? 'compare-open' : 'compare-close', 3, (r) => {
+      const p = r.pan(opening ? -0.15 : 0.35, opening ? 0.35 : -0.15, 0.12, 0);
+      r.l(pc('sheet', opening ? 0.68 : 0.58), 2.1, 0, 0.45, 1, opening ? 1.04 : 0.9, undefined, p);
+      r.l(pb('sheet', 0.12), 2.1, 0.002, 0.45, 1, 1, undefined, p, ['bandpass', opening ? 2100 : 2900, opening ? 3300 : 1700, 0.8]);
+    });
+  }
+
+  public playVisitorSelect(): void {
+    this.cue('visitor-select', 3, (r) => {
+      r.l(pc('card', 0.72), 1.7, 0, 0.45, 1);
+      r.l(cardFlexSpec(), 0.95, 0.004, 0.45, 1, 1.25);
+    });
+  }
+
+  public playPencil(weight: number, shape: 'tick' | 'circle' = 'tick'): void {
+    const n = Math.max(1, Math.min(3, Math.round(weight)));
+    this.cue(`pencil-${shape === 'circle' ? 'circle-' : ''}${n}`, 3, (r) => {
+      if (shape === 'circle') {
+        const dur = n === 1 ? 0.195 : n === 2 ? 0.215 : 0.235;
+        const hz = n === 1 ? 2650 : n === 2 ? 2500 : 2380;
+        const g = n === 1 ? 0.68 : n === 2 ? 0.5 : 0.54;
+        // Warm, desk-coupled oval pen circle looping smoothly around the risk cell
+        r.l(
+          penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
+          g,
+          0,
+          0.4,
+          0.95,
+          1,
+          undefined,
+          undefined,
+          ['lowpass', 4300, 3500, 0.72]
+        );
+        r.l(
+          penStrokeSpec(`circle-close-${n}`, 0.092, 'word', hz + 300),
+          g * 0.76,
+          dur * 0.54,
+          0.4,
+          0.95,
+          1.05
+        );
+        if (n === 3) {
+          r.l(penStrokeSpec('circle-tail', 0.072, 'word', 2750), 0.36, dur * 0.84, 0.4, 0.95, 1.04);
+        }
+        return;
       }
-      // Subtle paper tack fiber snap
-      this.playFilteredNoise(ctx, out, now, 0.045, this.jitter(2200, 0.12), 1.6, 0.15);
-    });
-  }
-
-  /** A fresh sheet flicked open: a dry snap, a bright slide, loose fibres and a touch of cool air. */
-  public playSheetOpen(paper: Paper = 'sheet'): void {
-    // Stiff card is lower and has few loose fibres. Thin printer paper is the opposite.
-    const { pitch, length, fibres } = {
-      sheet: { pitch: 1, length: 1, fibres: 6 },
-      card: { pitch: 0.62, length: 0.8, fibres: 1 },
-      thin: { pitch: 1.3, length: 1.15, fibres: 11 },
-      stack: { pitch: 0.75, length: 1.2, fibres: 5 },
-    }[paper];
-    this.withAudio((ctx, out, now) => {
-      const freq = (base: number) => this.jitter(base * pitch, 0.1);
-      this.playFilteredNoise(ctx, out, now, 0.02, freq(3400), 1, 0.42);
-      this.playFilteredNoise(ctx, out, now + 0.015, 0.17 * length, freq(2300), 0.8, 0.4, 6200 * pitch);
-      this.playPaperCrackle(ctx, out, now + 0.04, 0.16 * length, fibres, 0.32);
-      this.playFilteredNoise(ctx, out, now + 0.13, 0.05, freq(2900), 1.2, 0.26);
-      if (paper === 'card') this.playTone(ctx, out, now, 0.05, 330, 210, 'triangle', 0.16);
-      if (paper === 'stack') {
-        this.playTone(ctx, out, now + 0.02, 0.08, 170, 95, 'sine', 0.24);
-        this.playFilteredNoise(ctx, out, now + 0.19, 0.08, freq(2000), 1, 0.26);
+      // Warm, gritty two-beat desk-coupled pen tick ('kr-KRRK'): downstroke -> pivot -> brisk upstroke
+      const dur = n === 1 ? 0.155 : n === 2 ? 0.168 : 0.175;
+      const g = n === 1 ? 0.68 : n === 2 ? 0.64 : 0.62;
+      r.l(
+        penStrokeSpec(`tick-${n}`, dur, 'tick', 2600),
+        g,
+        0,
+        0.4,
+        0.95,
+        n === 1 ? 1.02 : n === 2 ? 0.97 : 0.94
+      );
+      if (n >= 2) {
+        r.l(penStrokeSpec('tick-dash', 0.068, 'word', 2800), 0.44, dur + 0.014, 0.4, 0.95, 1.04);
       }
-      this.playTone(ctx, out, now + 0.05, 0.22, this.jitter(2349.3, 0.02), 2360, 'sine', 0.045);
-      this.playFilteredNoise(ctx, out, now + 0.08, 0.28, 6500, 0.6, 0.06, 9000);
-    });
-  }
-
-  /** Pencil on paper, from one light tick to a firm underline. Takes a weight from 1 to 3. */
-  public playPencil(weight: number): void {
-    this.withAudio((ctx, out, now) => {
-      const length = 0.035 + weight * 0.035;
-      this.playFilteredNoise(ctx, out, now, length, this.jitter(3300, 0.08), 1.6, 0.14 + weight * 0.08, 4300);
-      this.playTone(ctx, out, now, 0.025, 900 - weight * 130, 600, 'triangle', 0.03 + weight * 0.025);
-      if (weight >= 3) {
-        this.playFilteredNoise(ctx, out, now + 0.17, 0.16, this.jitter(3000, 0.08), 1.6, 0.36, 4600);
+      if (n === 3) {
+        r.l(penStrokeSpec('tick-dot', 0.052, 'word', 2950), 0.38, dur + 0.09, 0.4, 0.95, 1.06);
       }
     });
   }
 
-  /** A quiet scribble while the player writes, limited so that fast typing does not chatter. */
-  public playScribble(): void {
-    const nowMs = performance.now();
-    if (nowMs - this.lastScribbleAt < 110) return;
-    this.lastScribbleAt = nowMs;
-    this.withAudio((ctx, out, now) => {
-      const freq = this.jitter(3500, 0.2);
-      this.playFilteredNoise(ctx, out, now, 0.045 + Math.random() * 0.04, freq, 1.8, 0.22, freq * 1.25);
-    });
+  public playNoteTaking(): void {
+    this.cue('note-taking', 3, (r) => this.schedulePenStrokes(r, 0, 1.35, 4));
   }
 
-  /** A small card slides in over the desk, or back out. */
   public playCardSlide(opening: boolean): void {
-    this.withAudio((ctx, out, now) => {
-      const [from, to] = opening ? [1500, 3400] : [3000, 1300];
-      this.playFilteredNoise(ctx, out, now, 0.13, this.jitter(from, 0.08), 1, 0.26, to);
-      this.playTone(ctx, out, now + 0.1, 0.045, opening ? 420 : 300, opening ? 340 : 200, 'triangle', 0.1);
+    this.cue(opening ? 'card-slide-open' : 'card-slide-close', 3, (r) => {
+      r.l(pc('card', opening ? 0.65 : 0.55), 1.25, 0, 0.45, 1, opening ? 1.04 : 0.88);
+      r.l(pb('card', 0.105), 1.35, 0.002, 0.45, 1, 1, undefined, undefined, ['bandpass', opening ? 1650 : 2800, opening ? 2950 : 1350, 0.85]);
+      r.l(pt('card', 0.055), 0.42, 0.045, 0.45, 1);
     });
   }
 
-  /** Every section of the desk has its own object: wood, cork, a door latch and a turned page. */
   public playSection(section: 'desk' | 'board' | 'interviews' | 'findings'): void {
-    this.withAudio((ctx, out, now) => {
+    this.cue(`section-${section}`, 3, (r) => {
       if (section === 'desk') {
-        this.playTone(ctx, out, now, 0.09, this.jitter(230, 0.05), 150, 'triangle', 0.26);
-        this.playFilteredNoise(ctx, out, now, 0.03, 1300, 1, 0.24);
+        r.l(wc(0.72, 1800), 1.44, 0, 0.4, 1);
+        r.l(wb(255, 0.068, 0.68), 1.44, 0, 0.4, 1);
       } else if (section === 'board') {
-        this.playTone(ctx, out, now, 0.06, this.jitter(410, 0.05), 250, 'sine', 0.3);
-        this.playFilteredNoise(ctx, out, now, 0.025, 850, 0.8, 0.34);
+        r.l(rc(0.72), 1.45, 0, 0.4, 1, 1.08);
+        r.l(fb(0.052, 0.65), 1.28, 0, 0.4, 1);
       } else if (section === 'interviews') {
-        [0, 0.085].forEach((at, i) => {
-          this.playFilteredNoise(ctx, out, now + at, 0.016, 2300 - i * 700, 2, 0.42);
-          this.playTone(ctx, out, now + at, 0.05, 520 - i * 220, 260 - i * 80, 'triangle', 0.15);
+        r.landing([0, 0.062], [0.76, 0.66], (at, f, i) => {
+          r.l(mc(f, i === 0 ? 2950 : 2100), i === 0 ? 1.5 : 1.25, at, 0.4, 1);
+          r.l(wc(0.52, 1450), 0.9, at + 0.002, 0.4, 1);
         });
       } else {
-        this.playFilteredNoise(ctx, out, now, 0.2, this.jitter(1700, 0.08), 0.9, 0.34, 4800);
-        this.playFilteredNoise(ctx, out, now + 0.19, 0.04, 2400, 1, 0.26);
+        r.l(pc('card', 0.75), 1.45, 0, 0.45, 1);
+        r.l(pb('card', 0.13), 1.45, 0.002, 0.45, 1, 1, undefined, undefined, ['bandpass', 1750, 3150, 0.78]);
+        r.l(pc('sheet', 0.52), 0.9, 0.115, 0.45, 1);
       }
     });
   }
 
-  /** The verdict stamp comes off its pad: a wooden lift and a wet touch of ink. */
-  public playStampPickup(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.05, 260, 380, 'triangle', 0.2);
-      this.playFilteredNoise(ctx, out, now + 0.09, 0.1, 620, 2, 0.32, 1500);
-      this.playTone(ctx, out, now + 0.1, 0.09, 180, 130, 'sine', 0.18);
-    });
-  }
-
-  /** A wrong accusation: a dull thud, then the page is crumpled up. */
-  public playFindingRejected(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.24, 84, 48, 'sine', 0.6);
-      this.playFilteredNoise(ctx, out, now, 0.05, 420, 0.8, 0.4);
-      this.playFilteredNoise(ctx, out, now + 0.22, 0.5, 1900, 0.7, 0.2, 1200);
-      this.playPaperCrackle(ctx, out, now + 0.2, 0.5, 26, 0.5);
-    });
-  }
-
-  /** A finding the committee has already heard: a limp page dropped on the pile. */
-  public playFindingRepeated(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.15, 1500, 0.8, 0.3, 700);
-      this.playTone(ctx, out, now + 0.12, 0.09, 165, 100, 'sine', 0.26);
-    });
-  }
-
-  /** Crisp cardstock folder close pat. */
-  public playSheetClose(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.08, this.jitter(820, 0.1), 1.1, 0.22);
-      this.playTone(ctx, out, now, 0.075, this.jitter(240, 0.06), 125, 'triangle', 0.18);
-    });
-  }
-
-  /** Balatro-style crisp card-lift swish + wooden snap when picking up a board pin card. */
   public playCardPickup(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.06, this.jitter(1850, 0.12), 1.4, 0.2);
-      this.playTone(ctx, out, now, 0.06, this.jitter(320, 0.06), 540, 'triangle', 0.2);
+    this.cue('card-pickup', 3, (r) => {
+      r.l(pc('thin', 0.42), 1.45, 0, 0.55, 1.2, 1.12);
+      r.l(pb('thin', 0.038), 1.2, 0.002, 0.55, 1.2);
     });
   }
 
-  /** Authoritative magnetic snap-down thock when dropping a board card onto the desk. */
   public playCardDrop(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.08, this.jitter(245, 0.07), 110, 'triangle', 0.28);
-      this.playFilteredNoise(ctx, out, now, 0.045, this.jitter(1100, 0.1), 1.3, 0.16);
+    this.cue('card-drop', 3, (r) => {
+      r.landing([0, 0.008], [0.76, 0.72], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 1.08 : 0.94, at, 0.45, 1, 0.96));
+      r.l(fb(0.046, 0.62), 0.98, 0.002, 0.4, 1);
     });
   }
 
-  /** Balatro-style snappy card select/lock-in pop. */
-  public playCardSelect(selected: boolean): void {
-    this.withAudio((ctx, out, now) => {
-      const f = this.jitter(selected ? 560 : 390, 0.05);
-      this.playTone(ctx, out, now, 0.075, f, selected ? f * 1.45 : f * 0.72, 'triangle', 0.22);
+  public playCardsTidy(): void {
+    this.cue('cards-tidy', 3, (r) => {
+      for (const [at, pan, rt] of [
+        [0, -0.22, 1.04],
+        [0.045, 0.02, 0.96],
+        [0.092, 0.24, 0.9],
+      ] as const) {
+        r.l(pc('card', 0.68), 1.25, at, 0.45, 1, rt, pan);
+        r.l(pb('sheet', 0.045), 0.95, at + 0.003, 0.45, 1, rt, pan);
+      }
     });
   }
 
-  /** Twine pulled across the board and wound tight round a pin. */
+  public playCardSelect(sel: boolean): void {
+    this.cue(sel ? 'card-select-on' : 'card-select-off', 3, (r) => {
+      r.l(pc(sel ? 'sheet' : 'card', sel ? 0.72 : 0.56), sel ? 1.88 : 1.32, 0, 0.45, 1, sel ? 1.08 : 0.86);
+      r.l(rc(sel ? 0.58 : 0.48), sel ? 1.56 : 1.1, 0.004, 0.45, 1, sel ? 1.15 : 0.88);
+    });
+  }
+
   public playConnect(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.17, this.jitter(1500, 0.08), 1.6, 0.34, 3300);
-      // The twist of the fibres, felt as a fast run of tiny catches.
-      for (let i = 0; i < 9; i++) {
-        this.playFilteredNoise(ctx, out, now + 0.02 + i * 0.016, 0.008, this.jitter(2600, 0.15), 1.2, 0.2);
-      }
-      this.playFilteredNoise(ctx, out, now + 0.19, 0.016, 1500, 1, 0.8);
-      this.playFilteredNoise(ctx, out, now + 0.2, 0.05, 750, 1, 0.3);
+    this.cue('connect', 3, (r) => {
+      r.l(pb('thin', 0.185, 'fast-end', 2650, 142), 0.96, 0, 0.4, 1, 1, undefined, undefined, ['bandpass', 1850, 3500, 1.2]);
+      r.l(mc(0.78, 2700), 1.35, 0.19, 0.35, 0.9);
+      r.l(wc(0.65, 1450), 0.95, 0.193, 0.35, 0.9);
     });
   }
 
-  /** Cozy botanical leaf rustle + bright dew chime when interacting with PaperMint leaves. */
-  public playLeafRustle(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.1, this.jitter(2450, 0.14), 1.7, 0.22);
-      const f = this.jitter(1046, 0.07);
-      this.playTone(ctx, out, now + 0.025, 0.15, f, f * 1.26, 'sine', 0.18);
+  public playDisconnect(): void {
+    this.cue('disconnect', 3, (r) => {
+      r.l(pc('thin', 0.56), 1.62, 0, 0.45, 1, 0.95);
+      r.l(pb('thin', 0.068, 'fast-start', 2400), 1.42, 0.003, 0.45, 1, 1, undefined, undefined, ['bandpass', 2700, 1350, 1.1]);
     });
   }
 
-  /** Moves everything played into it from one ear to the other. -1 is left and 1 is right. */
-  private panAcross(
-    ctx: AudioContext,
-    out: AudioNode,
-    startTime: number,
-    duration: number,
-    from: number,
-    to: number
-  ): AudioNode {
-    const pan = ctx.createStereoPanner();
-    pan.pan.setValueAtTime(from, startTime);
-    pan.pan.linearRampToValueAtTime(to, startTime + duration);
-    pan.connect(out);
-    return pan;
+  public playLogoFoil(): void {
+    this.cue('logo-foil', 3, (r) => {
+      const cb = r.bus('claim');
+      r.l(pc('thin', 0.58), 1.45, 0, 0.45, 1);
+      r.l(M.foil.contact({ force: 0.62, freqHz: 5600 }), 1.22, 0.003, 0.4, 1, 1, 0.25, cb);
+      r.l(M.foil.body({ baseHz: 3250, decay: 0.34, force: 0.52 }), 0.64, 0.004, 0.35, 1, 1, -0.35, cb);
+    });
   }
 
-  /** Tiny dry snaps of paper fibre, scattered over a time. */
-  private playPaperCrackle(
-    ctx: AudioContext,
-    out: AudioNode,
-    startTime: number,
-    duration: number,
-    count: number,
-    peakGain: number
-  ): void {
-    for (let i = 0; i < count; i++) {
-      const t = startTime + ((i + Math.random()) / count) * duration;
-      const gain = peakGain * (0.4 + Math.random() * 0.6);
-      this.playFilteredNoise(ctx, out, t, 0.014, this.jitter(4600, 0.4), 1.2, gain);
-    }
-  }
-
-  /** The startup sprig flutters up from below: cool air and a few turns of a leaf. */
   public playStartupRise(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.45, 1100, 0.8, 0.28, 3800);
-      [0.02, 0.09, 0.17, 0.27].forEach((at, i) =>
-        this.playFilteredNoise(ctx, out, now + at, 0.06, this.jitter(2300, 0.12), 1.3, 0.34 - i * 0.06)
-      );
+    this.cue('startup-rise', 3, (r) => {
+      const cb = r.bus('claim');
+      r.l(pb('thin', 0.26, 'swell'), 1.25, 0, 0.35, 0.9, 1, undefined, undefined, ['bandpass', 1650, 3400, 0.8]);
+      r.l(M.foil.tail({ duration: 0.28, freqHz: 5400 }), 0.45, 0.03, 0.35, 0.9, 1, -0.25, cb);
     });
   }
 
-  /** A crisp sheet slides from left to right, with cold, bright drops on top. */
-  public playStartupReveal(): void {
-    this.withAudio((ctx, out, now) => {
-      const moving = this.panAcross(ctx, out, now, 0.6, -0.7, 0.7);
-      this.playFilteredNoise(ctx, moving, now, 0.6, 2400, 0.7, 0.26, 5600);
-      this.playPaperCrackle(ctx, moving, now + 0.05, 0.48, 14, 0.36);
-      [1318.5, 1568, 1975.5, 2349.3, 2637].forEach((freq, i) =>
-        this.playTone(ctx, moving, now + 0.12 + i * 0.07, 0.28, freq, freq * 1.004, 'sine', 0.075)
-      );
-    });
-  }
-
-  /** The same sheet pulled back, lower and drier. */
-  public playStartupWipe(): void {
-    this.withAudio((ctx, out, now) => {
-      const moving = this.panAcross(ctx, out, now, 0.45, 0.7, -0.7);
-      this.playFilteredNoise(ctx, moving, now, 0.45, 4800, 0.7, 0.32, 1900);
-      this.playPaperCrackle(ctx, moving, now + 0.05, 0.34, 8, 0.3);
-    });
-  }
-
-  /** A light rush of air as the sprig leaves for the heading. */
   public playStartupFlight(): void {
-    this.withAudio((ctx, out, now) => {
-      const left = this.panAcross(ctx, out, now, 0.5, -0.2, -0.6);
-      this.playFilteredNoise(ctx, left, now, 0.5, 1500, 0.9, 0.36, 5200);
+    this.cue('startup-flight', 3, (r) => {
+      const p = r.pan(-0.15, -0.6, 0.34, 0);
+      r.l(pb('thin', 0.32, 'swell'), 1.25, 0, 0.35, 0.9, 1, undefined, p, ['bandpass', 1850, 3700, 0.85]);
     });
   }
 
-  /** It lands: a paper tap, a glassy chord and a breath of menthol. */
-  public playStartupLand(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.03, 3200, 1, 0.42);
-      this.playTone(ctx, out, now, 0.05, 520, 300, 'triangle', 0.14);
-      [1568, 2349.3, 3136].forEach((freq, i) =>
-        this.playTone(ctx, out, now + 0.02 + i * 0.045, 0.75, freq, freq, 'sine', 0.13 - i * 0.03)
-      );
-      this.playFilteredNoise(ctx, out, now + 0.04, 0.55, 6500, 0.6, 0.08, 9500);
-    });
-  }
-
-  /** The case folder: its seal cracks, the cover brushes open and the pages inside slide out. */
-  public playFolderOpen(): void {
-    this.withAudio((ctx, out, now) => {
-      // The crack is two snaps almost at once, then crumbs. A low note here sounds like a knock on wood.
-      this.playFilteredNoise(ctx, out, now, 0.007, this.jitter(2600, 0.06), 0.7, 2.4);
-      this.playFilteredNoise(ctx, out, now + 0.013, 0.012, this.jitter(1700, 0.06), 0.9, 2.8);
-      this.playFilteredNoise(ctx, out, now + 0.014, 0.035, 3800, 0.8, 0.7, 2200);
-      [0.034, 0.05, 0.071, 0.1].forEach((at, i) =>
-        this.playFilteredNoise(ctx, out, now + at, 0.006, this.jitter(3200, 0.25), 1, 0.7 - i * 0.14)
-      );
-      this.playFilteredNoise(ctx, out, now + 0.05, 0.3, this.jitter(1200, 0.08), 0.7, 0.24, 3000);
-      this.playPaperCrackle(ctx, out, now + 0.11, 0.2, 5, 0.12);
-      this.playFilteredNoise(ctx, out, now + 0.21, 0.24, this.jitter(2000, 0.08), 0.8, 0.22, 3800);
-      this.playFilteredNoise(ctx, out, now + 0.32, 0.22, this.jitter(2300, 0.08), 0.8, 0.16, 1500);
-    });
-  }
-
-  /** An envelope: a quick rip along the flap, then the letter slides out. */
-  public playEnvelopeOpen(delay = 0): void {
-    this.withAudio((ctx, out, now) => {
-      const t = now + delay;
-      this.playFilteredNoise(ctx, out, t, 0.17, this.jitter(1300, 0.08), 0.8, 0.26, 2900);
-      // A rip is fibres giving way one after another, faster and faster.
-      for (let i = 0; i < 18; i++) {
-        const at = 0.17 * Math.sqrt(i / 18);
-        this.playFilteredNoise(ctx, out, t + at, 0.012, this.jitter(2300, 0.3), 1, 0.14 + Math.random() * 0.2);
-      }
-      this.playFilteredNoise(ctx, out, t + 0.22, 0.2, this.jitter(1700, 0.08), 0.8, 0.22, 1000);
-    });
-  }
-
-  /** The tea mug: a porcelain clink, a small sip, and the cup set down again. */
   public playTeaClink(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.24, this.jitter(1760, 0.03), 1750, 'sine', 0.2);
-      this.playTone(ctx, out, now + 0.015, 0.22, this.jitter(2637, 0.03), 2620, 'sine', 0.12);
-      this.playFilteredNoise(ctx, out, now + 0.32, 0.26, 1300, 2.2, 0.2, 3100);
-      this.playTone(ctx, out, now + 0.85, 0.07, 300, 190, 'triangle', 0.16);
-      this.playTone(ctx, out, now + 0.85, 0.16, this.jitter(1480, 0.03), 1470, 'sine', 0.08);
+    this.cue('tea-clink', 3, (r) => {
+      r.l(mc(0.56, 2950), 0.82, 0, 0.35, 0.9);
+      r.l(mb(1120, 0.14, 0.45), 0.56, 0, 0.3, 0.9);
+      r.l(pb('thin', 0.18, 'swell', 1550, 88), 0.68, 0.24, 0.4, 1, 1, undefined, undefined, ['bandpass', 1150, 2150, 1.4]);
+      r.l(wc(0.62, 1450), 0.72, 0.62, 0.35, 0.9);
+      r.l(wb(240, 0.062, 0.58), 0.68, 0.62, 0.35, 0.9);
     });
   }
 
-  /** The answer goes into your notebook: a few pen strokes of uneven length, then a full stop. */
-  public playNoteTaking(): void {
-    this.withAudio((ctx, out, now) => {
-      let at = 0.03;
-      [0.09, 0.05, 0.12, 0.07].forEach((length) => {
-        const stroke = this.jitter(length, 0.25);
-        const freq = this.jitter(2300, 0.12);
-        this.playFilteredNoise(ctx, out, now + at, stroke, freq, 1.3, 0.24, freq * 1.3);
-        at += stroke + 0.025 + Math.random() * 0.03;
-      });
-      this.playFilteredNoise(ctx, out, now + at + 0.04, 0.014, 1900, 1.2, 0.36);
-    });
-  }
-
-  /** One low note and a held breath before the person speaks again. */
-  public playNewStatement(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.6, 110, 82, 'sine', 0.42);
-      this.playFilteredNoise(ctx, out, now, 0.3, 300, 0.7, 0.1);
-    });
-    window.setTimeout(() => this.playNoteTaking(), 700);
-  }
-
-  /** Warm antique desk-clock chime + mechanical click when spending working slots. */
-  public playSlotAdvance(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.065, this.jitter(280, 0.05), 125, 'triangle', 0.22);
-      this.playTone(ctx, out, now + 0.045, 0.32, 587.33, 585, 'sine', 0.2);
-      this.playTone(ctx, out, now + 0.09, 0.3, 880, 876, 'sine', 0.14);
-    });
-  }
-
-  /** One wheel of an old adding machine clicks round. It grows a little brighter as the total climbs. */
-  public playScoreEscalationTick(step: number): void {
-    const climb = 1 + Math.min(14, step) * 0.03;
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.007, this.jitter(2100 * climb, 0.04), 1.2, 2);
-      this.playFilteredNoise(ctx, out, now + 0.016, 0.018, this.jitter(1100 * climb, 0.04), 1.4, 1.4);
-    });
-  }
-
-  /** A finding goes on file: the sheet slides in, and a bulldog clip snaps shut on it. */
-  public playFindingSaved(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.18, this.jitter(1600, 0.08), 0.8, 0.32, 3200);
-      this.playFilteredNoise(ctx, out, now + 0.22, 0.008, 3300, 1, 0.8);
-      this.playFilteredNoise(ctx, out, now + 0.233, 0.02, 1500, 1, 0.65);
-      this.playFilteredNoise(ctx, out, now + 0.25, 0.05, 2700, 2.5, 0.22);
-    });
-  }
-
-  /** The office cat: four slow breaths of purring, louder on the way in. */
   public playPurr(): void {
-    this.withAudio((ctx, out, now) => {
-      for (let i = 0; i < 52; i++) {
-        const breath = 0.35 + 0.65 * Math.abs(Math.sin((i / 13) * Math.PI));
-        this.playFilteredNoise(ctx, out, now + i * 0.042, 0.034, 190, 1.2, 0.5 * breath);
-        this.playTone(ctx, out, now + i * 0.042, 0.034, 92, 74, 'triangle', 0.16 * breath);
+    this.cue('purr', 3, (r) => r.l(purrSpec(), 0.28, 0, 0.35, 0.8));
+  }
+
+  public playRadiator(): void {
+    this.cue('radiator', 3, (r) => {
+      for (const [at, sc] of [
+        [0, 1],
+        [0.165, 0.88],
+        [0.68, 0.94],
+      ] as const) {
+        r.l(mc(0.78, 2450), 0.68 * sc, at, 0.3, 0.9);
+        r.l(mb(465, 0.34, 0.72), 0.62 * sc, at, 0.25, 0.9);
+        r.l(wb(210, 0.11, 0.65), 0.38 * sc, at, 0.3, 0.9);
       }
     });
   }
 
-  /** Hot water reaches an old pipe: two clanks, then a third that thinks about it first. */
-  public playRadiator(): void {
-    this.withAudio((ctx, out, now) => {
-      [0, 0.16, 0.72].forEach((at) => {
-        [523, 1387, 2210].forEach((freq, i) => {
-          this.playTone(ctx, out, now + at, 0.4 - i * 0.1, this.jitter(freq, 0.02), freq, 'sine', 0.2 / (i + 1));
-        });
-        this.playFilteredNoise(ctx, out, now + at, 0.02, 1800, 1, 0.5);
-      });
+  public playSouvenirPickup(): void {
+    this.cue('souvenir-pickup', 3, (r) => {
+      r.l(wc(0.4, 1750), 1.16, 0, 0.55, 1.1);
+      r.l(fc(0.35), 0.9, 0.004, 0.5, 1.1);
     });
   }
 
-  /** A souvenir does its trick. */
   public playSouvenir(sound: SouvenirSound): void {
-    const [from, to, length, wave, level, air] = SOUVENIR_SOUNDS[sound];
-    this.withAudio((ctx, out, now) => {
-      const pitch = this.jitter(1, 0.05);
-      this.playTone(ctx, out, now, length, from * pitch, to * pitch, wave, level);
-      if (air) this.playFilteredNoise(ctx, out, now, Math.min(length, 0.2), from * 2, 0.9, air);
+    this.cue(`souvenir-${sound}`, 3, (r) => {
+      if (sound === 'bell') {
+        r.l(mc(0.65, 3800), 0.75, 0, 0.3, 0.9);
+        r.l(mb(1480, 0.52, 0.55), 0.62, 0, 0.25, 0.9);
+      } else if (sound === 'coin') {
+        r.landing([0, 0.048], [0.75, 0.52], (at, f, i) => {
+          r.l(mc(f, 4800), i === 0 ? 0.92 : 0.6, at, 0.4, 1);
+          r.l(mb(2150, 0.24, f), i === 0 ? 0.6 : 0.36, at, 0.35, 1);
+        });
+      } else if (sound === 'drip') {
+        r.l(M.glass.contact({ force: 0.58, freqHz: 2650 }), 1.05, 0, 0.45, 1);
+        r.l(M.cork.body({ baseHz: 540, decay: 0.075, force: 0.58 }), 1.2, 0.002, 0.45, 1);
+      } else if (sound === 'metal') {
+        r.l(mc(0.72, 3250), 1.15, 0, 0.4, 1);
+        r.l(mb(840, 0.22, 0.62), 0.92, 0, 0.35, 1);
+      } else if (sound === 'soft') {
+        r.l(fc(0.62), 1.0, 0, 0.45, 1);
+        r.l(fb(0.065, 0.62), 1.0, 0, 0.4, 1);
+      } else if (sound === 'spark') {
+        r.l(mc(0.85, 5200), 1.35, 0, 0.5, 1.1);
+        r.l(pb('thin', 0.072, 'fast-start', 4600, 150), 1.25, 0.003, 0.5, 1.1);
+      } else if (sound === 'squeak') {
+        r.landing([0, 0.026], [0.68, 0.55], (at, f, i) => {
+          r.l(wc(f, 2300), 0.8, at, 0.45, 1);
+          r.l(M.cork.body({ baseHz: i === 0 ? 740 : 880, decay: 0.052, force: f }), 0.86, at, 0.45, 1);
+        });
+      } else if (sound === 'tick') {
+        r.l(mc(0.68, 3900), 1.9, 0, 0.45, 1);
+        r.l(wc(0.5, 1850), 1.28, 0.01, 0.45, 1);
+      } else if (sound === 'whoosh') {
+        r.l(pb('thin', 0.145, 'swell', 2150, 110), 1.4, 0, 0.45, 1, 1, undefined, undefined, ['bandpass', 1450, 2950, 0.85]);
+      } else {
+        r.l(wc(0.72, 1750), 1.15, 0, 0.45, 1);
+        r.l(wb(315, 0.075, 0.68), 1.1, 0, 0.4, 1);
+      }
     });
   }
 
-  /** Two souvenirs knock together, or one lands on the shelf. Takes a force from 0 to 1. */
   public playKnock(force: number): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.07, this.jitter(260, 0.15), 170, 'sine', 0.08 + force * 0.3);
-      this.playFilteredNoise(ctx, out, now, 0.025, this.jitter(1500, 0.15), 1, 0.05 + force * 0.25);
+    const f = Math.max(0.15, Math.min(1, force));
+    this.cue('knock', 3, (r) => {
+      const lvl = 0.48 + f * 0.96;
+      r.l(wc(f, 1450 + f * 950), lvl * 1.15, 0, 0.55, 1.1);
+      r.l(wb(280, 0.062, f), lvl * 1.1, 0, 0.5, 1.1);
+      if (f > 0.45) r.l(mc(f, 2900), (f - 0.35) * 0.85, 0.001, 0.5, 1.1);
     });
   }
 
-  /** Quiet brush of a sheet landing in the case folder. */
-  public playFilingPaper(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playFilteredNoise(ctx, out, now, 0.07, this.jitter(1300, 0.12), 0.8, 0.12);
+  // --- Tier 4 Whisper ---
+
+  public playHoverPaper(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastHoverAt < 120) return;
+      this.lastHoverAt = nowMs;
+    }
+    this.cue('hover-paper', 4, (r) => r.l(whisperSpec('hover', 0.044, 115, 2550, 1.1), 1.9, 0, 0.9, 1.8));
+  }
+
+  public playScribble(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastScribbleAt < 110) return;
+      this.lastScribbleAt = nowMs;
+    }
+    this.cue('scribble', 4, (r) => r.l(whisperSpec('scribble', 0.042, 138, 3250, 1.35), 1.56, 0, 0.95, 1.8));
+  }
+
+  public playStripTakeoff(): void {
+    this.cue('strip-takeoff', 4, (r) => {
+      r.l(whisperSpec('takeoff', 0.046, 105, 2900, 1), 1.64, 0, 0.75, 1.5);
+      r.l(pc('thin', 0.35), 1.16, 0, 0.75, 1.5);
     });
   }
 
-  /** Short, dry knock of a wooden stamp on a desk, with no chord, when the final report is filed. */
-  public playSealReport(): void {
-    this.withAudio((ctx, out, now) => {
-      this.playTone(ctx, out, now, 0.17, 98, 60, 'sine', 0.6);
-      this.playTone(ctx, out, now, 0.07, 215, 196, 'sine', 0.24);
-      this.playTone(ctx, out, now, 0.045, 342, 325, 'sine', 0.13);
-      this.playFilteredNoise(ctx, out, now, 0.03, 700, 0.7, 0.5);
-      this.playFilteredNoise(ctx, out, now + 0.02, 0.09, 360, 0.7, 0.16);
+  public playIntakeSlideAway(): void {
+    this.cue('intake-slide-away', 4, (r) => {
+      const p = r.pan(0, 0.45, 0.14, 0);
+      r.l(whisperSpec('intake-slide', 0.135, 95, 2250, 0.95), 1.5, 0, 0.85, 1.7, 1, undefined, p);
     });
   }
 }

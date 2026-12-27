@@ -1,7 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import type { AftermathNews } from '../engine/aftermath';
 import type { CaseSummary } from '../engine/caseSummary';
+import {
+  EMAIL_DROP_CONTACT_MS,
+  ENVELOPE_TEAR_CONTACT_MS,
+  prefersReducedMotion,
+} from '../engine/motion';
 import type { VerdictChoice } from '../engine/types';
 
 const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
@@ -57,10 +62,16 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
   children,
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const openHandleRef = useRef<ScheduledCue | null>(null);
   useEffect(() => {
     ref.current?.showModal();
     // Opening moves focus to the button, which scrolls a long email to its end on phones.
     ref.current?.scrollTo(0, 0);
+    if (prefersReducedMotion()) soundEngine.playSheetOpen('thin');
+    return () => {
+      openHandleRef.current?.cancel();
+      openHandleRef.current = null;
+    };
   }, []);
 
   return (
@@ -68,12 +79,28 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
       ref={ref}
       className="aftermath-dialog aftermath-dialog--email paper-surface kind--email"
       aria-labelledby={labelledBy}
-      onClose={onClose}
+      onClose={() => {
+        openHandleRef.current?.cancel();
+        openHandleRef.current = null;
+        onClose();
+      }}
     >
       {children}
       <div className="envelope" aria-hidden="true">
-        {/* The strip starts to tear off about a third of the way through its animation. */}
-        <span className="envelope__strip" onAnimationStart={() => soundEngine.playEnvelopeOpen(0.16)} />
+        {/* The strip starts to tear off at 35% (168 ms) of envelope-tear. */}
+        <span
+          className="envelope__strip"
+          onAnimationStart={(e) => {
+            if (e.animationName !== 'envelope-tear' || prefersReducedMotion()) return;
+            openHandleRef.current?.cancel();
+            openHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+              e,
+              ENVELOPE_TEAR_CONTACT_MS,
+              () => soundEngine.playEnvelopeOpen(0),
+              'EmailDialog:envelope-tear'
+            );
+          }}
+        />
         <span className="envelope__body" />
       </div>
       <div className="aftermath-dialog__footer">
@@ -100,19 +127,44 @@ export const EmailBar: React.FC<EmailBarProps> = ({
   subject,
   onRead,
   onDismiss,
-}) => (
-  <div className="aftermath-bar paper-surface kind--email" role="status" inert={inert}>
-    <span>
-      <span className="mono-timestamp">{kicker}</span>
-      <strong className="aftermath-bar__subject">{subject}</strong>
-    </span>
-    <span className="aftermath-bar__actions">
-      <button type="button" className="btn-mint" onClick={onRead}>
-        Read email
-      </button>
-      <button type="button" className="btn-slate" onClick={onDismiss}>
-        Later
-      </button>
-    </span>
-  </div>
-);
+}) => {
+  const arriveRef = useRef<ScheduledCue | null>(null);
+  useEffect(() => {
+    if (prefersReducedMotion()) soundEngine.playEmailArrive();
+    return () => {
+      arriveRef.current?.cancel();
+      arriveRef.current = null;
+    };
+  }, []);
+
+  return (
+    <div
+      className="aftermath-bar paper-surface kind--email"
+      role="status"
+      inert={inert}
+      onAnimationStart={(e) => {
+        if (e.animationName !== 'email-drop' || prefersReducedMotion()) return;
+        arriveRef.current?.cancel();
+        arriveRef.current = soundEngine.scheduleFromAnimationEvent(
+          e,
+          EMAIL_DROP_CONTACT_MS,
+          () => soundEngine.playEmailArrive(),
+          'EmailBar:email-drop'
+        );
+      }}
+    >
+      <span>
+        <span className="mono-timestamp">{kicker}</span>
+        <strong className="aftermath-bar__subject">{subject}</strong>
+      </span>
+      <span className="aftermath-bar__actions">
+        <button type="button" className="btn-mint" onClick={onRead}>
+          Read email
+        </button>
+        <button type="button" className="btn-slate" onClick={onDismiss}>
+          Later
+        </button>
+      </span>
+    </div>
+  );
+};
