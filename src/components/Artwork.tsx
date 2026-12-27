@@ -3,7 +3,7 @@ import type { EvidenceDocument } from '../engine/types';
 import { GLOSSARY } from '../glossary';
 import { band, rosette } from './artKit';
 import { FoilStrip, Hologram, PressableSeal, type StickerShape } from './Hologram';
-import { InkSeal } from './Postmark';
+import { InkSeal } from './InkSeal';
 
 type Kind = EvidenceDocument['kind'];
 

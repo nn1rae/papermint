@@ -4,7 +4,7 @@ import type { CaseDefinition } from '../engine/types';
 import { getTotalSlots } from '../engine/storage';
 import { CoverPicture } from './CoverPicture';
 import { MintLogo } from './MintIcons';
-import { InkSeal } from './Postmark';
+import { InkSeal } from './InkSeal';
 import { HiddenButton } from './Secrets';
 import { useCardDialog } from './useCardDialog';
 

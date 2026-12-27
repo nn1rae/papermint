@@ -24,7 +24,7 @@ import { CoverPicture } from './CoverPicture';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
-import { InkSeal, Postmark } from './Postmark';
+import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
 import { Souvenirs } from './Souvenirs';
@@ -375,6 +375,14 @@ const CaseDrawer: React.FC<{
   );
 };
 
+/** The player's own mark on a case that is done: the score of the first run in a ring, or a tick on old saves without one */
+const PenMark: React.FC<{ score?: number }> = ({ score }) => (
+  <span className={score === undefined ? 'pen-mark pen-mark--tick' : 'pen-mark'}>
+    <span className="visually-hidden">{score === undefined ? 'Completed' : 'First run: '}</span>
+    {score}
+  </span>
+);
+
 /** A case is a large stamp, engraved in the ink of its paper. A piece is missing until it is solved. */
 export const CaseFolder: React.FC<{
   tile: CaseTile;
@@ -391,7 +399,7 @@ export const CaseFolder: React.FC<{
         <span>
           {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
         </span>
-        <span>{caseDef.isShort ? '5 min' : '5 days'}</span>
+        {done ? <PenMark score={result?.score} /> : <span>{caseDef.isShort ? '5 min' : '5 days'}</span>}
       </span>
       <CoverPicture caseId={caseDef.id} solved={done} />
       <span className="case-folder__words">
@@ -400,7 +408,6 @@ export const CaseFolder: React.FC<{
         {inProgress && <span className="ink">In progress</span>}
         {progress && <span className="case-folder__progress">{progress}</span>}
       </span>
-      {done && <Postmark score={result?.score} />}
     </span>
   </button>
 );

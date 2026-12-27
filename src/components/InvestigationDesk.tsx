@@ -16,7 +16,7 @@ import { getTotalSlots } from '../engine/storage';
 import { kindLabel, Sketch, Sticker } from './Artwork';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
-import { InkSeal } from './Postmark';
+import { InkSeal } from './InkSeal';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;

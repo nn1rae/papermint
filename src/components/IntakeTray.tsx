@@ -19,7 +19,7 @@ import {
 import { Autograph, Crest } from './Artwork';
 import { Hologram } from './Hologram';
 import { MintLogo } from './MintIcons';
-import { InkSeal } from './Postmark';
+import { InkSeal } from './InkSeal';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { HiddenButton } from './Secrets';
 

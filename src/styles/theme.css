@@ -778,36 +778,20 @@ h3 {
   box-shadow: 0 1px 2px rgba(10, 12, 40, 0.6), 0 3px 5px rgba(10, 12, 40, 0.35);
 }
 
-.postmark,
 .ink-seal {
   display: block;
+  width: 64px;
   -webkit-mask: var(--worn);
   mask: var(--worn);
   color: var(--violet-ink);
 }
 
-.postmark {
-  width: 160px;
-}
-
-.ink-seal {
-  width: 64px;
-}
-
-.postmark__words,
-.postmark__score {
+.ink-seal__words {
   fill: currentColor;
   font-family: var(--font-sans);
   font-weight: 700;
-}
-
-.postmark__words {
   font-size: 9.5px;
   letter-spacing: 1px;
-}
-
-.postmark__score {
-  font-size: 27px;
 }
 
 /* The mint mark is gold, like everything that wants to look official. */
@@ -1980,6 +1964,7 @@ html[data-light='evening']:has(.home) {
 
 .case-folder__value {
   display: flex;
+  white-space: nowrap;
   justify-content: space-between;
   gap: 8px;
   padding: 0 1px 8px;
@@ -2011,17 +1996,42 @@ html[data-light='evening']:has(.home) {
   line-height: 1.22;
 }
 
-/* The engraving below is dark, so the mark brings its own paper. */
-.case-folder .postmark circle:first-of-type {
-  fill: #f6f0df;
+/* The score, circled with the pen. It is taller than the print beside it, but the picture stays in line. */
+.pen-mark {
+  position: relative;
+  margin: -3px 0;
+  padding: 0 11px;
+  color: var(--violet-ink);
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
 }
 
-.case-folder .postmark {
+.pen-mark::after {
+  content: '';
   position: absolute;
-  top: 22px;
-  right: -20px;
-  width: min(64%, 178px);
-  rotate: -14deg;
+  inset: -9px;
+  background: var(--ring, var(--ring-1)) center / contain no-repeat;
+}
+
+.pen-mark--tick::after {
+  inset: -9px 0 -7px auto;
+  width: 34px;
+  background-image: var(--tick, var(--tick-1));
+}
+
+.case-drawer > li:nth-child(4n + 2) {
+  --ring: var(--ring-2);
+  --tick: var(--tick-2);
+}
+
+.case-drawer > li:nth-child(4n + 3) {
+  --ring: var(--ring-3);
+  --tick: var(--tick-3);
+}
+
+.case-drawer > li:nth-child(4n) {
+  --ring: var(--ring-2);
+  --tick: var(--tick-4);
 }
 
 .case-folder:focus-visible {
@@ -2226,11 +2236,6 @@ html[data-light='evening']:has(.home) {
     margin-top: 5px;
     font-size: 0.95rem;
   }
-  .case-folder .postmark {
-    top: 14px;
-    right: -14px;
-    width: 72%;
-  }
   .case-drawer--desk .case-folder__body {
     grid-template-columns: minmax(0, 1fr);
     padding: 15px 15px 18px;
@@ -2253,14 +2258,6 @@ html[data-light='evening']:has(.home) {
   right: 0;
   bottom: auto;
   width: 200px;
-}
-
-/* A folder on the desk lies flat, so its mark goes on the picture and not on the title. */
-@media (min-width: 641px) {
-  .case-drawer--desk .postmark {
-    right: auto;
-    left: 21%;
-  }
 }
 
 /* ---------- The brief: our own typed letter, and the first files beside it ---------- */
