@@ -7,8 +7,9 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 
 /**
  * Every hologram has its own light, and it follows the pointer only over the paper that the hologram
- * is on. x and y are parts of that paper, depth is how many windows a finger scrolled down, and turn
- * counts the times that somebody tipped the light by hand: those two are the same for all of them.
+ * is on. x and y are parts of that paper, depth is how many windows the player scrolled down, and turn
+ * counts the times that somebody tipped the light by hand. Turn, and the depth of a finger, are the same
+ * for all of them. With a mouse, papers that lean ignore the scroll, and the rest follow their own page.
  * A phone that turns in the hand moves x and y of all of them, by tilt.
  */
 const REST = { x: 0.5, y: 0.3 };
@@ -20,6 +21,8 @@ interface Lit {
   paper: Element;
   light: Light;
   aim: typeof REST;
+  /** How many windows a mouse scrolled the page under this hologram */
+  scrolled: number;
 }
 const PAPERS = '[data-lean], .white-sheet, .claim, .visitor, .intake__paper';
 const stickers = new Map<HTMLElement, Lit>();
@@ -61,7 +64,7 @@ function shine(moved: Iterable<[HTMLElement, Lit]>) {
 function glide() {
   const moved: [HTMLElement, Lit][] = [];
   for (const [sticker, lit] of stickers) {
-    const aim: Light = { x: lit.aim.x + tilt.x, y: lit.aim.y + tilt.y, ...shared };
+    const aim: Light = { x: lit.aim.x + tilt.x, y: lit.aim.y + tilt.y, depth: shared.depth + lit.scrolled, turn: shared.turn };
     const parts = Object.keys(aim) as (keyof Light)[];
     // A step too small to draw waits, or a slow light would move unseen and then jump.
     if (parts.every((part) => Math.abs(aim[part] - lit.light[part]) <= 0.002)) continue;
@@ -124,11 +127,15 @@ const onPointer = (event: PointerEvent) => {
 
 const isTouch = () => window.matchMedia('(hover: none)').matches;
 
-/** A finger has no way to point without pressing, so without a gyroscope the scroll moves the light. */
+/** The scroll moves the light too, unless a gyroscope does it. Papers that lean have the mouse for that. */
 const onScroll = (event: Event) => {
-  if (lastTurn || !isTouch()) return;
+  if (lastTurn || isStill()) return;
   const page = event.target instanceof Element ? event.target.scrollTop : window.scrollY;
-  shared.depth = page / window.innerHeight;
+  const depth = page / window.innerHeight;
+  if (isTouch()) shared.depth = depth;
+  else
+    for (const [sticker, lit] of stickers)
+      if (!lit.paper.matches('[data-lean]') && (event.target as Node).contains(sticker)) lit.scrolled = depth;
   follow();
 };
 
@@ -178,7 +185,7 @@ export function catchLight(sticker: HTMLElement): () => void {
     if (askSafari()) window.addEventListener('click', onTap);
     else window.addEventListener('devicemotion', onMotion);
   }
-  const lit = { paper: sticker.closest(PAPERS) ?? sticker, light: { ...REST, ...shared }, aim: REST };
+  const lit = { paper: sticker.closest(PAPERS) ?? sticker, light: { ...REST, ...shared }, aim: REST, scrolled: 0 };
   stickers.set(sticker, lit);
   shine([[sticker, lit]]);
   return () => {

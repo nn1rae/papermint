@@ -70,6 +70,37 @@ it('lights only the hologram on the paper under the pointer, and lets it rest ag
   expect([mine.look(), other.look()]).toEqual(rest);
 });
 
+it('moves the light with the scroll in an open file, and not on the papers that lean', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  let next: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => ((next = run), 1));
+  const page = document.body.appendChild(document.createElement('div'));
+  const other = document.body.appendChild(document.createElement('div'));
+  page.innerHTML = '<div class="white-sheet"><i></i></div><div data-lean="13"><i></i></div>';
+  const [open, onDesk] = [...page.querySelectorAll('i')];
+  const drops = [open, onDesk].map(catchLight);
+  const sides = () => [open, onDesk].map((s) => s.style.getPropertyValue('--flip'));
+  const scroll = (box: HTMLElement, windows: number) => {
+    box.scrollTop = windows * window.innerHeight;
+    box.dispatchEvent(new Event('scroll'));
+    for (let i = 0; next && i < 500; i++) {
+      const run = next;
+      next = undefined;
+      run(0);
+    }
+  };
+  const rest = sides();
+
+  scroll(other, 1.2);
+  expect(sides()).toEqual(rest);
+  scroll(page, 1.2);
+  expect(sides()[0]).not.toBe(rest[0]);
+  expect(sides()[1]).toBe(rest[1]);
+  scroll(page, 0);
+  expect(sides()).toEqual(rest);
+  drops.forEach((drop) => drop());
+});
+
 it('follows the gyroscope of a phone in place of the scroll, after Safari may read it', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
   const requestPermission = vi.fn(() => Promise.resolve('granted'));
