@@ -22,8 +22,8 @@ export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           Hi, I’m Igor, a second-year Cyber Security student at Manchester Metropolitan University.
         </p>
         <p>
-          It is hard to get a first job in GRC without experience, and hard to get experience without
-          a first job. There are not many junior roles for students and new graduates. So I made
+          It is hard to get a first job in GRC (governance, risk and compliance) without experience,
+          and hard to get experience without a first job. There are not many junior roles for students and new graduates. So I made
           PaperMint, a fun way to practise the work: read what a supplier claims, find what is
           missing, and decide if the risk is worth it.
         </p>
