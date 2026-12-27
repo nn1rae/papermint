@@ -585,16 +585,6 @@
         <span id="bench-status" class="status-pill">Measuring…</span>
       </div>
 
-      <div class="toolbar-group" aria-label="Engine comparison">
-        <button id="btn-engine-new" type="button" class="active">New <span class="kbd">O</span></button>
-        <button id="btn-engine-old" type="button">Old</button>
-        <label title="Normalize playback loudness between Old and New">
-          <input id="chk-match" type="checkbox" checked />
-          Equal loudness
-        </label>
-        <span id="match-trim" class="status-pill" title="Applied loudness match gain">0.0 dB</span>
-      </div>
-
       <div class="toolbar-group" aria-label="Monitoring">
         <button id="btn-small-speaker" type="button" title="High-pass 250 Hz, mono (S)">
           Small speaker <span class="kbd">S</span>
@@ -626,9 +616,9 @@
             <h2>Scenes (real timing) &amp; Stress Test</h2>
             <span style="font-size: 11px; color: var(--muted)">
               Click to play &amp; inspect · Shortcuts: <span class="kbd">Space</span> play
-              <span class="kbd">R</span> ×8 <span class="kbd">O</span> old/new
-              <span class="kbd">A</span>/<span class="kbd">B</span> version
+              <span class="kbd">R</span> ×8
               <span class="kbd">S</span> speaker
+              <span class="kbd">M</span> room
             </span>
           </div>
           <div id="scenes-list" class="scenes-grid"></div>
@@ -665,9 +655,6 @@
         <div class="inspector-actions">
           <button id="insp-play" type="button">▶ Play <span class="kbd">Space</span></button>
           <button id="insp-play8" type="button">×8 Variation <span class="kbd">R</span></button>
-          <button id="insp-toggle-old" type="button">Compare Old/New <span class="kbd">O</span></button>
-          <button id="insp-ver-a" type="button" hidden>Version A</button>
-          <button id="insp-ver-b" type="button" hidden>Version B</button>
         </div>
 
         <div class="canvas-box">

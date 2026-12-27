@@ -612,7 +612,7 @@ export class RecipeContext {
     if (o.q !== undefined) f.Q.setValueAtTime(o.q, start);
 
     const g = this.voice.track(this.ctx.createGain());
-    const att = o.attack ?? Math.min(0.0005, dur * 0.22);
+    const att = Math.min(dur * 0.45, Math.max(0.0002, o.attack ?? Math.min(0.0005, dur * 0.22)));
     g.gain.setValueAtTime(0.0001, start);
     g.gain.linearRampToValueAtTime(Math.max(0.0001, o.gain), start + att);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);

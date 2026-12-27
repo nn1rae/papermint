@@ -33,6 +33,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   onReveal,
 }) => {
   const [skipped, setSkipped] = useState(prefersReducedMotion);
+  const skippedRef = useRef(prefersReducedMotion());
   const pendingRef = useRef<ScheduledCue[]>([]);
   const stampExpectedAtRef = useRef<number>(Infinity);
   const stampPlayedOnSkipRef = useRef(false);
@@ -43,17 +44,16 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   }, []);
 
   const skipSequence = useCallback(() => {
-    setSkipped((wasSkipped) => {
-      if (wasSkipped) return true;
-      cancelPending();
-      const stampAlreadyHit =
-        stampPlayedOnSkipRef.current || performance.now() >= stampExpectedAtRef.current;
-      if (!stampAlreadyHit) {
-        stampPlayedOnSkipRef.current = true;
-        soundEngine.playVerdictStamp();
-      }
-      return true;
-    });
+    if (skippedRef.current) return;
+    skippedRef.current = true;
+    cancelPending();
+    const stampAlreadyHit =
+      stampPlayedOnSkipRef.current || performance.now() >= stampExpectedAtRef.current;
+    if (!stampAlreadyHit) {
+      stampPlayedOnSkipRef.current = true;
+      soundEngine.playVerdictStamp();
+    }
+    setSkipped(true);
   }, [cancelPending]);
 
   useEffect(() => {

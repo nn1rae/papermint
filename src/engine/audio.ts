@@ -277,9 +277,10 @@ class ProceduralSoundEngine {
   private readonly bank = new BufferBank(this.picker);
   private enabled = false;
   private volume = 1;
-  private lastHoverAt = 0;
+  private lastHoverAt = -Infinity;
   private unlockBound = false;
-  private lastScribbleAt = 0;
+  private lastScribbleAt = -Infinity;
+  private lastVolumeCheckAt = -Infinity;
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
@@ -448,7 +449,11 @@ class ProceduralSoundEngine {
       airGain,
       radGain,
       stop: (at: number, onStopped?: () => void) => {
-        airA.onended = () => {
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          airA.onended = null;
           for (const n of nodes) {
             try {
               n.disconnect();
@@ -458,13 +463,17 @@ class ProceduralSoundEngine {
           }
           onStopped?.();
         };
+        airA.onended = cleanup;
+        let stoppedOk = false;
         for (const s of [airA, airB, radSrc]) {
           try {
             s.stop(at);
+            if (s === airA) stoppedOk = true;
           } catch {
             /* ignore */
           }
         }
+        if (!stoppedOk) cleanup();
       },
     };
   }
@@ -581,7 +590,9 @@ class ProceduralSoundEngine {
         if (!alive) return;
         const chance = this.light === 'evening' ? 0.65 : this.light === 'morning' ? 0.45 : 0.35;
         if (Math.random() < chance) {
-          void this.playShower(ctx, rainFilter, () => alive).then((stopFn) => {
+          void this.playShower(ctx, rainFilter, () => alive, () => {
+            activeShowerStop = null;
+          }).then((stopFn) => {
             if (alive) activeShowerStop = stopFn;
             else stopFn?.();
           });
@@ -617,10 +628,14 @@ class ProceduralSoundEngine {
   private async playShower(
     ctx: AudioContext,
     out: AudioNode,
-    isAlive: () => boolean
+    isAlive: () => boolean,
+    onDone?: () => void
   ): Promise<(() => void) | null> {
     this.rainLoop ??= fetch(rainUrl)
-      .then((r) => r.arrayBuffer())
+      .then((r) => {
+        if (!r.ok) throw new Error('rain fetch failed');
+        return r.arrayBuffer();
+      })
       .then((d) => ctx.decodeAudioData(d));
     const rain = ctx.createBufferSource();
     try {
@@ -644,6 +659,8 @@ class ProceduralSoundEngine {
     shower.gain.linearRampToValueAtTime(0, now + total);
     rain.connect(shower).connect(out);
     rain.onended = () => {
+      rain.onended = null;
+      onDone?.();
       try {
         rain.disconnect();
         shower.disconnect();
@@ -934,25 +951,25 @@ class ProceduralSoundEngine {
   public playScoreStamp(): void {
     this.playCue('score-stamp', { tier: 1, space: 'room', duck: true, duckHold: 0.18 }, (r) => {
       r.landing([0, 0.0095], [0.85, 0.96], (at, f, i) => {
-        r.l(rc(f, true), i === 0 ? 1.95 : 2.25, at, 0.25, 0.6, 0.96);
-        if (i === 0) r.l(wc(0.9, 1920), 1.58, at, 0.25, 0.6);
+        r.l(rc(f, true), i === 0 ? 1.4 : 1.62, at, 0.25, 0.6, 0.96);
+        if (i === 0) r.l(wc(0.9, 1920), 1.14, at, 0.25, 0.6);
       });
-      r.l(wetInkSmackSpec(), 1.3, 0.009, 0.25, 0.7, 1.06);
-      r.l(proofBody('score-stamp', 148, 64, 16, 0.082, 1.06, 405, 0.54, 0.78, 1320), 2.58, 0, 0.22, 0.6);
-      r.l(M.rubber.tail({ duration: 0.044 }), 0.44, 0.009, 0.25, 0.8);
+      r.l(wetInkSmackSpec(), 0.94, 0.009, 0.25, 0.7, 1.06);
+      r.l(proofBody('score-stamp', 148, 64, 16, 0.082, 1.06, 405, 0.54, 0.78, 1320), 1.86, 0, 0.22, 0.6);
+      r.l(M.rubber.tail({ duration: 0.044 }), 0.32, 0.009, 0.25, 0.8);
     });
   }
 
   public playFolderOpen(): void {
     this.playCue('folder-open', { tier: 1, space: 'room', duck: true, duckHold: 0.45 }, (r) => {
       r.landing([0, 0.0085, 0.0175, 0.028, 0.039, 0.048], [0.96, 0.84, 0.9, 0.78, 0.86, 0.72], (at, f, i) => {
-        r.l(pc(i % 2 === 0 ? 'card' : 'thin', f), i === 0 ? 1.28 : 0.74 - i * 0.06, at, 0.35, 0.8, 0.96 + i * 0.05, -0.18 + i * 0.05);
+        r.l(pc(i % 2 === 0 ? 'card' : 'thin', f), i === 0 ? 1.42 : 0.82 - i * 0.06, at, 0.35, 0.8, 0.96 + i * 0.05, -0.18 + i * 0.05);
       });
-      r.l(cardFlexSpec(), 0.68, 0.018, 0.3, 0.8, 0.94);
+      r.l(cardFlexSpec(), 0.76, 0.018, 0.3, 0.8, 0.94);
       const cp = r.pan(-0.22, 0.16, 0.25, 0.02);
-      r.l(pb('card', 0.24, 'swell', 2100, 84), 1.15, 0.022, 0.3, 0.8, 1, undefined, cp, ['bandpass', 1150, 2650, 0.75]);
+      r.l(pb('card', 0.24, 'swell', 2100, 84), 1.3, 0.022, 0.3, 0.8, 1, undefined, cp, ['bandpass', 1150, 2650, 0.75]);
       r.landing([0.248, 0.262], [0.76, 0.62], (at, f, i) => {
-        r.l(pc('card', f), i === 0 ? 0.7 : 0.54, at, 0.3, 0.8, i === 0 ? 0.86 : 0.78, 0.14);
+        r.l(pc('card', f), i === 0 ? 0.78 : 0.6, at, 0.3, 0.8, i === 0 ? 0.86 : 0.78, 0.14);
       });
       const slides: ReadonlyArray<[number, Paper, number, number, number]> = [
         [0.36, 'sheet', 1, 0.12, 0.14],
@@ -960,10 +977,10 @@ class ProceduralSoundEngine {
         [0.52, 'thin', 1.12, 0.34, 0.15],
       ];
       for (const [at, s, rt, pan, dur] of slides) {
-        r.l(pc(s, 0.72), 0.72, at, 0.35, 0.9, rt, pan);
-        r.l(pb(s, dur), 0.86, at + 0.004, 0.35, 0.9, rt, pan);
+        r.l(pc(s, 0.72), 0.8, at, 0.35, 0.9, rt, pan);
+        r.l(pb(s, dur), 0.96, at + 0.004, 0.35, 0.9, rt, pan);
       }
-      r.l(pt('sheet', 0.13), 0.34, 0.56, 0.35, 0.9, 1, 0.24);
+      r.l(pt('sheet', 0.13), 0.38, 0.56, 0.35, 0.9, 1, 0.24);
     });
   }
 
@@ -989,9 +1006,9 @@ class ProceduralSoundEngine {
 
   public playCommitteeStamp(): void {
     this.cue('committee-stamp', 2, (r) => {
-      r.landing([0, 0.0085], [0.82, 0.9], (at, f, i) => r.l(rc(f), i === 0 ? 1.7 : 1.95, at, 0.3, 0.8, 1.02));
-      r.l(proofBody('committee-stamp', 140, 66, 14, 0.072, 1, 385, 0.5, 0.84, 1420), 2.25, 0, 0.28, 0.8);
-      r.l(ft(0.045), 0.34, 0.01, 0.3, 0.8);
+      r.landing([0, 0.0085], [0.82, 0.9], (at, f, i) => r.l(rc(f), i === 0 ? 1.05 : 1.2, at, 0.3, 0.8, 1.02));
+      r.l(proofBody('committee-stamp', 140, 66, 14, 0.072, 1, 385, 0.5, 0.84, 1420), 1.4, 0, 0.28, 0.8);
+      r.l(ft(0.045), 0.22, 0.01, 0.3, 0.8);
     });
   }
 
@@ -1024,10 +1041,10 @@ class ProceduralSoundEngine {
 
   public playFolderShut(): void {
     this.cue('folder-shut', 2, (r) => {
-      r.l(pb('card', 0.06, 'fast-end', 1900), 0.75, 0, 0.35, 0.9);
-      r.landing([0.028, 0.04], [0.92, 0.82], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.42 : 1.1, at, 0.3, 0.8, i === 0 ? 0.88 : 0.78));
-      r.l(proofBody('folder-shut', 136, 68, 14, 0.065, 0.68, 310, 0.44, 0.95, 1180), 1.45, 0.028, 0.3, 0.8);
-      r.l(pt('card', 0.068), 0.45, 0.036, 0.3, 0.9);
+      r.l(pb('card', 0.06, 'fast-end', 1900), 0.58, 0, 0.35, 0.9);
+      r.landing([0.028, 0.04], [0.92, 0.82], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.1 : 0.86, at, 0.3, 0.8, i === 0 ? 0.88 : 0.78));
+      r.l(proofBody('folder-shut', 136, 68, 14, 0.065, 0.68, 310, 0.44, 0.95, 1180), 1.12, 0.028, 0.3, 0.8);
+      r.l(pt('card', 0.068), 0.35, 0.036, 0.3, 0.9);
     });
   }
 
@@ -1052,16 +1069,16 @@ class ProceduralSoundEngine {
 
   public playIntakePunch(): void {
     this.cue('intake-punch', 2, (r) => {
-      r.l(mc(0.78, 3200), 1.85, 0, 0.75, 1.4);
-      r.l(pc('card', 0.82), 1.9, 0.0055, 0.75, 1.4, 1.15);
-      r.l(cardFlexSpec(), 0.95, 0.005, 0.7, 1.4, 1.38);
+      r.l(mc(0.78, 3200), 1.04, 0, 0.75, 1.4);
+      r.l(pc('card', 0.82), 1.06, 0.0055, 0.75, 1.4, 1.15);
+      r.l(cardFlexSpec(), 0.54, 0.005, 0.7, 1.4, 1.38);
     });
   }
 
   public playIntakeStamp(): void {
     this.cue('intake-stamp', 2, (r) => {
-      r.landing([0, 0.0065], [0.72, 0.78], (at, f, i) => r.l(rc(f), i === 0 ? 1.38 : 1.55, at, 0.85, 1.6, 1.14));
-      r.l(proofBody('intake-stamp', 146, 78, 11, 0.048, 0.82, 450, 0.45, 0.85, 1580, 5), 1.72, 0, 0.8, 1.6);
+      r.landing([0, 0.0065], [0.72, 0.78], (at, f, i) => r.l(rc(f), i === 0 ? 0.52 : 0.59, at, 0.85, 1.6, 1.14));
+      r.l(proofBody('intake-stamp', 146, 78, 11, 0.048, 0.82, 450, 0.45, 0.85, 1580, 5), 0.66, 0, 0.8, 1.6);
     });
   }
 
@@ -1077,10 +1094,10 @@ class ProceduralSoundEngine {
   public playFindingRejected(): void {
     this.cue('finding-rejected', 2, (r) => {
       r.landing([0, 0.012], [0.78, 0.68], (at, f, i) => {
-        r.l(i === 0 ? rc(f) : pc('card', f), i === 0 ? 2.15 : 1.6, at, 0.35, 0.9, 0.82);
+        r.l(i === 0 ? rc(f) : pc('card', f), i === 0 ? 1.28 : 0.96, at, 0.35, 0.9, 0.82);
       });
-      r.l(proofBody('finding-rejected', 124, 68, 14, 0.064, 0.88, 290, 0.36, 0.68, 940), 2.55, 0, 0.3, 0.9);
-      r.l(ft(0.052), 0.56, 0.012, 0.35, 0.9);
+      r.l(proofBody('finding-rejected', 124, 68, 14, 0.064, 0.88, 290, 0.36, 0.68, 940), 1.52, 0, 0.3, 0.9);
+      r.l(ft(0.052), 0.34, 0.012, 0.35, 0.9);
     });
   }
 
@@ -1118,9 +1135,9 @@ class ProceduralSoundEngine {
 
   public playStartupLand(): void {
     this.cue('startup-land', 2, (r) => {
-      r.landing([0, 0.01], [0.85, 0.78], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 2.1 : 1.8, at, 0.3, 0.8));
-      r.l(proofBody('startup-land', 142, 72, 14, 0.068, 0.78, 390, 0.44, 0.85, 1460), 2.25, 0, 0.28, 0.8);
-      r.l(pt('card', 0.065), 0.6, 0.012, 0.3, 0.8);
+      r.landing([0, 0.01], [0.85, 0.78], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 1.3 : 1.12, at, 0.3, 0.8));
+      r.l(proofBody('startup-land', 142, 72, 14, 0.068, 0.78, 390, 0.44, 0.85, 1460), 1.4, 0, 0.28, 0.8);
+      r.l(pt('card', 0.065), 0.38, 0.012, 0.3, 0.8);
     });
   }
 
@@ -1171,20 +1188,20 @@ class ProceduralSoundEngine {
 
   public playSlotAdvance(): void {
     this.cue('slot-advance', 2, (r) => {
-      r.l(mc(0.82, 3450), 2, 0, 0.35, 0.9);
-      r.l(wc(0.72, 1800), 1.55, 0.002, 0.35, 0.9);
-      r.l(wb(295, 0.058, 0.68), 1.65, 0.002, 0.35, 0.9);
-      r.l(mc(0.76, 2350), 1.75, 0.026, 0.35, 0.9);
-      r.l(mb(1140, 0.048, 0.52), 0.88, 0.026, 0.35, 0.9);
+      r.l(mc(0.82, 3450), 1.16, 0, 0.35, 0.9);
+      r.l(wc(0.72, 1800), 0.9, 0.002, 0.35, 0.9);
+      r.l(wb(295, 0.058, 0.68), 0.96, 0.002, 0.35, 0.9);
+      r.l(mc(0.76, 2350), 1.02, 0.026, 0.35, 0.9);
+      r.l(mb(1140, 0.048, 0.52), 0.52, 0.026, 0.35, 0.9);
     });
   }
 
   public playScoreEscalationTick(_step = 0): void {
     void _step;
     this.cue('score-tick', 2, (r) => {
-      r.l(mc(0.82, 3000), 2.8, 0, 0.28, 0.9);
-      r.l(mc(0.68, 1850), 2.2, 0.013, 0.28, 0.9);
-      r.l(wc(0.6, 1350), 1.6, 0.014, 0.28, 0.9);
+      r.l(mc(0.82, 3000), 1.78, 0, 0.28, 0.9);
+      r.l(mc(0.68, 1850), 1.4, 0.013, 0.28, 0.9);
+      r.l(wc(0.6, 1350), 1.02, 0.014, 0.28, 0.9);
     });
   }
 
@@ -1200,9 +1217,9 @@ class ProceduralSoundEngine {
 
   public playFilingPaper(): void {
     this.cue('filing-paper', 2, (r) => {
-      r.landing([0, 0.011], [0.82, 0.74], (at, f, i) => r.l(pc('sheet', f), i === 0 ? 1.75 : 1.38, at, 0.45, 1, i === 0 ? 0.98 : 0.86));
-      r.l(pb('sheet', 0.088), 1.82, 0.002, 0.45, 1, 1, undefined, undefined, ['lowpass', 3600, 1750, 0.7]);
-      r.l(pt('sheet', 0.058), 0.56, 0.012, 0.45, 1);
+      r.landing([0, 0.011], [0.82, 0.74], (at, f, i) => r.l(pc('sheet', f), i === 0 ? 0.92 : 0.72, at, 0.45, 1, i === 0 ? 0.98 : 0.86));
+      r.l(pb('sheet', 0.088), 0.95, 0.002, 0.45, 1, 1, undefined, undefined, ['lowpass', 3600, 1750, 0.7]);
+      r.l(pt('sheet', 0.058), 0.3, 0.012, 0.45, 1);
     });
   }
 
@@ -1210,30 +1227,35 @@ class ProceduralSoundEngine {
 
   public playControlTap(): void {
     this.cue('control-tap', 3, (r) => {
-      r.l(pc('card', 0.64), 3.4, 0, 0.45, 1);
-      r.l(wc(0.56, 1700), 2.8, 0.002, 0.45, 1);
-      r.l(wb(340, 0.042, 0.55), 1.8, 0.001, 0.45, 1);
+      r.l(pc('card', 0.64), 1.52, 0, 0.45, 1);
+      r.l(wc(0.56, 1700), 1.26, 0.002, 0.45, 1);
+      r.l(wb(340, 0.042, 0.55), 0.82, 0.001, 0.45, 1);
     });
   }
 
   public playVolumeCheck(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastVolumeCheckAt < 75) return;
+      this.lastVolumeCheckAt = nowMs;
+    }
     this.cue('volume-check', 3, (r) => {
-      r.l(wc(0.7, 1850), 3.6, 0, 0.3, 0.8);
-      r.l(wb(320, 0.055, 0.62), 3.4, 0, 0.3, 0.8);
+      r.l(wc(0.7, 1850), 1.65, 0, 0.3, 0.8);
+      r.l(wb(320, 0.055, 0.62), 1.56, 0, 0.3, 0.8);
     });
   }
 
   public playPageTurn(): void {
     this.cue('page-turn', 3, (r) => {
-      r.l(pc('sheet', 0.72), 1.5, 0, 0.5, 1.1);
-      r.l(pb('sheet', 0.095), 1.35, 0.002, 0.5, 1.1);
+      r.l(pc('sheet', 0.72), 1.28, 0, 0.5, 1.1);
+      r.l(pb('sheet', 0.095), 1.15, 0.002, 0.5, 1.1);
     });
   }
 
   public playIntakeClick(): void {
     this.cue('intake-click', 3, (r) => {
-      r.l(mc(0.58, 2650), 3.2, 0, 0.85, 1.6);
-      r.l(pc('thin', 0.45), 2.1, 0.005, 0.85, 1.6);
+      r.l(mc(0.58, 2650), 1.66, 0, 0.85, 1.6);
+      r.l(pc('thin', 0.45), 1.08, 0.005, 0.85, 1.6);
     });
   }
 
@@ -1281,8 +1303,8 @@ class ProceduralSoundEngine {
 
   public playVisitorSelect(): void {
     this.cue('visitor-select', 3, (r) => {
-      r.l(pc('card', 0.72), 3.4, 0, 0.45, 1);
-      r.l(cardFlexSpec(), 1.9, 0.004, 0.45, 1, 1.25);
+      r.l(pc('card', 0.72), 1.7, 0, 0.45, 1);
+      r.l(cardFlexSpec(), 0.95, 0.004, 0.45, 1, 1.25);
     });
   }
 
@@ -1292,7 +1314,7 @@ class ProceduralSoundEngine {
       if (shape === 'circle') {
         const dur = n === 1 ? 0.195 : n === 2 ? 0.215 : 0.235;
         const hz = n === 1 ? 2650 : n === 2 ? 2500 : 2380;
-        const g = n === 1 ? 0.7 : n === 2 ? 0.66 : 0.64;
+        const g = n === 1 ? 0.68 : n === 2 ? 0.5 : 0.54;
         // Warm, desk-coupled oval pen circle looping smoothly around the risk cell
         r.l(
           penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
@@ -1307,14 +1329,14 @@ class ProceduralSoundEngine {
         );
         r.l(
           penStrokeSpec(`circle-close-${n}`, 0.092, 'word', hz + 300),
-          g * 0.78,
+          g * 0.76,
           dur * 0.54,
           0.4,
           0.95,
           1.05
         );
         if (n === 3) {
-          r.l(penStrokeSpec('circle-tail', 0.072, 'word', 2750), 0.42, dur * 0.84, 0.4, 0.95, 1.04);
+          r.l(penStrokeSpec('circle-tail', 0.072, 'word', 2750), 0.36, dur * 0.84, 0.4, 0.95, 1.04);
         }
         return;
       }
@@ -1353,11 +1375,11 @@ class ProceduralSoundEngine {
   public playSection(section: 'desk' | 'board' | 'interviews' | 'findings'): void {
     this.cue(`section-${section}`, 3, (r) => {
       if (section === 'desk') {
-        r.l(wc(0.72, 1800), 3.4, 0, 0.4, 1);
-        r.l(wb(255, 0.068, 0.68), 3.4, 0, 0.4, 1);
+        r.l(wc(0.72, 1800), 1.44, 0, 0.4, 1);
+        r.l(wb(255, 0.068, 0.68), 1.44, 0, 0.4, 1);
       } else if (section === 'board') {
-        r.l(rc(0.72), 2.9, 0, 0.4, 1, 1.08);
-        r.l(fb(0.052, 0.65), 2.55, 0, 0.4, 1);
+        r.l(rc(0.72), 1.45, 0, 0.4, 1, 1.08);
+        r.l(fb(0.052, 0.65), 1.28, 0, 0.4, 1);
       } else if (section === 'interviews') {
         r.landing([0, 0.062], [0.76, 0.66], (at, f, i) => {
           r.l(mc(f, i === 0 ? 2950 : 2100), i === 0 ? 1.5 : 1.25, at, 0.4, 1);
@@ -1380,8 +1402,8 @@ class ProceduralSoundEngine {
 
   public playCardDrop(): void {
     this.cue('card-drop', 3, (r) => {
-      r.landing([0, 0.008], [0.76, 0.72], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 2.4 : 2.1, at, 0.45, 1, 0.96));
-      r.l(fb(0.046, 0.62), 2.2, 0.002, 0.4, 1);
+      r.landing([0, 0.008], [0.76, 0.72], (at, f, i) => r.l(i === 0 ? pc('card', f) : rc(f), i === 0 ? 1.08 : 0.94, at, 0.45, 1, 0.96));
+      r.l(fb(0.046, 0.62), 0.98, 0.002, 0.4, 1);
     });
   }
 
@@ -1400,8 +1422,8 @@ class ProceduralSoundEngine {
 
   public playCardSelect(sel: boolean): void {
     this.cue(sel ? 'card-select-on' : 'card-select-off', 3, (r) => {
-      r.l(pc(sel ? 'sheet' : 'card', sel ? 0.72 : 0.56), sel ? 4.2 : 3.5, 0, 0.45, 1, sel ? 1.08 : 0.86);
-      r.l(rc(sel ? 0.58 : 0.48), sel ? 3.5 : 2.9, 0.004, 0.45, 1, sel ? 1.15 : 0.88);
+      r.l(pc(sel ? 'sheet' : 'card', sel ? 0.72 : 0.56), sel ? 1.88 : 1.32, 0, 0.45, 1, sel ? 1.08 : 0.86);
+      r.l(rc(sel ? 0.58 : 0.48), sel ? 1.56 : 1.1, 0.004, 0.45, 1, sel ? 1.15 : 0.88);
     });
   }
 
@@ -1415,17 +1437,17 @@ class ProceduralSoundEngine {
 
   public playDisconnect(): void {
     this.cue('disconnect', 3, (r) => {
-      r.l(pc('thin', 0.56), 2.4, 0, 0.45, 1, 0.95);
-      r.l(pb('thin', 0.068, 'fast-start', 2400), 2.1, 0.003, 0.45, 1, 1, undefined, undefined, ['bandpass', 2700, 1350, 1.1]);
+      r.l(pc('thin', 0.56), 1.62, 0, 0.45, 1, 0.95);
+      r.l(pb('thin', 0.068, 'fast-start', 2400), 1.42, 0.003, 0.45, 1, 1, undefined, undefined, ['bandpass', 2700, 1350, 1.1]);
     });
   }
 
   public playLogoFoil(): void {
     this.cue('logo-foil', 3, (r) => {
       const cb = r.bus('claim');
-      r.l(pc('thin', 0.58), 2.2, 0, 0.45, 1);
-      r.l(M.foil.contact({ force: 0.62, freqHz: 5600 }), 1.85, 0.003, 0.4, 1, 1, 0.25, cb);
-      r.l(M.foil.body({ baseHz: 3250, decay: 0.34, force: 0.52 }), 0.96, 0.004, 0.35, 1, 1, -0.35, cb);
+      r.l(pc('thin', 0.58), 1.45, 0, 0.45, 1);
+      r.l(M.foil.contact({ force: 0.62, freqHz: 5600 }), 1.22, 0.003, 0.4, 1, 1, 0.25, cb);
+      r.l(M.foil.body({ baseHz: 3250, decay: 0.34, force: 0.52 }), 0.64, 0.004, 0.35, 1, 1, -0.35, cb);
     });
   }
 
@@ -1474,8 +1496,8 @@ class ProceduralSoundEngine {
 
   public playSouvenirPickup(): void {
     this.cue('souvenir-pickup', 3, (r) => {
-      r.l(wc(0.4, 1750), 2.6, 0, 0.55, 1.1);
-      r.l(fc(0.35), 2, 0.004, 0.5, 1.1);
+      r.l(wc(0.4, 1750), 1.16, 0, 0.55, 1.1);
+      r.l(fc(0.35), 0.9, 0.004, 0.5, 1.1);
     });
   }
 
@@ -1486,34 +1508,34 @@ class ProceduralSoundEngine {
         r.l(mb(1480, 0.52, 0.55), 0.62, 0, 0.25, 0.9);
       } else if (sound === 'coin') {
         r.landing([0, 0.048], [0.75, 0.52], (at, f, i) => {
-          r.l(mc(f, 4800), i === 0 ? 1.3 : 0.85, at, 0.4, 1);
-          r.l(mb(2150, 0.24, f), i === 0 ? 0.85 : 0.52, at, 0.35, 1);
+          r.l(mc(f, 4800), i === 0 ? 0.92 : 0.6, at, 0.4, 1);
+          r.l(mb(2150, 0.24, f), i === 0 ? 0.6 : 0.36, at, 0.35, 1);
         });
       } else if (sound === 'drip') {
-        r.l(M.glass.contact({ force: 0.58, freqHz: 2650 }), 2.1, 0, 0.45, 1);
-        r.l(M.cork.body({ baseHz: 540, decay: 0.075, force: 0.58 }), 2.4, 0.002, 0.45, 1);
+        r.l(M.glass.contact({ force: 0.58, freqHz: 2650 }), 1.05, 0, 0.45, 1);
+        r.l(M.cork.body({ baseHz: 540, decay: 0.075, force: 0.58 }), 1.2, 0.002, 0.45, 1);
       } else if (sound === 'metal') {
-        r.l(mc(0.72, 3250), 1.7, 0, 0.4, 1);
-        r.l(mb(840, 0.22, 0.62), 1.35, 0, 0.35, 1);
+        r.l(mc(0.72, 3250), 1.15, 0, 0.4, 1);
+        r.l(mb(840, 0.22, 0.62), 0.92, 0, 0.35, 1);
       } else if (sound === 'soft') {
-        r.l(fc(0.62), 1.9, 0, 0.45, 1);
-        r.l(fb(0.065, 0.62), 1.9, 0, 0.4, 1);
+        r.l(fc(0.62), 1.0, 0, 0.45, 1);
+        r.l(fb(0.065, 0.62), 1.0, 0, 0.4, 1);
       } else if (sound === 'spark') {
         r.l(mc(0.85, 5200), 1.35, 0, 0.5, 1.1);
         r.l(pb('thin', 0.072, 'fast-start', 4600, 150), 1.25, 0.003, 0.5, 1.1);
       } else if (sound === 'squeak') {
         r.landing([0, 0.026], [0.68, 0.55], (at, f, i) => {
-          r.l(wc(f, 2300), 1.1, at, 0.45, 1);
-          r.l(M.cork.body({ baseHz: i === 0 ? 740 : 880, decay: 0.052, force: f }), 1.2, at, 0.45, 1);
+          r.l(wc(f, 2300), 0.8, at, 0.45, 1);
+          r.l(M.cork.body({ baseHz: i === 0 ? 740 : 880, decay: 0.052, force: f }), 0.86, at, 0.45, 1);
         });
       } else if (sound === 'tick') {
-        r.l(mc(0.68, 3900), 3.4, 0, 0.45, 1);
-        r.l(wc(0.5, 1850), 2.3, 0.01, 0.45, 1);
+        r.l(mc(0.68, 3900), 1.9, 0, 0.45, 1);
+        r.l(wc(0.5, 1850), 1.28, 0.01, 0.45, 1);
       } else if (sound === 'whoosh') {
         r.l(pb('thin', 0.145, 'swell', 2150, 110), 1.4, 0, 0.45, 1, 1, undefined, undefined, ['bandpass', 1450, 2950, 0.85]);
       } else {
-        r.l(wc(0.72, 1750), 2.4, 0, 0.45, 1);
-        r.l(wb(315, 0.075, 0.68), 2.3, 0, 0.4, 1);
+        r.l(wc(0.72, 1750), 1.15, 0, 0.45, 1);
+        r.l(wb(315, 0.075, 0.68), 1.1, 0, 0.4, 1);
       }
     });
   }
@@ -1521,10 +1543,10 @@ class ProceduralSoundEngine {
   public playKnock(force: number): void {
     const f = Math.max(0.15, Math.min(1, force));
     this.cue('knock', 3, (r) => {
-      const lvl = 1.05 + f * 2.1;
+      const lvl = 0.48 + f * 0.96;
       r.l(wc(f, 1450 + f * 950), lvl * 1.15, 0, 0.55, 1.1);
       r.l(wb(280, 0.062, f), lvl * 1.1, 0, 0.5, 1.1);
-      if (f > 0.45) r.l(mc(f, 2900), (f - 0.35) * 1.85, 0.001, 0.5, 1.1);
+      if (f > 0.45) r.l(mc(f, 2900), (f - 0.35) * 0.85, 0.001, 0.5, 1.1);
     });
   }
 
@@ -1545,13 +1567,13 @@ class ProceduralSoundEngine {
       if (nowMs - this.lastScribbleAt < 110) return;
       this.lastScribbleAt = nowMs;
     }
-    this.cue('scribble', 4, (r) => r.l(whisperSpec('scribble', 0.042, 138, 3250, 1.35), 2.1, 0, 0.95, 1.8));
+    this.cue('scribble', 4, (r) => r.l(whisperSpec('scribble', 0.042, 138, 3250, 1.35), 1.56, 0, 0.95, 1.8));
   }
 
   public playStripTakeoff(): void {
     this.cue('strip-takeoff', 4, (r) => {
-      r.l(whisperSpec('takeoff', 0.046, 105, 2900, 1), 2.1, 0, 0.75, 1.5);
-      r.l(pc('thin', 0.35), 1.5, 0, 0.75, 1.5);
+      r.l(whisperSpec('takeoff', 0.046, 105, 2900, 1), 1.64, 0, 0.75, 1.5);
+      r.l(pc('thin', 0.35), 1.16, 0, 0.75, 1.5);
     });
   }
 

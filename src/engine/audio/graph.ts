@@ -5,7 +5,7 @@ import { VoicePool, type VoiceStats } from './voices';
 export type SpaceMode = 'room' | 'claim' | 'dry';
 
 const ROOM_SEND = dbToGain(-18);
-const MAKEUP_CANCEL = dbToGain(-1.4);
+const MAKEUP_CANCEL = dbToGain(-1.7);
 
 let limiterCurve: Float32Array<ArrayBuffer> | null = null;
 function safetyCurve(): Float32Array<ArrayBuffer> {
@@ -160,19 +160,28 @@ export class AudioGraph {
     try {
       const now = this.ctx.currentTime;
       const t = Math.max(now, fromTime);
-      this.duckBus.gain.cancelScheduledValues(t);
+      const g = this.duckBus.gain as AudioParam & { cancelAndHoldAtTime?: (time: number) => AudioParam };
+      if (typeof g.cancelAndHoldAtTime === 'function') {
+        g.cancelAndHoldAtTime(t);
+      } else {
+        g.cancelScheduledValues(t);
+        if (t <= now + 0.001) g.setValueAtTime(g.value, t);
+      }
       const pending = this.ducks.filter((d) => d.releaseAt > t).sort((a, b) => a.at - b.at);
       if (pending.length === 0) {
-        if (t <= now + 0.001) this.duckBus.gain.setTargetAtTime(1, now, 0.08);
+        if (t <= now + 0.001) g.setTargetAtTime(1, now, 0.08);
         return;
       }
       let curRelease = 0;
       for (const d of pending) {
         const start = Math.max(t, d.at);
-        this.duckBus.gain.setTargetAtTime(dbToGain(-d.depthDb), start, 0.01);
+        if (curRelease > 0 && start > curRelease) {
+          g.setTargetAtTime(1, curRelease, 0.233);
+        }
+        g.setTargetAtTime(dbToGain(-d.depthDb), start, 0.01);
         curRelease = Math.max(curRelease, d.releaseAt);
       }
-      this.duckBus.gain.setTargetAtTime(1, curRelease, 0.233);
+      g.setTargetAtTime(1, curRelease, 0.233);
     } catch {
       /* mock context */
     }

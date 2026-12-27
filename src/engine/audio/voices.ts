@@ -261,9 +261,14 @@ export class VoiceHandle {
     const cutAt = t + Math.max(0.002, fadeSeconds);
     for (const g of this.outs) {
       try {
-        g.gain.cancelScheduledValues(t);
-        g.gain.setTargetAtTime(0, t, fadeSeconds / 3);
-        g.gain.setValueAtTime(0, cutAt + 0.001);
+        const param = g.gain as AudioParam & { cancelAndHoldAtTime?: (time: number) => AudioParam };
+        if (typeof param.cancelAndHoldAtTime === 'function') {
+          param.cancelAndHoldAtTime(t);
+        } else {
+          param.cancelScheduledValues(t);
+          param.setValueAtTime(param.value, t);
+        }
+        param.linearRampToValueAtTime(0, cutAt);
       } catch {
         /* mock context */
       }
@@ -297,6 +302,7 @@ export class VoiceHandle {
     if (this.dead) return;
     this.dead = true;
     const count = this.nodes.length;
+    for (const s of this.srcs) s.n.onended = null;
     for (const node of this.nodes) {
       try {
         node.disconnect();

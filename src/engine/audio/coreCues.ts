@@ -270,7 +270,7 @@ function scheduleChokedFoilRing(r: RecipeContext, claimBus: AudioNode, roomBus: 
     const chokeAt = r.now + chokeRel;
     const stopAt = chokeAt + 0.075;
     const tau = 2.95 / Math.pow(ratio, 0.22) / 6.9;
-    const amp = (0.6 * 0.27) / Math.pow(ratio, 0.56);
+    const amp = (0.54 * 0.27) / Math.pow(ratio, 0.56);
     const panVal = VOID_PAN[i];
 
     let target: AudioNode = claimBus;
@@ -339,8 +339,8 @@ function scheduleInkWipe(r: RecipeContext, roomBus: AudioNode): void {
 
   const g = r.voice.track(r.ctx.createGain());
   g.gain.setValueAtTime(0.0001, wipeStart);
-  g.gain.linearRampToValueAtTime(0.68, wipeStart + 0.022);
-  g.gain.setValueAtTime(0.68, wipeStart + wipeDur - 0.028);
+  g.gain.linearRampToValueAtTime(0.6, wipeStart + 0.022);
+  g.gain.setValueAtTime(0.6, wipeStart + wipeDur - 0.028);
   g.gain.exponentialRampToValueAtTime(0.0001, wipeStart + wipeDur);
 
   src.connect(bp);
@@ -372,10 +372,10 @@ export function playClaimVoided(engine: CueRunner = soundEngine, reducedMotion =
     (r) => {
       const roomBus = r.voice.out;
       r.landing([0, 0.0095], [0.88, 1], (at, f, i) => {
-        r.l(M.rubber.contact({ force: f, wet: i === 1 }), i === 0 ? 1.02 : 1.25, at, 0.25, 0.7, 0.9, undefined, roomBus);
+        r.l(M.rubber.contact({ force: f, wet: i === 1 }), i === 0 ? 0.78 : 0.96, at, 0.25, 0.7, 0.9, undefined, roomBus);
       });
-      r.l(proofBody('void-stamp-b', 132, 52, 20, 0.115, 1.12, 310, 0.44, 0.72, 1050), 1.52, 0, 0.2, 0.6, 1, undefined, roomBus);
-      r.l(M.felt.tail({ duration: 0.072 }), 0.28, 0.01, 0.3, 0.9, 1, undefined, roomBus);
+      r.l(proofBody('void-stamp-b', 132, 52, 20, 0.115, 1.12, 310, 0.44, 0.72, 1050), 1.18, 0, 0.2, 0.6, 1, undefined, roomBus);
+      r.l(M.felt.tail({ duration: 0.072 }), 0.24, 0.01, 0.3, 0.9, 1, undefined, roomBus);
       if (reducedMotion) return;
       const claimBus = r.bus('claim');
       scheduleChokedFoilRing(r, claimBus, roomBus);
@@ -387,13 +387,13 @@ export function playClaimVoided(engine: CueRunner = soundEngine, reducedMotion =
 export function playVerdictStamp(engine: CueRunner = soundEngine): void {
   engine.playCue('verdict-stamp', { tier: 1, space: 'room', duck: true, duckHold: 0.24 }, (r) => {
     r.landing([0, 0.0105, 0.024], [0.82, 1, 0.64], (at, f, i) => {
-      r.l(M.rubber.contact({ force: f, wet: true }), i === 0 ? 2.15 : i === 1 ? 2.55 : 1.15, at, 0.22, 0.6, 0.9);
-      if (i === 0) r.l(M.wood.contact({ force: 0.95, freqHz: 1750 }), 1.72, at, 0.22, 0.6);
+      r.l(M.rubber.contact({ force: f, wet: true }), i === 0 ? 1.24 : i === 1 ? 1.46 : 0.68, at, 0.22, 0.6, 0.9);
+      if (i === 0) r.l(M.wood.contact({ force: 0.95, freqHz: 1750 }), 1.0, at, 0.22, 0.6);
     });
-    r.l(wetInkSmackSpec(), 1.52, 0.01, 0.25, 0.7);
-    r.l(proofBody('verdict-b', 142, 58, 18, 0.095, 1.1, 360, 0.56, 0.78, 1220), 2.9, 0, 0.18, 0.5);
-    r.l(M.rubber.tail({ duration: 0.052 }), 0.55, 0.01, 0.25, 0.8);
-    r.l(M.paper.contact({ stock: 'card', force: 0.55 }), 0.88, 0.025, 0.28, 0.8, 0.82);
+    r.l(wetInkSmackSpec(), 0.88, 0.01, 0.25, 0.7);
+    r.l(proofBody('verdict-b', 142, 58, 18, 0.095, 1.1, 360, 0.56, 0.78, 1220), 1.66, 0, 0.18, 0.5);
+    r.l(M.rubber.tail({ duration: 0.052 }), 0.34, 0.01, 0.25, 0.8);
+    r.l(M.paper.contact({ stock: 'card', force: 0.55 }), 0.52, 0.025, 0.28, 0.8, 0.82);
   });
 }
 
@@ -401,14 +401,14 @@ export function playPinLine(engine: CueRunner = soundEngine): void {
   engine.playCue('pin-line', { tier: 2, space: 'room' }, (r) => {
     r.landing([0, 0.0055], [0.95, 0.85], (at, f, i) => {
       if (i === 0) {
-        r.l(M.metal.contact({ force: 0.85, freqHz: 3500 }), 2.05, at, 0.28, 0.9);
-        r.l(M.paper.contact({ stock: 'sheet', force: 0.88 }), 1.65, at, 0.28, 0.9);
+        r.l(M.metal.contact({ force: 0.85, freqHz: 3500 }), 0.98, at, 0.28, 0.9);
+        r.l(M.paper.contact({ stock: 'sheet', force: 0.88 }), 0.78, at, 0.28, 0.9);
       } else {
-        r.l(M.rubber.contact({ force: f, wet: false }), 2.25, at, 0.28, 0.9, 1.15);
+        r.l(M.rubber.contact({ force: f, wet: false }), 1.06, at, 0.28, 0.9, 1.15);
       }
     });
-    r.l(proofBody('pin-line-v5', 148, 72, 12, 0.056, 0.96, 430, 0.62, 0.96, 1680), 3.15, 0.0005, 0.25, 0.8);
-    r.l(M.rubber.tail({ duration: 0.036 }), 0.42, 0.007, 0.32, 0.9);
+    r.l(proofBody('pin-line-v5', 148, 72, 12, 0.056, 0.96, 430, 0.62, 0.96, 1680), 1.5, 0.0005, 0.25, 0.8);
+    r.l(M.rubber.tail({ duration: 0.036 }), 0.21, 0.007, 0.32, 0.9);
   });
 }
 
@@ -416,36 +416,36 @@ export function playProofStripLand(engine: CueRunner = soundEngine): void {
   engine.playCue('proof-strip-land', { tier: 2, space: 'room' }, (r) => {
     r.landing([0, 0.0095], [0.85, 0.95], (at, f, i) => {
       if (i === 0) {
-        r.l(M.paper.contact({ stock: 'card', force: 0.92 }), 1.82, at, 0.35, 0.8, 0.95);
-        r.l(M.paper.body({ stock: 'card', duration: 0.03, density: 85, contour: 'fast-start', freqHz: 2100 }), 0.72, 0.001, 0.38, 1);
+        r.l(M.paper.contact({ stock: 'card', force: 0.92 }), 0.92, at, 0.35, 0.8, 0.95);
+        r.l(M.paper.body({ stock: 'card', duration: 0.03, density: 85, contour: 'fast-start', freqHz: 2100 }), 0.36, 0.001, 0.38, 1);
       } else {
-        r.l(M.felt.contact({ force: f }), 1.52, at, 0.38, 0.9);
+        r.l(M.felt.contact({ force: f }), 0.76, at, 0.38, 0.9);
       }
     });
-    r.l(proofBody('proof-strip', 140, 62, 15, 0.078, 1.24, 350, 0.48, 0.82, 1380), 2.05, 0.001, 0.32, 0.9);
-    r.l(cavityCloseSpec(), 0.92, 0.004, 0.35, 1);
-    r.l(M.felt.tail({ duration: 0.044 }), 0.34, 0.011, 0.35, 0.9);
+    r.l(proofBody('proof-strip', 140, 62, 15, 0.078, 1.24, 350, 0.48, 0.82, 1380), 1.04, 0.001, 0.32, 0.9);
+    r.l(cavityCloseSpec(), 0.48, 0.004, 0.35, 1);
+    r.l(M.felt.tail({ duration: 0.044 }), 0.18, 0.011, 0.35, 0.9);
   });
 }
 
 export function playClaimStripLand(engine: CueRunner = soundEngine): void {
   engine.playCue('claim-strip-land', { tier: 2, space: 'claim' }, (r) => {
     const slidePan = r.pan(-0.45, 0.45, 0.07, 0);
-    r.l(M.foil.contact({ force: 0.88, freqHz: 6300 }), 1.12, 0, 0.45, 1.1, 1, -0.28);
-    r.l(foilGlideSpec(), 0.72, 0.0005, 0.45, 1.1, 1, undefined, slidePan);
-    r.l(M.foil.body({ baseHz: 3380, decay: 0.82, force: 0.64 }), 0.62, 0.002, 0.4, 1, 0.997, -0.62);
-    r.l(M.foil.body({ baseHz: 3415, decay: 0.76, force: 0.6 }), 0.56, 0.008, 0.4, 1, 1.004, 0.64);
-    r.l(M.foil.tail({ duration: 0.38, freqHz: 6500 }), 0.3, 0.015, 0.45, 1.1, 1, 0.35);
+    r.l(M.foil.contact({ force: 0.88, freqHz: 6300 }), 0.86, 0, 0.45, 1.1, 1, -0.28);
+    r.l(foilGlideSpec(), 0.56, 0.0005, 0.45, 1.1, 1, undefined, slidePan);
+    r.l(M.foil.body({ baseHz: 3380, decay: 0.82, force: 0.64 }), 0.48, 0.002, 0.4, 1, 0.997, -0.62);
+    r.l(M.foil.body({ baseHz: 3415, decay: 0.76, force: 0.6 }), 0.44, 0.008, 0.4, 1, 1.004, 0.64);
+    r.l(M.foil.tail({ duration: 0.38, freqHz: 6500 }), 0.24, 0.015, 0.45, 1.1, 1, 0.35);
   });
 }
 
 export function playHologramTip(engine: CueRunner = soundEngine): void {
   engine.playCue('hologram-tip', { tier: 3, space: 'claim' }, (r) => {
-    r.l(M.glass.contact({ force: 0.88, freqHz: 5800 }), 1.38, 0, 0.45, 1, 1, -0.22);
+    r.l(M.glass.contact({ force: 0.88, freqHz: 5800 }), 0.98, 0, 0.45, 1, 1, -0.22);
     const cutAtRel = 0.585;
     const specs: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
-      [2920, -0.72, 0.68, 3400, 6600, 0.55],
-      [3740, 0.6, -0.62, 6200, 3600, 0.42],
+      [2920, -0.72, 0.68, 3400, 6600, 0.4],
+      [3740, 0.6, -0.62, 6200, 3600, 0.3],
     ];
     for (const [baseHz, p0, p1, f0, f1, gn] of specs) {
       const start = r.now + 0.001;
@@ -472,8 +472,8 @@ export function playHologramTip(engine: CueRunner = soundEngine): void {
       src.stop(stopAt);
     }
     const shPan = r.pan(-0.55, 0.6, 0.44, 0.004);
-    r.l(M.foil.tail({ duration: 0.46, freqHz: 6400 }), 0.3, 0.004, 0.45, 1.1, 1, undefined, shPan);
-    r.l(M.glass.contact({ force: 0.35, freqHz: 4600 }), 0.1, cutAtRel + 0.008, 0.35, 1, 1, 0.35);
+    r.l(M.foil.tail({ duration: 0.46, freqHz: 6400 }), 0.22, 0.004, 0.45, 1.1, 1, undefined, shPan);
+    r.l(M.glass.contact({ force: 0.35, freqHz: 4600 }), 0.08, cutAtRel + 0.008, 0.35, 1, 1, 0.35);
   });
 }
 
@@ -482,10 +482,10 @@ const OPEN_CFG: Record<
   Paper,
   readonly [number, number, number, number, number, number, number, readonly number[], readonly number[]]
 > = {
-  sheet: [1.85, 0.175, 1.25, 2700, 4000, 0.115, 0.45, [0, 0.011], [0.95, 0.5]],
-  card: [1.52, 0.135, 1.15, 1750, 2450, 0.095, 0.38, [0, 0.008], [0.95, 0.5]],
-  thin: [1.95, 0.21, 1.22, 3500, 5600, 0.135, 0.48, [0, 0.008, 0.02], [0.96, 0.5, 0.38]],
-  stack: [1.85, 0.24, 1.24, 1950, 2950, 0.155, 0.48, [0, 0.015, 0.032, 0.052], [0.95, 0.62, 0.56, 0.46]],
+  sheet: [1.55, 0.175, 1.05, 2700, 4000, 0.115, 0.38, [0, 0.011], [0.95, 0.5]],
+  card: [1.26, 0.135, 0.96, 1750, 2450, 0.095, 0.32, [0, 0.008], [0.95, 0.5]],
+  thin: [1.62, 0.21, 1.02, 3500, 5600, 0.135, 0.4, [0, 0.008, 0.02], [0.96, 0.5, 0.38]],
+  stack: [1.44, 0.24, 0.96, 1950, 2950, 0.155, 0.38, [0, 0.015, 0.032, 0.052], [0.95, 0.62, 0.56, 0.46]],
 };
 
 export function playFileOpen(paper: Paper = 'sheet', engine: CueRunner = soundEngine): void {
@@ -500,8 +500,8 @@ export function playFileOpen(paper: Paper = 'sheet', engine: CueRunner = soundEn
       f1,
       0.65,
     ]);
-    if (paper === 'card') r.l(cardFlexSpec(), 0.75, 0.001, 0.45, 1.1);
-    else if (paper === 'stack') r.l(M.paper.body({ stock: 'sheet', duration: 0.16, contour: 'swell' }), 0.82, 0.042, 0.5, 1.2, 0.86);
+    if (paper === 'card') r.l(cardFlexSpec(), 0.62, 0.001, 0.45, 1.1);
+    else if (paper === 'stack') r.l(M.paper.body({ stock: 'sheet', duration: 0.16, contour: 'swell' }), 0.64, 0.042, 0.5, 1.2, 0.86);
     r.l(M.paper.tail({ stock: paper, duration: tDur }), tG, bDur * 0.4, 0.5, 1.2);
   });
 }
@@ -509,11 +509,11 @@ export function playFileOpen(paper: Paper = 'sheet', engine: CueRunner = soundEn
 export function playFileClose(engine: CueRunner = soundEngine): void {
   engine.playCue('file-close', { tier: 3, space: 'room' }, (r) => {
     r.landing([0, 0.0095], [0.9, 0.92], (at, f, i) => {
-      r.l(M.paper.contact({ stock: 'card', force: f }), i === 0 ? 1.85 : 1.72, at, 0.45, 1, i === 0 ? 0.98 : 0.86);
+      r.l(M.paper.contact({ stock: 'card', force: f }), i === 0 ? 1.0 : 0.92, at, 0.45, 1, i === 0 ? 0.98 : 0.86);
     });
     r.l(
       M.paper.body({ stock: 'card', duration: 0.062, density: 82, contour: 'fast-start', freqHz: 2250 }),
-      2.1,
+      1.12,
       0.001,
       0.45,
       1,
@@ -522,6 +522,6 @@ export function playFileClose(engine: CueRunner = soundEngine): void {
       undefined,
       ['lowpass', 3800, 1850, 0.7]
     );
-    r.l(M.paper.tail({ stock: 'card', duration: 0.044 }), 0.56, 0.01, 0.45, 1);
+    r.l(M.paper.tail({ stock: 'card', duration: 0.044 }), 0.32, 0.01, 0.45, 1);
   });
 }

@@ -1,14 +1,8 @@
-import { soundEngine as newEngine, type SouvenirSound } from '../engine/audio';
+import { soundEngine, type SouvenirSound } from '../engine/audio';
 import { materials } from '../engine/audio/materials';
-import { soundEngine as oldEngine } from './oldAudio';
 
 type PublicOf<T> = { [K in keyof T]: T[K] };
-type NewEngine = PublicOf<typeof newEngine>;
-type OldEngine = PublicOf<typeof oldEngine>;
-type EngineBus = Pick<NewEngine, 'at' | 'createBus' | 'startRoomOn' | 'setUrgency'>;
-type CommonEngine = NewEngine & OldEngine;
-type EngineSource = 'new' | 'old';
-type VersionKey = 'A' | 'B';
+type Engine = PublicOf<typeof soundEngine>;
 type Verdict = 'keep' | 'change' | 'wrong';
 type TierId = 1 | 2 | 3 | 4;
 
@@ -20,19 +14,13 @@ interface CueDef {
   renderSeconds: number;
   repeatGapSeconds?: number;
   step4?: boolean;
-  playNew: (engine: NewEngine) => void;
-  playOld?: (engine: OldEngine) => void;
-  versions?: {
-    A: (engine: NewEngine) => void;
-    B: (engine: NewEngine) => void;
-  };
+  play: (engine: Engine) => void;
 }
 
 interface SceneEvent {
   atMs: number;
   label: string;
-  playNew?: (engine: NewEngine, version: VersionKey) => void;
-  playOld?: (engine: OldEngine) => void;
+  play?: (engine: Engine) => void;
 }
 
 interface SceneDef {
@@ -64,11 +52,11 @@ interface RenderedResult {
 
 interface FeedbackEntry {
   verdict?: Verdict;
-  version?: VersionKey;
   note?: string;
 }
 
 const SAMPLE_RATE = 48000;
+const PRE_ROLL_SECONDS = 0.25;
 const RENDERS_PER_CUE = 5;
 const SILENCE_THRESHOLD = 1e-6;
 const FEEDBACK_STORAGE_KEY = 'sound-bench:feedback:v1';
@@ -86,8 +74,9 @@ function simpleCue(
   tier: TierId,
   description: string,
   renderSeconds: number,
-  play: (engine: CommonEngine) => void,
-  repeatGapSeconds?: number
+  play: (engine: Engine) => void,
+  repeatGapSeconds?: number,
+  step4?: boolean
 ): CueDef {
   return {
     id,
@@ -96,8 +85,8 @@ function simpleCue(
     description,
     renderSeconds,
     repeatGapSeconds,
-    playNew: (e) => play(e as CommonEngine),
-    playOld: (e) => play(e as CommonEngine),
+    step4,
+    play,
   };
 }
 
@@ -129,41 +118,35 @@ const SOUVENIR_DURATIONS: Record<SouvenirSound, number> = {
 
 const CUES: CueDef[] = [
   // Tier 1 — Signature
-  {
-    id: 'claim-voided',
-    label: 'playClaimVoided',
-    tier: 1,
-    step4: true,
-    description:
-      'Committee voids a claim (picked B) — deep stamp (0 ms), beaten-gold ring smothered L→R by wet felt dauber (251–1151 ms), blotter stop, 400 ms held silence',
-    renderSeconds: 1.9,
-    repeatGapSeconds: 1.8,
-    playNew: (e) => e.playClaimVoided(),
-    playOld: (e) => e.playSealReport(),
-  },
-  {
-    id: 'verdict-stamp',
-    label: 'playVerdictStamp',
-    tier: 1,
-    step4: true,
-    description:
-      'Verdict stamp lands (picked B) — 350 g wood & freshly inked rubber die pressed in a wet double-rock onto closed folder on oak desk (heaviest hit)',
-    renderSeconds: 0.75,
-    repeatGapSeconds: 0.45,
-    playNew: (e) => e.playVerdictStamp(),
-    playOld: (e) => e.playSealReport(),
-  },
-  {
-    id: 'score-stamp',
-    label: 'playScoreStamp',
-    tier: 1,
-    description:
-      'Final grade stamp on debrief cover — 260 g inked wood stamp, ~2 dB lighter and tighter than playVerdictStamp',
-    renderSeconds: 0.75,
-    repeatGapSeconds: 0.42,
-    playNew: (e) => e.playScoreStamp(),
-    playOld: (e) => e.playSealReport(),
-  },
+  simpleCue(
+    'claim-voided',
+    'playClaimVoided',
+    1,
+    'Committee voids a claim — deep stamp (0 ms), beaten-gold ring smothered L→R by wet felt dauber (251–1151 ms), blotter stop, 400 ms held silence',
+    1.9,
+    (e) => e.playClaimVoided(),
+    1.8,
+    true
+  ),
+  simpleCue(
+    'verdict-stamp',
+    'playVerdictStamp',
+    1,
+    'Verdict stamp lands — 350 g wood & freshly inked rubber die pressed in a wet double-rock onto closed folder on oak desk (heaviest hit)',
+    0.75,
+    (e) => e.playVerdictStamp(),
+    0.45,
+    true
+  ),
+  simpleCue(
+    'score-stamp',
+    'playScoreStamp',
+    1,
+    'Final grade stamp on debrief cover — 260 g inked wood stamp, ~1.5–2 dB lighter and tighter than playVerdictStamp',
+    0.75,
+    (e) => e.playScoreStamp(),
+    0.42
+  ),
   simpleCue(
     'folder-open',
     'playFolderOpen',
@@ -175,42 +158,36 @@ const CUES: CueDef[] = [
   ),
 
   // Tier 2 — Decision
-  {
-    id: 'pin-line',
-    label: 'playPinLine',
-    tier: 2,
-    step4: true,
-    description:
-      'Pin a line — steel tip through cotton paper into dark rubber cutting mat (fixed pitch, no combo climb)',
-    renderSeconds: 0.6,
-    repeatGapSeconds: 0.32,
-    playNew: (e) => e.playPin(true),
-    playOld: (e) => e.playPin(true),
-  },
-  {
-    id: 'proof-strip-land',
-    label: 'playProofStripLand',
-    tier: 2,
-    step4: true,
-    description:
-      "Player's strip fills a gap — plain violet-ink paper pressed into gap, felt thump, cavity closes (mono proof)",
-    renderSeconds: 0.65,
-    repeatGapSeconds: 0.34,
-    playNew: (e) => e.playProofStripLand(),
-    playOld: (e) => e.playCardDrop(),
-  },
-  {
-    id: 'claim-strip-land',
-    label: 'playClaimStripLand',
-    tier: 2,
-    step4: true,
-    description:
-      "Supplier's strip goes in the gap (picked A) — thin glazed gold-foil slip gliding in, wide stereo, hollow, zero thump",
-    renderSeconds: 1.75,
-    repeatGapSeconds: 0.85,
-    playNew: (e) => e.playClaimStripLand(),
-    playOld: (e) => e.playCardDrop(),
-  },
+  simpleCue(
+    'pin-line',
+    'playPinLine',
+    2,
+    'Pin a line — steel tip through cotton paper into dark rubber cutting mat (fixed pitch, no combo climb)',
+    0.6,
+    (e) => e.playPin(true),
+    0.32,
+    true
+  ),
+  simpleCue(
+    'proof-strip-land',
+    'playProofStripLand',
+    2,
+    "Player's strip fills a gap — plain violet-ink paper pressed into gap, felt thump, cavity closes (mono proof)",
+    0.65,
+    (e) => e.playProofStripLand(),
+    0.34,
+    true
+  ),
+  simpleCue(
+    'claim-strip-land',
+    'playClaimStripLand',
+    2,
+    "Supplier's strip goes in the gap — thin glazed gold-foil slip gliding in, wide stereo, hollow, zero thump",
+    1.75,
+    (e) => e.playClaimStripLand(),
+    0.85,
+    true
+  ),
   simpleCue(
     'pin-remove',
     'playPin(false)',
@@ -247,16 +224,15 @@ const CUES: CueDef[] = [
     (e) => e.playFindingRepeated(),
     0.4
   ),
-  {
-    id: 'committee-stamp',
-    label: 'playCommitteeStamp',
-    tier: 2,
-    description: 'Committee "Not quite" — dry navy rubber stamp on cotton paper, lighter than Tier 1',
-    renderSeconds: 0.65,
-    repeatGapSeconds: 0.36,
-    playNew: (e) => e.playCommitteeStamp(),
-    playOld: (e) => e.playSealReport(),
-  },
+  simpleCue(
+    'committee-stamp',
+    'playCommitteeStamp',
+    2,
+    'Committee "Not quite" — dry navy rubber stamp on cotton paper, lighter than Tier 1',
+    0.65,
+    (e) => e.playCommitteeStamp(),
+    0.36
+  ),
   simpleCue(
     'slot-advance',
     'playSlotAdvance',
@@ -266,36 +242,33 @@ const CUES: CueDef[] = [
     (e) => e.playSlotAdvance(),
     0.36
   ),
-  {
-    id: 'meeting-booked',
-    label: 'playMeetingBooked',
-    tier: 2,
-    description: 'Meeting booked — brass office door latch, wooden chair drawn in, two pen strokes',
-    renderSeconds: 0.9,
-    repeatGapSeconds: 0.58,
-    playNew: (e) => e.playMeetingBooked(),
-    playOld: (e) => e.playSlotAdvance(),
-  },
-  {
-    id: 'day-tear',
-    label: 'playDayTear',
-    tier: 2,
-    description: 'Day ends — perforated buff calendar stub torn off planner along its notches',
-    renderSeconds: 0.75,
-    repeatGapSeconds: 0.48,
-    playNew: (e) => e.playDayTear(),
-    playOld: (e) => e.playSheetOpen('card'),
-  },
-  {
-    id: 'file-arrives',
-    label: 'playFileArrives',
-    tier: 2,
-    description: 'Requested file arrives — document sheaf sliding over walnut in-tray rim and stopping',
-    renderSeconds: 0.65,
-    repeatGapSeconds: 0.38,
-    playNew: (e) => e.playFileArrives(),
-    playOld: (e) => e.playCardDrop(),
-  },
+  simpleCue(
+    'meeting-booked',
+    'playMeetingBooked',
+    2,
+    'Meeting booked — brass office door latch, wooden chair drawn in, two pen strokes',
+    0.9,
+    (e) => e.playMeetingBooked(),
+    0.58
+  ),
+  simpleCue(
+    'day-tear',
+    'playDayTear',
+    2,
+    'Day ends — perforated buff calendar stub torn off planner along its notches',
+    0.75,
+    (e) => e.playDayTear(),
+    0.48
+  ),
+  simpleCue(
+    'file-arrives',
+    'playFileArrives',
+    2,
+    'Requested file arrives — document sheaf sliding over walnut in-tray rim and stopping',
+    0.65,
+    (e) => e.playFileArrives(),
+    0.38
+  ),
   simpleCue(
     'envelope-open',
     'playEnvelopeOpen',
@@ -323,16 +296,15 @@ const CUES: CueDef[] = [
     (e) => e.playFilingPaper(),
     0.3
   ),
-  {
-    id: 'folder-shut',
-    label: 'playFolderShut',
-    tier: 2,
-    description: 'Case folder shuts — heavy manila cover slapping flat before the breath of silence',
-    renderSeconds: 0.65,
-    repeatGapSeconds: 0.38,
-    playNew: (e) => e.playFolderShut(),
-    playOld: (e) => e.playFilingPaper(),
-  },
+  simpleCue(
+    'folder-shut',
+    'playFolderShut',
+    2,
+    'Case folder shuts — heavy manila cover slapping flat before the breath of silence',
+    0.65,
+    (e) => e.playFolderShut(),
+    0.38
+  ),
   simpleCue(
     'score-tick',
     'playScoreEscalationTick',
@@ -351,46 +323,42 @@ const CUES: CueDef[] = [
     (e) => e.playStampPickup(),
     0.38
   ),
-  {
-    id: 'sound-ready',
-    label: 'playSoundReady',
-    tier: 2,
-    description: 'Sound switched on — one dry wood-and-paper desk check (replaces arpeggio)',
-    renderSeconds: 0.6,
-    repeatGapSeconds: 0.36,
-    playNew: (e) => e.playSoundReady(),
-    playOld: (e) => e.playSoundEnabledChime(),
-  },
-  {
-    id: 'intake-rule',
-    label: 'playIntakeRule',
-    tier: 2,
-    description: 'Intake tray new rule — light memo slip landing on rules list (soft, varied)',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.28,
-    playNew: (e) => e.playIntakeRule(),
-    playOld: (e) => e.playSheetOpen('sheet'),
-  },
-  {
-    id: 'intake-punch',
-    label: 'playIntakePunch',
-    tier: 2,
-    description: 'Intake tray mistake — metal hand ticket-punch biting card stock (dry, varied)',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.28,
-    playNew: (e) => e.playIntakePunch(),
-    playOld: (e) => e.playSealReport(),
-  },
-  {
-    id: 'intake-stamp',
-    label: 'playIntakeStamp',
-    tier: 2,
-    description: 'Intake tray right answer — fast light rubber hand-stamp (softest & most varied stamp)',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.26,
-    playNew: (e) => e.playIntakeStamp(),
-    playOld: (e) => e.playSealReport(),
-  },
+  simpleCue(
+    'sound-ready',
+    'playSoundReady',
+    2,
+    'Sound switched on — one dry wood-and-paper desk check',
+    0.6,
+    (e) => e.playSoundReady(),
+    0.36
+  ),
+  simpleCue(
+    'intake-rule',
+    'playIntakeRule',
+    2,
+    'Intake tray new rule — light memo slip landing on rules list (soft, varied)',
+    0.5,
+    (e) => e.playIntakeRule(),
+    0.28
+  ),
+  simpleCue(
+    'intake-punch',
+    'playIntakePunch',
+    2,
+    'Intake tray mistake — metal hand ticket-punch biting card stock (dry, varied)',
+    0.5,
+    (e) => e.playIntakePunch(),
+    0.28
+  ),
+  simpleCue(
+    'intake-stamp',
+    'playIntakeStamp',
+    2,
+    'Intake tray right answer — fast light rubber hand-stamp (softest & most varied stamp)',
+    0.5,
+    (e) => e.playIntakeStamp(),
+    0.26
+  ),
   simpleCue(
     'startup-reveal',
     'playStartupReveal',
@@ -420,72 +388,66 @@ const CUES: CueDef[] = [
   ),
 
   // Tier 3 — Touch
-  {
-    id: 'hologram-tip',
-    label: 'playHologramTip',
-    tier: 3,
-    step4: true,
-    description:
-      'Press a hologram — iridescent Mylar sticker tipped to the light; wide stereo glass shimmer that stops too soon (mute in old game)',
-    renderSeconds: 1.1,
-    repeatGapSeconds: 0.68,
-    playNew: (e) => e.playHologramTip(),
-  },
-  {
-    id: 'sheet-open-sheet',
-    label: "playFileOpen('sheet')",
-    tier: 3,
-    step4: true,
-    description: 'Open bond sheet (90 gsm cotton) — dry corner flick, nimble fibre grain turn',
-    renderSeconds: 0.75,
-    repeatGapSeconds: 0.45,
-    playNew: (e) => e.playSheetOpen('sheet'),
-    playOld: (e) => e.playSheetOpen('sheet'),
-  },
-  {
-    id: 'sheet-open-card',
-    label: "playFileOpen('card')",
-    tier: 3,
-    step4: true,
-    description: 'Open stiff card (280 gsm certificate) — taut snap, stiff card flex, dry settle',
-    renderSeconds: 0.75,
-    repeatGapSeconds: 0.45,
-    playNew: (e) => e.playSheetOpen('card'),
-    playOld: (e) => e.playSheetOpen('card'),
-  },
-  {
-    id: 'sheet-open-thin',
-    label: "playFileOpen('thin')",
-    tier: 3,
-    step4: true,
-    description: 'Open thin printout/email (50 gsm) — bright feathery high-density fibre rustle',
-    renderSeconds: 0.8,
-    repeatGapSeconds: 0.48,
-    playNew: (e) => e.playSheetOpen('thin'),
-    playOld: (e) => e.playSheetOpen('thin'),
-  },
-  {
-    id: 'sheet-open-stack',
-    label: "playFileOpen('stack')",
-    tier: 3,
-    step4: true,
-    description: 'Open thick stack (12-sheet sheaf) — staggered double-leaf catch, fuller paper fan',
-    renderSeconds: 0.85,
-    repeatGapSeconds: 0.5,
-    playNew: (e) => e.playSheetOpen('stack'),
-    playOld: (e) => e.playSheetOpen('stack'),
-  },
-  {
-    id: 'sheet-close',
-    label: 'playFileClose',
-    tier: 3,
-    step4: true,
-    description: 'Close a file — shorter and lower than opening; sheet lands flat on cutting mat',
-    renderSeconds: 0.6,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playSheetClose(),
-    playOld: (e) => e.playSheetClose(),
-  },
+  simpleCue(
+    'hologram-tip',
+    'playHologramTip',
+    3,
+    'Press a hologram — iridescent Mylar sticker tipped to the light; wide stereo glass shimmer that stops too soon',
+    1.1,
+    (e) => e.playHologramTip(),
+    0.68,
+    true
+  ),
+  simpleCue(
+    'sheet-open-sheet',
+    "playFileOpen('sheet')",
+    3,
+    'Open bond sheet (90 gsm cotton) — dry corner flick, nimble fibre grain turn',
+    0.75,
+    (e) => e.playSheetOpen('sheet'),
+    0.45,
+    true
+  ),
+  simpleCue(
+    'sheet-open-card',
+    "playFileOpen('card')",
+    3,
+    'Open stiff card (280 gsm certificate) — taut snap, stiff card flex, dry settle',
+    0.75,
+    (e) => e.playSheetOpen('card'),
+    0.45,
+    true
+  ),
+  simpleCue(
+    'sheet-open-thin',
+    "playFileOpen('thin')",
+    3,
+    'Open thin printout/email (50 gsm) — bright feathery high-density fibre rustle',
+    0.8,
+    (e) => e.playSheetOpen('thin'),
+    0.48,
+    true
+  ),
+  simpleCue(
+    'sheet-open-stack',
+    "playFileOpen('stack')",
+    3,
+    'Open thick stack (12-sheet sheaf) — staggered double-leaf catch, fuller paper fan',
+    0.85,
+    (e) => e.playSheetOpen('stack'),
+    0.5,
+    true
+  ),
+  simpleCue(
+    'sheet-close',
+    'playFileClose',
+    3,
+    'Close a file — shorter and lower than opening; sheet lands flat on cutting mat',
+    0.6,
+    (e) => e.playSheetClose(),
+    0.3,
+    true
+  ),
   simpleCue(
     'section-desk',
     "playSection('desk')",
@@ -540,16 +502,15 @@ const CUES: CueDef[] = [
     (e) => e.playCardDrop(),
     0.28
   ),
-  {
-    id: 'cards-tidy',
-    label: 'playCardsTidy',
-    tier: 3,
-    description: 'Tidy board cards — quick dry cascade of 3 cards settling into rows',
-    renderSeconds: 0.55,
-    repeatGapSeconds: 0.34,
-    playNew: (e) => e.playCardsTidy(),
-    playOld: (e) => e.playCardDrop(),
-  },
+  simpleCue(
+    'cards-tidy',
+    'playCardsTidy',
+    3,
+    'Tidy board cards — quick dry cascade of 3 cards settling into rows',
+    0.55,
+    (e) => e.playCardsTidy(),
+    0.34
+  ),
   simpleCue(
     'card-select-on',
     'playCardSelect(true)',
@@ -595,125 +556,119 @@ const CUES: CueDef[] = [
     (e) => e.playConnect(),
     0.44
   ),
-  {
-    id: 'disconnect',
-    label: 'playDisconnect',
-    tier: 3,
-    description: 'Unlink / cut twine — quick soft dry thread release, no taut stop',
-    renderSeconds: 0.48,
-    repeatGapSeconds: 0.28,
-    playNew: (e) => e.playDisconnect(),
-    playOld: (e) => e.playConnect(),
-  },
-  {
-    id: 'control-tap',
-    label: 'playControlTap',
-    tier: 3,
-    description: 'Plain button press — dry card-and-wood desk tap (replaces old glass sine)',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.24,
-    playNew: (e) => e.playControlTap(),
-    playOld: (e) => e.playGlassTap(),
-  },
-  {
-    id: 'volume-check',
-    label: 'playVolumeCheck',
-    tier: 3,
-    description: 'Volume slider drag — dry wood desk tick for judging level',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.24,
-    playNew: (e) => e.playVolumeCheck(),
-    playOld: (e) => e.playGlassTap(),
-  },
-  {
-    id: 'page-turn',
-    label: 'playPageTurn',
-    tier: 3,
-    description: 'Report booklet page tab — crisp single page edge turn (no hover debounce)',
-    renderSeconds: 0.48,
-    repeatGapSeconds: 0.26,
-    playNew: (e) => e.playPageTurn(),
-    playOld: (e) => e.playHoverPaper(),
-  },
-  {
-    id: 'intake-click',
-    label: 'playIntakeClick',
-    tier: 3,
-    description: 'Intake tray right-answer counter — tiny dry mechanical tick, flat height, soft & varied',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.22,
-    playNew: (e) => e.playIntakeClick(),
-    playOld: (e) => e.playScoreEscalationTick(3),
-  },
-  {
-    id: 'secret-found',
-    label: 'playSecretFound',
-    tier: 3,
-    description: 'Hidden office secret / souvenir friends — small dry brass clip & card snap (no arpeggio)',
-    renderSeconds: 0.55,
-    repeatGapSeconds: 0.34,
-    playNew: (e) => e.playSecretFound(),
-    playOld: (e) => e.playSoundEnabledChime(),
-  },
-  {
-    id: 'gap-open',
-    label: 'playGapOpen',
-    tier: 3,
-    description: 'Open a finding gap (Step 6 trigger) — hollow cavity breath (285 & 425 Hz, ~120 ms)',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playGapOpen(),
-  },
-  {
-    id: 'table-paper-land',
-    label: 'playTablePaperLand',
-    tier: 3,
-    description: 'Paper lands on interview table (Step 6 trigger) — cotton strip slides on oak and stops',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playTablePaperLand(),
-  },
-  {
-    id: 'email-arrive',
-    label: 'playEmailArrive',
-    tier: 3,
-    description: 'Email notice drops onto desk corner (Step 6 trigger) — light folded slip settle',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playEmailArrive(),
-  },
-  {
-    id: 'compare-open',
-    label: 'playCompareSlide(true)',
-    tier: 3,
-    description: 'Side-by-side compare opened (Step 6 trigger) — second sheet slid out L→R',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playCompareSlide(true),
-  },
-  {
-    id: 'compare-close',
-    label: 'playCompareSlide(false)',
-    tier: 3,
-    description: 'Side-by-side compare closed (Step 6 trigger) — second sheet tucked back R→L',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.3,
-    playNew: (e) => e.playCompareSlide(false),
-  },
-  {
-    id: 'visitor-select',
-    label: 'playVisitorSelect',
-    tier: 3,
-    description: 'Select visitor pass in Interviews (Step 6 trigger) — stiff laminated card tap',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.26,
-    playNew: (e) => e.playVisitorSelect(),
-  },
+  simpleCue(
+    'disconnect',
+    'playDisconnect',
+    3,
+    'Unlink / cut twine — quick soft dry thread release, no taut stop',
+    0.48,
+    (e) => e.playDisconnect(),
+    0.28
+  ),
+  simpleCue(
+    'control-tap',
+    'playControlTap',
+    3,
+    'Plain button press — dry card-and-wood desk tap',
+    0.45,
+    (e) => e.playControlTap(),
+    0.24
+  ),
+  simpleCue(
+    'volume-check',
+    'playVolumeCheck',
+    3,
+    'Volume slider drag — dry wood desk tick for judging level',
+    0.45,
+    (e) => e.playVolumeCheck(),
+    0.24
+  ),
+  simpleCue(
+    'page-turn',
+    'playPageTurn',
+    3,
+    'Report booklet page tab — crisp single page edge turn (no hover debounce)',
+    0.48,
+    (e) => e.playPageTurn(),
+    0.26
+  ),
+  simpleCue(
+    'intake-click',
+    'playIntakeClick',
+    3,
+    'Intake tray right-answer counter — tiny dry mechanical tick, flat height, soft & varied',
+    0.45,
+    (e) => e.playIntakeClick(),
+    0.22
+  ),
+  simpleCue(
+    'secret-found',
+    'playSecretFound',
+    3,
+    'Hidden office secret / souvenir friends — small dry brass clip & card snap',
+    0.55,
+    (e) => e.playSecretFound(),
+    0.34
+  ),
+  simpleCue(
+    'gap-open',
+    'playGapOpen',
+    3,
+    'Open a finding gap — hollow cavity breath (285 & 425 Hz, ~120 ms)',
+    0.5,
+    (e) => e.playGapOpen(),
+    0.3
+  ),
+  simpleCue(
+    'table-paper-land',
+    'playTablePaperLand',
+    3,
+    'Paper lands on interview table — cotton strip slides on oak and stops',
+    0.5,
+    (e) => e.playTablePaperLand(),
+    0.3
+  ),
+  simpleCue(
+    'email-arrive',
+    'playEmailArrive',
+    3,
+    'Email notice drops onto desk corner — light folded slip settle',
+    0.5,
+    (e) => e.playEmailArrive(),
+    0.3
+  ),
+  simpleCue(
+    'compare-open',
+    'playCompareSlide(true)',
+    3,
+    'Side-by-side compare opened — second sheet slid out L→R',
+    0.5,
+    (e) => e.playCompareSlide(true),
+    0.3
+  ),
+  simpleCue(
+    'compare-close',
+    'playCompareSlide(false)',
+    3,
+    'Side-by-side compare closed — second sheet tucked back R→L',
+    0.5,
+    (e) => e.playCompareSlide(false),
+    0.3
+  ),
+  simpleCue(
+    'visitor-select',
+    'playVisitorSelect',
+    3,
+    'Select visitor pass in Interviews — stiff laminated card tap',
+    0.45,
+    (e) => e.playVisitorSelect(),
+    0.26
+  ),
   simpleCue(
     'pencil-1',
     'playPencil(1)',
     3,
-    'Pencil light mark (1 graphite stroke — equalized loudness)',
+    'Pen light tick (1 desk-coupled stroke — equalized loudness)',
     0.48,
     (e) => e.playPencil(1),
     0.26
@@ -722,7 +677,7 @@ const CUES: CueDef[] = [
     'pencil-2',
     'playPencil(2)',
     3,
-    'Pencil medium mark (2 graphite strokes — equalized loudness)',
+    'Pen medium tick (2 desk-coupled strokes — equalized loudness)',
     0.52,
     (e) => e.playPencil(2),
     0.28
@@ -731,7 +686,7 @@ const CUES: CueDef[] = [
     'pencil-3',
     'playPencil(3)',
     3,
-    'Pencil firm mark (3 graphite strokes — not louder than eye expects)',
+    'Pen firm tick (3 desk-coupled strokes — not louder than eye expects)',
     0.65,
     (e) => e.playPencil(3),
     0.4
@@ -754,16 +709,15 @@ const CUES: CueDef[] = [
     (e) => e.playTeaClink(),
     0.85
   ),
-  {
-    id: 'logo-foil',
-    label: 'playLogoFoil',
-    tier: 3,
-    description: 'Logo sprig clicked — embossed gold foil brushed on dark cotton paper (no dew chime)',
-    renderSeconds: 0.65,
-    repeatGapSeconds: 0.4,
-    playNew: (e) => e.playLogoFoil(),
-    playOld: (e) => e.playLeafRustle(),
-  },
+  simpleCue(
+    'logo-foil',
+    'playLogoFoil',
+    3,
+    'Logo sprig clicked — embossed gold foil brushed on dark cotton paper',
+    0.65,
+    (e) => e.playLogoFoil(),
+    0.4
+  ),
   simpleCue(
     'startup-rise',
     'playStartupRise',
@@ -800,16 +754,15 @@ const CUES: CueDef[] = [
     (e) => e.playRadiator(),
     1.15
   ),
-  {
-    id: 'souvenir-pickup',
-    label: 'playSouvenirPickup',
-    tier: 3,
-    description: 'Pick up cast souvenir — tiny dry fingertip grip off oak shelf',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.24,
-    playNew: (e) => e.playSouvenirPickup(),
-    playOld: (e) => e.playCardPickup(),
-  },
+  simpleCue(
+    'souvenir-pickup',
+    'playSouvenirPickup',
+    3,
+    'Pick up cast souvenir — tiny dry fingertip grip off oak shelf',
+    0.45,
+    (e) => e.playSouvenirPickup(),
+    0.24
+  ),
   simpleCue(
     'knock-light',
     'playKnock(0.25)',
@@ -859,29 +812,29 @@ const CUES: CueDef[] = [
     (e) => e.playScribble(),
     0.22
   ),
-  {
-    id: 'strip-takeoff',
-    label: 'playStripTakeoff',
-    tier: 4,
-    description: 'Strip / paper takeoff on press (Step 6 trigger) — whisper paper lift, same for every strip',
-    renderSeconds: 0.45,
-    repeatGapSeconds: 0.22,
-    playNew: (e) => e.playStripTakeoff(),
-  },
-  {
-    id: 'intake-slide-away',
-    label: 'playIntakeSlideAway',
-    tier: 4,
-    description: 'Intake certificate slides off pile (Step 6 trigger) — whisper paper glide, 5 variants',
-    renderSeconds: 0.5,
-    repeatGapSeconds: 0.26,
-    playNew: (e) => e.playIntakeSlideAway(),
-  },
+  simpleCue(
+    'strip-takeoff',
+    'playStripTakeoff',
+    4,
+    'Strip / paper takeoff on press — whisper paper lift, same for every strip',
+    0.45,
+    (e) => e.playStripTakeoff(),
+    0.22
+  ),
+  simpleCue(
+    'intake-slide-away',
+    'playIntakeSlideAway',
+    4,
+    'Intake certificate slides off pile — whisper paper glide, 5 variants',
+    0.5,
+    (e) => e.playIntakeSlideAway(),
+    0.26
+  ),
   simpleCue(
     'room-calm',
     'room (calm, urgency 0)',
     4,
-    'Office room air (noon LP 170 Hz) + dry mechanical 1 Hz clock ticks (2.5 s render)',
+    'Office room air (noon LP 175 Hz) + dry mechanical 1 Hz clock ticks (2.5 s render)',
     2.5,
     (e) => e.playRoomSample(2.5, 0),
     2.6
@@ -890,7 +843,7 @@ const CUES: CueDef[] = [
     'room-urgent',
     'room (urgent, urgency 1)',
     4,
-    'Office room air (noon LP 170 Hz) + deadline 1 Hz mechanical clock ticks (2.5 s render)',
+    'Office room air (noon LP 175 Hz) + deadline 1 Hz mechanical clock ticks (2.5 s render)',
     2.5,
     (e) => e.playRoomSample(2.5, 1),
     2.6
@@ -904,23 +857,23 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.4,
     description: 'Open bond sheet (0 ms) → pin line 1 (650 ms) → pin line 2 (1250 ms) → close file (1950 ms)',
     events: [
-      { atMs: 0, label: 'Open sheet', playNew: (e) => e.playSheetOpen('sheet'), playOld: (e) => e.playSheetOpen('sheet') },
-      { atMs: 650, label: 'Pin 1', playNew: (e) => e.playPin(true), playOld: (e) => e.playPin(true) },
-      { atMs: 1250, label: 'Pin 2', playNew: (e) => e.playPin(true), playOld: (e) => e.playPin(true) },
-      { atMs: 1950, label: 'Close', playNew: (e) => e.playSheetClose(), playOld: (e) => e.playSheetClose() },
+      { atMs: 0, label: 'Open sheet', play: (e) => e.playSheetOpen('sheet') },
+      { atMs: 650, label: 'Pin 1', play: (e) => e.playPin(true) },
+      { atMs: 1250, label: 'Pin 2', play: (e) => e.playPin(true) },
+      { atMs: 1950, label: 'Close', play: (e) => e.playSheetClose() },
     ],
   },
   {
     id: 'scene-fill-gaps-save',
     label: 'Fill 3 gaps & save',
     durationSeconds: 3.3,
-    description: 'Supplier claim strip (0 ms) → player proof strips (900, 1520 ms) → risk pencil (2150 ms) → finding saved (2650 ms)',
+    description: 'Supplier claim strip (0 ms) → player proof strips (900, 1520 ms) → risk circle (2150 ms) → finding saved (2650 ms)',
     events: [
-      { atMs: 0, label: 'Claim strip', playNew: (e) => e.playClaimStripLand(), playOld: (e) => e.playCardDrop() },
-      { atMs: 900, label: 'Proof 1', playNew: (e) => e.playProofStripLand(), playOld: (e) => e.playCardDrop() },
-      { atMs: 1520, label: 'Proof 2', playNew: (e) => e.playProofStripLand(), playOld: (e) => e.playCardDrop() },
-      { atMs: 2150, label: 'Risk mark', playNew: (e) => e.playPencil(2), playOld: (e) => e.playPencil(2) },
-      { atMs: 2650, label: 'Save finding', playNew: (e) => e.playFindingSaved(), playOld: (e) => e.playFindingSaved() },
+      { atMs: 0, label: 'Claim strip', play: (e) => e.playClaimStripLand() },
+      { atMs: 900, label: 'Proof 1', play: (e) => e.playProofStripLand() },
+      { atMs: 1520, label: 'Proof 2', play: (e) => e.playProofStripLand() },
+      { atMs: 2150, label: 'Risk mark', play: (e) => e.playPencil(2, 'circle') },
+      { atMs: 2650, label: 'Save finding', play: (e) => e.playFindingSaved() },
     ],
   },
   {
@@ -929,7 +882,7 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.1,
     description: 'Real animation times: stamp contact 169 ms, void wipe 420–1320 ms, held silence to 1720 ms',
     events: [
-      { atMs: 169, label: 'Stamp lands', playNew: (e) => e.playClaimVoided(), playOld: (e) => e.playSealReport() },
+      { atMs: 169, label: 'Stamp lands', play: (e) => e.playClaimVoided() },
       { atMs: 420, label: 'Wipe starts' },
       { atMs: 803, label: 'Wipe 50%' },
       { atMs: 1320, label: 'Wipe ends' },
@@ -942,11 +895,11 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.5,
     description: '3 sheets settle (530, 670, 810 ms) → folder shuts (1290 ms) → silence → verdict stamp (1840 ms)',
     events: [
-      { atMs: 530, label: 'Sheet 1', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 670, label: 'Sheet 2', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 810, label: 'Sheet 3', playNew: (e) => e.playFilingPaper(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 1290, label: 'Folder shut', playNew: (e) => e.playFolderShut(), playOld: (e) => e.playFilingPaper() },
-      { atMs: 1840, label: 'Verdict stamp', playNew: (e) => e.playVerdictStamp(), playOld: (e) => e.playSealReport() },
+      { atMs: 530, label: 'Sheet 1', play: (e) => e.playFilingPaper() },
+      { atMs: 670, label: 'Sheet 2', play: (e) => e.playFilingPaper() },
+      { atMs: 810, label: 'Sheet 3', play: (e) => e.playFilingPaper() },
+      { atMs: 1290, label: 'Folder shut', play: (e) => e.playFolderShut() },
+      { atMs: 1840, label: 'Verdict stamp', play: (e) => e.playVerdictStamp() },
     ],
   },
   {
@@ -955,9 +908,9 @@ const SCENES: SceneDef[] = [
     durationSeconds: 2.7,
     description: 'Paper lands on table (198 ms) → room hush + new statement (700 ms) → tea sip (1550 ms)',
     events: [
-      { atMs: 198, label: 'Paper lands', playNew: (e) => e.playTablePaperLand(), playOld: (e) => e.playCardDrop() },
-      { atMs: 700, label: 'New statement', playNew: (e) => e.playNewStatement(), playOld: (e) => e.playNewStatement() },
-      { atMs: 1550, label: 'Tea sip', playNew: (e) => e.playTeaClink(), playOld: (e) => e.playTeaClink() },
+      { atMs: 198, label: 'Paper lands', play: (e) => e.playTablePaperLand() },
+      { atMs: 700, label: 'New statement', play: (e) => e.playNewStatement() },
+      { atMs: 1550, label: 'Tea sip', play: (e) => e.playTeaClink() },
     ],
   },
   {
@@ -966,11 +919,11 @@ const SCENES: SceneDef[] = [
     durationSeconds: 3.1,
     description: 'Rise (0 ms) → Reveal (667 ms) → Wipe (1417 ms) → Flight (1733 ms) → Land (2217 ms)',
     events: [
-      { atMs: 0, label: 'Rise', playNew: (e) => e.playStartupRise(), playOld: (e) => e.playStartupRise() },
-      { atMs: 667, label: 'Reveal', playNew: (e) => e.playStartupReveal(), playOld: (e) => e.playStartupReveal() },
-      { atMs: 1417, label: 'Wipe', playNew: (e) => e.playStartupWipe(), playOld: (e) => e.playStartupWipe() },
-      { atMs: 1733, label: 'Flight', playNew: (e) => e.playStartupFlight(), playOld: (e) => e.playStartupFlight() },
-      { atMs: 2217, label: 'Land', playNew: (e) => e.playStartupLand(), playOld: (e) => e.playStartupLand() },
+      { atMs: 0, label: 'Rise', play: (e) => e.playStartupRise() },
+      { atMs: 667, label: 'Reveal', play: (e) => e.playStartupReveal() },
+      { atMs: 1417, label: 'Wipe', play: (e) => e.playStartupWipe() },
+      { atMs: 1733, label: 'Flight', play: (e) => e.playStartupFlight() },
+      { atMs: 2217, label: 'Land', play: (e) => e.playStartupLand() },
     ],
   },
 ];
@@ -1257,34 +1210,21 @@ function measureBuffer(buffer: AudioBuffer): Omit<CueMetrics, 'silentRenders' | 
 }
 
 async function renderOnce(
-  engine: EngineBus,
   durationSeconds: number,
-  schedule: (ctx: OfflineAudioContext, bus: AudioNode) => void
+  schedule: (ctx: OfflineAudioContext, bus: AudioNode, offsetSeconds: number) => void
 ): Promise<AudioBuffer> {
   const safeDuration = Math.max(0.25, durationSeconds);
-  const length = Math.ceil(safeDuration * SAMPLE_RATE);
-  const offline = new OfflineAudioContext(2, length, SAMPLE_RATE);
-  const bus = engine.createBus(offline, offline.destination);
-  schedule(offline, bus);
-  return offline.startRendering();
-}
-
-function triggerCue(cue: CueDef, source: EngineSource, version: VersionKey): void {
-  if (source === 'old') {
-    cue.playOld?.(oldEngine);
-  } else if (cue.versions) {
-    cue.versions[version](newEngine);
-  } else {
-    cue.playNew(newEngine);
+  const preSamples = Math.round(PRE_ROLL_SECONDS * SAMPLE_RATE);
+  const outSamples = Math.ceil(safeDuration * SAMPLE_RATE);
+  const offline = new OfflineAudioContext(2, preSamples + outSamples, SAMPLE_RATE);
+  const bus = soundEngine.createBus(offline, offline.destination);
+  schedule(offline, bus, PRE_ROLL_SECONDS);
+  const full = await offline.startRendering();
+  const sliced = offline.createBuffer(2, outSamples, SAMPLE_RATE);
+  for (let c = 0; c < 2; c++) {
+    sliced.getChannelData(c).set(full.getChannelData(c).subarray(preSamples, preSamples + outSamples));
   }
-}
-
-function getEngineBus(source: EngineSource): EngineBus {
-  return source === 'old' ? oldEngine : newEngine;
-}
-
-function newResultKey(cue: CueDef, version: VersionKey): string {
-  return cue.versions ? `${cue.id}:${version}` : cue.id;
+  return sliced;
 }
 
 function encodeWavBase64(buffer: AudioBuffer): string {
@@ -1330,20 +1270,14 @@ function encodeWavBase64(buffer: AudioBuffer): string {
   return btoa(bin);
 }
 
-async function measureCueFiveRenders(
-  cue: CueDef,
-  source: EngineSource,
-  version: VersionKey
-): Promise<RenderedResult> {
-  const engine = getEngineBus(source);
-
+async function measureCueFiveRenders(cue: CueDef): Promise<RenderedResult> {
   let silentRenders = 0;
   let loudestBuffer: AudioBuffer | null = null;
   let loudest: ReturnType<typeof measureBuffer> | null = null;
 
   for (let r = 0; r < RENDERS_PER_CUE; r++) {
-    const buffer = await renderOnce(engine, cue.renderSeconds, (ctx, bus) => {
-      engine.at(ctx, bus, 0, () => triggerCue(cue, source, version));
+    const buffer = await renderOnce(cue.renderSeconds, (ctx, bus, offset) => {
+      soundEngine.at(ctx, bus, offset, () => cue.play(soundEngine));
     });
     const m = measureBuffer(buffer);
     if (m.peakLinear <= SILENCE_THRESHOLD || !Number.isFinite(m.loudnessDb)) {
@@ -1396,18 +1330,11 @@ async function measureCueFiveRenders(
   };
 }
 
-async function renderScene(
-  scene: SceneDef,
-  source: EngineSource,
-  version: VersionKey
-): Promise<RenderedResult> {
-  const engine = getEngineBus(source);
-  const buffer = await renderOnce(engine, scene.durationSeconds, (ctx, bus) => {
+async function renderScene(scene: SceneDef): Promise<RenderedResult> {
+  const buffer = await renderOnce(scene.durationSeconds, (ctx, bus, offset) => {
     for (const ev of scene.events) {
-      if (source === 'old' && ev.playOld) {
-        engine.at(ctx, bus, ev.atMs / 1000, () => ev.playOld!(oldEngine));
-      } else if (source === 'new' && ev.playNew) {
-        engine.at(ctx, bus, ev.atMs / 1000, () => ev.playNew!(newEngine, version));
+      if (ev.play) {
+        soundEngine.at(ctx, bus, offset + ev.atMs / 1000, () => ev.play!(soundEngine));
       }
     }
   });
@@ -1506,7 +1433,7 @@ class BenchAudioRig {
     }
   }
 
-  public setRoom(on: boolean, source: EngineSource): void {
+  public setRoom(on: boolean): void {
     this.roomOn = on;
     if (this.stopRoomFn) {
       this.stopRoomFn();
@@ -1514,17 +1441,15 @@ class BenchAudioRig {
     }
     if (on) {
       const { ctx, roomOut } = this.ensureContext();
-      const engine = getEngineBus(source);
-      engine.setUrgency(this.urgency);
-      const bus = engine.createBus(ctx, roomOut);
-      this.stopRoomFn = engine.startRoomOn(ctx, bus);
+      soundEngine.setUrgency(this.urgency);
+      const bus = soundEngine.createBus(ctx, roomOut);
+      this.stopRoomFn = soundEngine.startRoomOn(ctx, bus);
     }
   }
 
   public setUrgency(urgency: number): void {
     this.urgency = urgency;
-    newEngine.setUrgency(urgency);
-    oldEngine.setUrgency(urgency);
+    soundEngine.setUrgency(urgency);
   }
 
   public stopAll(): void {
@@ -1546,62 +1471,47 @@ class BenchAudioRig {
     }
   }
 
-  public playCue(
-    cue: CueDef,
-    source: EngineSource,
-    version: VersionKey,
-    trimDb: number,
-    times = 1
-  ): void {
+  public playCue(cue: CueDef, times = 1): void {
     this.stopAll();
     const { ctx, monitorIn } = this.ensureContext();
-    const engine = getEngineBus(source);
 
     const playGain = ctx.createGain();
-    playGain.gain.value = Math.pow(10, trimDb / 20);
+    playGain.gain.value = 1;
     playGain.connect(monitorIn);
     this.activePlayBus = playGain;
 
-    const bus = engine.createBus(ctx, playGain);
+    const bus = soundEngine.createBus(ctx, playGain);
     const gap = cue.repeatGapSeconds ?? Math.min(0.75, Math.max(0.28, cue.renderSeconds * 0.6));
     const base = ctx.currentTime + 0.015;
 
     for (let i = 0; i < times; i++) {
       if (i === 0) {
-        engine.at(ctx, bus, base, () => triggerCue(cue, source, version));
+        soundEngine.at(ctx, bus, base, () => cue.play(soundEngine));
       } else {
-        // Schedule via timer for ×8 so Stop cancels cleanly and live combo/jitter can be heard
+        // Schedule via timer for ×8 so Stop cancels cleanly and live variation can be heard
         const id = window.setTimeout(() => {
           if (this.activePlayBus !== playGain) return;
-          engine.at(ctx, bus, ctx.currentTime + 0.01, () => triggerCue(cue, source, version));
+          soundEngine.at(ctx, bus, ctx.currentTime + 0.01, () => cue.play(soundEngine));
         }, Math.round(i * gap * 1000));
         this.repeatTimers.push(id);
       }
     }
   }
 
-  public playScene(
-    scene: SceneDef,
-    source: EngineSource,
-    version: VersionKey,
-    trimDb: number
-  ): void {
+  public playScene(scene: SceneDef): void {
     this.stopAll();
     const { ctx, monitorIn } = this.ensureContext();
-    const engine = getEngineBus(source);
 
     const playGain = ctx.createGain();
-    playGain.gain.value = Math.pow(10, trimDb / 20);
+    playGain.gain.value = 1;
     playGain.connect(monitorIn);
     this.activePlayBus = playGain;
 
-    const bus = engine.createBus(ctx, playGain);
+    const bus = soundEngine.createBus(ctx, playGain);
     const base = ctx.currentTime + 0.02;
     for (const ev of scene.events) {
-      if (source === 'old' && ev.playOld) {
-        engine.at(ctx, bus, base + ev.atMs / 1000, () => ev.playOld!(oldEngine));
-      } else if (source === 'new' && ev.playNew) {
-        engine.at(ctx, bus, base + ev.atMs / 1000, () => ev.playNew!(newEngine, version));
+      if (ev.play) {
+        soundEngine.at(ctx, bus, base + ev.atMs / 1000, () => ev.play!(soundEngine));
       }
     }
   }
@@ -1844,13 +1754,9 @@ function drawSpectrogram(
 // --- State & UI Wiring ---
 
 const rig = new BenchAudioRig();
-const resultsNew = new Map<string, RenderedResult>();
-const resultsOld = new Map<string, RenderedResult>();
+const results = new Map<string, RenderedResult>();
 const sceneResults = new Map<string, RenderedResult>();
 
-let activeSource: EngineSource = 'new';
-let activeVersion: VersionKey = 'A';
-let equalLoudness = true;
 let filterStep4Only = false;
 let selectedCueId: string | null = CUES[0].id;
 let selectedSceneId: string | null = null;
@@ -1898,36 +1804,7 @@ function showToast(msg: string): void {
   window.setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-/** Computes gain trim (dB) so Old matches New (or B matches A) at equal loudness without clipping. */
-function computeMatchTrimDb(cueId: string, source: EngineSource, version: VersionKey): number {
-  if (!equalLoudness) return 0;
-  const cue = CUES.find((c) => c.id === cueId);
-  if (!cue) return 0;
-  if (source === 'old') {
-    const rNew = resultsNew.get(newResultKey(cue, version));
-    const rOld = resultsOld.get(cue.id);
-    if (!rNew || !rOld || rNew.metrics.failed || rOld.metrics.failed) return 0;
-    const desired = rNew.metrics.loudnessDb - rOld.metrics.loudnessDb;
-    const maxSafe = -0.5 - rOld.metrics.peakDbfs;
-    return Math.max(-24, Math.min(desired, maxSafe, 18));
-  }
-  if (cue.versions && version === 'B') {
-    const rA = resultsNew.get(`${cue.id}:A`);
-    const rB = resultsNew.get(`${cue.id}:B`);
-    if (!rA || !rB || rA.metrics.failed || rB.metrics.failed) return 0;
-    const desired = rA.metrics.loudnessDb - rB.metrics.loudnessDb;
-    const maxSafe = -0.5 - rB.metrics.peakDbfs;
-    return Math.max(-24, Math.min(desired, maxSafe, 18));
-  }
-  return 0;
-}
-
 function updateTopbarState(): void {
-  const btnNew = document.getElementById('btn-engine-new')!;
-  const btnOld = document.getElementById('btn-engine-old')!;
-  btnNew.classList.toggle('active', activeSource === 'new');
-  btnOld.classList.toggle('active', activeSource === 'old');
-
   const btnSmall = document.getElementById('btn-small-speaker')!;
   btnSmall.classList.toggle('active-gold', rig.smallSpeaker);
 
@@ -1944,28 +1821,16 @@ function updateTopbarState(): void {
     btnFilter.textContent = filterStep4Only ? 'Filter: Step 4 (8)' : 'Filter: All cues';
     btnFilter.classList.toggle('active-gold', filterStep4Only);
   }
-
-  const trimEl = document.getElementById('match-trim')!;
-  const trim = selectedCueId ? computeMatchTrimDb(selectedCueId, activeSource, activeVersion) : 0;
-  trimEl.textContent = `${trim >= 0 ? '+' : ''}${trim.toFixed(1)} dB`;
 }
 
 function updateRowCells(cue: CueDef): void {
   const row = document.querySelector<HTMLTableRowElement>(`tr[data-cue-id="${cue.id}"]`);
   if (!row) return;
-  const res =
-    activeSource === 'old'
-      ? resultsOld.get(cue.id)
-      : resultsNew.get(newResultKey(cue, activeVersion));
+  const res = results.get(cue.id);
   row.classList.toggle('selected', selectedSceneId === null && selectedCueId === cue.id);
   row.classList.toggle('failed', Boolean(res?.metrics.failed));
 
   const cells = row.querySelectorAll<HTMLTableCellElement>('td.metric-cell');
-  if (activeSource === 'old' && !cue.playOld) {
-    cells[0].textContent = 'mute';
-    for (let i = 1; i < cells.length; i++) cells[i].textContent = '—';
-    return;
-  }
   if (!res) {
     cells.forEach((c) => {
       c.textContent = '…';
@@ -1995,50 +1860,28 @@ function renderInspector(): void {
   const waveMeta = document.getElementById('wave-meta')!;
   const specMeta = document.getElementById('spec-meta')!;
   const metricsEl = document.getElementById('insp-metrics')!;
-  const verABtn = document.getElementById('insp-ver-a') as HTMLButtonElement;
-  const verBBtn = document.getElementById('insp-ver-b') as HTMLButtonElement;
   const play8Btn = document.getElementById('insp-play8') as HTMLButtonElement;
 
   let res: RenderedResult | undefined;
-  let other: RenderedResult | undefined;
   let markers: ReadonlyArray<{ atMs: number; label: string }> | undefined;
 
   if (selectedSceneId) {
     const scene = SCENES.find((s) => s.id === selectedSceneId)!;
-    titleEl.textContent = `${scene.label} (${activeSource.toUpperCase()}${activeSource === 'new' ? ` · ${activeVersion}` : ''})`;
+    titleEl.textContent = scene.label;
     descEl.textContent = scene.description;
-    res = sceneResults.get(`${scene.id}:${activeSource}:${activeVersion}`);
-    other = sceneResults.get(`${scene.id}:${activeSource === 'new' ? 'old' : 'new'}:${activeVersion}`);
+    res = sceneResults.get(scene.id);
     markers = scene.events;
-    verABtn.hidden = true;
-    verBBtn.hidden = true;
     play8Btn.disabled = true;
   } else if (selectedCueId) {
     const cue = CUES.find((c) => c.id === selectedCueId)!;
-    const hasVersions = Boolean(cue.versions) && activeSource === 'new';
-    titleEl.textContent = `${cue.label} (${activeSource.toUpperCase()}${hasVersions ? ` · Version ${activeVersion}` : ''})`;
+    titleEl.textContent = cue.label;
     descEl.textContent = cue.description;
-    res =
-      activeSource === 'old'
-        ? resultsOld.get(cue.id)
-        : resultsNew.get(newResultKey(cue, activeVersion));
-    other =
-      activeSource === 'old'
-        ? resultsNew.get(newResultKey(cue, activeVersion))
-        : cue.versions
-          ? resultsNew.get(newResultKey(cue, activeVersion === 'A' ? 'B' : 'A'))
-          : resultsOld.get(cue.id);
-    verABtn.hidden = !hasVersions;
-    verBBtn.hidden = !hasVersions;
-    verABtn.classList.toggle('active', activeVersion === 'A');
-    verBBtn.classList.toggle('active', activeVersion === 'B');
+    res = results.get(cue.id);
     play8Btn.disabled = false;
   }
 
   if (!res) {
-    const cue = selectedCueId ? CUES.find((c) => c.id === selectedCueId) : null;
-    rendersEl.textContent =
-      activeSource === 'old' && cue && !cue.playOld ? 'Mute in old game' : 'Measuring…';
+    rendersEl.textContent = 'Measuring…';
     rendersEl.className = 'status-pill';
     drawWaveform(waveCanvas, null);
     drawSpectrogram(specCanvas, null, specMeta);
@@ -2060,37 +1903,36 @@ function renderInspector(): void {
   drawWaveform(waveCanvas, res.buffer, markers);
   drawSpectrogram(specCanvas, res.buffer, specMeta);
 
-  const om = other && !other.metrics.failed ? other.metrics : null;
   const tiles: ReadonlyArray<{ k: string; v: string; sub: string }> = [
     {
       k: 'Peak',
       v: m.failed ? 'FAIL' : `${fmtDb(m.peakDbfs)} dBFS`,
-      sub: om ? `other: ${fmtDb(om.peakDbfs)} dB` : 'true sample peak',
+      sub: 'true sample peak',
     },
     {
       k: 'Loudness (100ms K)',
       v: m.failed ? 'FAIL' : `${fmtDb(m.loudnessDb)} dB`,
-      sub: om ? `Δ ${(m.loudnessDb - om.loudnessDb).toFixed(1)} dB` : 'BS.1770-4 max',
+      sub: 'BS.1770-4 max',
     },
     {
       k: 'First peak',
       v: m.failed ? 'FAIL' : `${fmtMs(m.firstPeakMs)} ms`,
-      sub: om ? `other: ${fmtMs(om.firstPeakMs)} ms` : 'onset attack',
+      sub: 'onset attack',
     },
     {
       k: 'Decay (−60 dB)',
       v: m.failed ? 'FAIL' : `${fmtMs(m.decayMs)} ms`,
-      sub: om ? `other: ${fmtMs(om.decayMs)} ms` : '5 ms RMS env',
+      sub: '5 ms RMS env',
     },
     {
       k: 'Centroid',
       v: m.failed ? 'FAIL' : `${fmtHz(m.centroidHz)} Hz`,
-      sub: om ? `other: ${fmtHz(om.centroidHz)} Hz` : 'power-weighted',
+      sub: 'power-weighted',
     },
     {
       k: 'Energy < 200 Hz',
       v: m.failed ? 'FAIL' : fmtPct(m.below200Pct),
-      sub: om ? `other: ${fmtPct(om.below200Pct)}` : 'low-end share',
+      sub: 'low-end share',
     },
   ];
 
@@ -2109,14 +1951,7 @@ function selectAndPlayCue(cue: CueDef, times = 1): void {
   selectedCueId = cue.id;
   document.querySelectorAll('.scene-btn').forEach((b) => b.classList.remove('active'));
   for (const c of CUES) updateRowCells(c);
-  if (activeSource === 'old' && !cue.playOld) {
-    rig.stopAll();
-    showToast(`${cue.label} was mute in the old game`);
-    renderInspector();
-    return;
-  }
-  const trim = computeMatchTrimDb(cue.id, activeSource, activeVersion);
-  rig.playCue(cue, activeSource, activeVersion, trim, times);
+  rig.playCue(cue, times);
   renderInspector();
 }
 
@@ -2127,12 +1962,11 @@ async function selectAndPlayScene(scene: SceneDef): Promise<void> {
   document.querySelectorAll<HTMLButtonElement>('.scene-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.sceneId === scene.id);
   });
-  rig.playScene(scene, activeSource, activeVersion, 0);
+  rig.playScene(scene);
 
-  const key = `${scene.id}:${activeSource}:${activeVersion}`;
-  if (!sceneResults.has(key)) {
-    const res = await renderScene(scene, activeSource, activeVersion);
-    sceneResults.set(key, res);
+  if (!sceneResults.has(scene.id)) {
+    const res = await renderScene(scene);
+    sceneResults.set(scene.id, res);
   }
   renderInspector();
 }
@@ -2216,21 +2050,13 @@ function buildCueTables(): void {
             <button type="button" class="verdict-change ${entry.verdict === 'change' ? 'active' : ''}" data-verdict="change">Change</button>
             <button type="button" class="verdict-wrong ${entry.verdict === 'wrong' ? 'active' : ''}" data-verdict="wrong">Wrong</button>
           </span>
-          ${
-            cue.versions
-              ? `<span class="ab-group">
-                   <button type="button" class="${entry.version === 'A' ? 'active' : ''}" data-pick="A">A</button>
-                   <button type="button" class="${entry.version === 'B' ? 'active' : ''}" data-pick="B">B</button>
-                 </span>`
-              : ''
-          }
           <input type="text" class="note-input" placeholder="Note…" value="${(entry.note ?? '').replace(/"/g, '&quot;')}" aria-label="Note for ${cue.label}" />
         </td>
       `;
 
       tr.addEventListener('click', (ev) => {
         const target = ev.target as HTMLElement;
-        if (target.closest('input') || target.closest('[data-verdict]') || target.closest('[data-pick]')) {
+        if (target.closest('input') || target.closest('[data-verdict]')) {
           return;
         }
         const actionBtn = target.closest<HTMLButtonElement>('[data-action]');
@@ -2249,23 +2075,6 @@ function buildCueTables(): void {
           tr.querySelectorAll<HTMLButtonElement>('[data-verdict]').forEach((b) => {
             b.classList.toggle('active', b.dataset.verdict === cur.verdict);
           });
-        });
-      });
-
-      tr.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((btn) => {
-        btn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          const p = btn.dataset.pick as VersionKey;
-          const cur = feedback[cue.id] ?? {};
-          cur.version = cur.version === p ? undefined : p;
-          feedback[cue.id] = cur;
-          saveFeedback();
-          tr.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
-            b.classList.toggle('active', b.dataset.pick === cur.version);
-          });
-          activeSource = 'new';
-          activeVersion = p;
-          selectAndPlayCue(cue, 1);
         });
       });
 
@@ -2292,12 +2101,11 @@ function formatFeedbackExport(): string {
     const tierLines: string[] = [];
     for (const cue of CUES.filter((c) => c.tier === tier.id)) {
       const f = feedback[cue.id];
-      if (!f || (!f.verdict && !f.version && !(f.note && f.note.trim()))) continue;
+      if (!f || (!f.verdict && !(f.note && f.note.trim()))) continue;
       answered++;
       const tag = f.verdict ? `[${f.verdict.toUpperCase()}]` : '[NOTE]';
-      const pick = f.version ? ` (Pick: ${f.version})` : '';
       const note = f.note && f.note.trim() ? ` — ${f.note.trim()}` : '';
-      tierLines.push(`- ${tag} ${cue.label}${pick}${note}`);
+      tierLines.push(`- ${tag} ${cue.label}${note}`);
     }
     if (tierLines.length > 0) {
       lines.push(`## ${tier.title}`, ...tierLines, '');
@@ -2319,16 +2127,9 @@ async function measureAllCues(): Promise<void> {
 
   for (const cue of CUES) {
     statusEl.textContent = `Measuring ${done + 1}/${CUES.length}…`;
-    const tasks: Array<Promise<RenderedResult | null>> = [
-      measureCueFiveRenders(cue, 'new', 'A'),
-      cue.versions ? measureCueFiveRenders(cue, 'new', 'B') : Promise.resolve(null),
-      cue.playOld ? measureCueFiveRenders(cue, 'old', 'A') : Promise.resolve(null),
-    ];
-    const [rNewA, rNewB, rOld] = await Promise.all(tasks);
-    if (rNewA) resultsNew.set(newResultKey(cue, 'A'), rNewA);
-    if (rNewB && cue.versions) resultsNew.set(newResultKey(cue, 'B'), rNewB);
-    if (rOld) resultsOld.set(cue.id, rOld);
-    if (rNewA?.metrics.failed || rNewB?.metrics.failed || rOld?.metrics.failed) failures++;
+    const res = await measureCueFiveRenders(cue);
+    results.set(cue.id, res);
+    if (res.metrics.failed) failures++;
     updateRowCells(cue);
     if (selectedCueId === cue.id && !selectedSceneId) {
       renderInspector();
@@ -2350,43 +2151,14 @@ async function measureAllCues(): Promise<void> {
   renderInspector();
 }
 
-function setSource(source: EngineSource, replay: boolean): void {
-  activeSource = source;
-  if (rig.roomOn) {
-    rig.setRoom(true, activeSource);
-  }
-  for (const c of CUES) updateRowCells(c);
-  updateTopbarState();
-  if (replay) {
-    if (selectedSceneId) {
-      const scene = SCENES.find((s) => s.id === selectedSceneId);
-      if (scene) void selectAndPlayScene(scene);
-    } else if (selectedCueId) {
-      const cue = CUES.find((c) => c.id === selectedCueId);
-      if (cue) selectAndPlayCue(cue, 1);
-    }
-  } else {
-    renderInspector();
-  }
-}
-
 function wireControls(): void {
-  document.getElementById('btn-engine-new')!.addEventListener('click', () => setSource('new', true));
-  document.getElementById('btn-engine-old')!.addEventListener('click', () => setSource('old', true));
-
-  const chkMatch = document.getElementById('chk-match') as HTMLInputElement;
-  chkMatch.addEventListener('change', () => {
-    equalLoudness = chkMatch.checked;
-    updateTopbarState();
-  });
-
   document.getElementById('btn-small-speaker')!.addEventListener('click', () => {
     rig.setSmallSpeaker(!rig.smallSpeaker);
     updateTopbarState();
   });
 
   document.getElementById('btn-room')!.addEventListener('click', () => {
-    rig.setRoom(!rig.roomOn, activeSource);
+    rig.setRoom(!rig.roomOn);
     updateTopbarState();
   });
 
@@ -2452,31 +2224,6 @@ function wireControls(): void {
     if (c) selectAndPlayCue(c, 8);
   });
 
-  document.getElementById('insp-toggle-old')!.addEventListener('click', () => {
-    setSource(activeSource === 'new' ? 'old' : 'new', true);
-  });
-
-  const pickVersion = (ver: VersionKey) => {
-    activeVersion = ver;
-    if (selectedCueId) {
-      const cue = CUES.find((c) => c.id === selectedCueId);
-      if (cue?.versions) {
-        const key = newResultKey(cue, ver);
-        if (!resultsNew.has(key)) {
-          void measureCueFiveRenders(cue, 'new', ver).then((res) => {
-            resultsNew.set(key, res);
-            updateRowCells(cue);
-            renderInspector();
-          });
-        }
-        selectAndPlayCue(cue, 1);
-      }
-    }
-  };
-
-  document.getElementById('insp-ver-a')!.addEventListener('click', () => pickVersion('A'));
-  document.getElementById('insp-ver-b')!.addEventListener('click', () => pickVersion('B'));
-
   window.addEventListener('keydown', (ev) => {
     const tag = (ev.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -2489,23 +2236,14 @@ function wireControls(): void {
     } else if (key === 'r') {
       ev.preventDefault();
       document.getElementById('insp-play8')!.click();
-    } else if (key === 'o') {
-      ev.preventDefault();
-      setSource(activeSource === 'new' ? 'old' : 'new', true);
     } else if (key === 's') {
       ev.preventDefault();
       rig.setSmallSpeaker(!rig.smallSpeaker);
       updateTopbarState();
     } else if (key === 'm') {
       ev.preventDefault();
-      rig.setRoom(!rig.roomOn, activeSource);
+      rig.setRoom(!rig.roomOn);
       updateTopbarState();
-    } else if (key === 'a' || key === 'b') {
-      const cue = selectedCueId ? CUES.find((c) => c.id === selectedCueId) : null;
-      if (cue?.versions) {
-        ev.preventDefault();
-        pickVersion(key === 'a' ? 'A' : 'B');
-      }
     } else if (key === 'escape') {
       rig.stopAll();
     }
@@ -2542,24 +2280,24 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
   // Mix of longer & shorter cues across all 4 tiers + material-layer recipes so 60 cues
   // in 2 seconds genuinely pushes past the 16-voice cap, exercises stealing, and stresses peaks.
   const cueFns: ReadonlyArray<() => void> = [
-    () => newEngine.playVerdictStamp(),
-    () => newEngine.playFolderOpen(),
-    () => newEngine.playNewStatement(),
-    () => newEngine.playFindingRejected(),
-    () => newEngine.playStartupLand(),
-    () => newEngine.playEnvelopeOpen(0),
-    () => newEngine.playSlotAdvance(),
-    () => newEngine.playTeaClink(),
-    () => newEngine.playRadiator(),
-    () => newEngine.playSouvenir('bell'),
-    () => newEngine.playPin(true),
-    () => newEngine.playFindingSaved(),
-    () => newEngine.playSheetOpen('sheet'),
-    () => newEngine.playConnect(),
-    () => newEngine.playHoverPaper(),
-    () => newEngine.playScribble(),
+    () => soundEngine.playVerdictStamp(),
+    () => soundEngine.playFolderOpen(),
+    () => soundEngine.playNewStatement(),
+    () => soundEngine.playFindingRejected(),
+    () => soundEngine.playStartupLand(),
+    () => soundEngine.playEnvelopeOpen(0),
+    () => soundEngine.playSlotAdvance(),
+    () => soundEngine.playTeaClink(),
+    () => soundEngine.playRadiator(),
+    () => soundEngine.playSouvenir('bell'),
+    () => soundEngine.playPin(true),
+    () => soundEngine.playFindingSaved(),
+    () => soundEngine.playSheetOpen('sheet'),
+    () => soundEngine.playConnect(),
+    () => soundEngine.playHoverPaper(),
+    () => soundEngine.playScribble(),
     () =>
-      newEngine.playCue('bench-material-proof', { tier: 2, space: 'room' }, (r) => {
+      soundEngine.playCue('bench-material-proof', { tier: 2, space: 'room' }, (r) => {
         r.landing([0, 0.009], [0.65, 1], (at, force) => {
           r.layer(materials.rubber.contact({ force }), { at, gain: 0.9 });
         });
@@ -2568,13 +2306,13 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
         r.layer(materials.felt.tail({ duration: 0.14 }), { at: 0.015, gain: 0.3 });
       }),
     () =>
-      newEngine.playCue('bench-material-claim', { tier: 2, space: 'claim' }, (r) => {
+      soundEngine.playCue('bench-material-claim', { tier: 2, space: 'claim' }, (r) => {
         r.layer(materials.glass.contact({ force: 0.75 }), { gain: 0.75 });
         r.layer(materials.foil.body({ decay: 0.9, force: 0.75 }), { gain: 0.65, pan: 0.4 });
         r.layer(materials.paper.body({ stock: 'thin', duration: 0.22 }), { gain: 0.35 });
       }),
     () =>
-      newEngine.playCue('bench-material-desk', { tier: 3, space: 'room' }, (r) => {
+      soundEngine.playCue('bench-material-desk', { tier: 3, space: 'room' }, (r) => {
         r.layer(materials.cork.contact({ force: 0.7 }), { gain: 0.65 });
         r.layer(materials.cork.body({ force: 0.7, decay: 0.12 }), { gain: 0.75 });
         r.layer(materials.metal.contact({ force: 0.6 }), { at: 0.012, gain: 0.5 });
@@ -2586,15 +2324,15 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
   const windowSeconds = 2.0;
 
   // 1. Offline exact peak & voice-limit pass
-  const offlineDur = windowSeconds + 2.2;
+  const offlineDur = PRE_ROLL_SECONDS + windowSeconds + 2.2;
   const offline = new OfflineAudioContext(2, Math.ceil(offlineDur * SAMPLE_RATE), SAMPLE_RATE);
-  const offBus = newEngine.createBus(offline, offline.destination);
-  newEngine.resetGraphStats(offBus);
+  const offBus = soundEngine.createBus(offline, offline.destination);
+  soundEngine.resetGraphStats(offBus);
   for (let i = 0; i < totalCues; i++) {
-    const t = (i / totalCues) * windowSeconds;
-    newEngine.at(offline, offBus, t, () => cueFns[i % cueFns.length]());
+    const t = PRE_ROLL_SECONDS + (i / totalCues) * windowSeconds;
+    soundEngine.at(offline, offBus, t, () => cueFns[i % cueFns.length]());
   }
-  const offStats = newEngine.getGraphStats(offBus)!;
+  const offStats = soundEngine.getGraphStats(offBus)!;
   const offBuf = await offline.startRendering();
   const offMeasured = measureBuffer(offBuf);
 
@@ -2620,8 +2358,8 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
   outGain.gain.value = opts.audible ? 0.35 : 0;
   outGain.connect(liveCtx.destination);
 
-  const liveBus = newEngine.createBus(liveCtx, outGain);
-  newEngine.resetGraphStats(liveBus);
+  const liveBus = soundEngine.createBus(liveCtx, outGain);
+  soundEngine.resetGraphStats(liveBus);
   const startWall = performance.now();
 
   for (let i = 0; i < totalCues; i++) {
@@ -2630,20 +2368,20 @@ async function runStressTest(opts: { audible?: boolean } = {}): Promise<StressTe
     if (waitMs > 1) {
       await new Promise((resolve) => window.setTimeout(resolve, waitMs));
     }
-    newEngine.at(liveCtx, liveBus, liveCtx.currentTime + 0.005, () =>
+    soundEngine.at(liveCtx, liveBus, liveCtx.currentTime + 0.005, () =>
       cueFns[i % cueFns.length]()
     );
   }
 
   // Wait up to 3.5 s for all real-time sources to finish and fire onended
   const deadline = performance.now() + 3500;
-  let liveAfter = newEngine.getGraphStats(liveBus)!;
+  let liveAfter = soundEngine.getGraphStats(liveBus)!;
   while (
     (liveAfter.activeVoices > 0 || liveAfter.activeNodes > 0) &&
     performance.now() < deadline
   ) {
     await new Promise((resolve) => window.setTimeout(resolve, 40));
-    liveAfter = newEngine.getGraphStats(liveBus)!;
+    liveAfter = soundEngine.getGraphStats(liveBus)!;
   }
 
   await liveCtx.close().catch(() => {});
@@ -2687,13 +2425,12 @@ declare global {
         id: string;
         label: string;
         tier: TierId;
-        version?: VersionKey;
         step4?: boolean;
         metrics: CueMetrics;
       }>;
       getCueCount: () => number;
-      selectCue: (id: string, version?: VersionKey, source?: EngineSource) => void;
-      renderWavBase64: (id: string, version?: VersionKey, source?: EngineSource) => string | null;
+      selectCue: (id: string) => void;
+      renderWavBase64: (id: string) => string | null;
       runStressTest: () => Promise<StressTestResult>;
     };
   }
@@ -2715,35 +2452,23 @@ window.__soundBench = {
       id: string;
       label: string;
       tier: TierId;
-      version?: VersionKey;
       step4?: boolean;
       metrics: CueMetrics;
     }> = [];
     for (const c of CUES) {
-      if (c.versions) {
-        for (const v of ['A', 'B'] as const) {
-          const r = resultsNew.get(newResultKey(c, v));
-          if (r) out.push({ id: c.id, label: c.label, tier: c.tier, version: v, step4: c.step4, metrics: r.metrics });
-        }
-      } else {
-        const r = resultsNew.get(c.id) ?? resultsOld.get(c.id);
-        if (r) out.push({ id: c.id, label: c.label, tier: c.tier, step4: c.step4, metrics: r.metrics });
-      }
+      const r = results.get(c.id);
+      if (r) out.push({ id: c.id, label: c.label, tier: c.tier, step4: c.step4, metrics: r.metrics });
     }
     return out;
   },
-  selectCue: (id: string, version: VersionKey = 'A', source: EngineSource = 'new') => {
+  selectCue: (id: string) => {
     selectedSceneId = null;
     selectedCueId = id;
-    activeSource = source;
-    activeVersion = version;
     for (const c of CUES) updateRowCells(c);
     renderInspector();
   },
-  renderWavBase64: (id: string, version: VersionKey = 'A', source: EngineSource = 'new') => {
-    const cue = CUES.find((c) => c.id === id);
-    if (!cue) return null;
-    const res = source === 'old' ? resultsOld.get(cue.id) : resultsNew.get(newResultKey(cue, version));
+  renderWavBase64: (id: string) => {
+    const res = results.get(id);
     if (!res?.buffer) return null;
     return encodeWavBase64(res.buffer);
   },
