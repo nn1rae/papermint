@@ -672,7 +672,8 @@ export const SHORT_03: CaseDefinition = {
             "d03-qw",
             "d03-e04",
             "d04-w03-c2",
-            "d04-w03-c3"
+            "d04-w03-c3",
+            "d02-head"
           ],
           "reaction": "I did January. After that I copied the line down. The machine we test on went to a customer in February, and nobody replaced it. On the third of May I was halfway up a mountain.",
           "reactionPinId": "p01-r01-pin",

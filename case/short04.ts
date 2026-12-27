@@ -650,7 +650,10 @@ export const SHORT_04: CaseDefinition = {
             "d02-n04",
             "d02-n08",
             "d01-r01-a",
-            "d01-r01-c"
+            "d01-r01-c",
+            "d02-n05",
+            "d02-n06",
+            "d02-n09"
           ],
           "reaction": "I was playing cards by the sea, love. That is not me. That is somebody who sits on the piano and thinks he is owed a mango.",
           "reactionPinId": "p01-r01-pin",
@@ -665,7 +668,8 @@ export const SHORT_04: CaseDefinition = {
         {
           "id": "p01-r02",
           "triggerPinIds": [
-            "d03-e06"
+            "d03-e06",
+            "d04-w04-c1"
           ],
           "reaction": "That is the vet. Gladys had been at the grapes again. Matron asked for the vet to have a voice, so that we would not have to write it all down.",
           "reactionPinId": "p01-r02-pin",

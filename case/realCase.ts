@@ -3064,7 +3064,10 @@ export const REAL_CASE: CaseDefinition = {
             "d15-m01-p02",
             "d15-m02-p01",
             "d11-e03",
-            "d11-e06"
+            "d11-e06",
+            "d04-nt03",
+            "d04-e06",
+            "d23-p06"
           ],
           "reaction": "Ah, the handwriting trial. Forty of those pages are mine. I gave myself gout, a bad knee and a tropical disease. It read them no better than our own system does, so we closed it on 9 October. No client’s page ever went near it.",
           "reactionPinId": "p01-r01-pin",
@@ -3082,7 +3085,9 @@ export const REAL_CASE: CaseDefinition = {
             "d05-scp",
             "d05-loc",
             "d14-s02-c01",
-            "d14-s02-c02"
+            "d14-s02-c02",
+            "d14-rn01",
+            "d14-s01-c01"
           ],
           "reaction": "Every growing SaaS vendor certifies HQ governance first and rolls R&D hubs into later cycles. Our Bristol engineers still follow the same company policies.",
           "reactionPinId": "p01-r02-pin",
@@ -3100,7 +3105,8 @@ export const REAL_CASE: CaseDefinition = {
             "d17-e02",
             "d17-e05",
             "d18-r01-c05",
-            "d13-a03-e01"
+            "d13-a03-e01",
+            "d17-e04"
           ],
           "reaction": "Those are the dull ones, and I am told that dull is what you want. Elowen signs every release. Rohan’s last recovery run came in under two hours, and he would like you to know about the 14 minutes to spare.",
           "reactionPinId": "p01-r03-pin",
@@ -3151,7 +3157,8 @@ export const REAL_CASE: CaseDefinition = {
             "d05-scp",
             "d05-loc",
             "d14-s02-c01",
-            "d14-s02-c02"
+            "d14-s02-c02",
+            "d14-s01-c01"
           ],
           "reaction": "Alistair did not show me SAQ-2026 [GV-01] before signing. Claiming BLY-27001-2025-4419 covers ClaimFlow software engineering or cloud hosting directly contradicts Section 2 of our own Statement of Applicability.",
           "reactionPinId": "p02-r01-pin",
@@ -3159,7 +3166,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p02-r02",
-          "triggerPinIds": ["d02-r02-c", "d10-r04-c04", "d10-r05-c04", "d16-a02-e01"],
+          "triggerPinIds": ["d02-r02-c", "d10-r04-c04", "d10-r05-c04", "d16-a02-e01", "d22-p06", "d06-fn02", "d02-r02-a"],
           "reaction": "That is the whole of the security: a charge over assets and a promise to send accounts. In September Mr Ostervik asked for our service metrics out of curiosity, and the directors said no. That was the end of it.",
           "reactionPinId": "p02-r02-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Ostervik Charge / Minutes Pin"
@@ -3171,7 +3178,8 @@ export const REAL_CASE: CaseDefinition = {
             "d07-hdr",
             "d11-e03",
             "d11-e06",
-            "d15-m02-p01"
+            "d15-m02-p01",
+            "d02-r05-a"
           ],
           "reaction": "I know those entries. The scope field says synthetic, and I checked the file myself. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
           "reactionPinId": "p02-r03-pin",
@@ -3221,7 +3229,11 @@ export const REAL_CASE: CaseDefinition = {
             "d04-nt02",
             "d04-n09",
             "d13-a03-e01",
-            "d16-a01-e02"
+            "d16-a01-e02",
+            "d13-a01-e01",
+            "d16-act01",
+            "d13-act01",
+            "d02-r08-a"
           ],
           "reaction": "One hour 46, yes. That was March, before the clocks changed. September’s run was moved to 4 November because of the switch work, so March is still the last one. Whoever filled in that form should have asked me for the date.",
           "reactionPinId": "p03-r01-pin",
@@ -3229,7 +3241,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p03-r02",
-          "triggerPinIds": ["d02-r02-c", "d12-e07", "d16-a02-e01"],
+          "triggerPinIds": ["d02-r02-c", "d12-e07", "d16-a02-e01", "d20-r03-c01", "d02-r02-a"],
           "reaction": "203.0.113.208/29 is Ostervik’s office. That role opens one folder of minutes. He asked for our metrics in September and the directors said no, which saved me saying it.",
           "reactionPinId": "p03-r02-pin",
           "reactionContextLabel": "INT · Rohan Pendlebury shown Ostervik Log Pin"
@@ -3278,7 +3290,9 @@ export const REAL_CASE: CaseDefinition = {
             "d03-s02-c02",
             "d17-e02",
             "d17-e05",
-            "d18-r01-c05"
+            "d18-r01-c05",
+            "d17-e04",
+            "d02-r06-a"
           ],
           "reaction": "Signed, checked, and approved by two people. If you find one without a bundle, ring me at home.",
           "reactionPinId": "p04-r01-pin",
@@ -3292,7 +3306,9 @@ export const REAL_CASE: CaseDefinition = {
             "d04-nt03",
             "d11-e03",
             "d15-m01-p01",
-            "d15-m01-p02"
+            "d15-m01-p02",
+            "d11-e06",
+            "d02-r05-a"
           ],
           "reaction": "That’s the trial set. Look at the scope: ocr-lab-synthetic. The one on the 11th is a job that I forgot to switch off. The firewall had already shut, so it sent nothing.",
           "reactionPinId": "p04-r02-pin",
@@ -3305,7 +3321,8 @@ export const REAL_CASE: CaseDefinition = {
             "d09-hdr",
             "d09-r03-c05",
             "d18-r04-c05",
-            "d19-m02-p02"
+            "d19-m02-p02",
+            "d02-r07-a"
           ],
           "reaction": "The PDF library is fixed. I did it in June and I can show you the test. But that zero in the scan table isn’t why you should believe it. The scanner skips all three of our packages, so it would have said zero in May as well.",
           "reactionPinId": "p04-r03-pin",
@@ -3399,7 +3416,9 @@ export const REAL_CASE: CaseDefinition = {
             "d12-e05",
             "d12-e06",
             "d20-r02-c04",
-            "d20-r04-c04"
+            "d20-r04-c04",
+            "d02-r09-a",
+            "d02-r10-a"
           ],
           "reaction": "Both of those are closed. Yasmin tried to export a list on the 9th, the system said no, and she rang me to complain. I was delighted.",
           "reactionPinId": "p06-r01-pin",
@@ -3412,7 +3431,8 @@ export const REAL_CASE: CaseDefinition = {
             "d09-hdr",
             "d09-r03-c05",
             "d18-r04-c05",
-            "d19-m02-p02"
+            "d19-m02-p02",
+            "d02-r07-a"
           ],
           "reaction": "Right, the scan never saw it. We knew about the June flaw because Elowen reads the advisories, and not because a tool told us. The fix is in. But “automated scanning, all libraries” is not what we do, and I’d have worded that answer differently.",
           "reactionPinId": "p06-r02-pin",
@@ -3424,7 +3444,8 @@ export const REAL_CASE: CaseDefinition = {
             "d11-e02",
             "d07-r03-c04",
             "d19-m01-p01",
-            "d09-r05-c05"
+            "d09-r05-c05",
+            "d19-m02-p01"
           ],
           "reaction": "203.0.113.44 is definitely Cragmoor’s authorised CREST scanner, and Darius also confirmed portal-v3-retired is completely sinkholed—neither of those is a real breach.",
           "reactionPinId": "p06-r03-pin",

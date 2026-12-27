@@ -2882,7 +2882,9 @@ export const CASE_02: CaseDefinition = {
             "d14-p02",
             "d14-p05",
             "d25-p02",
-            "d25-p03"
+            "d25-p03",
+            "d14-p03",
+            "d10-p05"
           ],
           "reaction": "Yep, drops.drevor-micro.example is Vojtech’s release server in Brno. No CycloneDX SBOM, no offline HSM signature, VERIFY_SIG=0 on the OTA script. If Sheffield told your tender board we compile and sign everything in-house in the UK, they didn’t ask York first.",
           "reactionPinId": "p02-rp01",
@@ -2895,7 +2897,8 @@ export const CASE_02: CaseDefinition = {
             "d11-p09",
             "d11-p10",
             "d18-p05",
-            "d18-p07"
+            "d18-p07",
+            "d18-p06"
           ],
           "reaction": "Rowan spotted that at Bungay, didn’t he? Four-second root shell, no MFA, same ed25519 key across the whole fleet. And ext-p.kett is still jumping across eighteen gateways in the logs—honestly, I warned management two years ago that a shared unrotated NAS key was going to bite us.",
           "reactionPinId": "p02-rp02",
@@ -2982,7 +2985,9 @@ export const CASE_02: CaseDefinition = {
             "d06-p24",
             "d11-p08",
             "d11-p12",
-            "d16-p05"
+            "d16-p05",
+            "d16-p04",
+            "d24-p14"
           ],
           "reaction": "Oh—I was told Product was only sending anonymised consumption curves to Bengaluru. If the ETL pipeline is still exporting full Priority Services addresses and dialysis flags to Veldor before Legal signs the IDTA, that clearly needs tidying up before go-live.",
           "reactionPinId": "p03-rp02",
@@ -2999,7 +3004,9 @@ export const CASE_02: CaseDefinition = {
           "triggerPinIds": [
             "d20-p04",
             "d20-p05",
-            "d09-p05"
+            "d09-p05",
+            "d20-p07",
+            "d09-p01"
           ],
           "reaction": "We put the scope note right at the top of REG-09—we didn’t hide anything! Anyone wanting the raw OT broker table could ask for the full ledger, just as you have.",
           "reactionPinId": "p03-rp03",
@@ -3066,7 +3073,8 @@ export const CASE_02: CaseDefinition = {
             "d06-p22",
             "d13-p02",
             "d13-p03",
-            "d17-p05"
+            "d17-p05",
+            "d06-p25"
           ],
           "reaction": "That arrow used to run the wrong way. Newport had to ask Slough for its keys, which is no help when Slough is the thing that is down. Newport has its own copy now. The failed exercise is still in the minutes because I think people should be able to read it.",
           "reactionPinId": "p04-rp01",
@@ -3092,7 +3100,8 @@ export const CASE_02: CaseDefinition = {
             "d11-p08",
             "d11-p12",
             "d24-p14",
-            "d24-p15"
+            "d24-p15",
+            "d16-p05"
           ],
           "reaction": "Yes, that’s svc-etl-export pushing psr_uk_tenant_households_full to Bengaluru every night at 01:30 UTC. Nobody gave me a masking spec—Product told me the model needed real NHS dialysis and oxygen flags to weight burst-main dispatch priority.",
           "reactionPinId": "p04-rp03",
@@ -3141,7 +3150,7 @@ export const CASE_02: CaseDefinition = {
       "pinReactions": [
         {
           "id": "p05-r01",
-          "triggerPinIds": ["d15-p03"],
+          "triggerPinIds": ["d15-p03", "d15-p07"],
           "reaction": "Hold on—their investor has 51.4% voting control and wants quarterly copies of Fenmere’s reservoir topology sent to Singapore for an overseas state-linked utility group? Bloody hell. I can sell the Board a late project. I can’t sell them that. If Kalmor won’t sign that right away, there’s nothing for me to sign either.",
           "reactionPinId": "p05-rp01",
           "reactionContextLabel": "Interview (Malcolm) · Alarmed by Clause 7.3 Export"
@@ -3150,7 +3159,8 @@ export const CASE_02: CaseDefinition = {
           "id": "p05-r02",
           "triggerPinIds": [
             "d11-p08",
-            "d16-p05"
+            "d16-p05",
+            "d11-p12"
           ],
           "reaction": "They’re sending our Priority Services dialysis and oxygen list to India without an IDTA? That’s a front-page ICO fine waiting to happen. I still want to know if they can kill that feed tomorrow, or if this whole vendor is too leaky to touch.",
           "reactionPinId": "p05-rp02",
@@ -3216,7 +3226,9 @@ export const CASE_02: CaseDefinition = {
             "d11-p08",
             "d07-p01",
             "d24-p14",
-            "d24-p15"
+            "d24-p15",
+            "d11-p12",
+            "d16-p07"
           ],
           "reaction": "Yes, that is my draft DPIA. Sending unmasked UK GDPR Art. 9 Priority Services health flags to Bengaluru without an Art. 28 DPA, TRA, or UK IDTA—and omitting Veldor from REG-07—is an active compliance breach I have instructed Commercial to halt before Fenmere live onboarding.",
           "reactionPinId": "p06-rp02",

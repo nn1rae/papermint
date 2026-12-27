@@ -604,6 +604,63 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
+  it('gives the same reply for every cell of a register row', () => {
+    const fresh = { askedQuestionIds: [], triggeredReactionKeys: [] };
+    const caseDef = CASE_POOL.find((c) => c.id === 'dapplemere-beckon-2028')!;
+    const registry = buildPinRegistry(caseDef);
+    const show = (reactionId: string, pinId: string) => {
+      const person = caseDef.people.find((p) => p.pinReactions.some((r) => r.id === reactionId))!;
+      const pin = registry.get(pinId)!;
+      const reply = replyToPin(person, { ...pin, pinId }, fresh, pin.cellIds)!;
+      return { person, reply, reaction: person.pinReactions.find((r) => r.id === reactionId)! };
+    };
+    // The date or number cell first, then the cell with the clue in it.
+    for (const [reactionId, ...pinIds] of [
+      ['i02-r4', 'd13-p20', 'd13-p21', 'd13-p44', 'd13-p45', 'd13-p47', 'd13-p48', 'd13-p50', 'd13-p51', 'd13-p71', 'd13-p72'],
+      ['i02-r8', 'd04-p32', 'd04-p34'],
+      ['i02-r9', 'd04-p05', 'd04-p07', 'd04-p14', 'd04-p16', 'd04-p23', 'd04-p25', 'd04-p38', 'd04-p40'],
+      ['i04-r1', 'd04-p05', 'd04-p07', 'd04-p14', 'd04-p16', 'd04-p23', 'd04-p25', 'd04-p32', 'd04-p34', 'd04-p38', 'd04-p40'],
+      ['i02-r1', 'd20-p12', 'd20-p13'],
+      ['i01-r5', 'd24-p26', 'd24-p27'],
+    ]) {
+      for (const pinId of pinIds) {
+        const { reply, reaction } = show(reactionId, pinId);
+        expect(reply.response, `${reactionId} ${pinId}`).toBe(reaction.reaction);
+      }
+    }
+    // Milena has not been asked yet, so every cell gets her early reply.
+    for (const pinId of ['d18-p51', 'd18-p54', 'd18-p57', 'd18-p86', 'd18-p89', 'd18-p92']) {
+      const { reply, reaction } = show('i06-r1', pinId);
+      expect(reply.response, pinId).toBe(reaction.early!.reaction);
+    }
+    // Rows about something else.
+    for (const [reactionId, pinId] of [['i01-r5', 'd24-p09'], ['i02-r4', 'd13-p18'], ['i04-r1', 'd04-p19']]) {
+      const { person, reply } = show(reactionId, pinId);
+      expect(reply.response, pinId).toBe(person.defaultPinReaction);
+    }
+  });
+
+  it('gives both replies, one after the other, for the few rows that hold two clues', () => {
+    const doubles = CASE_POOL.flatMap((caseDef) => {
+      const rows = new Set([...buildPinRegistry(caseDef).values()]);
+      return caseDef.people.flatMap((person) =>
+        [...rows].flatMap((pin) => {
+          const cells = pin.cellIds ?? [pin.pinId];
+          const matches = person.pinReactions.filter((r) => r.triggerPinIds.some((id) => cells.includes(id)));
+          return matches.length > 1 ? [{ person, pin, cells, matches }] : [];
+        })
+      );
+    });
+    // A new row here needs a look: the first reply must not spoil or hide the second.
+    expect(doubles.map((d) => d.pin.pinId).sort()).toEqual(['d02-w07-c1', 'd07-p26']);
+    for (const { person, pin, cells, matches } of doubles) {
+      const askedQuestionIds = person.questions.map((q) => q.id);
+      const first = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [] }, cells)!;
+      const second = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [first.key] }, cells)!;
+      expect([first.response, second.response]).toEqual(matches.map((r) => r.reaction));
+    }
+  });
+
   it('rejects timed reactions that cannot be recovered or that a finding depends on', () => {
     const caseDef = structuredClone(CASE_POOL.find((c) => c.isShort)!);
     const solution = decodeCaseSolution(caseDef.encodedSolution);

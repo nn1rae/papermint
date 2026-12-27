@@ -4845,7 +4845,8 @@ export const CASE_07: CaseDefinition = {
           "id": "p02-r02",
           "triggerPinIds": [
             "d11-p13",
-            "d11-p03"
+            "d11-p03",
+            "d12-p22"
           ],
           "reaction": "Dougie went to that door, and he was right to. What he did not know is that Mr Pennistrand had moved on again. Nor did I, until Inverness.",
           "reactionPinId": "p02-rp02",
@@ -4900,7 +4901,9 @@ export const CASE_07: CaseDefinition = {
             "d15-p42",
             "d15-p43",
             "d15-p44",
-            "d15-p45"
+            "d15-p45",
+            "d23-p09",
+            "d13-p18"
           ],
           "reaction": "Twelve bottles minus one. I counted it four times. Then Effie tells me she sent it to the signal box, and she signs for it, but does she tell the chef? No.",
           "reactionPinId": "p03-rp01",

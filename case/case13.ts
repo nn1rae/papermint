@@ -5008,7 +5008,8 @@ export const CASE_13: CaseDefinition = {
             "d13-p04",
             "d13-p02",
             "d10-p42",
-            "d09-p17"
+            "d09-p17",
+            "d13-p05"
           ],
           "reaction": "Every one delivered? Well, they would be. They are in with the fish knives. I have been charging them so that somebody could ring up and ask for them.",
           "reactionPinId": "i01-p06",
@@ -5020,8 +5021,7 @@ export const CASE_13: CaseDefinition = {
             "d10-p22",
             "d18-p07",
             "d18-p02",
-            "d18-p08",
-            "d10-p67"
+            "d18-p08"
           ],
           "reaction": "Five foot four, sitting down. I measured that. I have had lunch with him since February. Would you read me the rest, please, and would you read it slowly?",
           "reactionPinId": "i01-p07",
@@ -5049,7 +5049,8 @@ export const CASE_13: CaseDefinition = {
             "d22-p14",
             "d10-p12",
             "d10-p62",
-            "d05-p03"
+            "d05-p03",
+            "d03-p11"
           ],
           "reaction": "The new rule says that nobody comes through the flap without a claim. He and Mrs Spindlove had that table every Tuesday for as long as there was a buffet. So he loses something. I put the kettle on at twenty-five past two.",
           "reactionPinId": "i01-p09",
@@ -5062,8 +5063,7 @@ export const CASE_13: CaseDefinition = {
             "d19-p10",
             "d17-p03",
             "d17-p06",
-            "d19-p07",
-            "d19-p08"
+            "d19-p07"
           ],
           "reaction": "I read them out as they went on the van. Forty-one of them. I said “good luck” to each one.",
           "reactionPinId": "i01-p10",
@@ -5121,7 +5121,8 @@ export const CASE_13: CaseDefinition = {
             "d16-p06",
             "d16-p08",
             "d02-p30",
-            "d02-p31"
+            "d02-p31",
+            "d16-p07"
           ],
           "reaction": "That’s the one where I found all ten. I’ve told everybody. Nobody’s asked me anything about it until now.",
           "reactionPinId": "i02-p04",
@@ -5156,7 +5157,9 @@ export const CASE_13: CaseDefinition = {
           "id": "i02-r4",
           "triggerPinIds": [
             "d04-p10",
-            "d04-p14"
+            "d04-p14",
+            "d08-p56",
+            "d03-p08"
           ],
           "reaction": "He’s on Friday’s list. I’ve looked at the list a lot. I asked whether I could have him, and rule 1.4 says that I can’t. I do see why. It’d be a very crowded flat.",
           "reactionPinId": "i02-p07",
@@ -5169,7 +5172,8 @@ export const CASE_13: CaseDefinition = {
             "d10-p47",
             "d10-p57",
             "d10-p37",
-            "d10-p67"
+            "d10-p67",
+            "d10-p17"
           ],
           "reaction": "We never see these. It says Closed, and it goes off the top. Hang on. Susan is on peg 88. I’ve dusted Susan.",
           "reactionPinId": "i02-p08",
@@ -5264,7 +5268,8 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d18-p02",
             "d18-p07",
-            "d18-p08"
+            "d18-p08",
+            "d18-p10"
           ],
           "reaction": "Fourteenth of February. Ice on every platform by five. There was a card up at the halts about a missing man. I looked for him. I looked in the ditches.",
           "reactionPinId": "i03-p07",
@@ -5325,7 +5330,9 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d04-p50",
             "d22-p30",
-            "d22-p50"
+            "d22-p50",
+            "d22-p34",
+            "d22-p42"
           ],
           "reaction": "Miss Vintry walks to the bank with it. I have set my watch by her. Fifteen ten, in all weathers, with the bag held in front of her like a lamp.",
           "reactionPinId": "i04-p05",
@@ -5346,7 +5353,8 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d18-p08",
             "d24-p11",
-            "d24-p14"
+            "d24-p14",
+            "d24-p20"
           ],
           "reaction": "Snelgar. There cannot be two. He had a partner, I know that much. He used to say that he took the pictures and that his partner did all the work.",
           "reactionPinId": "i04-p07",
@@ -5432,7 +5440,8 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d18-p15",
             "d03-p06",
-            "d08-p32"
+            "d08-p56",
+            "d03-p07"
           ],
           "reaction": "Friday. I have the chapel at Mutton Row on Friday. They can sing without it.",
           "reactionPinId": "i05-p06",
@@ -5494,9 +5503,8 @@ export const CASE_13: CaseDefinition = {
             "d13-p07",
             "d13-p09",
             "d13-p10",
-            "d13-p11",
             "d13-p13",
-            "d13-p12"
+            "d21-p03"
           ],
           "reaction": "That is Cornelis. He wanted to see them before the owners did. It was September 2026 and I could not pay anybody, and I had told nine people that it would be fine. I said that the owner is told first, or he could keep his money. Then I went and was sick in a bin. He paid by noon.",
           "reactionPinId": "i06-p04",
@@ -5526,7 +5534,11 @@ export const CASE_13: CaseDefinition = {
             "d17-p03",
             "d17-p06",
             "d19-p10",
-            "d19-p11"
+            "d19-p11",
+            "d08-p14",
+            "d08-p38",
+            "d08-p01",
+            "d17-p04"
           ],
           "reaction": "It says Rehomed because there is one button, and it says Rehomed. Rosina sends a list on Fridays. I thought that “onward” was a nice word. I did not ask her where.",
           "reactionPinId": "i06-p06",
@@ -5535,7 +5547,8 @@ export const CASE_13: CaseDefinition = {
         {
           "id": "i06-r4",
           "triggerPinIds": [
-            "d11-p01"
+            "d11-p01",
+            "d11-p02"
           ],
           "reaction": "Green thread. She sewed that button on in the car. Would you ask Miss Vintry whether I could come and see the page? I would not touch it.",
           "reactionPinId": "i06-p07",
@@ -5611,7 +5624,8 @@ export const CASE_13: CaseDefinition = {
             "d14-p17",
             "d14-p27",
             "d14-p37",
-            "d14-p47"
+            "d14-p47",
+            "d14-p01"
           ],
           "reaction": "H7 is S1 with one more question in it, about the television. I was asked first for a code that waits. I asked who would have told the owner by then. Ismay came back in a minute and said to forget it.",
           "reactionPinId": "i07-p05",
@@ -5626,7 +5640,8 @@ export const CASE_13: CaseDefinition = {
             "d08-p62",
             "d12-p04",
             "d12-p02",
-            "d12-p08"
+            "d12-p08",
+            "d12-p06"
           ],
           "reaction": "The import came from an American library. It takes the first number as the month. If the first number is more than twelve it swaps them, and it does not tell anybody. My test file was all dated the twentieth.",
           "reactionPinId": "i07-p06",
@@ -5642,7 +5657,9 @@ export const CASE_13: CaseDefinition = {
             "d15-p34",
             "d15-p26",
             "d11-p11",
-            "d11-p14"
+            "d11-p14",
+            "d15-p30",
+            "d15-p38"
           ],
           "reaction": "Six in 118, and then 31 in 140. I had that table. It was in a report called Listings, and I was asked how many listings there were.",
           "reactionPinId": "i07-p07",
@@ -5653,7 +5670,8 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d15-p10",
             "d11-p08",
-            "d22-p06"
+            "d22-p06",
+            "d22-p02"
           ],
           "reaction": "The tidying takes out scratches. I would have to look at the first photograph to say what else it took out of that one. I will look tonight.",
           "reactionPinId": "i07-p08",
@@ -5686,7 +5704,9 @@ export const CASE_13: CaseDefinition = {
           "triggerPinIds": [
             "d13-p02",
             "d10-p42",
-            "d09-p08"
+            "d09-p08",
+            "d13-p05",
+            "d13-p04"
           ],
           "reaction": "Twenty-seven delivered and not answered. I wondered about that. Delivered only means that the telephone was switched on.",
           "reactionPinId": "i07-p11",

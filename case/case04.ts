@@ -3600,7 +3600,8 @@ export const CASE_04: CaseDefinition = {
             "d07-p31",
             "d07-p35",
             "d07-p19",
-            "d05-p06"
+            "d05-p06",
+            "d17-p10"
           ],
           "reaction": "Jasper only used the top four rows. He said the rest are staff and babies. I assumed the licence was about customers. Is it not about customers?",
           "reactionPinId": "p01-rp01",
@@ -3741,9 +3742,7 @@ export const CASE_04: CaseDefinition = {
         {
           "id": "p03-r01",
           "triggerPinIds": [
-            "d20-p04",
-            "d20-p03",
-            "d20-p06"
+            "d20-p04"
           ],
           "reaction": "Aye, that’s her. That’s who sat in my kitchen about the lease. What’s she doing on there?",
           "reactionPinId": "p03-rp01",
@@ -3753,7 +3752,8 @@ export const CASE_04: CaseDefinition = {
           "id": "p03-r02",
           "triggerPinIds": [
             "d08-p06",
-            "d08-p05"
+            "d08-p05",
+            "d08-p03"
           ],
           "reaction": "Fifty-three minutes. I’ve had cows calve in less.",
           "reactionPinId": "p03-rp02",
@@ -3812,7 +3812,7 @@ export const CASE_04: CaseDefinition = {
           "triggerPinIds": [
             "d22-p08",
             "d22-p09",
-            "d22-p07"
+            "d19-p02"
           ],
           "reaction": "Four hundred. Four hundred! And two of them is eight hundred. Give me that page. No, give me two copies.",
           "reactionPinId": "p04-rp01",
@@ -3826,7 +3826,6 @@ export const CASE_04: CaseDefinition = {
             "d14-p39",
             "d14-p34",
             "d14-p43",
-            "d14-p20",
             "d14-p46"
           ],
           "reaction": "Tenth of June, there is my money. And right above it, look what came in. That is Clatterfield. Those are people I am going to be serving.",
@@ -4131,7 +4130,10 @@ export const CASE_04: CaseDefinition = {
             "d24-p05",
             "d24-p07",
             "d24-p03",
-            "d22-p08"
+            "d22-p08",
+            "d19-p02",
+            "d22-p09",
+            "d12-p07"
           ],
           "reaction": "No sale is lost, up to four hundred on each reader. After that it eats its own tail. We learned this in June from the maker. The cider lady is right and I told Colin so.",
           "reactionPinId": "p08-rp02",

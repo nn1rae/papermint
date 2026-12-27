@@ -3883,7 +3883,8 @@ export const CASE_12: CaseDefinition = {
         {
           "id": "i01-r4",
           "triggerPinIds": [
-            "d10-p03"
+            "d10-p03",
+            "d12-p05"
           ],
           "reaction": "The office could not raise us and we could not raise the office. We had the radio, and the radio was busy with a trawler off the north end. I thought no more about it at the time.",
           "reactionPinId": "i01-p07",
@@ -4011,7 +4012,11 @@ export const CASE_12: CaseDefinition = {
             "d22-p14",
             "d23-p04",
             "d23-p19",
-            "d23-p01"
+            "d23-p01",
+            "d23-p05",
+            "d23-p08",
+            "d23-p11",
+            "d23-p14"
           ],
           "reaction": "She thinks I’ve pulled them? What with? They come out of that printer like a bus ticket and I put them in a pocket and I put the pocket on the shelf. I’ve not opened it since. I never had a sheet go blank in the old book. That was ink.",
           "reactionPinId": "i02-p05",
@@ -4167,7 +4172,12 @@ export const CASE_12: CaseDefinition = {
             "d23-p22",
             "d23-p01",
             "d22-p12",
-            "d18-p37"
+            "d18-p37",
+            "d23-p05",
+            "d23-p08",
+            "d23-p11",
+            "d23-p14",
+            "d10-p05"
           ],
           "reaction": "I thought that I’d got the wrong pockets. I had them all out on the galley table. The new ones are black and the old ones just aren’t there. Perpetua had one of her receipts out, moaning about it. I didn’t say it was Wilf. I never thought it was Wilf.",
           "reactionPinId": "i03-p09",
@@ -4217,7 +4227,6 @@ export const CASE_12: CaseDefinition = {
             "d18-p12",
             "d17-p06",
             "d19-p12",
-            "d18-p30",
             "d22-p02",
             "d22-p06"
           ],
@@ -4228,7 +4237,8 @@ export const CASE_12: CaseDefinition = {
         {
           "id": "i04-r2",
           "triggerPinIds": [
-            "d10-p04"
+            "d10-p04",
+            "d18-p30"
           ],
           "reaction": "Three weeks I’ve been asking. There’s candles on it, and there’s seed for a budgie. Go and look at the list. I’ve put it all down in pencil.",
           "reactionPinId": "i04-p05",
@@ -4240,7 +4250,12 @@ export const CASE_12: CaseDefinition = {
             "d18-p37",
             "d23-p01",
             "d23-p04",
-            "d18-p18"
+            "d18-p18",
+            "d23-p05",
+            "d23-p08",
+            "d23-p11",
+            "d23-p14",
+            "d23-p17"
           ],
           "reaction": "It’s my dry shelf. It’s dry because it’s over the range. Forty degrees in the evening. My receipts from the chandler are white by Christmas, every year, and I’ve to beg him for new ones.",
           "reactionPinId": "i04-p06",
@@ -4332,7 +4347,8 @@ export const CASE_12: CaseDefinition = {
           "triggerPinIds": [
             "d13-p33",
             "d13-p01",
-            "d13-p36"
+            "d13-p36",
+            "d13-p22"
           ],
           "reaction": "Measured again after the repair. So the 0.6 is already in it. Then the table is not old, and both of our figures are long. Both of them. By the same proportion, I would think. Excuse me, I need a pencil.",
           "reactionPinId": "i05-p04",
@@ -4355,7 +4371,8 @@ export const CASE_12: CaseDefinition = {
             "d12-p10",
             "i03-p01",
             "d15-p03",
-            "i03-p04"
+            "i03-p04",
+            "d14-p02"
           ],
           "reaction": "She said four layers. I told her that she had miscounted. Four times 697.5. I did not do the sum. I had a certificate in my hand.",
           "reactionPinId": "i05-p06",
@@ -4387,7 +4404,8 @@ export const CASE_12: CaseDefinition = {
             "d16-p06",
             "d20-p04",
             "d20-p07",
-            "d16-p01"
+            "d16-p01",
+            "d12-p02"
           ],
           "reaction": "I put it down to weather. It was flat calm on 16 December, was it not? I was on deck all that day and I did not put the two together.",
           "reactionPinId": "i05-p09",
@@ -4449,7 +4467,10 @@ export const CASE_12: CaseDefinition = {
             "d18-p12",
             "d17-p06",
             "i04-p04",
-            "d19-p12"
+            "d19-p12",
+            "d03-p30",
+            "d18-p30",
+            "d17-p07"
           ],
           "reaction": "The mess? I asked for that unit so that the cook could order flour. Nobody told me that it could hear the table.",
           "reactionPinId": "i06-p04",
@@ -4549,7 +4570,8 @@ export const CASE_12: CaseDefinition = {
             "d05-p02",
             "d04-p05",
             "d04-p08",
-            "d05-p04"
+            "d05-p04",
+            "d24-p04"
           ],
           "reaction": "He was on the pier at five to four having his tea. My clock was still going. You don’t need a machine from Ipswich for that. You need a clock and a pier.",
           "reactionPinId": "i07-p04",
@@ -4572,7 +4594,8 @@ export const CASE_12: CaseDefinition = {
             "d20-p04",
             "d20-p07",
             "d16-p06",
-            "d16-p01"
+            "d16-p01",
+            "d16-p03"
           ],
           "reaction": "You’ll get no signal under the Cowl. The post boat’s dish goes dead there every trip. You can’t see the sun, never mind anything else.",
           "reactionPinId": "i07-p06",
@@ -4665,7 +4688,10 @@ export const CASE_12: CaseDefinition = {
             "d17-p06",
             "d18-p10",
             "d02-p24",
-            "d03-p06"
+            "d03-p06",
+            "d18-p30",
+            "d17-p07",
+            "d03-p30"
           ],
           "reaction": "It’s meant for engine rooms, where you’ve got gloves on. The mess was added late, and it got the same set-up as the rest. I never thought about what people say in a mess.",
           "reactionPinId": "i08-p06",

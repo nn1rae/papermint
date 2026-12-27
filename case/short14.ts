@@ -1172,7 +1172,8 @@ export const SHORT_14: CaseDefinition = {
           "id": "p01-r04",
           "triggerPinIds": [
             "d03-e01",
-            "d06-m01-p01"
+            "d06-m01-p01",
+            "d06-m02-p01"
           ],
           "reaction": "That is the airfield, two miles off. Anybody who puts fireworks up beside an airfield ought to tell it first. The family always did it by telephone.",
           "reactionPinId": "p01-r04-pin",
@@ -1197,9 +1198,9 @@ export const SHORT_14: CaseDefinition = {
             "d02-n09",
             "d02-n02",
             "d02-n03",
-            "d02-n10",
             "d01-m05-p02",
-            "d01-m06-p01"
+            "d01-m06-p01",
+            "d06-m04-p02"
           ],
           "reaction": "Minutes! In the dark, with people looking for their gloves. I took it to be part of the tradition.",
           "reactionPinId": "p01-r06-pin",

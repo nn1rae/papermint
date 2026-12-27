@@ -3608,7 +3608,8 @@ export const CASE_03: CaseDefinition = {
             "d15-p19",
             "d15-p17",
             "d16-p11",
-            "d16-p07"
+            "d16-p07",
+            "d23-p03"
           ],
           "reaction": "Yes, that is the queue and the templates. It came with the first version, before my time. Ninety days, both ways, and then our customers may run on for 18 months. Curtis Wendelholt at Talvern signs the renewal and I send the money. Marcus would like to write our own one day.",
           "reactionPinId": "p01-rp01",
@@ -3619,8 +3620,7 @@ export const CASE_03: CaseDefinition = {
           "triggerPinIds": [
             "d15-p15",
             "d15-p14",
-            "d15-p16",
-            "d15-p12"
+            "d15-p16"
           ],
           "reaction": "It is smaller than last year, and it is mostly the prepaid contracts in the line above. Dunmarrow went through the forecasts and signed without a comment.",
           "reactionPinId": "p01-rp02",
@@ -3750,7 +3750,8 @@ export const CASE_03: CaseDefinition = {
           "triggerPinIds": [
             "d12-p07",
             "d12-p03",
-            "d12-p11"
+            "d12-p11",
+            "d12-p09"
           ],
           "reaction": "Those are me, and Anouk approved them. The Saturday was a trust with a batch of clinic letters stuck. I had to look through the batch to find the bad one, so thirty-seven. She rang me to ask why it was so many, which is what she is for.",
           "reactionPinId": "p03-rp01",
@@ -3760,7 +3761,8 @@ export const CASE_03: CaseDefinition = {
           "id": "p03-r02",
           "triggerPinIds": [
             "d12-p05",
-            "d12-p06"
+            "d12-p06",
+            "d23-p07"
           ],
           "reaction": "Rhian. She was in Faro with her mum for a fortnight, Tamsin signed it off, and she is back now. She writes the status page. She has never had the patient role, and the ticket would not even show her the picture.",
           "reactionPinId": "p03-rp02",
@@ -3772,7 +3774,9 @@ export const CASE_03: CaseDefinition = {
             "d13-p02",
             "d13-p05",
             "d13-p08",
-            "d13-p11"
+            "d13-p11",
+            "d23-p05",
+            "d10-p08"
           ],
           "reaction": "One row out, so yes, people had the next person’s letter. We rang at ten past five and I sent both counts in the morning. Philippa did the report. I still do not like looking at it.",
           "reactionPinId": "p03-rp03",
@@ -3827,7 +3831,8 @@ export const CASE_03: CaseDefinition = {
             "d19-p07",
             "d19-p06",
             "d19-p05",
-            "d20-p02"
+            "d20-p02",
+            "d05-p25"
           ],
           "reaction": "That is the view for the dashboards, yes. It fills from the live index every night. Mine starts with syn, for synthetic, and that one starts with wh. They look alike because I copied the columns. The predictor scores real bookings, because that is its job, but it did not learn from them.",
           "reactionPinId": "p04-rp01",
@@ -3899,7 +3904,8 @@ export const CASE_03: CaseDefinition = {
             "d14-p03",
             "d14-p02",
             "d14-p05",
-            "d14-p08"
+            "d14-p08",
+            "d10-p09"
           ],
           "reaction": "A bad morning. We moved over in four minutes and it made no difference. Both of them read me the same fault number down the phone.",
           "reactionPinId": "p05-rp01",
@@ -3913,7 +3919,8 @@ export const CASE_03: CaseDefinition = {
             "d17-p22",
             "d17-p26",
             "d18-p03",
-            "d18-p02"
+            "d18-p02",
+            "d18-p04"
           ],
           "reaction": "WXV is Wexcombe Vale. We closed that archive on 20 April and it is empty. The line stays on the statement for a year, at nothing pounds, because their system will not let Lowenna delete it. She has apologised for it twice.",
           "reactionPinId": "p05-rp02",
@@ -3974,7 +3981,9 @@ export const CASE_03: CaseDefinition = {
           "triggerPinIds": [
             "d13-p08",
             "d13-p02",
-            "d13-p05"
+            "d13-p05",
+            "d23-p05",
+            "d10-p08"
           ],
           "reaction": "That is the one we declared. The trust had the counts the next morning and my report two days later. I have done two hundred of these forms and that was the hardest line to type.",
           "reactionPinId": "p06-rp01",
@@ -4039,7 +4048,8 @@ export const CASE_03: CaseDefinition = {
           "triggerPinIds": [
             "d11-p17",
             "d11-p16",
-            "d11-p19"
+            "d11-p19",
+            "d07-p14"
           ],
           "reaction": "Good. So a consultant presses the button. That is what I told the cancer team, and I should have hated to go back and tell them something else.",
           "reactionPinId": "p07-rp01",

@@ -6303,7 +6303,7 @@ export const CASE_15: CaseDefinition = {
           "id": "i01-r5",
           "triggerPinIds": [
             "d06-p02",
-            "d24-p08",
+            "d06-p08",
             "d24-p26",
             "d23-p11"
           ],
@@ -6325,6 +6325,7 @@ export const CASE_15: CaseDefinition = {
           "id": "i01-r7",
           "triggerPinIds": [
             "d20-p16",
+            "d20-p18",
             "d13-p01"
           ],
           "reaction": "That is the ghost light. Blessing leaves one lamp for the house, so that it does not have to be alone. If you want the sensible reason, it is so that nobody breaks their neck.",
@@ -6383,7 +6384,9 @@ export const CASE_15: CaseDefinition = {
             "d20-p11",
             "d12-p22",
             "d20-p12",
-            "d20-p07"
+            "d20-p13",
+            "d20-p07",
+            "d20-p06"
           ],
           "reaction": "Twenty-one thirty-nine. I had power. I had sound. I had doors, and a kettle on. The lamps were stuck and the fog was stuck, all in one breath. I didn’t stop to wonder. I went in with my thumb out and hit the green boxes, because I don’t wait for a cue when there’s people in fog. Then I followed the cable on my hands and knees until I came to the plug.",
           "reactionPinId": "i02-p04",
@@ -6419,6 +6422,8 @@ export const CASE_15: CaseDefinition = {
           "triggerPinIds": [
             "d14-p97",
             "d13-p44",
+            "d13-p47",
+            "d13-p50",
             "d13-p20",
             "d13-p71",
             "d14-p02"
@@ -6634,6 +6639,9 @@ export const CASE_15: CaseDefinition = {
             "d09-p08",
             "d09-p12",
             "d04-p32",
+            "d04-p05",
+            "d04-p14",
+            "d04-p23",
             "d04-p38",
             "d11-p10"
           ],
@@ -6857,6 +6865,8 @@ export const CASE_15: CaseDefinition = {
             "d11-p07",
             "d11-p11",
             "d11-p02",
+            "d11-p04",
+            "d11-p13",
             "d04-p32",
             "d16-p08"
           ],
@@ -6872,6 +6882,8 @@ export const CASE_15: CaseDefinition = {
             "d12-p31",
             "d13-p20",
             "d13-p44",
+            "d13-p47",
+            "d13-p50",
             "d13-p71",
             "d14-p97"
           ],
@@ -6883,6 +6895,7 @@ export const CASE_15: CaseDefinition = {
           "id": "i06-r4",
           "triggerPinIds": [
             "d20-p08",
+            "d20-p11",
             "d20-p06",
             "d20-p07",
             "d03-p35",

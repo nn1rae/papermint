@@ -4200,7 +4200,9 @@ export const CASE_10: CaseDefinition = {
             "d12-p01",
             "d14-p07",
             "d03-p16",
-            "d03-p11"
+            "d03-p11",
+            "d22-p07",
+            "d22-p08"
           ],
           "reaction": "Side B? It’s only meant to sit there while the thing wakes up. I put the vents and the fans right and then I never went back to check the rest. That’s nearly four weeks.",
           "reactionPinId": "i02-p04",
@@ -4225,7 +4227,9 @@ export const CASE_10: CaseDefinition = {
         {
           "id": "x02-3",
           "triggerPinIds": [
-            "d07-p02"
+            "d07-p02",
+            "d16-p07",
+            "d16-p09"
           ],
           "reaction": "I was there for the first night. There isn’t any pollen on the first night. She knows that better than anybody. I held the torch and got the last train.",
           "reactionPinId": "i02-p06",

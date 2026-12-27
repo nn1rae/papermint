@@ -4972,7 +4972,8 @@ export const CASE_08: CaseDefinition = {
           "id": "p01-r03",
           "triggerPinIds": [
             "d20-p13",
-            "d20-p16"
+            "d20-p16",
+            "d10-p93"
           ],
           "reaction": "I rolled it down myself, by daylight, with the owner’s letter in my pocket. He wants it in bottles for his daughter’s wedding. Is it still on their screen? It has been drunk by now.",
           "reactionPinId": "p01-rp03",
@@ -5035,7 +5036,9 @@ export const CASE_08: CaseDefinition = {
           "triggerPinIds": [
             "d07-p02",
             "d06-p05",
-            "d06-p17"
+            "d06-p17",
+            "d06-p08",
+            "d10-p37"
           ],
           "reaction": "Mr Plenderwick writes every spring. He divides and he subtracts and he never multiplies. His own cask is where it always was, Bay B, second tier. He sat on it in 2016 and left a cushion.",
           "reactionPinId": "p02-rp01",
@@ -5073,7 +5076,8 @@ export const CASE_08: CaseDefinition = {
           "triggerPinIds": [
             "d16-p15",
             "d16-p17",
-            "d16-p14"
+            "d16-p14",
+            "d21-p06"
           ],
           "reaction": "A tablet. Elspeth had a tablet, for her crosswords. Her nephew took it home with him after the funeral tea. Struan. He is a kind boy, and he does what a screen tells him.",
           "reactionPinId": "p02-rp04",
@@ -5084,7 +5088,8 @@ export const CASE_08: CaseDefinition = {
           "triggerPinIds": [
             "d12-p34",
             "d13-p13",
-            "d13-p12"
+            "d13-p12",
+            "d10-p23"
           ],
           "reaction": "Sixty-four. I stood there on the sixteenth and watched her weigh it, and I never changed the line. That chalk was meant for me. I have been telling everybody that my ledger is right. You had better write down that it was not.",
           "reactionPinId": "p02-rp05",
@@ -5221,7 +5226,10 @@ export const CASE_08: CaseDefinition = {
           "triggerPinIds": [
             "d10-p01",
             "d02-p15",
-            "d18-p08"
+            "d18-p08",
+            "d05-p04",
+            "d16-p22",
+            "d14-p16"
           ],
           "reaction": "I had one day and one Dod. I would like to talk to Giles before I talk about March.",
           "reactionPinId": "p04-rp03",
@@ -5415,8 +5423,7 @@ export const CASE_08: CaseDefinition = {
         {
           "id": "p07-r01",
           "triggerPinIds": [
-            "d07-p11",
-            "d07-p10"
+            "d07-p11"
           ],
           "reaction": "He held her under the left arm and me under the right. She is quite right, I have said nothing for him. Will you tell her that I know it? No. I will tell her. I will tell him first.",
           "reactionPinId": "p07-rp01",

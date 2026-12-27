@@ -722,7 +722,8 @@ export const SHORT_17: CaseDefinition = {
             "d01-s12",
             "d01-s14",
             "d01-s15",
-            "d01-s11"
+            "d01-s11",
+            "d01-s23"
           ],
           "reaction": "It talks? Nobody told me that it had to talk. I was told to keep it dry.",
           "reactionPinId": "p01-r02-pin",

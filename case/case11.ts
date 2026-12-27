@@ -4513,7 +4513,9 @@ export const CASE_11: CaseDefinition = {
           "triggerPinIds": [
             "d22-p03",
             "d05-p32",
-            "d05-p31"
+            "d05-p31",
+            "d25-p06",
+            "d12-p17"
           ],
           "reaction": "Two pages. I gave that word two pages, and I found it a cousin in Frisian. He brought me tea while I was doing it. He stood there with the tea and he let me.",
           "reactionPinId": "i02-p06",
@@ -4577,7 +4579,9 @@ export const CASE_11: CaseDefinition = {
             "d07-p04",
             "d25-p05",
             "d17-p08",
-            "d17-p09"
+            "d17-p09",
+            "d21-p05",
+            "d12-p04"
           ],
           "reaction": "What’s a yam beam? That’s Loom and Hearth, that is, page forty-one, I can see it now. I worked at one for nineteen years. What have sweet potatoes got to do with it?",
           "reactionPinId": "i03-p04",
@@ -4668,7 +4672,11 @@ export const CASE_11: CaseDefinition = {
             "d19-p21",
             "d19-p24",
             "d19-p01",
-            "d25-p08"
+            "d25-p08",
+            "d19-p02",
+            "d19-p05",
+            "d19-p08",
+            "d19-p17"
           ],
           "reaction": "It is not our printer. I tried the same words straight from the desk and they were perfect. The question marks are in the file. I counted them, and then I wished I had not.",
           "reactionPinId": "i04-p04",
@@ -4829,7 +4837,8 @@ export const CASE_11: CaseDefinition = {
             "d18-p16",
             "d22-p06",
             "d16-p07",
-            "d16-p05"
+            "d16-p05",
+            "d18-p22"
           ],
           "reaction": "I drove the van. Three trips. A lot of them were Auntie Win’s. I kept one string back, it’s in my desk in a jiffy bag. It’s Nora’s. When Mrs Osgodby asked for the YESTERDAY ones I sent her prints, because if I’d sent the real ones I’d have had to say why.",
           "reactionPinId": "i06-p04",
@@ -4877,7 +4886,17 @@ export const CASE_11: CaseDefinition = {
             "d06-p10",
             "d03-p17",
             "d17-p14",
-            "d16-p02"
+            "d16-p02",
+            "d17-p05",
+            "d17-p06",
+            "d17-p07",
+            "d17-p08",
+            "d17-p09",
+            "d17-p10",
+            "d17-p11",
+            "d17-p12",
+            "d17-p13",
+            "d17-p15"
           ],
           "reaction": "That’s them. Provenkind. They need something that a machine can’t read, and we had three hundred thousand of them. I never thought that anybody would know the words.",
           "reactionPinId": "i06-p08",
@@ -4954,7 +4973,8 @@ export const CASE_11: CaseDefinition = {
             "d24-p02",
             "d21-p10",
             "d14-p35",
-            "d14-p43"
+            "d14-p43",
+            "d14-p46"
           ],
           "reaction": "Yes. Magnus had a note from Winterthur, and I did it before I went home. A small z would have cost them the name. I gave that book sixteen years and then I gave Magnus one line of it. Put the three back. You will not need my permission.",
           "reactionPinId": "i07-p05",
@@ -4971,7 +4991,9 @@ export const CASE_11: CaseDefinition = {
             "d22-p06",
             "d16-p07",
             "d16-p09",
-            "d18-p21"
+            "d18-p21",
+            "d18-p12",
+            "d23-p14"
           ],
           "reaction": "I have known for thirteen months. I told myself that a picture of a slip is a slip. Then I had to sign it, and I looked for a word that was not quite a lie. Barnaby would have struck it out.",
           "reactionPinId": "i07-p06",

@@ -4145,7 +4145,11 @@ export const CASE_05: CaseDefinition = {
           "triggerPinIds": [
             "d14-p41",
             "d14-p27",
-            "d14-p01"
+            "d14-p01",
+            "d14-p02",
+            "d14-p09",
+            "d14-p16",
+            "d14-p30"
           ],
           "reaction": "Word from site. That is me, dear. Or Tobiah. There is no other site and there are no other words.",
           "reactionPinId": "p01-rp01",
@@ -4157,7 +4161,8 @@ export const CASE_05: CaseDefinition = {
             "d12-p05",
             "d12-p06",
             "d04-p07",
-            "d06-p27"
+            "d06-p27",
+            "d06-p38"
           ],
           "reaction": "The coastguard. Nearly six foot of felt with no face. I put a sheet over him on the third of November and he has not troubled anybody since.",
           "reactionPinId": "p01-rp02",
@@ -4223,7 +4228,8 @@ export const CASE_05: CaseDefinition = {
             "d11-p18",
             "d12-p16",
             "d12-p19",
-            "d22-p10"
+            "d22-p10",
+            "d11-p22"
           ],
           "reaction": "The little white box by the kettle? I had that out for the heater. It has no label. I put it back at ten past seven. Nobody rang about it, and they ring about everything.",
           "reactionPinId": "p02-rp02",
@@ -4275,8 +4281,7 @@ export const CASE_05: CaseDefinition = {
         {
           "id": "p03-r01",
           "triggerPinIds": [
-            "d12-p11",
-            "d12-p12"
+            "d12-p11"
           ],
           "reaction": "The machine stopped at the clock’s bay at eleven minutes past three. Give me the notebook. Four o’clock to nine twenty-one is five hours twenty-one, and I looked at it at eight thirty-two. Well. Tell Dilys before you tell anyone else.",
           "reactionPinId": "p03-rp01",
@@ -4289,7 +4294,13 @@ export const CASE_05: CaseDefinition = {
             "d15-p28",
             "d15-p20",
             "d15-p44",
-            "d15-p01"
+            "d15-p01",
+            "d15-p10",
+            "d15-p14",
+            "d15-p22",
+            "d15-p30",
+            "d15-p38",
+            "d15-p46"
           ],
           "reaction": "The same figure to one decimal place, ten readings running? Air does not hold still like that, even in a sealed box.",
           "reactionPinId": "p03-rp02",
@@ -4363,8 +4374,7 @@ export const CASE_05: CaseDefinition = {
         {
           "id": "p04-r02",
           "triggerPinIds": [
-            "d16-p08",
-            "d16-p06"
+            "d16-p08"
           ],
           "reaction": "Yes, I saw the mark on the plinth. It was not there at half past five the evening before. I looked, because I had just signed for the thing.",
           "reactionPinId": "p04-rp02",
@@ -4477,7 +4487,7 @@ export const CASE_05: CaseDefinition = {
           "triggerPinIds": [
             "d12-p11",
             "d16-p08",
-            "d16-p06"
+            "d12-p15"
           ],
           "reaction": "Three times normal wheel load is it pushing on something. For a third of a second, so the strip did not count it. The counter wants half a second or you get one for every cable. I widened the bay on the 9th. I did wonder why I needed to.",
           "reactionPinId": "p06-rp01",
@@ -4489,7 +4499,16 @@ export const CASE_05: CaseDefinition = {
             "d12-p16",
             "d15-p36",
             "d15-p28",
-            "d22-p11"
+            "d22-p11",
+            "d15-p10",
+            "d15-p14",
+            "d15-p18",
+            "d15-p22",
+            "d15-p30",
+            "d15-p38",
+            "d15-p42",
+            "d15-p46",
+            "d12-p19"
           ],
           "reaction": "With the option to mark gaps off, the screen holds the last number it was given. It is one tick box. I left it off for the fitting so that it did not flash, and there was no second visit.",
           "reactionPinId": "p06-rp02",
@@ -4511,7 +4530,8 @@ export const CASE_05: CaseDefinition = {
             "d12-p17",
             "d12-p14",
             "d20-p05",
-            "d21-p08"
+            "d21-p08",
+            "d12-p07"
           ],
           "reaction": "The dwell table comes with the warehouse edition and is on unless you turn it off. Speech is minutes only, from the microphone level. No words are kept. Your Mr Astbourne asked what it was, and then he asked for it weekly.",
           "reactionPinId": "p06-rp04",

@@ -5247,7 +5247,6 @@ export const CASE_06: CaseDefinition = {
             "d16-p20",
             "d16-p21",
             "d16-p18",
-            "d15-p18",
             "d03-p24"
           ],
           "reaction": "Fifteen of them, all lit up in a row in there with nobody holding them. I thought they were asking to be charged.",
@@ -5308,7 +5307,12 @@ export const CASE_06: CaseDefinition = {
             "d04-p49",
             "d04-p62",
             "d04-p54",
-            "d04-p01"
+            "d04-p01",
+            "d04-p02",
+            "d04-p10",
+            "d04-p18",
+            "d04-p26",
+            "d04-p34"
           ],
           "reaction": "Look down the column. Eight of us have sat on three, and three has never won. I put that on page four.",
           "reactionPinId": "p05-rp01",
@@ -5387,7 +5391,8 @@ export const CASE_06: CaseDefinition = {
             "d20-p41",
             "d07-p04",
             "d16-p13",
-            "d16-p09"
+            "d16-p09",
+            "d03-p33"
           ],
           "reaction": "It has to hear a thing before it can say it. I tested that it never misses. I did not test how long it takes. Each button does keep its own clock, if you wanted the base to go by that. One setting, and an afternoon with the bandstand in. Is this about Mr Trefusket?",
           "reactionPinId": "p06-rp01",
@@ -5414,7 +5419,8 @@ export const CASE_06: CaseDefinition = {
           "triggerPinIds": [
             "d12-p05",
             "d14-p14",
-            "d14-p12"
+            "d14-p12",
+            "d14-p01"
           ],
           "reaction": "The title is only what Lottie typed in January. It would say PRACTICE over the Lord’s Prayer. What was locked by three o’clock that day? Because that is what the button would have taken.",
           "reactionPinId": "p06-rp03",
@@ -5471,7 +5477,8 @@ export const CASE_06: CaseDefinition = {
             "d12-p25",
             "d12-p22",
             "d24-p09",
-            "d24-p11"
+            "d24-p11",
+            "d18-p22"
           ],
           "reaction": "Customer seven is Pennifold, yes. They lent us sixty thousand and they take the stream instead of interest. It is engagement. It says so in the terms. Why, what time is that?",
           "reactionPinId": "p07-rp01",
@@ -5489,7 +5496,9 @@ export const CASE_06: CaseDefinition = {
             "d23-p07",
             "d12-p14",
             "d13-p26",
-            "d13-p31"
+            "d13-p31",
+            "d24-p07",
+            "d13-p32"
           ],
           "reaction": "Barrelwit, that is the partner. They do pubs. Nobody told me one would end up as a tie-break.",
           "reactionPinId": "p07-rp02",

@@ -741,7 +741,10 @@ export const SHORT_06: CaseDefinition = {
             "d04-s05",
             "d04-s07",
             "d04-dc3",
-            "d04-dc4"
+            "d04-dc4",
+            "d03-e05",
+            "d03-e07",
+            "d04-v01"
           ],
           "reaction": "Oh dear. My name is Moira. I was a ship’s radio officer, and I do the nights, and Mondays. Jago does the mornings, and the kisses. We have Kevin’s password, because it seemed simpler. He is a very good Kevin himself.",
           "reactionPinId": "p01-r01-pin",

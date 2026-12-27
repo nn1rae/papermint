@@ -701,7 +701,9 @@ export const SHORT_09: CaseDefinition = {
             "d03-n04",
             "d03-n05",
             "d03-n06",
-            "d03-n07"
+            "d03-n07",
+            "d05-w06-c1",
+            "d04-m04-p01"
           ],
           "reaction": "That was sensor 3. I saw Cold Ottery come up, and I thought that I knew what it was. I never read the number. Oh, those poor cheeses.",
           "reactionPinId": "p01-r01-pin",
@@ -724,7 +726,9 @@ export const SHORT_09: CaseDefinition = {
             "d02-e10",
             "d05-w01-c1",
             "d05-w01-c2",
-            "d05-w01-c4"
+            "d05-w01-c4",
+            "d04-m02-p01",
+            "d05-w05-c1"
           ],
           "reaction": "That is only the damp. Mr Peverstock told us that it was a chatty cave, and not to ring.",
           "reactionPinId": "p01-r02-pin",

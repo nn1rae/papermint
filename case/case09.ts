@@ -4445,7 +4445,8 @@ export const CASE_09: CaseDefinition = {
           "triggerPinIds": [
             "d14-p04",
             "d14-p06",
-            "d14-p19"
+            "d14-p19",
+            "d19-p06"
           ],
           "reaction": "That’s me. Her hip’s bad and the trough is heavy. I go in before she’s up and I’m out again in ten minutes. She doesn’t know. Well. She has never said.",
           "reactionPinId": "p01-rp01",
@@ -4833,7 +4834,8 @@ export const CASE_09: CaseDefinition = {
             "d06-p08",
             "d06-p09",
             "d06-p10",
-            "d06-p11"
+            "d06-p11",
+            "d05-p03"
           ],
           "reaction": "I worked out Peggy’s velocity myself, twice, and Beryl did it a third time on another day. Nobody makes the same mistake three times. Not in pencil.",
           "reactionPinId": "p06-rp02",
@@ -4902,7 +4904,8 @@ export const CASE_09: CaseDefinition = {
         {
           "id": "p07-r02",
           "triggerPinIds": [
-            "d12-p04"
+            "d12-p04",
+            "d04-p12"
           ],
           "reaction": "Stafford? But nobody flies from Stafford. Ours is taken where the race starts. That must be better. Mustn’t it?",
           "reactionPinId": "p07-rp02",
@@ -4914,7 +4917,8 @@ export const CASE_09: CaseDefinition = {
             "d23-p07",
             "d23-p10",
             "d23-p03",
-            "d23-p08"
+            "d23-p08",
+            "d23-p02"
           ],
           "reaction": "Yes. She told me both things in January, on one day. Then I sat down in May and signed that page, because I wanted the answers to be true by the time that anybody read them. I was going to do it in the autumn. I really was.",
           "reactionPinId": "p07-rp03",

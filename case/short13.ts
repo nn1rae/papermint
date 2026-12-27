@@ -1014,7 +1014,9 @@ export const SHORT_13: CaseDefinition = {
             "d02-m01-p03",
             "d02-m04-h",
             "d01-r02-c",
-            "d04-e03"
+            "d04-e03",
+            "d02-m03-h",
+            "d02-m05-h"
           ],
           "reaction": "The addresses are as old as the donkeys. They were only for weights, and it seemed a waste. A person ought to be able to write to a tortoise, and not to an office.",
           "reactionPinId": "p01-r03-pin",
@@ -1049,7 +1051,8 @@ export const SHORT_13: CaseDefinition = {
             "d04-e13",
             "d05-j03-2",
             "d05-j03-3",
-            "d01-r04-c"
+            "d01-r04-c",
+            "d01-r04-a"
           ],
           "reaction": "It rang within the minute, as it should. I have written to Agatha to say how sorry I am. I understand that she ate it.",
           "reactionPinId": "p01-r06-pin",

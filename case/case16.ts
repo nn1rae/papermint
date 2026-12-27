@@ -5092,7 +5092,11 @@ export const CASE_16: CaseDefinition = {
             "d09-p14",
             "d09-p15",
             "d09-p16",
-            "d09-p17"
+            "d09-p17",
+            "d04-p02",
+            "d04-p06",
+            "d04-p10",
+            "d04-p14"
           ],
           "reaction": "Those nights the box has it open and Miss has it shut. So I put it down. I was ashore on the Tuesday. That’s the one that got him. I’ve told nobody. It’d go hard with Hedda.",
           "reactionPinId": "i02-p05",
@@ -5123,7 +5127,11 @@ export const CASE_16: CaseDefinition = {
             "d04-p75",
             "d04-p76",
             "d04-p77",
-            "d11-p17"
+            "d11-p17",
+            "d09-p62",
+            "d09-p66",
+            "d09-p70",
+            "d09-p74"
           ],
           "reaction": "Four nights this week. I’ll be there. I won’t be there in December.",
           "reactionPinId": "i02-p07",
@@ -5140,7 +5148,10 @@ export const CASE_16: CaseDefinition = {
             "d09-p30",
             "d09-p31",
             "d09-p32",
-            "d09-p33"
+            "d09-p33",
+            "d19-p06",
+            "d04-p58",
+            "d09-p58"
           ],
           "reaction": "Water’s never early on Sunday. Page is. That’s chapel.",
           "reactionPinId": "i02-p08",
@@ -5163,7 +5174,9 @@ export const CASE_16: CaseDefinition = {
           "triggerPinIds": [
             "d05-p09",
             "d02-p10",
-            "d08-p04"
+            "d08-p04",
+            "d23-p02",
+            "d05-p04"
           ],
           "reaction": "No wind that night. Nell had candles on the step.",
           "reactionPinId": "i02-p10",
@@ -5297,7 +5310,8 @@ export const CASE_16: CaseDefinition = {
           "triggerPinIds": [
             "d20-p08",
             "d06-p09",
-            "d02-p24"
+            "d02-p24",
+            "d20-p10"
           ],
           "reaction": "Any length, it says, and so I took them at their word. I did not know that I ought to be brief. Nobody has ever told me so without hurting my feelings.",
           "reactionPinId": "i03-p06",
@@ -5330,7 +5344,7 @@ export const CASE_16: CaseDefinition = {
         },
         {
           "id": "i03-r5",
-          "triggerPinIds": ["d10-p02", "d10-p03", "d10-p12", "d11-p08"],
+          "triggerPinIds": ["d10-p02", "d10-p03", "d10-p12", "d11-p08", "d11-p05", "d11-p06"],
           "reaction": "By hand? He never said. He would not, to me. I am afraid that I should have replied.",
           "reactionPinId": "i03-p09",
           "reactionContextLabel": "INT · Reply 05"
@@ -5420,7 +5434,8 @@ export const CASE_16: CaseDefinition = {
             "d14-p11",
             "d14-p12",
             "d14-p13",
-            "d20-p08"
+            "d20-p08",
+            "d19-p04"
           ],
           "reaction": "So it ran out of sign. I wondered. She has never stopped at four words in her life.",
           "reactionPinId": "i04-p06",
@@ -5429,8 +5444,7 @@ export const CASE_16: CaseDefinition = {
         {
           "id": "i04-r4",
           "triggerPinIds": [
-            "d13-p05",
-            "d13-p03"
+            "d13-p05"
           ],
           "reaction": "So that is where they were. Visiting a dog. I waited at the station with a flask. I thought that he must have been swept somewhere.",
           "reactionPinId": "i04-p07",
@@ -5623,7 +5637,8 @@ export const CASE_16: CaseDefinition = {
             "d21-p14",
             "d21-p15",
             "d21-p16",
-            "d21-p17"
+            "d21-p17",
+            "d15-p04"
           ],
           "reaction": "It’s Staithmouth’s. It’s the harbour’s own gauge, and we take a copy. Lysander said that it’s all the same sea.",
           "reactionPinId": "i06-p07",
@@ -5711,7 +5726,11 @@ export const CASE_16: CaseDefinition = {
             "d16-p46",
             "d16-p47",
             "d16-p48",
-            "d16-p49"
+            "d16-p49",
+            "d09-p62",
+            "d09-p66",
+            "d09-p70",
+            "d09-p74"
           ],
           "reaction": "Three. On one day. But it’s twice a. Hang on.",
           "reactionPinId": "i06-p10",
@@ -5757,7 +5776,8 @@ export const CASE_16: CaseDefinition = {
             "d14-p12",
             "d14-p13",
             "d20-p08",
-            "d18-p07"
+            "d18-p07",
+            "d19-p04"
           ],
           "reaction": "Sixteen, that one. It’s all I could get past the money.",
           "reactionPinId": "i06-p13",
@@ -5783,7 +5803,8 @@ export const CASE_16: CaseDefinition = {
             "d04-p58",
             "d04-p59",
             "d04-p60",
-            "d04-p61"
+            "d04-p61",
+            "d04-p02"
           ],
           "reaction": "It’s the best table there is. I only meant it for the trial. I did ask him to write to her.",
           "reactionPinId": "i06-p15",
@@ -5796,7 +5817,8 @@ export const CASE_16: CaseDefinition = {
             "d21-p39",
             "d21-p40",
             "d21-p41",
-            "d12-p05"
+            "d12-p05",
+            "d12-p06"
           ],
           "reaction": "The form wouldn’t go without a postcode, and what’s the postcode of the sea? I was sat in the van in the rain. I never thought that anybody would read it back to anybody.",
           "reactionPinId": "i06-p16",
@@ -5909,7 +5931,8 @@ export const CASE_16: CaseDefinition = {
             "d16-p03",
             "d16-p04",
             "d16-p05",
-            "d22-p06"
+            "d22-p06",
+            "d22-p03"
           ],
           "reaction": "They built it themselves? I thought that it had simply always been there. One does, with sheds.",
           "reactionPinId": "i07-p07",
@@ -5931,7 +5954,10 @@ export const CASE_16: CaseDefinition = {
             "d15-p10",
             "d15-p11",
             "d15-p13",
-            "d15-p14"
+            "d15-p14",
+            "d15-p04",
+            "d15-p05",
+            "d15-p08"
           ],
           "reaction": "It is the same sea. I looked out of the window at one end, and I looked out of the window at the other.",
           "reactionPinId": "i07-p08",
@@ -5945,7 +5971,8 @@ export const CASE_16: CaseDefinition = {
             "d21-p20",
             "d21-p21",
             "d09-p01",
-            "d06-p12"
+            "d06-p12",
+            "d23-p18"
           ],
           "reaction": "We do have a partner. She doesn’t know it yet. I wrote to her in the spring, and she sent my letter back with the spelling put right.",
           "reactionPinId": "i07-p09",
@@ -5956,7 +5983,9 @@ export const CASE_16: CaseDefinition = {
           "triggerPinIds": [
             "d13-p04",
             "d08-p04",
-            "i02-p10"
+            "i02-p10",
+            "d23-p02",
+            "d05-p04"
           ],
           "reaction": "No wind to speak of? Then I don’t know. I had rather hoped that it was the wind.",
           "reactionPinId": "i07-p10",

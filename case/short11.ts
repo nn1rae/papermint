@@ -690,7 +690,10 @@ export const SHORT_11: CaseDefinition = {
             "d01-p15",
             "d04-e04",
             "d04-e07",
-            "d04-e08"
+            "d04-e08",
+            "d04-e03",
+            "d05-n01",
+            "d05-n04"
           ],
           "reaction": "Sixteen inches. Sixteen feet. Nought is the church door, and I moved the door. Oh dear. Please tell the Vicar that he was right.",
           "reactionPinId": "p01-r01-pin",
