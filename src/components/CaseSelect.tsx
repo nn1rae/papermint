@@ -188,7 +188,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               <p className="section-subtitle">Carry on where you stopped.</p>
               <ul className="case-drawer case-drawer--desk">
                 {onDesk.map((tile) => (
-                  <li key={tile.caseDef.id}>
+                  <li key={tile.caseDef.id} data-lean="13">
                     <CaseFolder tile={tile} onChooseCase={onChooseCase} />
                   </li>
                 ))}
@@ -366,7 +366,7 @@ const CaseDrawer: React.FC<{
       </p>
       <ul className="case-drawer">
         {tiles.map((tile) => (
-          <li key={tile.caseDef.id}>
+          <li key={tile.caseDef.id} data-lean="13">
             <CaseFolder tile={tile} onChooseCase={onChooseCase} />
           </li>
         ))}
@@ -384,7 +384,6 @@ export const CaseFolder: React.FC<{
     type="button"
     className="case-folder"
     data-case-id={caseDef.id}
-    data-lean="13"
     onClick={() => onChooseCase(caseDef)}
   >
     <span className={`case-folder__body color-tile--${folder}`}>

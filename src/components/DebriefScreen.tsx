@@ -620,7 +620,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </h2>
             <div className="next-case__pair">
               <ul className="case-drawer case-drawer--desk">
-                <li>
+                <li data-lean="13">
                   <CaseFolder
                     tile={readTile(cases, nextCase, completedIds, results)}
                     onChooseCase={onChooseCase}

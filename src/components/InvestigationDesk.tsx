@@ -251,13 +251,16 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             const pinned = countPinned(doc, pinnedIds);
             return (
               // The look goes by the type of the file only, so it says nothing about the contents.
-              <li key={doc.id} className={`paper-spot kind--${doc.kind}`}>
+              <li
+                key={doc.id}
+                className={`paper-spot kind--${doc.kind}`}
+                data-lean="13"
+                onPointerEnter={() => soundEngine.playHoverPaper()}
+              >
                 <button
                   type="button"
                   className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
                   data-doc-id={doc.id}
-                  data-lean="13"
-                  onPointerEnter={() => soundEngine.playHoverPaper()}
                   onClick={() => onOpenDocument(doc)}
                 >
                   <span className="paper__head">
