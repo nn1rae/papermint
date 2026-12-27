@@ -34,10 +34,10 @@ const CLOTH: Record<Look['colour'], [base: number, shade: number]> = {
 const FACE = { oval: [36, 16, 147], round: [39, 20, 145], long: [34, 14, 152], square: [37, 24, 147] };
 
 /** Cut solid, on top of the lines: the engraver reads blue as ink, and red as bare paper. */
-const cut = (d: string) => `<path d="${d}" fill="#00f"/>`;
-const cutLine = (d: string, width: number) =>
+export const cut = (d: string) => `<path d="${d}" fill="#00f"/>`;
+export const cutLine = (d: string, width: number) =>
   `<path d="${d}" fill="none" stroke="#00f" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const bare = (d: string, strength = 1) => `<path d="${d}" fill="#f00" opacity="${strength}"/>`;
+export const bare = (d: string, strength = 1) => `<path d="${d}" fill="#f00" opacity="${strength}"/>`;
 
 /** A white line with a thin edge. Dots of it are pearls and earrings. */
 const edged = (d: string, size: number, extra = '') =>
@@ -47,7 +47,7 @@ const edged = (d: string, size: number, extra = '') =>
 
 const at = (v: number) => v.toFixed(1);
 /** One stroke of the burin: a curve that is thin at both ends and `w` wide in the middle */
-const nib = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
+export const nib = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
   const long = Math.hypot(x1 - x0, y1 - y0) / w;
   const [nx, ny] = [(y0 - y1) / long, (x1 - x0) / long];
   return `M${at(x0)} ${at(y0)}Q${at(cx + nx)} ${at(cy + ny)} ${at(x1)} ${at(y1)}Q${at(cx - nx)} ${at(cy - ny)} ${at(x0)} ${at(y0)}z`;
@@ -61,12 +61,12 @@ const circles = (at: [x: number, y: number][], r: number, tone: number) =>
 
 type Wash = [shape: string, strength: number][];
 /** Soft shadows, and lights on top of them. Each call costs a filter, and Safari is slow at those. */
-const wash = (soft: 'soft1' | 'soft2' | 'soft5', shadows: Wash, lights: Wash = []) =>
+export const wash = (soft: 'soft1' | 'soft2' | 'soft5', shadows: Wash, lights: Wash = []) =>
   `<g filter="url(#${soft})">${[shadows, lights]
     .map((parts, i) => parts.map(([d, strength]) => flat(d, i * 255, `opacity="${strength.toFixed(2)}"`)).join(''))
     .join('')}</g>`;
 
-const SOFT = `<defs>${[1, 2, 5]
+export const SOFT = `<defs>${[1, 2, 5]
   .map((size) => `<filter id="soft${size}" x="-.3" y="-.3" width="1.6" height="1.6" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${[0, 0.9, 1.7, 0, 0, 5][size]}"/></filter>`)
   .join('')}</defs>`;
 
@@ -116,7 +116,7 @@ const HAIR_FRONT: Partial<Record<Look['hair'], string>> = {
 };
 
 /** Loose hairs along the edge of a shape, in the way the hair grows, so that no edge looks like a helmet */
-function strands(d: string, run: Run): string {
+export function strands(d: string, run: Run): string {
   if (/[aHLV]/.test(d)) return '';
   const n = d.split('z')[0].match(/[\d.]+/g)!.map(Number);
   // A hair has to run round the same way as the shape, or it cuts a hole where the two overlap.

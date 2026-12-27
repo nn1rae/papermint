@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { dim, flat, glow, ground, rosette, shaded, stroke, type Cover } from './artKit';
 import { COVERS } from './covers';
+import type { Run } from '../engine/engrave';
 import { Engraving } from './Engraving';
 
 /** A sealed envelope, for a case that has no picture of its own */
@@ -15,17 +16,28 @@ const ENVELOPE: Cover = {
   piece: [92, 104, 118, 48, -3],
 };
 
+/** The same lines, turned back round the middle of the piece together with its drawing */
+function turnBack(grains: Cover['grains'], [x, y, width, height, tilt]: Cover['piece']) {
+  const [midX, midY, angle] = [x + width / 2, y + height / 2, (tilt * Math.PI) / 180];
+  const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+  const turned = (run: Run): Run => (a, b, fine) =>
+    run(midX + (a - midX) * cos - (b - midY) * sin, midY + (a - midX) * sin + (b - midY) * cos, fine);
+  return grains?.map((grain) => grain && ([turned(grain[0]), ...(grain[1] ? [turned(grain[1])] : [])] as [Run, Run?]));
+}
+
 /**
  * The picture on a case. A piece is missing from it until the player finishes the case. Then the
  * piece comes back, printed in the player's own violet ink.
  */
 export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ caseId, solved }) => {
-  const { art, piece, turn } = COVERS[caseId] ?? ENVELOPE;
+  const cover = COVERS[caseId] ?? ENVELOPE;
+  const { art, piece, turn, grains } = cover;
+  const pieceGrains = useMemo(() => turnBack(cover.grains, cover.piece), [cover]);
   const [x, y, width, height, tilt] = piece;
   const place = { left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` };
   return (
     <span className="cover-picture">
-      <Engraving art={art} viewBox="0 0 300 226" turn={turn} />
+      <Engraving art={art} viewBox="0 0 300 226" turn={turn} grains={grains} />
       <span className="cover-picture__hole" style={{ ...place, rotate: `${tilt}deg` }} />
       {solved && (
         // Turned back by as much as its strip is turned, so that it meets the lines around it, or nearly.
@@ -34,6 +46,7 @@ export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ ca
             art={`<g transform="rotate(${-tilt} ${x + width / 2} ${y + height / 2})">${art}</g>`}
             viewBox={`${x} ${y} ${width} ${height}`}
             turn={turn}
+            grains={pieceGrains}
           />
         </span>
       )}

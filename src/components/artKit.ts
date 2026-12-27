@@ -1,4 +1,10 @@
+import type { Grain } from '../engine/engrave';
+
 /** Shapes for the engraved pictures. They are drawn in greys, and the engraver turns them into lines. */
+
+/** The shapes with one of these classes say what is where, so that every kind of thing gets its own lines. */
+export const KINDS = ['ground', 'skin', 'hair', 'beard', 'moustache', 'cloth', 'wood', 'metal', 'paper', 'stone'] as const;
+export type Kind = (typeof KINDS)[number];
 
 /** The picture on a case */
 export interface Cover {
@@ -11,6 +17,8 @@ export interface Cover {
   piece: readonly [number, number, number, number, number];
   /** The slope of the lines, in degrees */
   turn?: number;
+  /** Cut like the people: how the lines run over each of the KINDS. Then there is no `turn`. */
+  grains?: readonly (Grain | null)[];
 }
 
 const grey = (v: number) => `rgb(${v},${v},${v})`;

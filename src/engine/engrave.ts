@@ -136,7 +136,7 @@ const dash = (along: number, gap: number, long: number) =>
   long >= 1 ? 1 : part((long - 2 * Math.abs(along - Math.round(along))) * gap + 0.5) * part(long * 5);
 
 /** In the plan of a head, the green of each kind of thing is its number times this. */
-export const KIND_STEP = 50;
+export const KIND_STEP = 25;
 
 /**
  * Cuts a head as on a banknote. The lines follow the form, cross in the shadows and break into dots in

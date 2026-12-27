@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { engrave, engraveForm, KIND_STEP, type Grain } from '../engine/engrave';
 import { prefersLowGraphics } from '../engine/motion';
-import { SHADES } from './artKit';
+import { KINDS, SHADES } from './artKit';
 
 interface EngravingProps {
   /** SVG shapes in greys. SHADES has the gradients they can use. */
@@ -20,8 +20,6 @@ interface EngravingProps {
 /** The parts of a head that are cut solid, in blue, or stay bare, in red */
 const CUTS = '[fill="#00f"],[stroke="#00f"],[fill="#f00"],[stroke="#f00"]';
 const TONES = `<style>${CUTS}{display:none}</style>`;
-/** The shapes with one of these classes say what is where, so that every kind of thing gets its own lines. */
-const KINDS = ['ground', 'skin', 'hair', 'beard', 'moustache', 'cloth'] as const;
 /** The plan of a head, in the colours that engraveForm reads. It has no soft shapes, which are slow to draw. */
 const PLAN = `<style>:is(path,ellipse,circle,text):not([class],[class] *,clipPath>*,${CUTS}){display:none}${KINDS.map((kind, i) => {
   const paint = `rgb(0,${i * KIND_STEP},0)`;
