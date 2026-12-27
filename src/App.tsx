@@ -10,6 +10,7 @@ import { DamagedSave } from './components/DamagedSave';
 import { DayCard } from './components/DayCard';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
+import { DeskLines } from './components/DeskLines';
 import { DocumentSheet } from './components/DocumentSheet';
 import { EvidenceBoard } from './components/EvidenceBoard';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
@@ -897,6 +898,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         </div>
       </header>
 
+      <DeskLines pattern={activeTab} />
       <main className="workspace-container" inert={covered}>
         {activeTab === 'desk' && (
           <InvestigationDesk

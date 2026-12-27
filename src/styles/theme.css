@@ -182,7 +182,7 @@ textarea {
 /* The ultraviolet lamp shines between this and the page, so only the root has a background. */
 html {
   background-color: var(--bg-canvas);
-  /* A plain desk with a faint grain: no lines behind the text of a case */
+  /* A faint grain. The lines behind each tab are in .desk-ink. */
   background-image: var(--paper-grain-card);
 }
 
@@ -5879,6 +5879,36 @@ body:has(.aftermath-bar) {
   pointer-events: none;
 }
 
+/* The lines behind each tab. They stay in place while the papers scroll over them. */
+.desk-ink,
+.desk-light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* White lines on black, times the light on the canvas, added to the desk: only the lit lines show. */
+.desk-light {
+  mix-blend-mode: screen;
+}
+
+.desk-light canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+  /* A layer of its own, so that Safari does not draw the lines again for each change of the light */
+  will-change: transform;
+}
+
+/* Small text that lies on the desk itself: the lines fade out before they reach it. */
+.show > :is(h4, p),
+.board__foot p {
+  background: var(--bg-canvas);
+  box-shadow: 0 0 9px 7px var(--bg-canvas);
+}
+
 /* A small ultraviolet lamp. It shines behind the page, on the desk itself. */
 .uv-desk {
   position: absolute;
@@ -5911,8 +5941,9 @@ body:has(.aftermath-bar) {
   will-change: transform;
 }
 
-/* Text that stands on the desk itself keeps the writing under it away. */
-.home section > :is(.section-title, .section-subtitle) {
+/* Text that stands on the desk itself keeps the writing and the lines under it away. */
+.home section > :is(.section-title, .section-subtitle),
+.workspace-container .section-header-row :is(.section-title, .section-subtitle, .quiet-meta-pill) {
   text-shadow: 0 0 5px var(--bg-canvas), 0 0 5px var(--bg-canvas), 0 0 4px var(--bg-canvas), 0 0 3px var(--bg-canvas);
 }
 
@@ -8921,7 +8952,7 @@ html.low-graphics {
   transition: none;
 }
 
-.low-graphics .uv-desk {
+.low-graphics :is(.uv-desk, .desk-light) {
   display: none;
 }
 
