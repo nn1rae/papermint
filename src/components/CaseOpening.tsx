@@ -1,42 +1,84 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine } from '../engine/audio';
 import { CoverPicture } from './CoverPicture';
-import { InkSeal } from './Postmark';
 
 export interface OpeningFolder {
-  caseId: string;
-  title: string;
+  next: CaseSummary;
   client: string;
   /** What stands along the top of the stamp */
   value: string[];
   /** The class with the paper of the case */
   paper: string;
-  solved: boolean;
   /** Where the clicked stamp was on the screen. */
   rect: { left: number; top: number; width: number; height: number };
 }
 
-/** Copies a stamp of the case list before that page goes away. */
-export function readFolder(caseId: string, title: string): OpeningFolder | null {
-  const body = document.querySelector(`[data-case-id="${caseId}"] .case-folder__body`);
-  if (!body) return null;
+/** Takes a stamp off the page: copies it, and leaves its place empty. */
+export function liftFolder(next: CaseSummary): OpeningFolder | null {
+  const stamp = document.querySelector<HTMLElement>(`[data-case-id="${next.id}"]`);
+  const body = stamp?.querySelector('.case-folder__body');
+  if (!stamp || !body) return null;
   const { left, top, width, height } = body.getBoundingClientRect();
+  // Not hidden, because it still has the focus.
+  stamp.style.opacity = '0';
   return {
-    caseId,
-    title,
+    next,
     client: body.querySelector('.case-folder__client')?.textContent ?? '',
     value: [...body.querySelectorAll('.case-folder__value > span')].map((part) => part.textContent ?? ''),
     paper: body.className,
-    solved: Boolean(body.querySelector('.cover-picture__piece')),
     rect: { left, top, width, height },
   };
 }
 
-/** The chosen stamp lifts off the page and turns over onto the brief. Any click or key skips it. */
-export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }> = ({
-  folder,
-  onDone,
-}) => {
+/**
+ * One camera moves past the stamp to the brief behind it. Both only grow, and what is near grows
+ * faster, because Safari does not keep to a 3D camera here. The stamp stands 1 away, the brief 2.7.
+ */
+const CAMERA = { duration: 1450, delay: 50, fill: 'both' } as const;
+const STEPS = Array.from({ length: 61 }, (_, i) => {
+  // It starts gently, and takes longer to come to rest.
+  const time = 1 - (1 - i / 60) ** 1.35;
+  return 1.7 * time * time * (3 - 2 * time);
+});
+const PAST_STAMP = STEPS.map((camera) => {
+  const isBehind = camera > 0.98;
+  return { transform: `scale(${isBehind ? 50 : 1 / (1 - camera)})`, opacity: isBehind ? 0 : 1 };
+});
+const TO_BRIEF = STEPS.map((camera) => ({ transform: `scale(${1 / (2.7 - camera)})` }));
+
+/** Cuts the missing piece out of the stamp for real, and aims the camera at the middle of it. */
+function aimAtHole(room: HTMLElement) {
+  const body = room.querySelector<HTMLElement>('.case-folder__body')!;
+  const hole = room.querySelector<HTMLElement>('.cover-picture__hole')!;
+  const { offsetWidth: width, offsetHeight: height } = hole;
+  // Offsets, because the stamp is already in flight. They count from inside the border of the picture.
+  const picture = hole.offsetParent as HTMLElement;
+  const x = picture.offsetLeft + picture.clientLeft + hole.offsetLeft + width / 2;
+  const y = picture.offsetTop + picture.clientTop + hole.offsetTop + height / 2;
+  const angle = (parseFloat(hole.style.rotate) * Math.PI) / 180;
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([across, down]) => {
+    const [dx, dy] = [(across * width) / 2, (down * height) / 2];
+    return `${x + dx * Math.cos(angle) - dy * Math.sin(angle)}px ${y + dx * Math.sin(angle) + dy * Math.cos(angle)}px`;
+  });
+  body.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${corners.join(', ')})`;
+  (body.parentElement as HTMLElement).style.transformOrigin = `${x}px ${y}px`;
+}
+
+interface CaseOpeningProps {
+  folder: OpeningFolder;
+  /** The case is on the page, behind the dark. */
+  isReady: boolean;
+  /** It is dark, so the page can change unseen. */
+  onDark: () => void;
+  onDone: () => void;
+}
+
+/**
+ * The chosen stamp lifts off the page while the room goes dark. Then the camera glides through its
+ * missing piece, and comes to rest at the brief behind it. Any click or key skips it.
+ */
+export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDark, onDone }) => {
   useEffect(() => {
     // A held Enter key repeats after it picks the case, so repeats do not skip.
     const skip = (e: KeyboardEvent) => {
@@ -46,18 +88,34 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
     return () => window.removeEventListener('keydown', skip);
   }, [onDone]);
 
+  const room = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (room.current) aimAtHole(room.current);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isReady) return;
+    const moves = [
+      room.current?.querySelector('.case-opening__cover')?.animate(PAST_STAMP, CAMERA),
+      document.querySelector('.brief')?.animate(TO_BRIEF, CAMERA),
+    ];
+    return () => moves.forEach((move) => move?.cancel());
+  }, [isReady]);
+
   const width = Math.min(440, window.innerWidth * 0.8, window.innerHeight * 0.58);
 
   return (
     <div
-      className="case-opening"
+      ref={room}
+      className={`case-opening ${isReady ? 'is-ready' : ''}`}
       aria-hidden="true"
       onClick={onDone}
       onAnimationStart={(e) => {
-        if (e.animationName === 'case-opening-cover') soundEngine.playFolderOpen();
+        if (e.animationName === 'case-opening-camera') soundEngine.playFolderOpen();
       }}
       onAnimationEnd={(e) => {
-        if (e.target === e.currentTarget) onDone();
+        if (e.animationName === 'case-opening-dark') onDark();
+        if (e.animationName === 'case-opening-camera') onDone();
       }}
       style={
         {
@@ -68,10 +126,8 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
         } as React.CSSProperties
       }
     >
+      <div className="case-opening__dark" />
       <div className="case-opening__folder">
-        <div className="case-opening__sheet paper-surface">
-          <InkSeal />
-        </div>
         <div className="case-opening__cover case-folder">
           <span className={folder.paper}>
             <span className="case-folder__value">
@@ -79,8 +135,9 @@ export const CaseOpening: React.FC<{ folder: OpeningFolder; onDone: () => void }
                 <span key={part}>{part}</span>
               ))}
             </span>
-            <CoverPicture caseId={folder.caseId} solved={folder.solved} />
-            <span className="case-folder__title">{folder.title}</span>
+            {/* Also a solved case has its hole again, because the hunt starts again. */}
+            <CoverPicture caseId={folder.next.id} solved={false} />
+            <span className="case-folder__title">{folder.next.title}</span>
             <span className="case-folder__client">{folder.client}</span>
           </span>
         </div>

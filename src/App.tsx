@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCase, PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
-import { CaseOpening, readFolder, type OpeningFolder } from './components/CaseOpening';
+import { CaseOpening, liftFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseLoading } from './components/CaseLoading';
 import { CaseSelect, readTile } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
@@ -1234,6 +1234,8 @@ export const App: React.FC = () => {
   const [sortingIntake, setSortingIntake] = useState<boolean>(false);
   const [badLink, setBadLink] = useState<boolean>(false);
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
+  /** The page behind the opening folder is already the new case. */
+  const [folderIsOpen, setFolderIsOpen] = useState<boolean>(false);
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [settings, setSettings] = useState<Settings>(() => {
     const initial = loadSettings();
@@ -1308,8 +1310,7 @@ export const App: React.FC = () => {
     if (patch.volume) soundEngine.playGlassTap();
   };
 
-  const openCase = (next: CaseSummary) => {
-    soundEngine.playGlassTap();
+  const showCase = (next: CaseSummary) => {
     setBadLink(false);
     // Before the download, so that a reload comes back to this case.
     saveActiveCaseId(next.id);
@@ -1318,9 +1319,26 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0 });
   };
 
+  const openCase = (next: CaseSummary) => {
+    soundEngine.playGlassTap();
+    showCase(next);
+  };
+
   const handleChooseCase = (next: CaseSummary) => {
-    setOpeningFolder(prefersReducedMotion() ? null : readFolder(next.id, next.title));
-    openCase(next);
+    const folder = prefersReducedMotion() ? null : liftFolder(next);
+    if (!folder) return openCase(next);
+    soundEngine.playGlassTap();
+    // The download starts now. If it fails, the case page asks again and says so.
+    loadCase(next.id).catch(() => undefined);
+    setFolderIsOpen(false);
+    setOpeningFolder(folder);
+  };
+
+  /** The page changes once, in the dark or when the player skips the opening. */
+  const showChosenCase = () => {
+    if (!openingFolder || folderIsOpen) return;
+    setFolderIsOpen(true);
+    showCase(openingFolder.next);
   };
 
   const handleShowCases = () => {
@@ -1405,8 +1423,16 @@ export const App: React.FC = () => {
           onClose={() => setShowSettings(false)}
         />
       )}
-      {openingFolder && active && (
-        <CaseOpening folder={openingFolder} onDone={() => setOpeningFolder(null)} />
+      {openingFolder && !(folderIsOpen && loadFailed) && (
+        <CaseOpening
+          folder={openingFolder}
+          isReady={folderIsOpen && caseDef?.id === active?.id}
+          onDark={showChosenCase}
+          onDone={() => {
+            showChosenCase();
+            setOpeningFolder(null);
+          }}
+        />
       )}
       {saveFailed && (
         <p role="alert" className="save-warning">

@@ -7197,8 +7197,7 @@ button.clip::after {
   }
 }
 
-/* ---------- Opening a case: the stamp lifts off the page and turns over onto the brief ---------- */
-/* The stamp lies still from 0.35s to 0.96s: a look at the picture, the hole and the title. */
+/* ---------- Opening a case: one camera glides through the missing piece of the stamp to the brief ---------- */
 .case-opening {
   position: fixed;
   inset: 0;
@@ -7206,40 +7205,64 @@ button.clip::after {
   display: grid;
   place-items: center;
   overflow: clip;
-  animation: case-opening-dim 1850ms linear forwards;
+  perspective: 1000px;
+}
+
+.case-opening__dark {
+  position: absolute;
+  inset: 0;
+  background: #080c22;
+  animation: case-opening-dark 230ms ease-out both;
 }
 
 .case-opening__folder {
-  position: relative;
   width: var(--width);
-  animation: case-opening-lift 1500ms both;
-}
-
-/* The back of the stamp is a page of the brief. */
-.case-opening__sheet {
-  position: absolute;
-  inset: 7px;
-  display: grid;
-  place-items: center;
-  border-top: 7px double var(--sheet-ink);
-  box-shadow: 0 30px 60px rgba(3, 5, 18, 0.7);
-}
-
-.case-opening__sheet .ink-seal {
-  width: 38%;
-  rotate: -9deg;
+  animation:
+    case-opening-lift 750ms cubic-bezier(0.22, 0.9, 0.3, 1) both,
+    case-opening-sway 880ms ease-in-out;
 }
 
 .case-opening__cover {
   --perforation: 20px;
   cursor: inherit;
-  transform-origin: 0 50%;
-  backface-visibility: hidden;
-  animation: case-opening-cover 300ms cubic-bezier(0.6, 0, 0.8, 0.4) 960ms both;
+  /* One picture that only grows: to print it sharp at every size would drop frames. */
+  will-change: transform;
+}
+
+/* CaseOpening.tsx moves the stamp and the brief, and this lasts as long. */
+.case-opening.is-ready {
+  animation: case-opening-camera 1500ms linear forwards;
+}
+
+.case-opening.is-ready ~ .brief {
+  transform-origin: 50% 50vh;
+}
+
+.case-opening.is-ready .case-opening__dark {
+  animation: case-opening-brighten 570ms ease-in-out 210ms both;
 }
 
 .case-opening__cover .case-folder__body {
   padding: 28px 26px 30px;
+}
+
+/* The light runs over it once. */
+.case-opening__cover .case-folder__body::after {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 36%,
+    rgba(106, 79, 216, 0.22) 42%,
+    rgba(47, 182, 196, 0.34) 46%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(220, 210, 124, 0.34) 54%,
+    rgba(201, 95, 134, 0.22) 58%,
+    transparent 64%
+  );
+  mix-blend-mode: hard-light;
+  animation: case-opening-light 700ms ease-in-out 160ms both;
 }
 
 .case-opening__cover .case-folder__value {
@@ -7256,63 +7279,62 @@ button.clip::after {
   font-size: 1.12rem;
 }
 
-/* It has 0.35s to print the picture, so it does not fade in. */
+/* The stamp is on the move at once, so its picture does not fade in. */
 .case-opening__cover .engraving {
   transition: none;
 }
 
-/* The case's own files slide out as the stamp leaves. */
-.case-opening ~ .brief .file-stack__sheet {
-  animation: case-file-out 340ms cubic-bezier(0.34, 1.56, 0.64, 1) 1320ms backwards;
+/* The files slide out while the brief comes to rest. */
+.case-opening.is-ready ~ .brief .file-stack__sheet {
+  animation: case-file-out 520ms cubic-bezier(0.2, 0.9, 0.3, 1) 720ms backwards;
 }
 
-.case-opening ~ .brief .file-stack__sheet:nth-child(2) {
-  animation-delay: 1400ms;
+.case-opening.is-ready ~ .brief .file-stack__sheet:nth-child(2) {
+  animation-delay: 790ms;
 }
 
-.case-opening ~ .brief .file-stack__sheet:nth-child(3) {
-  animation-delay: 1480ms;
+.case-opening.is-ready ~ .brief .file-stack__sheet:nth-child(3) {
+  animation-delay: 860ms;
 }
 
-@keyframes case-opening-dim {
-  0% {
-    background: transparent;
+@keyframes case-opening-dark {
+  from {
+    opacity: 0;
   }
-  8%,
-  65% {
-    background: rgba(8, 12, 34, 0.92);
-    pointer-events: auto;
+}
+
+@keyframes case-opening-brighten {
+  to {
+    opacity: 0;
   }
-  81%,
+}
+
+/* The brief can be used as soon as it is in sight. */
+@keyframes case-opening-camera {
+  65%,
   100% {
-    background: transparent;
     pointer-events: none;
   }
 }
 
 @keyframes case-opening-lift {
-  0% {
+  from {
     transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
-    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
-  }
-  23%,
-  82% {
-    opacity: 1;
-    transform: rotate(-1.5deg);
-    animation-timing-function: ease-in;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
   }
 }
 
-@keyframes case-opening-cover {
+@keyframes case-opening-sway {
+  40% {
+    rotate: 0.35 1 0.12 -16deg;
+  }
+}
+
+@keyframes case-opening-light {
   from {
-    transform: perspective(1400px);
+    transform: translateX(-60%);
   }
   to {
-    transform: perspective(1400px) rotateY(-105deg);
+    transform: translateX(60%);
   }
 }
 

@@ -169,6 +169,8 @@ class ProceduralSoundEngine {
         setup.ctx.resume().catch(() => {});
       }
     };
+    // Starting the audio takes up to 0.2s, which would hold up the first click.
+    window.addEventListener('pointermove', () => this.getOrCreateGraph(), { passive: true, once: true });
     window.addEventListener('pointerdown', unlock, { passive: true });
     // iOS does not count the start of a touch as a gesture, only its end.
     window.addEventListener('touchend', unlock, { passive: true });
