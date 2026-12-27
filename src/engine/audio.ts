@@ -164,23 +164,24 @@ function penStrokeSpec(
         sheen[i] = exc * (0.55 + 0.45 * spd);
       }
 
-      // Sculpt out blurry sand mids (< 1.7 kHz); shape into two resonant steel-nib modes
-      // Mode 1: tight crisp nib scratch (brightHz ~ 2.7-3.2 kHz, Q 2.6)
-      filterBiquad(base, sr, 'bandpass', brightHz, 2.5);
-      filterBiquad(base, sr, 'highpass', 1650, Math.SQRT1_2);
+      // Sculpt into warm, tactile steel-nib resonances (centroid ~2.6-3.2 kHz, never shrill or sandy)
+      // Mode 1: crisp nib-on-cotton body (brightHz ~ 2.0-2.3 kHz, Q 2.0)
+      filterBiquad(base, sr, 'bandpass', brightHz, 2.0);
+      filterBiquad(base, sr, 'highpass', 1050, Math.SQRT1_2);
 
-      // Mode 2: sleek metallic steel-nib harmonic sheen (~1.82x brightHz ~ 4.9-5.8 kHz, Q 3.4)
-      const sheenHz = Math.min(sr * 0.42, brightHz * (1.78 + rng() * 0.1));
-      filterBiquad(sheen, sr, 'bandpass', sheenHz, 3.4);
+      // Mode 2: subtle metallic steel-nib detail (~1.68x brightHz ~ 3.4-3.9 kHz, Q 2.4, restrained mix)
+      const sheenHz = Math.min(sr * 0.4, brightHz * (1.64 + rng() * 0.08));
+      filterBiquad(sheen, sr, 'bandpass', sheenHz, 2.4);
 
-      // Tip touch shaped around metallic nib bite (~4.1 kHz)
-      filterBiquad(click, sr, 'bandpass', 4100, 1.8);
+      // Soft steel-tip touch (~2.9 kHz)
+      filterBiquad(click, sr, 'bandpass', 2900, 1.5);
 
       const out = new Float32Array(len);
       for (let i = 0; i < len; i++) {
-        out[i] = base[i] * 0.72 + sheen[i] * 0.52 + click[i] * 0.26;
+        out[i] = base[i] * 0.82 + sheen[i] * 0.26 + click[i] * 0.18;
       }
-      filterBiquad(out, sr, 'highpass', 1450, Math.SQRT1_2);
+      filterBiquad(out, sr, 'highpass', 950, Math.SQRT1_2);
+      filterBiquad(out, sr, 'lowpass', 4200, 0.7);
       fadeEnd(out, sr, 5);
       return normalizePeak(out, 0.9);
     },
@@ -1127,17 +1128,17 @@ class ProceduralSoundEngine {
     let at = baseAt + 0.008;
     for (let i = 0; i < Math.min(count, lens.length); i++) {
       const dur = lens[i];
-      const hz = 2750 + (i % 2) * 380;
+      const hz = 2050 + (i % 2) * 260;
       r.l(
         penStrokeSpec(`note-${i}`, dur, 'word', hz),
-        gain * (0.41 + (i % 2) * 0.07),
+        gain * (0.36 + (i % 2) * 0.06),
         at,
         0.5,
         1.1,
         0.96 + i * 0.04,
         undefined,
         undefined,
-        ['highpass', 1550, 1850, 0.7]
+        ['lowpass', 3900, 3400, 0.7]
       );
       at += dur + 0.02;
     }
@@ -1275,9 +1276,9 @@ class ProceduralSoundEngine {
     this.cue(`pencil-${shape === 'circle' ? 'circle-' : ''}${n}`, 3, (r) => {
       if (shape === 'circle') {
         const dur = n === 1 ? 0.17 : n === 2 ? 0.19 : 0.21;
-        const hz = n === 1 ? 2950 : n === 2 ? 2750 : 2580;
-        const g = n === 1 ? 0.78 : n === 2 ? 0.74 : 0.72;
-        // Sleek steel-nib oval pen swipe: subtle curve sweep down then brisk lift closing the circle
+        const hz = n === 1 ? 2250 : n === 2 ? 2100 : 1980;
+        const g = n === 1 ? 0.8 : n === 2 ? 0.76 : 0.74;
+        // Warm steel-nib oval pen swipe: curves down smoothly then closes the circle
         r.l(
           penStrokeSpec(`circle-${n}`, dur, 'circle', hz),
           g,
@@ -1287,26 +1288,26 @@ class ProceduralSoundEngine {
           1,
           undefined,
           undefined,
-          ['peaking', 3600, 2400, 1.4]
+          ['lowpass', 3900, 3200, 0.7]
         );
         r.l(
-          penStrokeSpec(`circle-close-${n}`, 0.084, 'word', hz + 420),
-          g * 0.82,
+          penStrokeSpec(`circle-close-${n}`, 0.084, 'word', hz + 280),
+          g * 0.8,
           dur * 0.54,
           0.45,
           1,
-          1.06
+          1.05
         );
         if (n === 3) {
-          r.l(penStrokeSpec('circle-tail', 0.064, 'word', 3100), 0.46, dur * 0.84, 0.45, 1, 1.05);
+          r.l(penStrokeSpec('circle-tail', 0.064, 'word', 2350), 0.46, dur * 0.84, 0.45, 1, 1.04);
         }
         return;
       }
-      // Crisp steel-nib pen tick: snappy downstroke -> tight corner pivot -> swift bright upstroke flick
+      // Crisp, warm steel-nib pen tick: snappy downstroke -> tight corner pivot -> swift upstroke flick
       const dur = n === 1 ? 0.112 : n === 2 ? 0.122 : 0.132;
-      const g = n === 1 ? 0.78 : n === 2 ? 0.7 : 0.68;
+      const g = n === 1 ? 0.72 : n === 2 ? 0.7 : 0.68;
       r.l(
-        penStrokeSpec(`tick-${n}`, dur, 'tick', 2950),
+        penStrokeSpec(`tick-${n}`, dur, 'tick', 2220),
         g,
         0,
         0.45,
@@ -1314,10 +1315,10 @@ class ProceduralSoundEngine {
         n === 1 ? 1.02 : n === 2 ? 0.98 : 0.95
       );
       if (n >= 2) {
-        r.l(penStrokeSpec('tick-dash', 0.056, 'word', 3200), 0.48, dur + 0.015, 0.45, 1, 1.04);
+        r.l(penStrokeSpec('tick-dash', 0.056, 'word', 2400), 0.48, dur + 0.015, 0.45, 1, 1.04);
       }
       if (n === 3) {
-        r.l(penStrokeSpec('tick-dot', 0.044, 'word', 3400), 0.42, dur + 0.08, 0.45, 1, 1.08);
+        r.l(penStrokeSpec('tick-dot', 0.044, 'word', 2520), 0.42, dur + 0.08, 0.45, 1, 1.07);
       }
     });
   }
