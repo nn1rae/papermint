@@ -33,14 +33,14 @@ const CREST = `${branch(1)}${branch(-1)}<path d="M${STAR.join('L')}z${STAR.map((
 
 /** One word VOID, 18 wide and 6 high, drawn because a picture cannot use the fonts of the page */
 const VOID = 'M0 0l2.4 6.2l2.4-6.2M6.3 3.1a2.4 3.1 0 1 0 4.8 0a2.4 3.1 0 1 0-4.8 0zM13.3 0v6.2M15.7 0v6.2h1a2.7 3.1 0 0 0 0-6.2z';
-const VOIDS = `<clipPath id="c"><circle cx="50" cy="50" r="28.5"/></clipPath><g clip-path="url(#c)"><g transform="rotate(-24 50 50)" stroke-width="1.5">${Array.from(
+const VOIDS = `<clipPath id="c"><circle cx="50" cy="50" r="28.5"/></clipPath><g clip-path="url(#c)"><g transform="rotate(-24 50 50)" stroke-width=".9">${Array.from(
   { length: 7 * 4 },
   (_, i) => `<path d="${VOID}" transform="translate(${2 + (i % 4) * 24 + (Math.floor(i / 4) % 2) * 12} ${19 + Math.floor(i / 4) * 9.4})"/>`
 ).join('')}</g></g>`;
 
 /** An etched line catches the light on one side, and its other side is in shadow. */
 const etched = (art: string) =>
-  `<g fill="none" stroke-width=".85" stroke-linejoin="round" stroke-linecap="round"><g stroke="#12173a" stroke-opacity=".62" transform="translate(.4 .5)">${art}</g><g stroke="#eef2f9" transform="translate(-.25 -.3)">${art}</g></g>`;
+  `<g fill="none" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"><g stroke="#12173a" stroke-opacity=".42" transform="translate(.25 .32)">${art}</g><g stroke="#f6f8fc" stroke-opacity=".86" transform="translate(-.15 -.2)">${art}</g></g>`;
 
 const picture = (inner: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${inner}</svg>`)}")`;
@@ -65,6 +65,58 @@ stock['--voids'] = sheet(
     .map(([x, y]) => `<path d="${VOID}" transform="translate(${x} ${y}) rotate(-14) scale(4.6)"/>`)
     .join('')}</g>`
 );
+
+/* The security ribbon: one length of 40 by 160, which repeats down the paper. */
+const FINE = 'stroke-width=".42"';
+const down = (art: string) => `<g transform="translate(40 0) rotate(90)">${art}</g>`;
+/** Tiny words along both edges, as on a banknote */
+const edges = (words: string) =>
+  `<path d="M5.4 0V160M34.6 0V160" ${FINE}/>${[1.5, 36.3]
+    .map((y) => down(`<text y="${y + 2}" font-family="Arial,sans-serif" font-weight="700" font-size="2.9" textLength="160" fill="#161a3a" stroke="none">${words}</text>`))
+    .join('')}`;
+const wave = band(160, 27, 5, 4, FINE);
+const WAVES = down(`<g transform="translate(0 6.5)">${wave}<g transform="matrix(1 0 0 -1 0 27)">${wave}</g></g>`);
+/** What lies between the medallions, with a clear place for each medallion */
+const around = (art: string) =>
+  `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="160"><path fill="#fff" stroke="none" d="M0 0H40V160H0z"/><g fill="#000" stroke="none"><circle cx="20" cy="80" r="14.5"/><circle cx="20" cy="0" r="9"/><circle cx="20" cy="160" r="9"/></g></mask><g mask="url(#m)">${art}</g>`;
+/** The small rosette on the joint is drawn on both ends, so that the lengths meet. */
+const JOINTS = [0, 160]
+  .map((y) => `<g transform="translate(20 ${y})">${rosette(7.6, 6, 8, 0.32, FINE, 110)}<circle r="8.8" ${FINE}/><circle r="1.6"/></g>`)
+  .join('');
+const medallion = (inner: string) =>
+  `<g transform="translate(20 80)">${rosette(13.1, 3, 24, 0.06, FINE, 170)}<circle r="14.3" ${FINE}/></g>${inner}`;
+const ribbon = (art: string) => sheet(40, 160, etched(art));
+stock['--strip-genuine'] = ribbon(
+  edges('GENUINE • SECURE • ORIGINAL • GENUINE • SECURE • ORIGINAL • GENUINE • SECURE •') +
+    around(WAVES) + JOINTS + medallion(`<g transform="translate(-2.5 57.5) scale(.45)">${CREST}</g>`)
+);
+stock['--strip-void'] = ribbon(
+  edges('SAYS WHO? • PROVE IT • SAYS WHO? • PROVE IT • SAYS WHO? • PROVE IT • SAYS WHO? •') +
+    around(
+      `<clipPath id="i"><path d="M6 0H34V160H6z"/></clipPath><g clip-path="url(#i)" stroke-width=".7">${Array.from(
+        { length: 18 * 3 },
+        (_, i) => `<path d="${VOID}" transform="translate(${(i % 3) * 16 - 2 - (Math.floor(i / 3) % 2) * 8} ${Math.floor(i / 3) * 10 - 4}) rotate(-24) scale(.7)"/>`
+      ).join('')}</g>`
+    ) +
+    JOINTS +
+    medallion('<path stroke-width=".9" d="M15.8 76a4.3 4.3 0 1 1 6.3 3.8q-2.1 1.2-2.1 3.6M20 87.2v.2"/>')
+);
+/**
+ * Where the foil may show colour: soft bands that bend and flow, like oil on water. It repeats on
+ * all sides. Wide faint strokes under narrow ones make the soft edge, because blur is slow in Safari.
+ */
+const FLOW = Array.from({ length: 8 }, (_, i) => {
+  const phase = (i % 6) * 1.05;
+  const line = Array.from({ length: 41 }, (_, step) => {
+    const t = (step / 40) * Math.PI * 2;
+    const y = (i - 1) * 16.67 + 8 + 9 * Math.sin(t + phase) + 4 * Math.sin(2 * t - phase * 2);
+    return `${(step * 2.5).toFixed(1)} ${y.toFixed(1)}`;
+  }).join('L');
+  return [13, 10, 7, 4].map((width) => `<path d="M${line}" stroke-width="${width}"/>`).join('');
+}).join('');
+stock['--holo-flow'] = picture(`<g fill="none" stroke="#fff" stroke-opacity=".34">${FLOW}</g>`);
+// Its colours move one way in the medallions, and the other way around them.
+stock['--strip-spots'] = sheet(40, 160, '<circle cx="20" cy="80" r="14.5"/><circle cx="20" cy="0" r="9"/><circle cx="20" cy="160" r="9"/>');
 for (const [name, value] of Object.entries(stock)) document.documentElement.style.setProperty(name, value);
 
 const useLight = <T extends HTMLElement>() => {
@@ -104,18 +156,18 @@ export const Hologram: React.FC<{ shape: StickerShape; word: string; className?:
       aria-hidden="true"
     >
       <span className="holo__body">
-        <i className="holo__foil" />
+        <i className="holo__foil" data-shine />
         <i className="holo__crest holo__genuine" />
         <i className="holo__crest holo__crest--void holo__void" />
-        <i className="holo__ring" />
-        <i className="holo__ring" />
-        <i className="holo__ring" />
+        <i className="holo__ring" data-shine />
+        <i className="holo__ring" data-shine />
+        <i className="holo__ring" data-shine />
         <i className="holo__net" />
         <RingWords id={`${id}a`} side="genuine">{`${word} • GENUINE • `.repeat(2)}</RingWords>
         <RingWords id={`${id}b`} side="void">
           {'SAYS WHO? • PROVE IT • '.repeat(2)}
         </RingWords>
-        <i className="holo__glare" />
+        <i className="holo__glare" data-shine />
       </span>
     </span>
   );
@@ -151,19 +203,19 @@ export const PressableSeal: React.FC<{ shape: StickerShape; word: string; classN
   );
 };
 
-/** A band of foil down the side of a paper, as on a banknote */
-export const FoilStrip: React.FC<{ isVoid?: boolean }> = ({ isVoid = false }) => {
+/** A ribbon of foil down the side of a paper, as on a banknote. It turns over like a hologram. */
+export const FoilStrip: React.FC<{ isVoid?: boolean; style?: React.CSSProperties }> = ({
+  isVoid = false,
+  style,
+}) => {
   const ref = useLight<HTMLSpanElement>();
   return (
-    <span ref={ref} className="foil-strip" aria-hidden="true">
-      {isVoid ? (
-        <i>{'VOID • '.repeat(20)}</i>
-      ) : (
-        <>
-          <i className="holo__genuine">{'GENUINE • '.repeat(12)}</i>
-          <i className="holo__void">{'SAYS WHO? • PROVE IT • '.repeat(6)}</i>
-        </>
-      )}
+    <span ref={ref} className="foil-strip" style={style} aria-hidden="true">
+      <i className="foil-strip__foil" data-shine />
+      <i className="foil-strip__colour" data-shine />
+      <i className="foil-strip__colour foil-strip__colour--spots" data-shine />
+      {!isVoid && <i className="foil-strip__art holo__genuine" />}
+      <i className={`foil-strip__art foil-strip__art--void${isVoid ? '' : ' holo__void'}`} />
     </span>
   );
 };

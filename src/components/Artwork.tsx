@@ -15,26 +15,46 @@ const STICKERS: Record<
   Exclude<Kind, 'brief' | 'policy'>,
   readonly [shape: StickerShape, word: string, size: number, turn: number]
 > = {
-  questionnaire: ['label', 'VERIFIED', 46, -7],
-  certificate: ['seal', 'CERTIFIED', 62, -6],
-  log: ['label', 'SEALED', 42, 5],
-  diagram: ['hexagon', 'APPROVED', 50, 10],
-  email: ['round', 'SECURE', 42, -10],
-  orgchart: ['hexagon', 'OFFICIAL', 46, -5],
-  register: ['round', 'CHECKED', 46, 12],
-  notes: ['round', 'HANDWRITTEN', 38, 8],
+  questionnaire: ['label', 'VERIFIED', 40, -4],
+  certificate: ['seal', 'CERTIFIED', 54, -3],
+  log: ['label', 'SEALED', 37, 3],
+  diagram: ['hexagon', 'APPROVED', 44, 6],
+  email: ['round', 'SECURE', 37, -6],
+  orgchart: ['hexagon', 'OFFICIAL', 40, -2],
+  register: ['round', 'CHECKED', 40, 6],
+  notes: ['round', 'HANDWRITTEN', 34, 4],
 };
 
+/**
+ * Somebody stuck each one on by hand, so no two files have it in the same place. The place comes from
+ * the id of the file alone: it never moves, and it says nothing about what is written there.
+ */
+function placeOf(id: string) {
+  const seed = [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  const part = (n: number) => Math.abs(Math.sin(seed * n) * 1000) % 1;
+  const up = part(1);
+  return {
+    '--up': up.toFixed(2),
+    // Low on the paper, the status line stands to the left of it.
+    '--across': (part(2) * (up > 0.55 ? 0.5 : 0.1)).toFixed(2),
+    '--askew': `${(part(3) * 28 - 14).toFixed(0)}deg`,
+    '--slide': `${(part(4) * 96).toFixed(0)}px`,
+  } as React.CSSProperties;
+}
+
 /** What makes a file look official. Our own brief has only ink, and a policy has a strip of foil. */
-export const Sticker: React.FC<{ kind: Kind; pressable?: boolean }> = ({ kind, pressable = false }) => {
+export const Sticker: React.FC<{ doc: EvidenceDocument; pressable?: boolean }> = ({
+  doc: { id, kind },
+  pressable = false,
+}) => {
   if (kind === 'brief') return <InkSeal />;
-  if (kind === 'policy') return <FoilStrip />;
+  if (kind === 'policy') return <FoilStrip style={placeOf(id)} />;
   const [shape, word, size, turn] = STICKERS[kind];
   const Seal = pressable ? PressableSeal : Hologram;
   return (
     <span
       className="sticker"
-      style={{ '--on-desk': `${size}px`, '--turn': `${turn}deg` } as React.CSSProperties}
+      style={{ ...placeOf(id), '--on-desk': `${size}px`, '--turn': `${turn}deg` } as React.CSSProperties}
     >
       <Seal shape={shape} word={word} />
     </span>

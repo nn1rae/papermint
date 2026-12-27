@@ -31,3 +31,41 @@ it('keeps the light still on simpler graphics, and still flips when somebody tip
   expect(frame).not.toHaveBeenCalled();
   expect(sticker.style.getPropertyValue('--flip')).not.toBe(before);
 });
+
+it('lights only the hologram on the paper under the pointer, and lets it rest again after', () => {
+  document.documentElement.classList.remove('low-graphics');
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  let next: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => ((next = run), 1));
+  const settle = () => {
+    for (let i = 0; next && i < 500; i++) {
+      const run = next;
+      next = undefined;
+      run(0);
+    }
+  };
+  const [mine, other] = [0, 1].map(() => {
+    const paper = document.body.appendChild(document.createElement('button'));
+    paper.dataset.lean = '13';
+    paper.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
+    const sticker = paper.appendChild(document.createElement('i'));
+    sticker.getBoundingClientRect = () => new DOMRect(100, 100, 50, 50);
+    const foil = sticker.appendChild(document.createElement('i'));
+    foil.dataset.shine = '';
+    catchLight(sticker);
+    return { paper, look: () => sticker.style.cssText + foil.style.cssText };
+  });
+  tipLight(2);
+  settle();
+  const rest = [mine.look(), other.look()];
+  const point = (target: Element) =>
+    target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 190, clientY: 60 }));
+
+  point(mine.paper);
+  settle();
+  expect(mine.look()).not.toBe(rest[0]);
+  expect(other.look()).toBe(rest[1]);
+  point(document.body);
+  settle();
+  expect([mine.look(), other.look()]).toEqual(rest);
+});

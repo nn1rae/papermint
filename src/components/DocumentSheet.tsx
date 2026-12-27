@@ -17,7 +17,6 @@ import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
 import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
 import { Glossed } from './Glossary';
-import { FoilStrip } from './Hologram';
 import { Pinnable, pinProps } from './Pinnable';
 
 interface DocumentSheetProps {
@@ -252,7 +251,7 @@ const Head: React.FC<{
       {doc.subtitle && <p className="sheet-head__subtitle">{doc.subtitle}</p>}
       {meta && <p className="sheet-head__meta">{meta}</p>}
     </div>
-    {doc.kind !== 'policy' && <Sticker kind={doc.kind} pressable />}
+    {doc.kind !== 'policy' && <Sticker doc={doc} pressable />}
     {children && <div className="sheet-head__note">{children}</div>}
   </header>
 );
@@ -348,12 +347,7 @@ const Questionnaire: React.FC<{ doc: QuestionnaireDocument }> = ({ doc }) => (
 
 const Policy: React.FC<{ doc: PolicyDocument }> = ({ doc }) => (
   <>
-    {/* Each piece of foil catches the light in its own place, so a long file gets a row of them. */}
-    <div className="policy-foil">
-      {Array.from({ length: 12 }, (_, i) => (
-        <FoilStrip key={i} />
-      ))}
-    </div>
+    <Sticker doc={doc} />
     <Head doc={doc} kicker={`Policy · ${doc.code}`} />
     <Facts
       rows={[
@@ -652,7 +646,7 @@ const Certificate: React.FC<{ doc: CertificateDocument }> = ({ doc }) => (
       <div className="certificate__seal">
         <i />
         <i />
-        <Sticker kind="certificate" pressable />
+        <Sticker doc={doc} pressable />
       </div>
     </footer>
   </>

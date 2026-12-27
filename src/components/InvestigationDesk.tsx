@@ -238,7 +238,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   type="button"
                   className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
                   data-doc-id={doc.id}
-                  data-lean="7"
+                  data-lean="13"
                   onPointerEnter={() => soundEngine.playHoverPaper()}
                   onClick={() => onOpenDocument(doc)}
                 >
@@ -254,7 +254,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   <span className="paper__state">
                     {isOpened ? 'Opened' : `Unread · ${readingMinutes(doc)} min`}
                   </span>
-                  <Sticker kind={doc.kind} />
+                  <Sticker doc={doc} />
                 </button>
               </li>
             );

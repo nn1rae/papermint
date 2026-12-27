@@ -385,7 +385,7 @@ export const CaseFolder: React.FC<{
     type="button"
     className="case-folder"
     data-case-id={caseDef.id}
-    data-lean="7"
+    data-lean="13"
     onClick={() => onChooseCase(caseDef)}
   >
     <span className={`case-folder__body color-tile--${folder}`}>

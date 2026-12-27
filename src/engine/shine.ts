@@ -6,19 +6,25 @@ const isStill = () => prefersReducedMotion() || prefersLowGraphics();
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /**
- * One light shines on every hologram, and they all change at the same moment. A sticker that
- * changed on its own would look like a hint about its paper.
- *
- * x and y are parts of the window, depth is how many windows the player scrolled down, and turn
- * counts the times that somebody tipped the light by hand.
+ * Every hologram has its own light, and it follows the pointer only over the paper that the hologram
+ * is on. x and y are parts of that paper, depth is how many windows a finger scrolled down, and turn
+ * counts the times that somebody tipped the light by hand: those two are the same for all of them.
  */
-const light = { x: 0.5, y: 0.3, depth: 0, turn: 0 };
-const aim = { ...light };
-const stickers = new Set<HTMLElement>();
+const REST = { x: 0.5, y: 0.3 };
+const shared = { depth: 0, turn: 0 };
+type Light = typeof REST & typeof shared;
+interface Lit {
+  /** The paper that the hologram is on, or the hologram itself */
+  paper: Element;
+  light: Light;
+  aim: typeof REST;
+}
+const PAPERS = '[data-lean], .white-sheet, .claim, .visitor, .intake__paper';
+const stickers = new Map<HTMLElement, Lit>();
 let frame = 0;
 
 /** 0 is the side that looks genuine, and 1 is the side that says VOID. It starts on 0. */
-export function flipAt({ x, y, depth, turn }: typeof light): number {
+export function flipAt({ x, y, depth, turn }: Light): number {
   const lean = (x - 0.5) * 2.4 + (y - 0.3) * 1.2 + depth * 0.84 + turn;
   return clamp(0.5 - 7 * Math.cos(lean * Math.PI), 0, 1);
 }
@@ -28,21 +34,21 @@ function write({ style }: HTMLElement, name: string, value: string) {
   if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
 }
 
-function shine() {
-  const { innerWidth: width, innerHeight: height } = window;
-  const flip = flipAt(light).toFixed(2);
+function shine(moved: Iterable<[HTMLElement, Lit]>) {
   // Read every place first and write after that, or the browser lays out the page once per sticker.
-  const places = [...stickers].map((sticker) => [sticker, sticker.getBoundingClientRect()] as const);
-  for (const [sticker, box] of places) {
+  const places = [...moved].map(
+    ([sticker, { paper, light }]) =>
+      [sticker, light, sticker.getBoundingClientRect(), paper.getBoundingClientRect()] as const
+  );
+  for (const [sticker, light, box, around] of places) {
     // Also off the screen: with reduced motion nothing runs again when a sticker scrolls into view.
-    write(sticker, '--flip', flip);
-    if (!box.width || box.bottom < 0 || box.top > height) continue;
-    const dx = light.x - (box.left + box.width / 2) / width;
-    const dy = light.y - (box.top + box.height / 2) / height;
-    const shine = (dx * 230 + dy * 170 + light.turn * 130 + 20).toFixed(0);
+    write(sticker, '--flip', flipAt(light).toFixed(2));
+    if (!box.width || box.bottom < 0 || box.top > window.innerHeight) continue;
+    const dx = light.x - (box.left + box.width / 2 - around.left) / around.width;
+    const dy = light.y - (box.top + box.height / 2 - around.top) / around.height;
+    const shine = (dx * 230 + dy * 170 + light.depth * 170 + light.turn * 130 + 20).toFixed(0);
     // Only the layers that move. On the whole sticker, every layer would read its pictures again.
-    const layers = sticker.querySelectorAll<HTMLElement>('.holo__foil, .holo__ring, .holo__glare');
-    for (const layer of layers.length ? layers : [sticker]) write(layer, '--shine', shine);
+    for (const layer of sticker.querySelectorAll<HTMLElement>('[data-shine]')) write(layer, '--shine', shine);
     const glare = sticker.querySelector<HTMLElement>('.holo__glare');
     if (!glare) continue;
     write(glare, '--glare-x', `${clamp(50 + dx * 160, -10, 110).toFixed(0)}%`);
@@ -51,14 +57,19 @@ function shine() {
 }
 
 function glide() {
-  let left = 0;
-  for (const part of Object.keys(light) as (keyof typeof light)[]) {
-    const step = aim[part] - light[part];
-    light[part] += step * 0.13;
-    left = Math.max(left, Math.abs(step));
+  const moved: [HTMLElement, Lit][] = [];
+  for (const [sticker, lit] of stickers) {
+    let left = 0;
+    const aim: Light = { ...lit.aim, ...shared };
+    for (const part of Object.keys(aim) as (keyof Light)[]) {
+      const step = aim[part] - lit.light[part];
+      lit.light[part] += step * 0.13;
+      left = Math.max(left, Math.abs(step));
+    }
+    if (left > 0.002) moved.push([sticker, lit]);
   }
-  shine();
-  frame = left > 0.002 ? requestAnimationFrame(glide) : 0;
+  shine(moved);
+  frame = moved.length ? requestAnimationFrame(glide) : 0;
 }
 
 function follow() {
@@ -69,10 +80,10 @@ function follow() {
 
 /** Half a turn shows the other side. A whole turn only passes over it. */
 export function tipLight(turns: 1 | 2 = 1) {
-  aim.turn += turns;
+  shared.turn += turns;
   if (isStill()) {
-    light.turn = aim.turn;
-    shine();
+    for (const { light } of stickers.values()) light.turn = shared.turn;
+    shine(stickers);
   } else {
     follow();
   }
@@ -99,15 +110,23 @@ function lean(event: PointerEvent) {
 }
 
 const onPointer = (event: PointerEvent) => {
-  aim.x = event.clientX / window.innerWidth;
-  aim.y = event.clientY / window.innerHeight;
+  for (const lit of stickers.values()) {
+    if (!lit.paper.contains(event.target as Node)) {
+      lit.aim = REST;
+      continue;
+    }
+    const box = lit.paper.getBoundingClientRect();
+    lit.aim = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+  }
   follow();
   lean(event);
 };
 
+/** A finger has no way to point without pressing, so there the scroll moves the light. */
 const onScroll = (event: Event) => {
+  if (!window.matchMedia('(hover: none)').matches) return;
   const page = event.target instanceof Element ? event.target.scrollTop : window.scrollY;
-  aim.depth = page / window.innerHeight;
+  shared.depth = page / window.innerHeight;
   follow();
 };
 
@@ -118,8 +137,9 @@ export function catchLight(sticker: HTMLElement): () => void {
     window.addEventListener('pointerdown', onPointer, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
   }
-  stickers.add(sticker);
-  shine();
+  const lit = { paper: sticker.closest(PAPERS) ?? sticker, light: { ...REST, ...shared }, aim: REST };
+  stickers.set(sticker, lit);
+  shine([[sticker, lit]]);
   return () => {
     stickers.delete(sticker);
     if (stickers.size > 0) return;

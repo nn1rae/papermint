@@ -275,6 +275,13 @@ h3 {
 }
 
 /* ---------- Holograms. They look the part, and prove nothing. ---------- */
+.holo,
+.foil-strip {
+  --foil-grid:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.2) 0 0.5px, transparent 0.5px 2.5px),
+    repeating-linear-gradient(-45deg, rgba(20, 24, 60, 0.16) 0 0.5px, transparent 0.5px 2.5px);
+}
+
 .holo {
   --flip: 0;
   --shine: 20;
@@ -308,60 +315,58 @@ h3 {
   height: 100%;
 }
 
-/* Real foil is mostly silver. */
+/* Real foil is mostly silver, with a fine grid pressed into it. */
 .holo__foil {
-  filter: brightness(0.88) contrast(1.22);
   background:
-    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.16) 0 0.6px, rgba(20, 24, 60, 0.1) 0.6px 1.5px),
+    var(--foil-grid),
     conic-gradient(
       from calc(var(--shine) * 1.3deg),
-      #767f95,
-      #eef2f7 9%,
-      #8b94a8 17%,
-      #5f687e 27%,
-      #dfe5ee 38%,
-      #99a2b5 46%,
-      #656e84 57%,
-      #f4f7fb 66%,
-      #828ba0 75%,
-      #5b647a 86%,
-      #767f95
+      #7d869b,
+      #d3d9e4 12%,
+      #929bb0 26%,
+      #747d93 42%,
+      #c3cad8 58%,
+      #8790a5 78%,
+      #7d869b
     );
 }
 
-/* Its colours come in narrow bands, and each ring turns at its own speed. */
+/* The colours show only where the light falls, in bands that flow. Each ring turns at its own speed. */
 .holo__ring {
   --in: 41%;
   --out: 50%;
   --speed: 1deg;
   background: repeating-conic-gradient(
     from calc(var(--shine) * var(--speed)),
-    #808080 0 5%,
-    #6a4fd8 9%,
-    #2f7fd8 13%,
-    #2fb6c4 17%,
-    #6cc79a 21%,
-    #dcd27c 25%,
-    #dc9a63 29%,
-    #c95f86 33%,
-    #808080 38% 50%
+    transparent 0 5%,
+    #3fb4e0 13%,
+    #5a78ee 19%,
+    #9a66ea 25%,
+    #e065b0 31%,
+    #e8b070 35%,
+    transparent 42% 50%
   );
-  -webkit-mask: radial-gradient(closest-side, transparent calc(var(--in) * 2 - 0.5px), #000 calc(var(--in) * 2) calc(var(--out) * 2), transparent calc(var(--out) * 2 + 0.5px));
-  mask: radial-gradient(closest-side, transparent calc(var(--in) * 2 - 0.5px), #000 calc(var(--in) * 2) calc(var(--out) * 2), transparent calc(var(--out) * 2 + 0.5px));
-  mix-blend-mode: color;
-  opacity: 0.92;
+  mask:
+    radial-gradient(closest-side, transparent calc(var(--in) * 2 - 0.5px), #000 calc(var(--in) * 2) calc(var(--out) * 2), transparent calc(var(--out) * 2 + 0.5px)),
+    var(--holo-flow) calc(var(--shine) * 0.35px) calc(var(--shine) * -0.2px) / 110% 110%;
+  mask-composite: intersect;
+  mix-blend-mode: hard-light;
+  opacity: 0.6;
 }
 
+/* Quieter under the words */
 .holo__ring + .holo__ring {
-  --in: 29.5%;
-  --out: 31.5%;
+  --in: 29%;
+  --out: 41%;
   --speed: -1.6deg;
+  opacity: 0.28;
 }
 
 .holo__ring + .holo__ring + .holo__ring {
   --in: 0%;
   --out: 29%;
   --speed: 2.2deg;
+  opacity: 0.7;
 }
 
 .holo__crest {
@@ -375,11 +380,11 @@ h3 {
 .holo__net {
   background: var(--holo-net) center / 100% 100% no-repeat;
   mix-blend-mode: overlay;
-  opacity: 0.85;
+  opacity: 0.6;
 }
 
 .holo__words text {
-  fill: #161a3a;
+  fill: #0d1026;
   font-family: var(--font-sans);
   font-size: 6.5px;
   font-weight: 700;
@@ -395,50 +400,76 @@ h3 {
 
 .holo__glare {
   background:
-    radial-gradient(circle at var(--glare-x) var(--glare-y), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.28) 22%, transparent 48%),
-    linear-gradient(calc(var(--shine) * 1deg + 100deg), transparent 40%, rgba(255, 255, 255, 0.4) 48%, transparent 56%);
+    radial-gradient(circle at var(--glare-x) var(--glare-y), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2) 24%, transparent 52%),
+    linear-gradient(calc(var(--shine) * 1deg + 100deg), transparent 36%, rgba(255, 255, 255, 0.3) 48%, transparent 60%);
   mix-blend-mode: soft-light;
 }
 
 .foil-strip {
   --flip: 0;
-  --shine: 20;
+  --wide: 22px;
   position: relative;
+  isolation: isolate;
   display: block;
-  width: 24px;
+  width: var(--wide);
   overflow: hidden;
-  color: #161a3a;
-  background: linear-gradient(
-    calc(clamp(-45, var(--shine), 45) * 0.7deg + 170deg),
-    #6b748a,
-    #eef2f7 11%,
-    #8b94a8 20%,
-    #dfe5ee 31%,
-    #9a8fd6 38%,
-    #8fb4e4 41%,
-    #93d6cf 44%,
-    #d9d49a 47%,
-    #dcae88 50%,
-    #cf8fa8 53%,
-    #828ba0 60%,
-    #f4f7fb 72%,
-    #656e84 84%,
-    #dfe5ee
-  );
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.5), 0 1px 2px rgba(12, 14, 40, 0.5);
 }
 
 .foil-strip i {
+  --shine: 20;
+  /* One length of the ribbon, with a medallion in the middle of the paper */
+  --length: 50% calc(50% + var(--slide, 0px)) / var(--wide) calc(var(--wide) * 4) repeat-y;
   position: absolute;
-  inset: 5px 0 0;
-  overflow: hidden;
-  font-size: 0.62rem;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 24px;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
+  inset: 0;
+}
+
+.foil-strip__foil {
+  --at: calc(var(--shine) * 0.9px);
+  background:
+    linear-gradient(90deg, rgba(20, 24, 60, 0.26), transparent 18% 82%, rgba(20, 24, 60, 0.26)),
+    var(--foil-grid),
+    repeating-linear-gradient(
+      155deg,
+      #7d869b var(--at),
+      #d3d9e4 calc(var(--at) + 30px),
+      #929bb0 calc(var(--at) + 58px),
+      #747d93 calc(var(--at) + 92px),
+      #7d869b calc(var(--at) + 130px)
+    );
+}
+
+.foil-strip__colour {
+  --at: calc(var(--shine) * 0.7px);
+  --slope: 155deg;
+  background: repeating-linear-gradient(
+    var(--slope),
+    transparent var(--at) calc(var(--at) + 16px),
+    #3fb4e0 calc(var(--at) + 38px),
+    #5a78ee calc(var(--at) + 50px),
+    #9a66ea calc(var(--at) + 62px),
+    #e065b0 calc(var(--at) + 74px),
+    #e8b070 calc(var(--at) + 82px),
+    transparent calc(var(--at) + 100px) calc(var(--at) + 124px)
+  );
+  mask: var(--holo-flow) 0 calc(var(--shine) * -0.3px) / 48px 64px;
+  mix-blend-mode: hard-light;
+  opacity: 0.62;
+}
+
+.foil-strip__colour--spots {
+  --at: calc(var(--shine) * -1.1px + 50px);
+  --slope: 25deg;
+  mask: var(--strip-spots) var(--length);
+  opacity: 0.75;
+}
+
+.foil-strip__art {
+  background: var(--strip-genuine) var(--length);
+}
+
+.foil-strip__art--void {
+  background-image: var(--strip-void);
 }
 
 /* A sticker to press. The note lies beside it, on top of the paper. */
@@ -529,7 +560,7 @@ h3 {
   position: relative;
   display: flex;
   min-height: 62px;
-  background: var(--waves) 24px 50% / 420px 74px repeat-x, var(--foil-paper);
+  background: var(--waves) 22px 50% / 420px 74px repeat-x, var(--foil-paper);
   color: var(--sheet-ink);
   box-shadow: 0 0 0 1.5px var(--foil-deep), 0 2px 3px rgba(20, 20, 50, 0.5);
 }
@@ -551,7 +582,7 @@ h3 {
 
 /* Somebody proved it false. It never shines again. */
 .claim--void {
-  background: var(--voids) 24px 0 / 264px 104px, linear-gradient(100deg, #cdc5b2, #dad4c4 45%, #c9c0aa);
+  background: var(--voids) 22px 0 / 264px 104px, linear-gradient(100deg, #cdc5b2, #dad4c4 45%, #c9c0aa);
   box-shadow: 0 0 0 1.5px #8b8574, 0 2px 3px rgba(20, 20, 50, 0.4);
 }
 
@@ -3311,13 +3342,13 @@ body:has(.aftermath-bar) {
   --size: var(--on-desk);
   display: block;
   line-height: 0;
-  rotate: var(--turn);
+  rotate: calc(var(--turn) + var(--askew));
 }
 
 .paper > :is(.sticker, .ink-seal) {
   position: absolute;
-  right: 12px;
-  bottom: 14px;
+  right: calc(10px + var(--across, 0) * 100%);
+  bottom: calc(10px + var(--up, 0) * 58px);
 }
 
 .paper > .ink-seal {
@@ -3352,7 +3383,7 @@ body:has(.aftermath-bar) {
 .paper--policy > .foil-strip {
   position: absolute;
   top: 0;
-  right: 18px;
+  right: calc(10px + var(--up) * 20px);
   bottom: 0;
 }
 
@@ -3373,7 +3404,7 @@ body:has(.aftermath-bar) {
 }
 
 .paper--log > .sticker {
-  right: 28px;
+  right: calc(27px + var(--across) * 80%);
 }
 
 /* A blueprint */
@@ -3433,8 +3464,8 @@ body:has(.aftermath-bar) {
 }
 
 .paper--certificate > .sticker {
-  right: 18px;
-  bottom: 20px;
+  right: calc(14px + var(--across) * 30%);
+  bottom: calc(14px + var(--up) * 26px);
 }
 
 /* A page of a ledger */
@@ -4285,21 +4316,11 @@ body:has(.aftermath-bar) {
   padding-right: 122px;
 }
 
-.policy-foil {
+.sheet--policy .foil-strip {
   position: absolute;
   top: 0;
   right: 22px;
   bottom: 0;
-  overflow: hidden;
-  background: linear-gradient(90deg, #aab2c3, #dfe5ee 45%, #9aa3b6);
-}
-
-/* Every length catches the light at its own angle, so the joints fade into the plain foil behind. */
-.policy-foil .foil-strip {
-  height: 44rem;
-  box-shadow: none;
-  -webkit-mask: linear-gradient(transparent, #000 5rem calc(100% - 5rem), transparent);
-  mask: linear-gradient(transparent, #000 5rem calc(100% - 5rem), transparent);
 }
 
 .sheet--policy section > h3 {
@@ -5057,7 +5078,7 @@ body:has(.aftermath-bar) {
   .sheet--policy {
     background-image: linear-gradient(90deg, var(--trim) 12px, rgba(20, 10, 40, 0.4) 12px, transparent 18px), var(--paper-light), var(--paper-grain-light);
   }
-  .policy-foil {
+  .sheet--policy .foil-strip {
     right: 6px;
   }
   .sheet--policy section > .sheet-prose {
