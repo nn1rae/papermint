@@ -57,7 +57,7 @@ const hang = (a: Point, b: Point) => {
 const PIN_HEAD = (
   <radialGradient id="pin-head" cx=".35" cy=".3" r=".78">
     <stop offset="0" stopColor="#cfc7ff" />
-    <stop offset=".45" stopColor="#5746d6" />
+    <stop offset=".45" stopColor="#4a3ac0" />
     <stop offset="1" stopColor="#2c2090" />
   </radialGradient>
 );

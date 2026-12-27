@@ -129,10 +129,10 @@ export const ReactiveWorldLayer: React.FC = () => {
 
   useEffect(() => {
     const palettes: Record<BurstKind, string[]> = {
-      pin: ['#8f80ff', '#5746d6', '#f1ead8', '#c9c2ff'],
+      pin: ['#8f80ff', '#4a3ac0', '#f1ead8', '#c9c2ff'],
       leaf: ['#e3cb96', '#a37d3e', '#f1ead8', '#c99f58'],
       tea: ['#f1ead8', '#dfe3ea', '#c9c2ff', '#dcd4c1'],
-      spark: ['#e3cb96', '#8f80ff', '#f1ead8', '#5746d6'],
+      spark: ['#e3cb96', '#8f80ff', '#f1ead8', '#4a3ac0'],
     };
 
     const onBurst = (evt: Event) => {
