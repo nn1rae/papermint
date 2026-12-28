@@ -1,9 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
-import { CASE_04 } from '../../case/case04';
-import { CASE_10 } from '../../case/case10';
-import { SHORT_04 } from '../../case/short04';
-import { SHORT_09 } from '../../case/short09';
+import { CASE_03 } from '../../case/case03';
+import { CASE_12 } from '../../case/case12';
+import { SHORT_08 } from '../../case/short08';
+import { SHORT_12 } from '../../case/short12';
 import { readAftermath } from '../../src/engine/aftermath';
 import { CASE_RESULTS_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
@@ -11,7 +11,7 @@ import { decodeCaseSolution } from '../../src/engine/codec';
 import { chooseVerdict, fileReport, leaveCase, readScore, startWork } from './play';
 
 // The newest row only. Unit tests file every answer on every route for the whole pool.
-const ROW = [SHORT_09, CASE_10, SHORT_04, CASE_04];
+const ROW = [SHORT_12, CASE_03, SHORT_08, CASE_12];
 const tally = { heldUp: 0, total: 0 };
 const base: CaseResult = {
   score: 61, caught: 0, totalFindings: 1, wronglyAccused: 0,
