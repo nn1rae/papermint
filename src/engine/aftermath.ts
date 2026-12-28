@@ -1,13 +1,13 @@
 import { loadCaseResults, loadCompletedCaseIds, saveCaseResult, saveCaseResults, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
 import type { CaseSummary } from './caseSummary';
-import type { AftermathEnding, Confidence, RemediationReview, ReviewProgress, VerdictChoice } from './types';
+import type { AftermathEnding, Confidence, EvidenceQuestion, ReviewProgress, VerdictChoice } from './types';
 
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
 
-export interface ClientReview extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies'> {
-  request: string;
+export interface ClientReview extends Pick<EvidenceQuestion, 'request' | 'claim' | 'evidence' | 'replies'> {
+  actions?: EvidenceQuestion['actions'];
   conditions?: string[];
   conditionNote?: string;
   progress?: ReviewProgress;
@@ -26,10 +26,23 @@ export interface AftermathNews extends AftermathEnding {
 export function readAftermath(caseDef: CaseSummary, result?: CaseResult): AftermathNews | null {
   // Results saved before aftermaths existed have no verdict.
   if (!result?.verdict || !caseDef.encodedAftermath) return null;
-  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedAftermath);
+  const { aftermath, clauses, enquiry } = decodeCaseSolution(caseDef.encodedAftermath);
+  const conditional = result.verdict === 'approve_with_conditions';
+  const picks = conditional ? result.clauseIds : undefined;
+  const history = (options: EvidenceQuestion['conditions']) => ({
+    conditions: picks?.flatMap((id) => options?.find((c) => c.id === id)?.text ?? []),
+    conditionNote: conditional ? result.conditionNote : undefined,
+    progress: result.review,
+  });
+  if (enquiry) {
+    const letter = enquiry[result.verdict];
+    if (!letter) return null;
+    const { question, ...ending } = letter;
+    if (!question) return ending;
+    return { ...ending, review: { ...question, ...history(question.conditions) } };
+  }
   if (!aftermath) return null;
   const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
-  const picks = result.verdict === 'approve_with_conditions' ? result.clauseIds : undefined;
   const covered = picks && Boolean(clauses?.some(
     (c) => c.findingId === aftermath.findingId && picks.includes(c.clauseId)
   ));
@@ -54,9 +67,7 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
       claim: review.claim,
       evidence: review.evidence,
       replies: review.replies,
-      conditions: picks?.flatMap((id) => review.conditions?.find((c) => c.id === id)?.text ?? []),
-      conditionNote: result.verdict === 'approve_with_conditions' ? result.conditionNote : undefined,
-      progress: result.review,
+      ...history(review.conditions),
     };
   }
   return news;

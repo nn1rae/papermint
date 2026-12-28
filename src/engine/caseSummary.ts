@@ -20,12 +20,13 @@ export type CaseSummary = Pick<CaseDefinition, (typeof SUMMARY_FIELDS)[number]> 
 };
 
 export function summariseCase(caseDef: CaseDefinition): CaseSummary {
-  const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedSolution);
+  const { aftermath, clauses, enquiry } = decodeCaseSolution(caseDef.encodedSolution);
   if (aftermath?.review) aftermath.review.conditions = caseDef.clauses;
+  const question = enquiry?.approve_with_conditions.question;
+  if (question) question.conditions = caseDef.clauses;
   return {
     ...(Object.fromEntries(SUMMARY_FIELDS.map((field) => [field, caseDef[field]])) as unknown as CaseSummary),
-    encodedAftermath:
-      aftermath &&
+    encodedAftermath: enquiry ? encodeCaseSolution({ enquiry }) : aftermath &&
       encodeCaseSolution({
         aftermath,
         clauses: clauses?.filter((c) => c.findingId === aftermath.findingId),

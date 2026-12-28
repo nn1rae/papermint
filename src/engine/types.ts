@@ -518,6 +518,8 @@ export interface RemediationReview {
 export interface EvidenceQuestion extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies'> {
   request: string;
   actions: Record<ReviewDecision, string>;
+  /** Added only to the conditional letter when building the drawer summary. */
+  conditions?: StatementOption[];
 }
 
 /** Conditional letters must make sense even if the original terms were never recorded. */

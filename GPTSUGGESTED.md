@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2b · Route independent letters |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2c · Review keyboard focus |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.2a complete** — Local commit subject `Validate independent client evidence questions` on `codex/gpt-suggested`, baseline `2edbcfe`. 2A.1a–h passed final delivery, backlog, route audit (34 cases, 33 letters, 2 reviews), priority, Later, replay navigation, reload, stale tabs and interrupted writes.
-- **Checks passed** — Build, focused ESLint and 12 cleanSupplier/remediation tests. Optional encoded enquiry requires three verdict letters and at least one complete evidence question with two actions. Ambiguous mail fails validation and existing finding and clause checks still apply. No published cases changed.
-- **Next batch · 2A.2b** — Route enquiry through the encoded summary and inbox reader for each first verdict. Test unknown terms and absence of fault claims. Stop before review UI or saving changes.
-- **Remaining** — 2A.2 still needs routing, honest labels, filing and browser checks. Then 2A.3–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.2b complete** — Local commit subject `Route independent client enquiries through the inbox` on `codex/gpt-suggested`, baseline `19d54e8`. 2A.1a–h passed final delivery, backlog, route audit (34 cases, 33 letters, 2 reviews), priority, Later, replay navigation, reload, stale tabs and interrupted writes.
+- **Checks passed** — 2A.2a validated the new enquiry format. 2A.2b routed encoded summaries by verdict, preserving unknown terms and separate notes. Build (large chunk warning, opening JS +0.08 kB gzip), focused ESLint and 13 unit tests passed. Synthetic enquiry only, no published case changes. Existing Chrome pilots at emulated 320 × 568 and 1280 × 720 passed together on rerun.
+- **Next batch · 2A.2c** — Investigate the intermittent desktop keyboard failure in remediation.spec.ts (optional review survives). On the first run Space on the second citation folded the review and File review disappeared at line 127. Isolated and paired reruns passed unchanged. Check deferred showReview focus in Remediation.tsx with a deterministic regression. Stop after this issue.
+- **Remaining** — 2A.2 remains open for keyboard focus, enquiry-specific actions and wording, saving including rejection, and browser checks. Then 2A.3–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 

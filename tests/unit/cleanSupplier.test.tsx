@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { CommitteeReview } from '../../src/components/CommitteeReview';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
+import { claimAftermath, readAftermath, readInbox } from '../../src/engine/aftermath';
+import { summariseCase } from '../../src/engine/caseSummary';
 import { noteAbout } from '../../src/engine/career';
-import { loadCaseResults, recordFirstResult } from '../../src/engine/caseSelector';
+import { loadCaseResults, recordFirstResult, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { createInitialGameState } from '../../src/engine/storage';
@@ -74,6 +76,50 @@ const enquiry: ClientEnquiry = {
 };
 
 describe('Clean supplier', () => {
+  it('delivers the original verdict’s enquiry without inferring a fault or signed terms', () => {
+    const summary = summariseCase(withSolution({ enquiry: {
+      ...enquiry,
+      approve_with_conditions: { ...letter, subject: 'Conditional', question },
+      reject: { ...letter, subject: 'Rejected' },
+    } }));
+    expect(summary.encodedAftermath).toMatch(/^dd1:/);
+    expect(decodeCaseSolution(summary.encodedAftermath!).findings).toBeUndefined();
+    const tally = { heldUp: 0, total: 0 };
+    const result: CaseResult = {
+      score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0, raised: [],
+      confidence: { hunch: tally, likely: tally, certain: tally },
+    };
+    const read = (patch: Partial<CaseResult>) => readAftermath(summary, { ...result, ...patch });
+    expect(read({})).toBeNull();
+    expect(read({ verdict: 'reject' })).toEqual({ ...letter, subject: 'Rejected' });
+    const approved = read({ verdict: 'approve', clauseIds: [CLAUSES[0].id], conditionNote: 'Note' });
+    expect(approved?.review?.actions).toEqual(question.actions);
+    expect(approved?.review?.conditions).toBeUndefined();
+    expect(approved?.review?.conditionNote).toBeUndefined();
+    const conditional = { verdict: 'approve_with_conditions' as const, conditionNote: 'Note' };
+    expect(read(conditional)?.review?.conditions).toBeUndefined();
+    expect(read({ ...conditional, clauseIds: [] })?.review?.conditions).toEqual([]);
+
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    try {
+      saveCaseResult(summary.id, { ...result, ...conditional, clauseIds: ['unknown', CLAUSES[1].id] });
+      expect(claimAftermath([summary], 'another')).toBe(summary.id);
+      const [mail] = readInbox([summary]);
+      expect(mail.news).toMatchObject({
+        subject: 'Conditional',
+        review: { ...question, conditions: [CLAUSES[1].text], conditionNote: 'Note' },
+      });
+      expect(mail.news.raised).toBeUndefined();
+      expect(mail.news.covered).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('validates an independent evidence question without weakening finding-based checks', () => {
     expect(validateCase(withSolution({ enquiry })).errors).toEqual([]);
     const invalid = (patch: Partial<ClientEnquiry>) =>

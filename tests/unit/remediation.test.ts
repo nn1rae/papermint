@@ -47,10 +47,17 @@ describe('Client email routes', () => {
     expect(cases.filter((c) => c.encodedAftermath).length).toBeGreaterThanOrEqual(33);
     for (const source of CASE_POOL) {
       const summary = cases.find((c) => c.id === source.id)!;
-      const { aftermath, clauses } = decodeCaseSolution(source.encodedSolution);
+      const { aftermath, clauses, enquiry } = decodeCaseSolution(source.encodedSolution);
       const read = (patch: Partial<CaseResult>) => readAftermath(summary, { ...result, ...patch });
       expect(readAftermath(summary)).toBeNull();
       expect(read({ verdict: undefined })).toBeNull();
+      if (enquiry) {
+        for (const verdict of ['approve', 'reject', 'approve_with_conditions'] as const) {
+          const { subject, body } = enquiry[verdict];
+          expect(read({ verdict })).toMatchObject({ subject, body });
+        }
+        continue;
+      }
       if (!aftermath) {
         expect(summary.encodedAftermath).toBeUndefined();
         for (const verdict of ['approve', 'reject', 'approve_with_conditions'] as const) {
