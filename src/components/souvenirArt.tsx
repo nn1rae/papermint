@@ -1354,4 +1354,69 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'whinshaw-spokeward-2028': {
+    name: 'The 4G failover router from Whinshaw Depot',
+    sound: 'spark',
+    line: 'The green light blinks from fibre to standby. At 03:18 the encrypted bundle slips home to the safe, and nobody wakes Nora.',
+    size: [84, 78],
+    art: (
+      <>
+        <path d="M18 40V10M66 40V10" stroke="#27302d" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="18" cy="9" r="3.5" fill="#5d6a66" />
+        <circle cx="66" cy="9" r="3.5" fill="#5d6a66" />
+        <Shown>
+          <path d="M11 6c-3 2-3 6 0 8M25 6c3 2 3 6 0 8M59 6c-3 2-3 6 0 8M73 6c3 2 3 6 0 8" stroke="#3cffd0" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M22-6h40v24H22z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.6" />
+          <Lettering x={42} y={5} size={7.5} fill="#125943">SIM-02</Lettering>
+          <Lettering x={42} y={14} size={7} fill="#2a35a0">03:18 OK</Lettering>
+        </Shown>
+        <path d="M6 38h72v34H6z" fill="#3f4a55" />
+        <path d="M6 38h10v34H6z" fill="#74818f" />
+        <path d="M70 38h8v34h-8z" fill="#232b33" />
+        <path d="M14 45h56v12H14z" fill="#121615" />
+        <Gone>
+          <circle cx="24" cy="51" r="3" fill="#ff8a5c" />
+          <circle cx="36" cy="51" r="3" fill="#5d6a66" />
+          <circle cx="48" cy="51" r="3" fill="#5d6a66" />
+        </Gone>
+        <Shown>
+          <circle cx="24" cy="51" r="3" fill="#5d6a66" />
+          <circle cx="36" cy="51" r="3" fill="#3cffd0" />
+          <circle cx="48" cy="51" r="3" fill="#ffd95a" />
+        </Shown>
+        <path d="M16 61h52v8H16z" fill="#fbf8f1" />
+        <Lettering x={42} y={67.5} size={7.5} fill="#121615">198.51.100.44</Lettering>
+      </>
+    ),
+  },
+  'oatshaw-cofferwick-2028': {
+    name: 'Mr Marmot’s passbook from Oatshaw Credit Union',
+    sound: 'wood',
+    line: 'Inside the front cover it says £9,999 and “UAT-SEED-14”. Tucked behind the blotting paper are four thousand Class B votes nobody mentioned.',
+    size: [74, 86],
+    art: (
+      <>
+        <Shown>
+          <g transform="translate(4 -8) rotate(6 37 12)">
+            <path d="M10 0h54v28H10z" fill="#fff0c9" stroke="#c1121f" strokeWidth="1.6" />
+            <Lettering x={37} y={11} size={7.5} fill="#a80f1b">CLASS B</Lettering>
+            <Lettering x={37} y={21} size={8} fill="#121615">80% VOTES</Lettering>
+          </g>
+        </Shown>
+        <path d="M8 14h58v70H8z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.5" />
+        <Lettering x={41} y={36} size={8.5} fill="#125943">£9,999</Lettering>
+        <Lettering x={41} y={49} size={7} fill="#3f4a55">MARMOT</Lettering>
+        <Lettering x={41} y={62} size={6.5} fill="#2a35a0">UAT-14</Lettering>
+        <Part open="scaleX(-0.24)" at="8px 49px">
+          <path d="M8 14h58v70H8z" fill="#189370" />
+          <path d="M8 14h8v70H8z" fill="#0f664d" />
+          <path d="M16 14h50v3H19v67h-3z" fill="#5fc27c" />
+          <path d="M22 28h36v20H22z" fill="#fbf8f1" />
+          <Lettering x={40} y={37} size={6.5} fill="#121615">OATSHAW</Lettering>
+          <Lettering x={40} y={45} size={6} fill="#189370">000014</Lettering>
+          <path d="M24 58h32v3H24zM28 66h24v3H28z" fill="#ffd95a" />
+        </Part>
+      </>
+    ),
+  },
 };

@@ -47,4 +47,6 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./short20').then((m) => m.SHORT_20),
   () => import('./short21').then((m) => m.SHORT_21),
   () => import('./short22').then((m) => m.SHORT_22),
+  () => import('./short23').then((m) => m.SHORT_23),
+  () => import('./short24').then((m) => m.SHORT_24),
 ];

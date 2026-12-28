@@ -324,9 +324,148 @@ const talkingPouchGrains = grainsFor({
   paper: [(_, y) => y * 0.92],
 });
 
+/** A blood-bike courier pannier box on a rain-streaked depot bench beside a twin-antenna 4G failover router. */
+const pannierBody = 'M30 62H168V186H30z';
+const routerBody = 'M190 132H272V186H190z';
+const rainStreaks = [24, 52, 80, 114, 148, 186, 224, 260]
+  .map((x, i) => `M${x} ${8 + (i % 3) * 14}L${x - 14} ${52 + (i % 3) * 16}`)
+  .join('');
+
+const depotRelay = [
+  SOFT,
+  ground(64),
+  glow(142, 92, 160, 118, 0.48),
+  dim(268, 198, 116, 98, 0.56),
+  // Night depot window with rain streaks behind
+  flat('M16 14H280V146H16z', 54, 'class="stone"'),
+  wash('soft5', [['M16 96H280V146H16z', 0.45]], [['M42 22H184V90H42z', 0.35]]),
+  bare(rainStreaks, 0.45),
+  cutLine('M16 14H280V146H16zM148 14V146', 2.4),
+  // Wooden Mill Lane depot bench
+  cut('M-16 148H312V228H-16z'),
+  flat('M-16 150H312V228H-16z', 158, 'class="wood"'),
+  wash('soft5', [['M-16 184H312V228H-16z', 0.52], ['M28 182H172V200H28z', 0.65], ['M188 182H276V198H188z', 0.62]]),
+  cutLine('M-16 184H312M-16 208H312', 1.4),
+  // Twin stubby 4G failover router antennae rising on the right
+  cutLine('M206 132V74M256 132V74', 5.2),
+  bare('M206 132V74M256 132V74', 0.72),
+  cut('M201 70a5 5 0 1 0 10 0a5 5 0 1 0 -10 0zM251 70a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z'),
+  // Standby 4G failover router box
+  cut('M187 129H275V189H187z'),
+  `<clipPath id="router-clip"><path d="${routerBody}"/></clipPath>`,
+  '<g clip-path="url(#router-clip)">',
+  flat(routerBody, 174, 'class="metal"'),
+  wash('soft5', [['M242 132H272V186H242z', 0.54]], [['M192 134H224V162H192z', 0.65]]),
+  cut('M198 144H264V164H198z'),
+  flat('M200 146H262V162H200z', 52, 'class="stone"'),
+  bare('M208 154a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM222 154a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM236 154a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z', 0.92),
+  numerals(231, 179, 10.5, 'SIM-02', 26),
+  '</g>',
+  cutLine(routerBody, 2.2),
+  // Motorcycle medical courier pannier box on the left
+  cut('M27 59H171V189H27z'),
+  `<clipPath id="pannier-clip"><path d="${pannierBody}"/></clipPath>`,
+  '<g clip-path="url(#pannier-clip)">',
+  flat(pannierBody, 214, 'class="metal"'),
+  wash('soft5', [['M132 62H168V186H132z', 0.56], ['M30 164H168V186H30z', 0.42]], [['M34 66H94V146H34z', 0.68]]),
+  // Reflective high-vis chequer band across the lid
+  flat('M30 62H168V92H30z', 184, 'class="cloth"'),
+  cut('M36 68H54V84H36zM72 68H90V84H72zM108 68H126V84H108zM144 68H162V84H144z'),
+  cutLine('M30 92H168', 2.4),
+  // Steel clasp latches
+  cut('M54 86H68V104H54zM130 86H144V104H130z'),
+  flat('M56 88H66V102H56zM132 88H142V102H132z', 238, 'class="metal"'),
+  // Stencilled relay plate on the front of the box
+  cut('M48 116H150V164H48z'),
+  flat('M50 118H148V162H50z', 246, 'class="paper"'),
+  numerals(99, 137, 13, '03:18', 24),
+  numerals(99, 154, 11, '214', 28),
+  '</g>',
+  cutLine(pannierBody, 2.4),
+  // Carry handle atop the pannier
+  cutLine('M74 60V46H124V60', 4.6),
+  bare('M74 60V46H124V60', 0.7),
+].join('');
+
+const depotRelayGrains = grainsFor({
+  metal: [(x, y) => y + 0.008 * (x - 99) ** 2, (x) => (x - 99) * 0.9],
+  wood: [(_, y) => y * 0.92, (x, y) => x + 2.2 * Math.sin(y / 12)],
+  stone: [(_, y) => y * 0.95, (x) => x * 0.95],
+  cloth: [(x, y) => (x + y) * 0.8],
+  paper: [(_, y) => y * 0.9],
+});
+
+/** A credit-union passbook open beside an embossed Class B share certificate and brass boiler dial. */
+const passbookLeft = 'M26 78H106V190H26z';
+const passbookRight = 'M106 78H186V190H106z';
+const boilerTicks = [195, 225, 255, 285, 315, 345]
+  .map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    return `M${(242 + Math.cos(a) * 16).toFixed(1)} ${(80 + Math.sin(a) * 16).toFixed(1)}L${(242 + Math.cos(a) * 23).toFixed(1)} ${(80 + Math.sin(a) * 23).toFixed(1)}`;
+  })
+  .join('');
+
+const creditPassbook = [
+  SOFT,
+  ground(198),
+  glow(118, 84, 164, 120, 0.58),
+  dim(264, 198, 120, 96, 0.54),
+  // Counter wood behind and beneath
+  flat('M0 152H296V226H0z', 162, 'class="wood"'),
+  wash('soft5', [['M0 186H296V226H0z', 0.48], ['M22 186H192V204H22z', 0.65], ['M202 184H280V200H202z', 0.58]]),
+  cutLine('M0 152H296M0 186H296', 1.5),
+  // Folded embossed Class B share certificate standing behind the passbook
+  '<g transform="translate(132 54) rotate(-5)">',
+  cut('M-64 -34H64V34H-64z'),
+  flat('M-62 -32H62V32H-62z', 242, 'class="paper"'),
+  cutLine('M-56 -26H56V26H-56z', 1.2),
+  numerals(0, -4, 12, 'CLASS B', 28),
+  numerals(0, 14, 11.5, '4,000', 28),
+  '</g>',
+  // Brass boiler pressure dial standing on the right
+  cut('M236 112H248V188H236z'),
+  flat('M238 114H246V186H238z', 176, 'class="metal"'),
+  cut('M220 182H264V192H220z'),
+  flat('M222 184H262V190H222z', 152, 'class="metal"'),
+  cut('M242 46a34 34 0 1 0 0 68a34 34 0 1 0 0 -68z'),
+  flat('M242 48a32 32 0 1 0 0 64a32 32 0 1 0 0 -64z', 184, 'class="metal"'),
+  cut('M242 54a26 26 0 1 0 0 52a26 26 0 1 0 0 -52z'),
+  flat('M242 55.5a24.5 24.5 0 1 0 0 49a24.5 24.5 0 1 0 0 -49z', 248, 'class="paper"'),
+  cutLine(boilerTicks, 1.5),
+  cutLine('M242 80L258 68', 2.4),
+  cut('M242 76.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0 -7z'),
+  // Open cloth-bound credit-union passbook on the left
+  cut('M22 74H190V194H22z'),
+  flat('M24 76H188V192H24z', 112, 'class="cloth"'),
+  flat(passbookLeft, 244, 'class="paper"'),
+  flat(passbookRight, 236, 'class="paper"'),
+  wash('soft2', [['M98 78H114V190H98z', 0.42], ['M156 78H186V190H156z', 0.25]]),
+  cutLine('M106 76V192', 2.2),
+  // Left page: account holder header & ruled lines
+  numerals(66, 102, 10.5, '000014', 26),
+  cutLine('M34 114H98M34 128H98M34 142H98M34 156H98M34 170H84', 1.2),
+  // Right page: £9,999 ledger column and stamp
+  numerals(146, 102, 11.5, '9,999', 26),
+  cutLine('M114 114H178M114 128H178M114 142H178', 1.2),
+  '<g transform="translate(146 164) rotate(-8)">',
+  cut('M-26 -11H26V11H-26z'),
+  flat('M-24.5 -9.5H24.5V9.5H-24.5z', 248, 'class="paper"'),
+  numerals(0, 4, 9.5, 'UAT-14', 28),
+  '</g>',
+].join('');
+
+const creditPassbookGrains = grainsFor({
+  wood: [(_, y) => y * 0.92, (x, y) => x + 2 * Math.sin(y / 11)],
+  metal: [(x, y) => y + 0.008 * (x - 242) ** 2, (x) => (x - 242) * 0.9],
+  cloth: [(x, y) => (x + y) * 0.8],
+  paper: [(_, y) => y * 0.9],
+});
+
 export const COVERS: Record<string, Cover> = {
   'bellstock-pullcord-2028': { art: belfryBell, piece: [92, 64, 114, 44, -2], grains: belfryGrains },
   'cobbletrack-laneslip-2028': { art: greenhouseBooks, piece: [88, 72, 118, 42, 2], grains: greenhouseGrains },
   'cisternwick-weirtally-2028': { art: plantRoomCabinet, piece: [86, 62, 116, 44, -2], grains: plantRoomGrains },
   'brimwick-pouchtally-2028': { art: talkingPouch, piece: [84, 68, 120, 44, 2], grains: talkingPouchGrains },
+  'whinshaw-spokeward-2028': { art: depotRelay, piece: [86, 66, 118, 44, -2], grains: depotRelayGrains },
+  'oatshaw-cofferwick-2028': { art: creditPassbook, piece: [88, 70, 116, 44, 2], grains: creditPassbookGrains },
 };

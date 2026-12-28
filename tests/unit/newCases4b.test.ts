@@ -3,6 +3,8 @@ import { SHORT_19 } from '../../case/short19';
 import { SHORT_20 } from '../../case/short20';
 import { SHORT_21 } from '../../case/short21';
 import { SHORT_22 } from '../../case/short22';
+import { SHORT_23 } from '../../case/short23';
+import { SHORT_24 } from '../../case/short24';
 import { COVERS } from '../../src/components/covers';
 import { SOUVENIRS } from '../../src/components/souvenirArt';
 import { readAftermath } from '../../src/engine/aftermath';
@@ -17,6 +19,7 @@ import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } f
 const PAIRS_4B: readonly { label: string; cases: readonly [CaseDefinition, CaseDefinition] }[] = [
   { label: 'Task 4B.1 pair', cases: [SHORT_19, SHORT_20] },
   { label: 'Task 4B.2 pair', cases: [SHORT_21, SHORT_22] },
+  { label: 'Task 4B.3 pair', cases: [SHORT_23, SHORT_24] },
 ];
 
 const submit = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission => ({
@@ -178,5 +181,26 @@ describe('Task 4B.2 evidence variety', () => {
       expect(kinds4b1.has(kind)).toBe(false);
       expect(kinds4b2.has(kind)).toBe(true);
     }
+  });
+});
+
+describe('Task 4B.3 six-case quick-pool balance and variety', () => {
+  it('delivers >=3 sound suppliers, >=2 strong rejections, non-alternating verdicts, brief format and FOCI risk', () => {
+    const six = [SHORT_19, SHORT_20, SHORT_21, SHORT_22, SHORT_23, SHORT_24];
+    const solutions = six.map((c) => decodeCaseSolution(c.encodedSolution));
+    const verdicts = solutions.map((s) => s.verdict.recommended);
+    const soundCount = solutions.filter((s) => s.findings.length === 0).length;
+    const rejectCount = solutions.filter((s) => s.verdict.recommended === 'reject').length;
+
+    expect(soundCount).toBeGreaterThanOrEqual(3);
+    expect(rejectCount).toBeGreaterThanOrEqual(2);
+    // Verdicts must not strictly alternate across the six new quick cases.
+    const strictlyAlternates = verdicts.every((v, i) => i === 0 || v !== verdicts[i - 1]);
+    expect(strictlyAlternates).toBe(false);
+
+    // 4B.3 introduces the brief format and the first FOCI finding in the short-case pool.
+    expect(SHORT_23.documents.some((d) => d.kind === 'brief')).toBe(true);
+    const s24 = decodeCaseSolution(SHORT_24.encodedSolution);
+    expect(s24.findings.some((f) => f.nist1326Area === 'foci')).toBe(true);
   });
 });
