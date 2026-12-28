@@ -3,7 +3,7 @@ import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import type { CaseDefinition, CaseSolution } from './types';
+import type { CaseDefinition, CaseSolution, ClientEnquiry } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -19,6 +19,30 @@ export interface CaseValidationResult {
   spareSlotsOnOptimalRoute: number;
   findingChecks: FindingValidationSummary[];
   errors: string[];
+}
+
+function validEnquiry(enquiry: ClientEnquiry): boolean {
+  const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+  let hasQuestion = false;
+  for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
+    const letter = enquiry?.[verdict];
+    if (!filled(letter?.subject) || !Array.isArray(letter?.body) ||
+        !letter.body.length || !letter.body.every(filled)) return false;
+    const q = letter.question;
+    if (q === undefined) continue;
+    if (!filled(q?.request) || !filled(q?.claim)) return false;
+    for (const decision of ['close', 'more'] as const) {
+      if (!filled(q.actions?.[decision]) || !filled(q.replies?.[decision])) return false;
+    }
+    if (q.actions.close.trim() === q.actions.more.trim()) return false;
+    if (Object.keys(q.evidence ?? {}).length !== 3) return false;
+    for (const id of ['A', 'B', 'C'] as const) {
+      const record = q.evidence[id];
+      if (!filled(record?.source) || !filled(record?.text) || !filled(record?.feedback)) return false;
+    }
+    hasQuestion = true;
+  }
+  return hasQuestion;
 }
 
 const SUSPICIOUS_ID_TOKEN =
@@ -244,6 +268,11 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     !solution.findings.some((f) => f.id === solution.aftermath?.findingId)
   ) {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
+  }
+
+  if (solution.enquiry !== undefined) {
+    if (solution.aftermath) errors.push('CLIENT_MAIL_AMBIGUOUS');
+    if (!validEnquiry(solution.enquiry)) errors.push('CLIENT_ENQUIRY_INVALID');
   }
 
   // A clean supplier has no findings, so approval must be right and conditions arguable.

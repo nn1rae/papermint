@@ -514,6 +514,15 @@ export interface RemediationReview {
   conditions?: StatementOption[];
 }
 
+/** A new question about the client's next step, independent of any original finding. */
+export interface EvidenceQuestion extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies'> {
+  request: string;
+  actions: Record<ReviewDecision, string>;
+}
+
+/** Conditional letters must make sense even if the original terms were never recorded. */
+export type ClientEnquiry = Record<VerdictChoice, AftermathEnding & { question?: EvidenceQuestion }>;
+
 /** An email about this case that arrives while the player works on a later one. */
 export interface CaseAftermath {
   /** The finding behind what went wrong. */
@@ -540,6 +549,7 @@ export interface CaseSolution {
   };
   clauses?: SolutionClause[];
   aftermath?: CaseAftermath;
+  enquiry?: ClientEnquiry;
 }
 
 /* ---------- Player Runtime & Persistence Types ---------- */

@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2a · Validate independent follow-ups |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2b · Route independent letters |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1h complete** — Local commit subject `Verify completed drawer recovery after refused writes` on `codex/gpt-suggested`, baseline `c640331`. 2A.1a–h passed final delivery, backlog, route audit (34 cases, 33 letters, 2 reviews), priority, Later, replay navigation, reload, stale tabs and interrupted writes.
-- **Checks passed** — Build, focused ESLint and 6 Chrome delivery tests at 360 × 800 touch emulation and 1280 × 800. A blocked drawer write showed no new letter, reload after recovery restored it once and retained read receipts.
-- **Next batch · 2A.2a** — Add a distinct encoded solution type and validation for a follow-up independent of a finding. Cover missing evidence and preserve existing clause checks. Stop before routing.
-- **Remaining** — 2A.2 remains open. Then 2A.3–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.2a complete** — Local commit subject `Validate independent client evidence questions` on `codex/gpt-suggested`, baseline `2edbcfe`. 2A.1a–h passed final delivery, backlog, route audit (34 cases, 33 letters, 2 reviews), priority, Later, replay navigation, reload, stale tabs and interrupted writes.
+- **Checks passed** — Build, focused ESLint and 12 cleanSupplier/remediation tests. Optional encoded enquiry requires three verdict letters and at least one complete evidence question with two actions. Ambiguous mail fails validation and existing finding and clause checks still apply. No published cases changed.
+- **Next batch · 2A.2b** — Route enquiry through the encoded summary and inbox reader for each first verdict. Test unknown terms and absence of fault claims. Stop before review UI or saving changes.
+- **Remaining** — 2A.2 still needs routing, honest labels, filing and browser checks. Then 2A.3–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 

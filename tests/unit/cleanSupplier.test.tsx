@@ -12,6 +12,7 @@ import { createInitialGameState } from '../../src/engine/storage';
 import type {
   CaseDefinition,
   CaseSolution,
+  ClientEnquiry,
   PlayerFinding,
   PlayerSubmission,
   VerdictChoice,
@@ -57,7 +58,45 @@ const file = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission =>
 const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
   evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
 
+// Structural placeholders only. No published evidence or outcomes.
+const letter = { subject: 'Subject', body: ['Paragraph'] };
+const record = (id: string) => ({ source: id, text: id, feedback: id });
+const question = {
+  request: 'Request', claim: 'Claim',
+  evidence: { A: record('A'), B: record('B'), C: record('C') },
+  actions: { close: 'Action 1', more: 'Action 2' },
+  replies: { close: 'Reply 1', more: 'Reply 2' },
+};
+const enquiry: ClientEnquiry = {
+  approve: { ...letter, question },
+  approve_with_conditions: letter,
+  reject: letter,
+};
+
 describe('Clean supplier', () => {
+  it('validates an independent evidence question without weakening finding-based checks', () => {
+    expect(validateCase(withSolution({ enquiry })).errors).toEqual([]);
+    const invalid = (patch: Partial<ClientEnquiry>) =>
+      expect(validateCase(withSolution({ enquiry: { ...enquiry, ...patch } })).errors)
+        .toContain('CLIENT_ENQUIRY_INVALID');
+    invalid({ reject: undefined });
+    invalid({ approve_with_conditions: { ...letter, body: [] } });
+    invalid({ approve: letter });
+    for (const change of [
+      { request: '  ' },
+      { evidence: { ...question.evidence, B: { ...record('B'), feedback: '' } } },
+      { actions: { ...question.actions, more: question.actions.close } },
+      { replies: { ...question.replies, close: '' } },
+    ]) invalid({ approve: { ...letter, question: { ...question, ...change } } });
+
+    const aftermath = {
+      findingId: 'missing', approve: letter, conditionsRaised: letter, conditionsMissed: letter, reject: letter,
+    };
+    expect(validateCase(withSolution({ enquiry, aftermath })).errors).toEqual(expect.arrayContaining([
+      'CLIENT_MAIL_AMBIGUOUS', 'AFTERMATH_FINDING_UNKNOWN', 'AFTERMATH_WITHOUT_CLAUSE',
+    ]));
+  });
+
   it('pays in full for approving with no findings, and most of it for conditions', () => {
     expect(grade(file('approve'))).toMatchObject({ normalizedScore: 100, missed: [] });
     // Neither the limit for catching nothing nor the unneeded clauses punish an arguable verdict.
