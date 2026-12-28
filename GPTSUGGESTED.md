@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1b · Outstanding post in completed careers |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1c · Audit original email routes |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1a complete** — Local commit subject `Deliver the final client's email with the first report` on `codex/gpt-suggested`, baseline `f21932e`. When all other cases are complete, save the final client's eligible email unread with the first result. Normal queue unchanged. 34 cases, 33 email routes, 2 reviews.
-- **Checks passed** — npm run build (large chunk warning), 8 unit tests in savedProgress and remediation, 2 Chrome remediation tests filtered by `final client` at 1280 × 720 and emulated touch 320 × 568. Seeded 33 completion IDs, filed the last report, opened unread mail without replay and checked read state after reload.
-- **Next batch · 2A.1b** — Reproduce a previously completed career with untold mail in saved results. Deliver outstanding post on returning to the drawer without starting a replay. Check that existing read receipts survive. Stop there.
-- **Remaining** — Keep 2A.1 open for the route audit, queue and interruption checks. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.1b complete** — Local commit subject `Recover outstanding client mail in completed careers` on `codex/gpt-suggested`, baseline `49c784c` (2A.1a final report delivery). The drawer now saves all eligible outstanding letters in one write when every playable ID is complete.
+- **Checks passed** — Old build showed 1 of 3 letters. New build kept the queue with one case left, recovered both missing letters at completion and preserved the opened letter across reload. Build passed (large chunk warning, opening JS +0.07 kB gzip), focused ESLint, 8 savedProgress/remediation unit tests and 4 Chrome remediation tests filtered by `completed career|final client` at 1280 × 720 and emulated touch 320 × 568 passed.
+- **Next batch · 2A.1c** — Audit the 34 original case summaries against the existing email routes and add focused coverage for eligible and absent mail. Record counts and gaps only. Stop after the audit.
+- **Remaining** — Keep 2A.1 open for the audit, queue, midweek priority, Later, same-case exclusion, rapid navigation, two tabs and interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 

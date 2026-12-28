@@ -1,4 +1,4 @@
-import { loadCaseResults, saveCaseResult, type CaseResult } from './caseSelector';
+import { loadCaseResults, loadCompletedCaseIds, saveCaseResult, saveCaseResults, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
 import type { CaseSummary } from './caseSummary';
 import type { AftermathEnding, Confidence, RemediationReview, ReviewProgress, VerdictChoice } from './types';
@@ -87,6 +87,22 @@ export function claimAftermath(
     return caseId;
   }
   return undefined;
+}
+
+/** Once the drawer has no fresh cases, deliver any stranded letters in one write. */
+export function deliverOutstandingMail(cases: readonly CaseSummary[]): boolean {
+  const completed = loadCompletedCaseIds();
+  if (!cases.every((c) => completed.includes(c.id))) return false;
+
+  const results = loadCaseResults();
+  let changed = false;
+  for (const c of cases) {
+    const result = results[c.id];
+    if (!result || result.aftermathTold || !readAftermath(c, result)) continue;
+    result.aftermathTold = true;
+    changed = true;
+  }
+  return changed && saveCaseResults(results);
 }
 
 export interface InboxEmail {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { markAftermathRead, readInbox } from '../engine/aftermath';
+import { deliverOutstandingMail, markAftermathRead, readInbox } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
@@ -53,7 +53,13 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [inbox, setInbox] = useState(() => readInbox(cases));
   const [readingId, setReadingId] = useState<string | null>(null);
   // Decided once per visit, so the list does not move when its last unread email is opened.
-  const [hasNews] = useState(() => inbox.some((email) => !email.read));
+  const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
+  React.useEffect(() => {
+    if (deliverOutstandingMail(cases)) {
+      setInbox(readInbox(cases));
+      setHasNews(true);
+    }
+  }, [cases]);
   const reading = inbox.find((email) => email.caseDef.id === readingId);
 
   const { tiles, completedIds, record, career, note } = useMemo(() => {

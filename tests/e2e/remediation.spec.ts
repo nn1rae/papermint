@@ -21,6 +21,37 @@ for (const short of [true, false]) {
   test.describe(`${source.title} · ${width}px`, () => {
     test.use({ reducedMotion: 'reduce', viewport: { width, height: short ? 568 : 720 }, hasTouch: short });
 
+    test('a completed career recovers outstanding mail in the drawer', async ({ page }) => {
+      const ids = CASE_POOL.map((c) => c.id);
+      const clients = CASE_POOL.filter((c) => c.id !== source.id && decodeCaseSolution(c.encodedSolution).aftermath);
+      const sent = [clients[0].id, clients[1].id, source.id];
+      await page.goto('/');
+      const remaining = ids.find((id) => !sent.includes(id));
+      await page.evaluate(({ ids, sent }) => {
+        const tally = { heldUp: 0, total: 0 };
+        const results = Object.fromEntries(sent.map((id, i) => [id, {
+          score: 61, caught: 0, totalFindings: 1, wronglyAccused: 0, verdict: 'approve',
+          confidence: { hunch: tally, likely: tally, certain: tally },
+          aftermathTold: i === 0, aftermathRead: i === 0,
+        }]));
+        localStorage.setItem('papermint:case-results:v1', JSON.stringify(results));
+        localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+      }, { ids: ids.filter((id) => id !== remaining), sent });
+      const mail = page.locator('.inbox-list button');
+      await page.reload();
+      await expect(mail).toHaveCount(1);
+      await expect(mail).toContainText('Opened');
+      await page.evaluate((ids) => {
+        localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+      }, ids);
+      for (let visit = 0; visit < 2; visit++) {
+        await page.reload();
+        await expect(mail).toHaveCount(3);
+        await expect(mail.first()).toContainText(aftermath!.approve.subject);
+        await expect(mail).toContainText(['Unread', 'Unread', 'Opened']);
+      }
+    });
+
     test('the final client writes without a replay', async ({ page }) => {
       const completed = CASE_POOL.filter((c) => c.id !== source.id).map((c) => c.id);
       await page.goto('/');

@@ -73,11 +73,12 @@ export function loadCaseResults(): Record<string, CaseResult> {
 
 /** Returns false when the browser refuses to store the result. */
 export function saveCaseResult(caseId: string, result: CaseResult): boolean {
+  return saveCaseResults({ ...loadCaseResults(), [caseId]: result });
+}
+
+export function saveCaseResults(results: Record<string, CaseResult>): boolean {
   try {
-    window.localStorage.setItem(
-      CASE_RESULTS_STORAGE_KEY,
-      JSON.stringify({ ...loadCaseResults(), [caseId]: result })
-    );
+    window.localStorage.setItem(CASE_RESULTS_STORAGE_KEY, JSON.stringify(results));
     return true;
   } catch {
     return false;
