@@ -65,13 +65,15 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
     confidence: match?.confidence,
     originalTerms: review ? undefined : originalTerms,
   };
-  // Rejection already has its own ending. There is no supplier to sign off.
-  if (review && route !== 'reject') {
+  // Most rejections end with the letter. There is no supplier to sign off.
+  const request = review?.requests[route];
+  if (review && request) {
     news.review = {
-      request: review.requests[route],
+      request,
       claim: review.claim,
       evidence: review.evidence,
       replies: review.replies,
+      actions: review.actions,
       ...history(review.conditions),
     };
   }

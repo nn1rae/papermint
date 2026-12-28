@@ -4,7 +4,10 @@ import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { leaveCase, startWork } from './play';
 
-const [draft, fresh] = CASE_POOL.filter(c => decodeCaseSolution(c.encodedSolution).aftermath?.review);
+const [draft, fresh] = CASE_POOL.filter(c => {
+  const review = decodeCaseSolution(c.encodedSolution).aftermath?.review;
+  return review && !review.actions;
+});
 const review = decodeCaseSolution(draft.encodedSolution).aftermath!.review!;
 const other = CASE_POOL.find(c => {
   const { aftermath } = decodeCaseSolution(c.encodedSolution);

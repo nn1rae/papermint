@@ -3,22 +3,24 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.1 · First four reviews |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.2 · Next four reviews |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2B.1 in full.** On `codex/gpt-suggested`, write, integrate and test `short15`, `case15`, `short13` and `case14` together under the 2B criteria. No known blocker.
+**Next batch — 2B.2 in full.** On `codex/gpt-suggested`, write, integrate and test `short05`, `case06`, `short07` and `case09` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
 
-### Verified on `27dfdc6` with “Keep pilot citations stable and retry unsaved client reviews”
+**Watch the opening download.** This row added 23,073 bytes gzip to the opening JS (403,721 to 426,794), because encoded text barely compresses. Eight rows at this rate would add about 185 KB. Settle whether review text should load on demand before many more rows land.
 
-- 2.0 and 2A.1–4 complete. Published pool unchanged at 34 cases, 33 letters and two pilot reviews. Delivery, independent enquiries and the searchable register are in place.
-- 2A.4 retains version 1 evidence and decision IDs across validation, saving and backup. Refused edits and filing offer a focused retry. Tested both pilots by stem, older letters and drafts, reordered evidence, restored answers and changed replay verdicts. Skipped reviews are checked against every case and verdict without a fixed count.
-- Focused `npx eslint` on changed TS/TSX and `npm run build` passed. Existing large chunk warning, opening JS +186 bytes gzip. `npm test -- tests/unit/{activeCase.test.tsx,remediation.test.ts,backup.test.ts,cleanSupplier.test.tsx}` passed 30 tests including built solution checks.
-- `npm run test:e2e -- remediation.spec.ts delivery.spec.ts clientRegister.spec.ts --workers=2` passed 18 Chrome tests. Keyboard and mouse at 1280 × 720 and 1280 × 800, emulated touch at 320 × 568 and 360 × 800. Simulated refused writes and version 1 records. Synthetic independent enquiry and one synthetic letter in the full register.
-- Outstanding work includes all eight 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
+### Verified on `525e482` with “Let four more clients ask what to do next”
+
+- 2.0, 2A and 2B.1 complete. The pool is still 34 cases, now with 34 letters and six interactive cases, both pilots included. `short15` uses the independent enquiry route with a separate question after rejection.
+- A finding-based review may now carry the client’s own actions and an optional question after rejection. The validator requires those actions for a rejection question, and checks every request, the claim and the letter for missing terms. `case15` uses it on all five routes. `short13` and `case14` keep their original rejection endings.
+- `npx eslint src/engine tests` and `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 140 tests, including every citation and decision on every route and clause across the pool, and the built solution checks.
+- Chrome passed 42 distinct tests across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every route, by emulated touch at 320 × 568 and keyboard at 1280 × 720. Two mistakes in the new spec were fixed and its 16 tests rerun. WebKit and the full Chrome suite were not run.
+- Outstanding work includes seven 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
 
 ## Historical handoffs
 

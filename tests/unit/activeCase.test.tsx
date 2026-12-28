@@ -36,6 +36,12 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
               for (const record of Object.values(review.evidence)) expect(bundleText).not.toContain(record.feedback);
             }
           }
+          for (const letter of Object.values(solution.enquiry ?? {})) {
+            expect(bundleText).not.toContain(letter.body[0].slice(0, 48));
+            if (!letter.question) continue;
+            for (const reply of Object.values(letter.question.replies)) expect(bundleText).not.toContain(reply);
+            for (const record of Object.values(letter.question.evidence)) expect(bundleText).not.toContain(record.feedback);
+          }
           for (const c of solution.clauses!) {
             expect(bundleText).not.toContain(c.explanation.slice(0, 40));
           }

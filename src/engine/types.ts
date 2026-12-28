@@ -510,10 +510,13 @@ export interface ReviewProgress {
 export interface RemediationReview {
   /** A conditional verdict with no recorded clauses cannot establish an agreement. */
   noTerms: AftermathEnding;
-  requests: Record<'approve' | 'conditionsRaised' | 'conditionsMissed' | 'noTerms', string>;
+  /** A rejected supplier is only reviewed when the client’s own next step still needs checking. */
+  requests: Record<'approve' | 'conditionsRaised' | 'conditionsMissed' | 'noTerms', string> & { reject?: string };
   claim: string;
   evidence: Record<ReviewCitation, { source: string; text: string; feedback: string }>;
   replies: Record<ReviewDecision, string>;
+  /** The client’s own choices, when the question is not whether a supplier’s fix holds. */
+  actions?: Record<ReviewDecision, string>;
   /** Copied from the case at build time so an email can quote the player's picks. */
   conditions?: StatementOption[];
 }

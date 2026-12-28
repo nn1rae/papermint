@@ -3,7 +3,7 @@ import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import { REVIEW_CITATIONS, REVIEW_DECISIONS, type CaseDefinition, type CaseSolution, type ClientEnquiry, type RemediationReview } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type RemediationReview } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -32,6 +32,20 @@ function validRecords(review: Pick<RemediationReview, 'evidence' | 'replies'>): 
     });
 }
 
+function validActions(actions?: EvidenceQuestion['actions']): boolean {
+  return REVIEW_DECISIONS.every(id => filled(actions?.[id])) && actions!.close.trim() !== actions!.more.trim();
+}
+
+function validReview(review: RemediationReview): boolean {
+  const { noTerms, requests, claim, actions } = review;
+  return validRecords(review) && filled(claim) && filled(noTerms?.subject) &&
+    Array.isArray(noTerms.body) && noTerms.body.length > 0 && noTerms.body.every(filled) &&
+    (['approve', 'conditionsRaised', 'conditionsMissed', 'noTerms'] as const).every(id => filled(requests?.[id])) &&
+    // A question after rejection cannot be about a supplier’s fix, so it needs the client’s own actions.
+    (requests.reject === undefined || (filled(requests.reject) && actions !== undefined)) &&
+    (actions === undefined || validActions(actions));
+}
+
 function validEnquiry(enquiry: ClientEnquiry): boolean {
   let hasQuestion = false;
   for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
@@ -41,8 +55,7 @@ function validEnquiry(enquiry: ClientEnquiry): boolean {
     const q = letter.question;
     if (q === undefined) continue;
     if (!filled(q?.request) || !filled(q?.claim)) return false;
-    if (!validRecords(q) || !REVIEW_DECISIONS.every(id => filled(q.actions?.[id]))) return false;
-    if (q.actions.close.trim() === q.actions.more.trim()) return false;
+    if (!validRecords(q) || !validActions(q.actions)) return false;
     hasQuestion = true;
   }
   return hasQuestion;
@@ -273,7 +286,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
   }
 
-  if (solution.aftermath?.review && !validRecords(solution.aftermath.review)) {
+  if (solution.aftermath?.review && !validReview(solution.aftermath.review)) {
     errors.push('AFTERMATH_REVIEW_INVALID');
   }
 

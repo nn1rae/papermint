@@ -468,11 +468,14 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => store.set(key, value),
     });
-    const [older, newer] = CASE_POOL.filter(
+    const [source, newer] = CASE_POOL.filter(
       (c) => decodeCaseSolution(c.encodedSolution).aftermath
     );
-    const summaries = CASE_POOL.map(summariseCase);
-    const aftermath = decodeCaseSolution(older.encodedSolution).aftermath!;
+    // The letter alone. Reviews have their own rule for missing clauses, tested with them.
+    const letters = decodeCaseSolution(source.encodedSolution);
+    const aftermath = { ...letters.aftermath!, review: undefined };
+    const older = { ...source, encodedSolution: encodeCaseSolution({ ...letters, aftermath }) };
+    const summaries = CASE_POOL.map((c) => summariseCase(c === source ? older : c));
     const base = {
       score: 0,
       caught: 0,

@@ -9,7 +9,7 @@ import { CASE_RESULTS_STORAGE_KEY, loadCaseResults, saveCaseResult, type CaseRes
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { validateCase } from '../../src/engine/validator';
-import type { ReviewProgress } from '../../src/engine/types';
+import type { RemediationReview, ReviewProgress } from '../../src/engine/types';
 
 const tally = { heldUp: 0, total: 0 };
 const result: CaseResult = {
@@ -90,7 +90,7 @@ describe('Supplier reviews', () => {
     it(`keeps every skipped review available exactly once after ${verdict}`, () => {
       const expected = CASE_POOL.filter(c => {
         const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
-        return enquiry?.[verdict].question || (aftermath?.review && verdict !== 'reject');
+        return enquiry?.[verdict].question || (aftermath?.review && (verdict !== 'reject' || aftermath.review.requests.reject));
       }).map(c => c.id);
       if (verdict !== 'reject') expect(expected).toEqual(expect.arrayContaining([SHORT_18.id, CASE_13.id]));
       for (const c of cases) saveCaseResult(c.id, { ...result, verdict });
@@ -176,7 +176,8 @@ describe('Supplier reviews', () => {
       const news = (patch: Partial<CaseResult>) => readAftermath(summary, { ...result, ...patch });
       expect(news({ verdict: undefined })).toBeNull();
       expect(news({ verdict: 'reject' })).toMatchObject(aftermath!.reject);
-      expect(news({ verdict: 'reject' })?.review).toBeUndefined();
+      expect(news({ verdict: 'reject' })?.review?.request).toBe(review.requests.reject);
+      expect(news({ verdict: 'reject' })?.review?.conditions).toBeUndefined();
       expect(news({ verdict: 'approve' })?.review?.request).toBe(review.requests.approve);
       const raised = [{ findingId: aftermath!.findingId }];
       expect(news({ raised })).toMatchObject(review.noTerms);
@@ -188,14 +189,58 @@ describe('Supplier reviews', () => {
         expect(email).toMatchObject(aftermath![route]);
         expect(email?.review).toMatchObject({ request: review.requests[route], conditions: [clause.text] });
       }
-      expect(new Set(Object.values(review.requests)).size).toBe(4);
+      expect(new Set(Object.values(review.requests)).size).toBe(review.requests.reject ? 5 : 4);
       expect(review.replies.close).not.toBe(review.replies.more);
       expect(new Set(Object.values(review.evidence).map((e) => e.feedback)).size).toBe(3);
     });
   }
 
+  it('validates every request, and the client’s own actions after a rejection', () => {
+    const errors = (change: (review: RemediationReview) => void) => {
+      const solution = decodeCaseSolution(SHORT_18.encodedSolution);
+      change(solution.aftermath!.review!);
+      return validateCase({ ...SHORT_18, encodedSolution: encodeCaseSolution(solution) }).errors;
+    };
+    const actions = { close: 'One', more: 'Two' };
+    expect(errors(() => {})).toEqual([]);
+    expect(errors(r => { r.requests.reject = 'Question'; r.actions = actions; })).toEqual([]);
+    for (const change of [
+      (r: RemediationReview) => { r.requests.noTerms = ' '; },
+      (r: RemediationReview) => { r.noTerms.body = []; },
+      (r: RemediationReview) => { r.requests.reject = 'Question'; },
+      (r: RemediationReview) => { r.actions = { ...actions, more: 'One' }; },
+    ]) expect(errors(change)).toContain('AFTERMATH_REVIEW_INVALID');
+  });
+
+  it('files every decision with every record on every route that asks a question', () => {
+    const routes = (c: (typeof CASE_POOL)[number]): Partial<CaseResult>[] => [
+      { verdict: 'approve' }, { verdict: 'reject' }, {}, { clauseIds: [] },
+      ...(c.clauses ?? []).map(({ id }) => ({ clauseIds: [id] })),
+    ];
+    for (const source of CASE_POOL) {
+      const summary = summariseCase(source);
+      const { aftermath, enquiry } = decodeCaseSolution(source.encodedSolution);
+      if (!aftermath?.review && !enquiry) continue;
+      for (const route of routes(source)) {
+        const original = { ...result, ...route, aftermathTold: true };
+        const review = readAftermath(summary, original)?.review;
+        if (!review) continue;
+        for (const citation of ['A', 'B', 'C'] as const) {
+          for (const decision of ['close', 'more'] as const) {
+            const filed = { citation, decision, filed: true };
+            saveCaseResult(source.id, original);
+            expect(saveReview(summary, filed)).toEqual(filed);
+            expect(readInbox([summary])[0].news.review).toEqual({ ...review, progress: filed });
+          }
+        }
+        expect(new Set(Object.values(review.evidence).map(e => e.feedback)).size).toBe(3);
+        expect(review.replies.close).not.toBe(review.replies.more);
+      }
+    }
+  });
+
   it('saves a draft, requires proof and advice, and never replaces a filed review', () => {
-    const summary = summariseCase(reviews[0]);
+    const summary = summariseCase(SHORT_18);
     const { id } = summary;
     saveCaseResult(id, { ...result, verdict: 'reject', aftermathTold: true });
     expect(saveReview(summary, { decision: 'more' })).toBeNull();
