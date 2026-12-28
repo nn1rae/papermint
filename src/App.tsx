@@ -144,7 +144,8 @@ function recordReport(
     caseDef.id,
     evaluation,
     submission,
-    countPaidStrings(caseDef, solution, evaluation, connections)
+    countPaidStrings(caseDef, solution, evaluation, connections),
+    PLAYABLE_CASES
   );
   if (recorded) markCaseCompleted(caseDef.id);
   return recorded;

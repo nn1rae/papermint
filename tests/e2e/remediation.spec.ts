@@ -21,6 +21,29 @@ for (const short of [true, false]) {
   test.describe(`${source.title} · ${width}px`, () => {
     test.use({ reducedMotion: 'reduce', viewport: { width, height: short ? 568 : 720 }, hasTouch: short });
 
+    test('the final client writes without a replay', async ({ page }) => {
+      const completed = CASE_POOL.filter((c) => c.id !== source.id).map((c) => c.id);
+      await page.goto('/');
+      await page.evaluate((ids) => {
+        localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+      }, completed);
+      await page.reload();
+      await page.locator(`[data-case-id="${source.id}"]`).click();
+      await startWork(page);
+      await chooseVerdict(page, short ? 0 : 2);
+      await expect(page.locator('.aftermath-bar')).toHaveCount(0);
+      await fileReport(page);
+      await readScore(page);
+      await leaveCase(page);
+      const mail = page.locator('.inbox-list button');
+      await expect(mail).toContainText('Unread');
+      await expect(mail).toContainText(short ? aftermath!.approve.subject : aftermath!.reject.subject);
+      await mail.click();
+      await page.reload();
+      await expect(mail).toHaveCount(1);
+      await expect(mail).not.toContainText('Unread');
+    });
+
     test('an optional review survives dismissal, backup and a different verdict on replay', async ({ page }) => {
       const tile = page.locator(`[data-case-id="${source.id}"]`);
       const inbox = page.locator('.inbox-list').getByRole('button', { name: new RegExp(source.managerName) });

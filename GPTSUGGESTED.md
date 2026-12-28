@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1a · Two original reviews delivered in `3add386` |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1b · Outstanding post in completed careers |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,11 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Last verified** — `3add386` on `codex/gpt-suggested`, based on `699a8af`. Original pool of 34 cases, 33 with client emails, 2 with interactive reviews. No expanded batch started.
-- **Next batch · 2A.1a** — Trace `claimAftermath` and fix only the case where the final client has no later investigation in which to deliver their email. Cover it with a focused regression test. Stop after checking that delivery. If it needs a larger redesign, save the reproduction and the smallest safe next change instead.
-- **After that** — 2A.1b covers the remaining delivery checks. Leave the new email format for 2A.2 and the register for 2A.3. Keep 2A.1 unchecked until all its checks pass.
-- **Work in flight** — None. No known blocker. Original test results are in the historical handoff. Run fresh checks on changed work.
-- **Remaining** — 2A, the 32 cases in 2B, 2C, 2D and final verification. Keep the two original reviews working throughout.
+- **Verified · 2A.1a complete** — Local commit subject `Deliver the final client's email with the first report` on `codex/gpt-suggested`, baseline `f21932e`. When all other cases are complete, save the final client's eligible email unread with the first result. Normal queue unchanged. 34 cases, 33 email routes, 2 reviews.
+- **Checks passed** — npm run build (large chunk warning), 8 unit tests in savedProgress and remediation, 2 Chrome remediation tests filtered by `final client` at 1280 × 720 and emulated touch 320 × 568. Seeded 33 completion IDs, filed the last report, opened unread mail without replay and checked read state after reload.
+- **Next batch · 2A.1b** — Reproduce a previously completed career with untold mail in saved results. Deliver outstanding post on returning to the drawer without starting a replay. Check that existing read receipts survive. Stop there.
+- **Remaining** — Keep 2A.1 open for the route audit, queue and interruption checks. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 

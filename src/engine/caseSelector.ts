@@ -93,9 +93,14 @@ export function recordFirstResult(
   caseId: string,
   evaluation: DebriefEvaluation,
   submission: PlayerSubmission,
-  strings?: number
+  strings?: number,
+  cases?: readonly CaseSummary[]
 ): boolean {
-  if (loadCompletedCaseIds().includes(caseId) || loadCaseResults()[caseId]) return true;
+  const completed = loadCompletedCaseIds();
+  if (completed.includes(caseId) || loadCaseResults()[caseId]) return true;
+  // No later investigation can deliver the last client's email. File it unread with the report.
+  const deliverNow = cases?.find((c) => c.id === caseId)?.encodedAftermath &&
+    cases.every((c) => c.id === caseId || completed.includes(c.id));
   const result: CaseResult = {
     score: evaluation.normalizedScore,
     caught: evaluation.caught.length,
@@ -104,6 +109,7 @@ export function recordFirstResult(
     wronglyAccused: evaluation.wronglyAccused.length,
     confidence: tallyConfidence(evaluation),
     verdict: submission.verdict,
+    ...(deliverNow && { aftermathTold: true }),
     clauseIds: submission.clauseIds,
     conditionNote: submission.verdict === 'approve_with_conditions'
       ? submission.conditions?.trim() || undefined
