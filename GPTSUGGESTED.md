@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1h · Interrupted end-of-career delivery |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2a · Validate independent follow-ups |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1g complete** — Local commit subject `Keep unsaved client letters at the front of the queue` on `codex/gpt-suggested`, baseline `6813d43`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
-- **Checks passed** — 2A.1c–f passed route, queue, navigation and stale-tab checks. Reproduced a false claim on a refused write. Build, focused ESLint, 6 remediation tests and 2 Chrome delivery checks at 360 × 800 touch emulation and 1280 × 800 passed. Reload and the next paid action now recover the oldest letter.
-- **Next batch · 2A.1h** — Check interrupted delivery in the completed drawer. Refuse a backlog write, verify no false delivery, then retry and preserve read receipts. Review 2A.1 evidence before ticking.
-- **Remaining** — Keep 2A.1 open for completed drawer interruption. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.1h complete** — Local commit subject `Verify completed drawer recovery after refused writes` on `codex/gpt-suggested`, baseline `c640331`. 2A.1a–h passed final delivery, backlog, route audit (34 cases, 33 letters, 2 reviews), priority, Later, replay navigation, reload, stale tabs and interrupted writes.
+- **Checks passed** — Build, focused ESLint and 6 Chrome delivery tests at 360 × 800 touch emulation and 1280 × 800. A blocked drawer write showed no new letter, reload after recovery restored it once and retained read receipts.
+- **Next batch · 2A.2a** — Add a distinct encoded solution type and validation for a follow-up independent of a finding. Cover missing evidence and preserve existing clause checks. Stop before routing.
+- **Remaining** — 2A.2 remains open. Then 2A.3–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 
@@ -96,7 +96,7 @@ Full cases can offer 40 evidence strips for a single choice. The board already l
 
 ### 2A — Give the player a way back to every client
 
-- [ ] **2A.1 · Delivery.** Audit all 34 cases and their existing email routes. Preserve the existing email queue, midweek priority, read states and Later action. Ensure the last case and a career with no fresh cases left can still receive outstanding post without starting a replay. Keep news out of an unsubmitted investigation of that same case. Test rapid navigation, reload, two tabs and interrupted saves.
+- [x] **2A.1 · Delivery.** Audit all 34 cases and their existing email routes. Preserve the existing email queue, midweek priority, read states and Later action. Ensure the last case and a career with no fresh cases left can still receive outstanding post without starting a replay. Keep news out of an unsubmitted investigation of that same case. Test rapid navigation, reload, two tabs and interrupted saves.
 - [ ] **2A.2 · Honest alternatives.** Support an email and a meaningful evidence question even when no original finding needs fixing. Today the validator expects a finding and matching clause for an aftermath. Add a distinct, validated route for follow-ups that need neither. Preserve the checks for existing finding-based emails. Never invent a fault, a contract after rejection, a selected condition, or an admission. Missing historical facts stay unknown. Free text can be quoted as the player's note, never interpreted as a signed term.
 - [ ] **2A.3 · Client history.** Make an outstanding risk register available from the existing inbox. Let players find a case, see what awaits their judgement, resume a draft, follow a request for more work and revisit the reply. Show original advice, recorded conditions, the client's claim, cited evidence, decision and subsequent correspondence together. Distinguish unread mail from unfinished work and a player's decision from what the client actually did. Keep the drawer, active case and next-case action easy to reach even with 34 clients. Use the same saved record in the inbox and debrief.
 - [ ] **2A.4 · Persistence and scale.** Keep stable identifiers for saved evidence. Preserve earlier review drafts, filed answers, first-run advice and prior letters after a replay, upgrade, backup or restore. A failed write must offer a retry without showing a false success. Keep skipped reviews available without reminders piling up. Demonstrate the path with both pilots before scaling the writing. Replace the test that expects exactly two reviews with coverage that grows with the pool and still checks both pilots.

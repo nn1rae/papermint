@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
-import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
+import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { getMidweekSlot } from '../../src/engine/midweek';
 import { leaveCase, requestFile, startWork } from './play';
@@ -52,6 +52,44 @@ async function spend(page: Page) {
 for (const width of [360, 1280]) {
   test.describe(`Delivery at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce', hasTouch: width === 360 });
+
+    test('a completed drawer retries interrupted delivery without changing receipts', async ({ page }) => {
+      await queueLetter(page);
+      const opened = CASE_POOL.find((c) => c.id !== source.id && decodeCaseSolution(c.encodedSolution).aftermath)!;
+      await page.evaluate(({ key, completed, ids, openedId, pendingId }) => {
+        const pending = JSON.parse(localStorage.getItem(key)!)[pendingId];
+        localStorage.setItem(key, JSON.stringify({
+          [openedId]: { ...pending, aftermathTold: true, aftermathRead: true },
+          [pendingId]: pending,
+        }));
+        localStorage.setItem(completed, JSON.stringify(ids));
+        sessionStorage.setItem('blockDelivery', 'yes');
+      }, {
+        key: CASE_RESULTS_STORAGE_KEY, completed: COMPLETED_CASES_STORAGE_KEY,
+        ids: CASE_POOL.map((c) => c.id), openedId: opened.id, pendingId: source.id,
+      });
+      await page.addInitScript((key) => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+          if (name === key && sessionStorage.getItem('blockDelivery')) {
+            sessionStorage.setItem('deliveryAttempted', 'yes');
+            throw new DOMException('full', 'QuotaExceededError');
+          }
+          write.call(this, name, value);
+        };
+      }, CASE_RESULTS_STORAGE_KEY);
+      await page.reload();
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('deliveryAttempted'))).toBe('yes');
+      await expect(inbox(page)).toHaveCount(1);
+      await expect(inbox(page)).toContainText('Opened');
+      await page.evaluate(() => sessionStorage.removeItem('blockDelivery'));
+      await page.reload();
+      await expect(inbox(page)).toContainText(['Unread', 'Opened']);
+      await expect(inbox(page).first()).toContainText(subject);
+      await page.reload();
+      await expect(inbox(page)).toHaveCount(2);
+      await expect(inbox(page)).toContainText(['Unread', 'Opened']);
+    });
 
     test('a refused delivery retries on the next paid action', async ({ page }) => {
       await queueLetter(page);
