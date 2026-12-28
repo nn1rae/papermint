@@ -22,6 +22,7 @@ export const FRIENDS = [
   { id: 'errand', pair: ['bellstock-pullcord-2028', 'cobbletrack-laneslip-2028'], text: 'The bell rings six o’clock, and the book parcel waits by the vestry door. Nobody shares the greenhouse code, and nobody forgets their spectacles.' },
   { id: 'warmth', pair: ['cisternwick-weirtally-2028', 'brimwick-pouchtally-2028'], text: 'The thermometer checks the yellow pouch and declares it thirty-four and a half degrees. Inside is a peppermint, slightly soft, and nobody’s home address.' },
   { id: 'ledger', pair: ['whinshaw-spokeward-2028', 'oatshaw-cofferwick-2028'], text: 'The failover router checks Mr Marmot’s passbook at 03:18. It refuses the four thousand Class B votes at the door, and leaves the boiler loan encrypted.' },
+  { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

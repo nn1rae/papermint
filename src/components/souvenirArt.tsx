@@ -1419,4 +1419,62 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'marrowbeck-cradlebell-2028': {
+    name: 'The red pendant hub from Marrowbeck',
+    sound: 'bell',
+    line: 'You slide the SIM tray open. Inside sits a CrossFell roaming card, a signed v3.1.4 stamp and no EU-West wire at all.',
+    size: [84, 80],
+    art: (
+      <>
+        <path d="M64 30V8" stroke="#27302d" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="64" cy="7" r="3.5" fill="#5d6a66" />
+        <Shown>
+          <path d="M56 5c-3 2-3 6 0 8M72 5c3 2 3 6 0 8" stroke="#3cffd0" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <g transform="translate(8 -10)">
+            <path d="M6 0h44v24H6z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.6" />
+            <Lettering x={28} y={10} size={7.5} fill="#125943">ROAM SIM</Lettering>
+            <Lettering x={28} y={19} size={7} fill="#2a35a0">v3.1.4 OK</Lettering>
+          </g>
+        </Shown>
+        <path d="M8 28h68l4 46H4z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.6" />
+        <path d="M14 34h56M14 39h56" stroke="#c5cfcb" strokeWidth="1.8" />
+        <circle cx="34" cy="56" r="13" fill="#c1121f" />
+        <circle cx="34" cy="56" r="10" fill="#e02936" />
+        <Lettering x={34} y={59} size={8} fill="#fff">11s</Lettering>
+        <Part open="translateX(12px)" at="62px 56px">
+          <path d="M52 46h22v20H52z" fill="#ffd95a" stroke="#7a520a" strokeWidth="1.4" />
+          <Gone><Lettering x={63} y={59} size={6.5} fill="#3a2606">SIM</Lettering></Gone>
+          <Shown><Lettering x={63} y={59} size={6} fill="#125943">ROAM</Lettering></Shown>
+        </Part>
+      </>
+    ),
+  },
+  'woldshire-mootfolio-2028': {
+    name: 'Malcolm’s green-ink table box from Briggstowe',
+    sound: 'wood',
+    line: 'The divider stays shut between A and B. Out from the middle slot slides one signed sheet: six feet of leylandii, and not a word from either side’s notes.',
+    size: [86, 82],
+    art: (
+      <>
+        <Part open="translateY(-22px)" at="43px 34px">
+          <path d="M18 14h50v30H18z" fill="#fffaf0" stroke="#189370" strokeWidth="1.6" />
+          <Lettering x={43} y={26} size={7.5} fill="#125943">HEDGE: 6 FT</Lettering>
+          <Lettering x={43} y={36} size={7} fill="#2a35a0">SIGNED #412</Lettering>
+        </Part>
+        <path d="M4 30h78v48H4z" fill="#8a4a26" />
+        <path d="M4 30h78v4H4z" fill="#c47a48" />
+        <path d="M8 36h31v38H8z" fill="#2f55c4" />
+        <path d="M47 36h31v38H47z" fill="#189370" />
+        <path d="M39 30h8v48h-8z" fill="#4a2110" />
+        <path d="M14 44h19v16H14zM53 44h19v16H53z" fill="#fbf8f1" />
+        <Lettering x={23.5} y={55.5} size={10} fill="#121615">A</Lettering>
+        <Lettering x={62.5} y={55.5} size={10} fill="#121615">B</Lettering>
+        <path d="M18 66h11v4H18zM57 66h11v4H57z" fill="#ffd95a" />
+        <Shown>
+          <path d="M10 74h66v6H10z" fill="#125943" />
+          <Lettering x={43} y={79.2} size={6.5} fill="#e6f5ee">CAUCUS RLS LOCKED</Lettering>
+        </Shown>
+      </>
+    ),
+  },
 };

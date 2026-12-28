@@ -461,6 +461,141 @@ const creditPassbookGrains = grainsFor({
   paper: [(_, y) => y * 0.9],
 });
 
+/** A digital telecare alarm hub and neck pendant on a hallway table beside a 1994 brass copper-line jack and red pull-cord. */
+const hubShell = 'M36 92H176L186 186H26z';
+const jackPlate = 'M208 42H268V116H208z';
+
+const telecareHub = [
+  SOFT,
+  ground(196),
+  glow(112, 84, 160, 120, 0.56),
+  dim(266, 196, 122, 98, 0.54),
+  // Hallway plaster wall & dado rail behind
+  flat('M0 0H296V154H0z', 226, 'class="stone"'),
+  wash('soft5', [['M224 0H296V154H224z', 0.32]], [['M20 12H168V92H20z', 0.45]]),
+  cutLine('M0 128H296', 2),
+  // Oak hallway table surface
+  cut('M-16 152H312V228H-16z'),
+  flat('M-16 154H312V228H-16z', 162, 'class="wood"'),
+  wash('soft5', [['M-16 186H312V228H-16z', 0.48], ['M24 184H190V204H24z', 0.65], ['M204 184H280V200H204z', 0.55]]),
+  cutLine('M-16 186H312M-16 208H312', 1.4),
+  // 1994 copper PSTN telephone wall socket on the right wall
+  cut('M205 39H271V119H205z'),
+  flat(jackPlate, 198, 'class="metal"'),
+  wash('soft2', [['M246 42H268V116H246z', 0.48]], [['M210 44H232V84H210z', 0.65]]),
+  cut('M226 64H250V86H226z'),
+  flat('M228 66H248V84H228z', 48, 'class="stone"'),
+  numerals(238, 106, 9, 'MBK-01', 26),
+  // Coiled copper telephone cord dropping from wall jack to behind the table
+  cutLine('M238 86C238 118 224 128 242 146C254 158 248 172 232 184', 3.4),
+  // Emergency red pull-cord and triangular tassel hanging down the far left
+  cutLine('M22 0V116', 3.4),
+  bare('M22 0V116', 0.65),
+  cut('M11 116H33L28 144H16z'),
+  flat('M13 118H31L26.5 142H17.5z', 102, 'class="cloth"'),
+  // Main digital telecare home hub resting on the left of the hall table
+  cutLine(hubShell, 3.4),
+  `<clipPath id="hub-clip"><path d="${hubShell}"/></clipPath>`,
+  '<g clip-path="url(#hub-clip)">',
+  flat('M22 88H190V190H22z', 236, 'class="paper"'),
+  wash('soft5', [['M144 92H186V186H144z', 0.44], ['M26 164H186V186H26z', 0.36]], [['M38 96H120V136H38z', 0.62]]),
+  // Speaker grille lines across top half of hub
+  cutLine([104, 111, 118, 125].map((y) => `M48 ${y}H164`).join(''), 1.3),
+  // Large recessed circular emergency button in the lower centre
+  cut('M106 134a22 22 0 1 0 0 44a22 22 0 1 0 0 -44z'),
+  flat('M106 136a20 20 0 1 0 0 40a20 20 0 1 0 0 -40z', 118, 'class="cloth"'),
+  bare('M94 146a14 14 0 0 1 20 -6', 0.72),
+  numerals(106, 161, 10, '11s', 248),
+  // Small side SIM-tray label badge
+  cut('M140 144H174V164H140z'),
+  flat('M141.5 145.5H172.5V162.5H141.5z', 248, 'class="paper"'),
+  numerals(157, 158, 8.5, 'ROAM', 28),
+  '</g>',
+  // Stubby cellular aerial rising from the back of the hub
+  cutLine('M162 92V48', 4.6),
+  bare('M162 92V48', 0.7),
+  cut('M157 44a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z'),
+  // Small circular neck pendant on braided cord resting in front right
+  cutLine('M198 178C208 164 234 162 248 176C260 188 242 204 222 196', 2.4),
+  cut('M226 166a16 16 0 1 0 0 32a16 16 0 1 0 0 -32z'),
+  flat('M226 168a14 14 0 1 0 0 28a14 14 0 1 0 0 -28z', 242, 'class="paper"'),
+  cut('M226 174a8 8 0 1 0 0 16a8 8 0 1 0 0 -16z'),
+  flat('M226 175.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0 -13z', 112, 'class="cloth"'),
+].join('');
+
+const telecareHubGrains = grainsFor({
+  wood: [(_, y) => y * 0.92, (x, y) => x + 2.2 * Math.sin(y / 11)],
+  metal: [(x, y) => y + 0.008 * (x - 238) ** 2, (x) => (x - 238) * 0.9],
+  stone: [(_, y) => y * 0.96, (x) => x * 0.96],
+  cloth: [(x, y) => (x + y) * 0.8],
+  paper: [(_, y) => y * 0.9],
+});
+
+/** A divided oak mediation table with two latched caucus folders (A and B), a jointly signed settlement slip, green fountain pen and leylandii sprig. */
+const folderA = 'M22 86H118V184H22z';
+const folderB = 'M178 86H274V184H178z';
+const dividerWall = 'M136 22H160V194H136z';
+
+const mediationTable = [
+  SOFT,
+  ground(196),
+  glow(148, 72, 168, 122, 0.56),
+  dim(268, 198, 120, 96, 0.54),
+  // Corn Hall panelled wall behind the table
+  flat('M0 0H296V146H0z', 216, 'class="stone"'),
+  cutLine('M24 14H120V132H24zM176 14H272V132H176z', 1.4),
+  // Broad oak mediation table surface
+  cut('M-16 144H312V228H-16z'),
+  flat('M-16 146H312V228H-16z', 160, 'class="wood"'),
+  wash('soft5', [['M-16 184H312V228H-16z', 0.48], ['M18 182H122V200H18z', 0.62], ['M174 182H278V200H174z', 0.62]]),
+  cutLine('M-16 184H312M-16 208H312', 1.5),
+  // Party A latched caucus folder on the left
+  cut('M19 83H121V187H19z'),
+  flat(folderA, 136, 'class="cloth"'),
+  wash('soft5', [['M94 86H118V184H94z', 0.48]], [['M24 90H66V150H24z', 0.45]]),
+  cut('M36 102H104V142H36z'),
+  flat('M38 104H102V140H38z', 246, 'class="paper"'),
+  numerals(70, 127, 15, 'A', 26),
+  cut('M58 158H82V172H58z'),
+  flat('M60 160H80V170H60z', 196, 'class="metal"'),
+  // Party B latched caucus folder on the right
+  cut('M175 83H277V187H175z'),
+  flat(folderB, 146, 'class="cloth"'),
+  wash('soft5', [['M250 86H274V184H250z', 0.48]], [['M180 90H222V150H180z', 0.45]]),
+  cut('M192 102H260V142H192z'),
+  flat('M194 104H258V140H194z', 246, 'class="paper"'),
+  numerals(226, 127, 15, 'B', 26),
+  cut('M214 158H238V172H214z'),
+  flat('M216 160H236V170H216z', 196, 'class="metal"'),
+  // Tall oak party-separation divider wall standing down the centre
+  cut('M133 19H163V197H133z'),
+  flat(dividerWall, 126, 'class="wood"'),
+  wash('soft2', [['M150 22H160V194H150z', 0.56]], [['M138 24H144V190H138z', 0.62]]),
+  cutLine('M148 22V194', 1.3),
+  // Jointly signed settlement slip pinned cleanly across the top centre slot
+  '<g transform="translate(148 56) rotate(-3)">',
+  cut('M-46 -22H46V22H-46z'),
+  flat('M-44 -20H44V20H-44z', 248, 'class="paper"'),
+  cutLine('M-34 -8H34M-34 0H24', 1.4),
+  numerals(0, 14, 9.5, '6 FT · #412', 26),
+  '</g>',
+  // Malcolm’s fountain pen resting diagonally across the foreground table
+  '<g transform="translate(148 202) rotate(-5)">',
+  cut('M-64 -6H46L64 0L46 6H-64z'),
+  flat('M-62 -4.5H44V4.5H-62z', 94, 'class="metal"'),
+  flat('M44 -3.5L60 0L44 3.5z', 228, 'class="metal"'),
+  bare('M-54 -1.5H32', 0.72),
+  '</g>',
+].join('');
+
+const mediationTableGrains = grainsFor({
+  wood: [(_, y) => y * 0.92, (x, y) => x + 2 * Math.sin(y / 12)],
+  metal: [(x, y) => y + 0.009 * (x - 148) ** 2],
+  stone: [(_, y) => y * 0.96, (x) => x * 0.96],
+  cloth: [(x, y) => (x + y) * 0.78],
+  paper: [(_, y) => y * 0.9],
+});
+
 export const COVERS: Record<string, Cover> = {
   'bellstock-pullcord-2028': { art: belfryBell, piece: [92, 64, 114, 44, -2], grains: belfryGrains },
   'cobbletrack-laneslip-2028': { art: greenhouseBooks, piece: [88, 72, 118, 42, 2], grains: greenhouseGrains },
@@ -468,4 +603,6 @@ export const COVERS: Record<string, Cover> = {
   'brimwick-pouchtally-2028': { art: talkingPouch, piece: [84, 68, 120, 44, 2], grains: talkingPouchGrains },
   'whinshaw-spokeward-2028': { art: depotRelay, piece: [86, 66, 118, 44, -2], grains: depotRelayGrains },
   'oatshaw-cofferwick-2028': { art: creditPassbook, piece: [88, 70, 116, 44, 2], grains: creditPassbookGrains },
+  'marrowbeck-cradlebell-2028': { art: telecareHub, piece: [84, 68, 118, 44, -2], grains: telecareHubGrains },
+  'woldshire-mootfolio-2028': { art: mediationTable, piece: [88, 66, 116, 44, 2], grains: mediationTableGrains },
 };
