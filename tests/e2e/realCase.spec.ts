@@ -870,6 +870,58 @@ async function patchSave(page: Page, caseId: string, patch: Record<string, unkno
 }
 
 for (const width of [360, 1280]) {
+  test(`${width}px wide: rapid case switches keep mail out of its own replay`, async ({ page }) => {
+    const [replay, next] = CASE_POOL.filter((c) =>
+      !c.isShort && decodeCaseSolution(c.encodedSolution).aftermath &&
+      c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
+    );
+    const { approve } = decodeCaseSolution(replay.encodedSolution).aftermath!;
+    const tile = (id: string) => page.locator(`[data-case-id="${id}"]`);
+    const bar = page.locator('.aftermath-bar');
+    const mail = page.locator('.inbox-list button');
+    const spend = async (id: string) => {
+      await tile(id).click();
+      await startWork(page);
+      for (let i = 0; i < 3; i++) await requestFile(page);
+    };
+
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate((id) => {
+      const tally = { heldUp: 0, total: 0 };
+      localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify([id]));
+      localStorage.setItem('papermint:case-results:v1', JSON.stringify({
+        [id]: {
+          score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0, verdict: 'approve',
+          confidence: { hunch: tally, likely: tally, certain: tally },
+        },
+      }));
+    }, replay.id);
+    await page.reload();
+    await spend(replay.id);
+    await expect(bar).toHaveCount(0);
+    await leaveCase(page);
+    await expect(tile(next.id)).toBeVisible();
+    await expect(mail).toHaveCount(0);
+
+    // Leave as soon as the delivery-triggering request completes.
+    await spend(next.id);
+    await leaveCase(page);
+    await tile(replay.id).click();
+    await expect(deskHeading(page)).toBeVisible();
+    await expect(bar).toHaveCount(0);
+    await leaveCase(page);
+    await tile(next.id).click();
+    await expect(bar).toContainText(approve.subject);
+    await bar.getByRole('button', { name: 'Later' }).click();
+    await leaveCase(page);
+    await page.reload();
+    await expect(mail).toHaveCount(1);
+    await expect(mail).toContainText(approve.subject);
+    await expect(mail).toContainText('Unread');
+  });
+
   test(`${width}px wide: someone leaves midweek, and an aftermath email waits its turn`, async ({
     page,
   }) => {

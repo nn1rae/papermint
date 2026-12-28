@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1e · Same-case exclusion and rapid navigation |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1f · Two-tab delivery |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1d complete** — Local commit subject `Verify client queue order and midweek priority` on `codex/gpt-suggested`, baseline `80f112b`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
-- **Checks passed** — Build (large chunk warning), focused ESLint and 3 Chrome realCase tests at 360 × 800 and 1280 × 800. Midweek news took priority over two queued letters, oldest report arrived first, Later preserved unread mail across reload and opened mail did not repeat.
-- **Next batch · 2A.1e** — Test same-case exclusion and rapid drawer navigation around delivery on desktop and phone. Stop after that flow.
-- **Remaining** — Keep 2A.1 open for same-case exclusion, rapid navigation, two tabs and interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.1e complete** — Local commit subject `Check client mail across rapid replay navigation` on `codex/gpt-suggested`, baseline `4212f4c`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
+- **Checks passed** — 2A.1c–d passed route, queue, midweek and Later checks. 2A.1e passed build (large chunk warning), focused ESLint and 2 Chrome realCase tests filtered by `rapid case switches` at 360 × 800 and 1280 × 800 with reduced motion. No self-delivery on replay, one unread letter after immediate drawer switches, Later and reload.
+- **Next batch · 2A.1f** — Open two tabs sharing a career and test a queued letter delivered in one while the other is stale. Verify one delivery and preserved read state after reload. Stop after that scenario.
+- **Remaining** — Keep 2A.1 open for two tabs and interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 
