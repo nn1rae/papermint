@@ -5,17 +5,17 @@
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
-| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4B.1 |
+| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4B.2 |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint
 
-- **Date / Task / Batch:** 2026-12-28 · Task 4 · 4A (Remove the tells)
-- **Last verified revision:** `2c258f4` · **Commit subject:** `Remove wrongdoing tells and diversify case selection (4A)`
-- **Decisions:** Recounted the 34-case pool privately (baseline 15/18 five-minute cases share the same verdict). Removed universal promises of wrongdoing from five-minute drawer copy, welcome pitch, opening/brief stamp caption (preserving the missing-piece motif and opening case), desk first-steps, empty board/default string label, About dialog, `index.html`, `README.md` and `docs/FACILITATOR_GUIDE.md`. Unified `buildShareText` to an identical 4-line spoiler-free shape across sound and faulty suppliers. Audited reading order, accessibility labels, drawer-index folder colours, clause counts (6 short, 8 full), chunk names and public IDs for leaks. Diversified `pickNextCase` and `pickRandomCase` using public traits only (length, setting, folder colour, non-sequential drawer spread, recent play, in-progress avoidance and `< 40` gentler routing), deterministic across page refreshes.
-- **Verification:** Focused `eslint` on all 14 changed files passed (0 errors, 0 warnings). `npm run build` passed (`440,399` bytes gzip opening JS, +1,821 since 3C, 34 lazy case chunks, 0 plaintext leaks, existing large-chunk warning). `npm test` passed 213/213 in 23 files. Chrome E2E passed (`caseLinks` 11/11, `realCase` share/next 4/4, `accessibility` 9/9) at 360 × 800 and 1280 × 800. `WEBKIT=1 npm run test:e2e -- tests/e2e/caseLinks.spec.ts --workers=1` passed 22/22 across desktop and emulated iPhone 13. Phones were emulated.
+- **Date / Task / Batch:** 2026-12-28 · Task 4 · 4B.1 (First pair of five-minute investigations)
+- **Last verified revision:** `fac140a` · **Commit subject:** `Add first five-minute investigation pair short19 and short20 (4B.1)`
+- **Decisions:** Added and registered two original five-minute investigations (`short19`, `bellstock-pullcord-2028`; `short20`, `cobbletrack-laneslip-2028`) with identical public structure (1 day, 2 slots, 3 initial files, 2 requests, 1 interviewee with timed reaction, 4 statement parts each, 6 alphabetical clauses), web-verified fictional UK names and RFC 2606 domains, encoded solutions, bespoke Task 2 interactive client returns on every verdict, engraved covers (`src/components/covers/sheet6.ts`), souvenirs (`src/components/souvenirArt.tsx`) and a new friend pair (`errand`) preserving all 17 existing pairings and Managing Partner promotion at 34 cases. Blind-playtested both cases from public evidence before checking solutions and refined dates, phrasing symmetry, trigger coverage and prop variety.
+- **Verification:** Focused `eslint` on all 10 changed/added files passed (0 errors, 0 warnings). `npm run build` passed (`448,965` bytes gzip opening JS, +8,566 since 4A, 36 lazy case chunks, 0 plaintext leaks, existing large-chunk warning). `npm test` passed 218/218 across 24 files (including new `tests/unit/newCases4b.test.ts` and updated `tests/unit/career.test.ts`). Chrome E2E passed 18/18 (`pair4b1` 4/4, `caseLinks` 11/11, `wholeCareer` 3/3) at 360 × 800 and 1280 × 800. `WEBKIT=1 npm run test:e2e -- tests/e2e/pair4b1.spec.ts --workers=1` passed 8/8 across desktop and emulated iPhone 13. Phones were emulated.
 - **Blockers:** None.
-- **Next action:** Begin 4B.1 (first pair of five-minute investigations).
+- **Next action:** Begin 4B.2 (second pair of five-minute investigations).
 
 ## Historical handoffs
 

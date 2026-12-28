@@ -11,7 +11,7 @@
 
 Create six five-minute cases and two full cases in four independently playable pairs. Record both new stems at the pair’s commit. Check off each pair only when both cases have the full treatment below. Mix the outcomes across releases. Keep answers and the mapping between cases and outcomes out of this file.
 
-- [ ] **4B.1** — Two five-minute investigations. Establish the quality bar with one genuinely sound supplier and one where rejection is well supported. Make both equally plausible in the drawer.
+- [x] **4B.1** — Two five-minute investigations (`short19`, `short20`). Establish the quality bar with one genuinely sound supplier and one where rejection is well supported. Make both equally plausible in the drawer.
 - [ ] **4B.2** — Two more five-minute investigations with different types of evidence and different human stakes.
 - [ ] **4B.3** — A final quick pair. Across the six, include at least three genuinely sound suppliers and at least two strong grounds for rejection in separate cases. Include a plausible accusation that fails when two sources are read together. Do not simply alternate the right answer.
 - [ ] **4B.4** — Two full investigations. Give each a different difficult trade-off involving the cost of delay, resilience, privacy, dependence on another firm or an expiring alternative. Make at least one defensible alternative verdict turn on a real trade-off. A condition must be specific, feasible and checkable. Preserve the value of interviews, spending slots wisely and knowing when to stop.

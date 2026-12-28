@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import { SHORT_19 } from '../../case/short19';
+import { SHORT_20 } from '../../case/short20';
+import { COVERS } from '../../src/components/covers';
+import { SOUVENIRS } from '../../src/components/souvenirArt';
+import { readAftermath } from '../../src/engine/aftermath';
+import { summariseCase } from '../../src/engine/caseSummary';
+import { decodeCaseSolution } from '../../src/engine/codec';
+import { evaluateCaseSubmission, exportInvestigationMarkdown } from '../../src/engine/evaluator';
+import { findFriends } from '../../src/engine/friends';
+import { createInitialGameState } from '../../src/engine/storage';
+import { validateCase } from '../../src/engine/validator';
+import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
+
+const PAIR_4B1: readonly CaseDefinition[] = [SHORT_19, SHORT_20];
+
+const submit = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission => ({
+  verdict,
+  clauseIds,
+  conditions: '',
+  rationale: 'Analyst note for regression check.',
+  submittedAtSlot: 2,
+  scoringVersion: 5,
+});
+
+const perfectFindingsFor = (caseDef: CaseDefinition): PlayerFinding[] => {
+  const solution = decodeCaseSolution(caseDef.encodedSolution);
+  return solution.findings.map((f, idx) => ({
+    id: `pf-${idx + 1}`,
+    pinIds: f.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]),
+    claimPartId: f.claimPartId,
+    evidencePartId: f.evidencePartId,
+    impactPartId: f.impactPartId,
+    likelihood: f.likelihood,
+    impact: f.impact,
+    csfFunction: f.csfFunction,
+    confidence: 'certain',
+  }));
+};
+
+describe('Task 4B.1 pair — structural parity, judgement calibration and integration', () => {
+  it('maintains identical public structure and neutral ordering across both cases in the pair', () => {
+    const shapes = PAIR_4B1.map((c) => ({
+      isShort: Boolean(c.isShort),
+      days: c.schedule.days.length,
+      slotsPerDay: c.schedule.slotsPerDay,
+      initialDocs: c.initialDocumentIds.length,
+      totalDocs: c.documents.length,
+      requests: c.documentRequests.length,
+      people: c.people.length,
+      claims: c.statementParts.claims.length,
+      evidence: c.statementParts.evidence.length,
+      impacts: c.statementParts.impacts.length,
+      clauses: (c.clauses ?? []).length,
+    }));
+    expect(shapes[0]).toEqual(shapes[1]);
+
+    for (const c of PAIR_4B1) {
+      const result = validateCase(c);
+      expect(result.valid, result.errors.join(' | ')).toBe(true);
+      expect(result.spareSlotsOnOptimalRoute).toBeGreaterThanOrEqual(2);
+      // Clauses are strictly alphabetical by text so order never hints at strength.
+      const clauseTexts = (c.clauses ?? []).map((k) => k.text);
+      expect(clauseTexts).toEqual([...clauseTexts].sort((a, b) => a.localeCompare(b)));
+      // Cover art, souvenir and pair interaction exist for each case.
+      expect(COVERS[c.id]).toBeDefined();
+      expect(SOUVENIRS[c.id]).toBeDefined();
+    }
+    expect(findFriends(SHORT_19.id, SHORT_20.id)).toBeDefined();
+  });
+
+  it('rewards justified restraint on the sound supplier and penalises unsupported accusations', () => {
+    const sound = PAIR_4B1.find((c) => decodeCaseSolution(c.encodedSolution).findings.length === 0)!;
+    expect(sound).toBeDefined();
+    const solution = decodeCaseSolution(sound.encodedSolution);
+    expect(solution.falseAlarms.length).toBeGreaterThanOrEqual(2);
+    expect(solution.workingControls.length).toBeGreaterThanOrEqual(2);
+
+    // Careful report: justified restraint scores 100.
+    const careful = evaluateCaseSubmission(sound, solution, [], submit(solution.verdict.recommended));
+    expect(careful.normalizedScore).toBe(100);
+    expect(careful.wronglyAccused).toHaveLength(0);
+
+    // Competing explanation: arguable alternative without unsupported accusations gets partial credit.
+    const competing = evaluateCaseSubmission(
+      sound,
+      solution,
+      [],
+      submit(solution.verdict.arguableAlternative!, [sound.clauses![4].id])
+    );
+    expect(competing.verdictAlignment).toBe('arguable');
+    expect(competing.normalizedScore).toBe(60);
+    expect(competing.normalizedScore).toBeLessThan(careful.normalizedScore);
+
+    // Unsupported accusation: filing a false-alarm claim reduces the score and flags the false alarm.
+    const fa = solution.falseAlarms[0];
+    const wrongFinding: PlayerFinding = {
+      id: 'pf-wrong',
+      pinIds: fa.relatedPinIds.slice(0, 2),
+      claimPartId: fa.relatedClaimPartIds[0],
+      evidencePartId: sound.statementParts.evidence[2].id,
+      impactPartId: sound.statementParts.impacts[2].id,
+      likelihood: 'high',
+      impact: 'high',
+      csfFunction: 'PR',
+      confidence: 'certain',
+    };
+    const accused = evaluateCaseSubmission(sound, solution, [wrongFinding], submit('reject'));
+    expect(accused.wronglyAccused).toHaveLength(1);
+    expect(accused.normalizedScore).toBeLessThan(competing.normalizedScore);
+  });
+
+  it('requires evidence and the right verdict on the faulty supplier while distinguishing competing calls', () => {
+    const faulty = PAIR_4B1.find((c) => decodeCaseSolution(c.encodedSolution).findings.length > 0)!;
+    expect(faulty).toBeDefined();
+    const solution = decodeCaseSolution(faulty.encodedSolution);
+    const findings = perfectFindingsFor(faulty);
+
+    // Careful report: independent proof + recommended verdict scores 100.
+    const careful = evaluateCaseSubmission(faulty, solution, findings, submit(solution.verdict.recommended));
+    expect(careful.normalizedScore).toBe(100);
+
+    // Plausible competing explanation (conditional approval with strong clauses) scores lower than recommended.
+    const strongClauseIds = (solution.clauses ?? []).filter((c) => c.findingId).map((c) => c.clauseId);
+    const competing = evaluateCaseSubmission(
+      faulty,
+      solution,
+      findings,
+      submit('approve_with_conditions', strongClauseIds)
+    );
+    expect(competing.normalizedScore).toBeLessThan(careful.normalizedScore);
+
+    // Empty report scores poorly.
+    const empty = evaluateCaseSubmission(faulty, solution, [], submit('approve'));
+    expect(empty.normalizedScore).toBeLessThan(20);
+  });
+
+  it('exports spoiler-free Markdown and delivers bespoke interactive client returns on every verdict', () => {
+    const tally = { heldUp: 0, total: 0 };
+    for (const c of PAIR_4B1) {
+      const state = createInitialGameState(c);
+      const md = exportInvestigationMarkdown(c, state);
+      const solution = decodeCaseSolution(c.encodedSolution);
+      expect(md.startsWith('Fictional company, created for a training game\n')).toBe(true);
+      expect(md).not.toContain(solution.verdict.modelRationale.slice(0, 40));
+
+      const summary = summariseCase(c);
+      for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
+        const mail = readAftermath(summary, {
+          score: 80,
+          caught: solution.findings.length,
+          totalFindings: solution.findings.length,
+          wronglyAccused: 0,
+          confidence: { hunch: tally, likely: tally, certain: tally },
+          verdict,
+          clauseIds: verdict === 'approve_with_conditions' ? [c.clauses![0].id] : undefined,
+        });
+        expect(mail).not.toBeNull();
+        expect(mail?.review).toBeDefined();
+        expect(Object.keys(mail!.review!.evidence).sort()).toEqual(['A', 'B', 'C']);
+      }
+    }
+  });
+});

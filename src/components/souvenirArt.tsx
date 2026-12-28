@@ -1238,4 +1238,63 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'bellstock-pullcord-2028': {
+    name: 'A belfry handbell from Spindlebeck',
+    sound: 'bell',
+    line: 'It chimes once, sharp on six o’clock. Inside the rim is a tiny tag: “G-07 expired. Spectacles inside.”',
+    size: [68, 84],
+    art: (
+      <>
+        <Shown>
+          <path d="M12 10l-6-4M56 10l6-4M10 22l-7-1M58 22l7-1" stroke="#ffc93c" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M10 68h48v16H10z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.5" />
+          <Lettering x={34} y={79} size={9} fill="#2a35a0">18:00</Lettering>
+        </Shown>
+        <Part open="rotate(-14deg) translate(2px, -8px)" at="34px 20px">
+          <path d="M30 4h8v24h-8z" fill="#7c3f22" />
+          <path d="M30 4h3v24h-3z" fill="#c47a48" />
+          <ellipse cx="34" cy="4" rx="5" ry="3" fill="#4a2110" />
+          <path d="M27 25h14v5H27z" fill="#c98a1b" />
+          <path d="M26 30c-10 2-15 16-20 34h56c-5-18-10-32-20-34z" fill="#d99a26" />
+          <path d="M26 30c-10 2-15 16-20 34h12c3-16 7-28 12-34z" fill="#ffe08a" />
+          <path d="M42 30c5 6 9 18 12 34h8c-5-18-10-32-20-34z" fill="#9a6412" />
+          <ellipse cx="34" cy="64" rx="28" ry="5" fill="#7a4c0c" />
+          <circle cx="34" cy="66" r="5" fill="#c5cfcb" />
+          <circle cx="32.5" cy="64.5" r="1.8" fill="#fff" />
+        </Part>
+      </>
+    ),
+  },
+  'cobbletrack-laneslip-2028': {
+    name: 'A twine-tied parcel of books from Brimswold',
+    sound: 'wood',
+    line: 'Three large-print mysteries, tied in brown twine. Tucked under the knot is a laminated route card—and no ginger biscuits.',
+    size: [78, 76],
+    art: (
+      <>
+        <Shown>
+          <path d="M12-10h54v34H12z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.8" />
+          <Lettering x={39} y={5} size={8.5} fill="#125943">LOCAL</Lettering>
+          <Lettering x={39} y={16} size={8} fill="#125943">0 OUT</Lettering>
+        </Shown>
+        <path d="M4 52h70v22H4z" fill="#2f55c4" />
+        <path d="M4 52h14v22H4z" fill="#1e388a" />
+        <path d="M58 55h14v16H58z" fill="#fbf8f1" />
+        <path d="M7 32h64v20H7z" fill="#c94a3c" />
+        <path d="M7 32h13v20H7z" fill="#8f2d22" />
+        <path d="M56 35h13v14H56z" fill="#fbf8f1" />
+        <Part open="translate(0px, -12px) rotate(-5deg)" at="39px 22px">
+          <path d="M10 14h58v18H10z" fill="#189370" />
+          <path d="M10 14h12v18H10z" fill="#0f664d" />
+          <path d="M54 17h12v12H54z" fill="#fbf8f1" />
+          <path d="M36 14h6v60h-6z" fill="#d9966a" />
+          <path d="M39 14c-8-10-16-4-10 2M39 14c8-10 16-4 10 2" fill="none" stroke="#d9966a" strokeWidth="3" strokeLinecap="round" />
+        </Part>
+        <Gone>
+          <path d="M48 40h22v14H48z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.2" />
+          <path d="M52 45h14M52 49h9" stroke="#5d6a66" strokeWidth="1.5" />
+        </Gone>
+      </>
+    ),
+  },
 };

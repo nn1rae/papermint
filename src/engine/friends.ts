@@ -19,6 +19,7 @@ export const FRIENDS = [
   { id: 'lamp', pair: ['dapplemere-beckon-2028', 'osierworks-paperfleet-2028'], text: 'The House of Shades likes the dark. Boat nineteen has brought a light. The lady in the green anorak goes home by boat.' },
   { id: 'signal', pair: ['wrackholm-ebbward-2028', 'vesperline-skystave-2028'], text: 'The hut says it with a lamp, all night. The shell says it once, in red. They both mean that it is time to come home.' },
   { id: 'lullaby', pair: ['featherfrank-2028', 'tuttiwell-standlight-2028'], text: 'The bass plays the only lullaby low enough for Agatha. She is asleep before the second note. The first one was very long.' },
+  { id: 'errand', pair: ['bellstock-pullcord-2028', 'cobbletrack-laneslip-2028'], text: 'The bell rings six o’clock, and the book parcel waits by the vestry door. Nobody shares the greenhouse code, and nobody forgets their spectacles.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

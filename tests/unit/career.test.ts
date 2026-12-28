@@ -49,15 +49,24 @@ describe('Career', () => {
     expect(readCareerStep(PLAYABLE_CASES, results, full[0].id)).toBeNull();
 
     const all = Object.fromEntries(PLAYABLE_CASES.map((c) => [c.id, result(100)]));
+    const expectedAllSalary =
+      26_000 + 2_000 + 2_500 + 3_000 + 4_000 + 5_000 + 6_500 + 8_000 +
+      full.length * 1_500 + short.length * 500;
     expect(readCareer(PLAYABLE_CASES, all)).toMatchObject({
       title: 'Managing Partner',
-      salary: 90_000,
+      salary: expectedAllSalary,
       next: undefined,
     });
 
-    // The last promotion comes with the last case, and nobody who was a Partner at 24 loses the title.
-    const last = PLAYABLE_CASES[PLAYABLE_CASES.length - 1];
-    expect(readCareerStep(PLAYABLE_CASES, all, last.id)?.promotedTo).toBe('Managing Partner');
+    // Managing Partner still arrives at 34 finished cases so existing careers are never demoted,
+    // and nobody who was a Partner at 24 loses the title.
+    const thirtyFourth = PLAYABLE_CASES[33];
+    expect(readCareerStep(PLAYABLE_CASES, all, thirtyFourth.id)?.promotedTo).toBe('Managing Partner');
+    const first34 = Object.fromEntries(Object.entries(all).slice(0, 34));
+    expect(readCareer(PLAYABLE_CASES, first34)).toMatchObject({
+      title: 'Managing Partner',
+      salary: 90_000,
+    });
     const first24 = Object.fromEntries(Object.entries(all).slice(0, 24));
     expect(readCareer(PLAYABLE_CASES, first24).title).toBe('Partner');
   });
