@@ -1,6 +1,6 @@
 # PaperMint improvements
 
-**Say “Continue working on task 2”.** Use the same sentence with 3, 4 or 5 when ready. No other prompt or chat history is needed. “Do task N” and “resume task N” mean the same thing.
+**“Continue working on task 2” runs one small batch and stops.** Repeat the same prompt here or with another model in this project. “Do task N” and “resume task N” work the same way. Keep using the same number until the AI explicitly confirms the whole task is complete.
 
 Aim for a game where you can defend an unpopular decision, remember the person it affected and find out months later whether your advice held up. Keep the pleasure of discovering a small, damning detail among entirely respectable papers. Sometimes the supplier deserves the contract.
 
@@ -9,12 +9,12 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A · Two original reviews delivered in `3add386` |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1a · Two original reviews delivered in `3add386` |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
-This table and the checklists below supersede earlier definitions of completion. The original two-case Task 2 is **2.0** below. The percentages guide design priorities and never limit a task's scope. Work on the number requested, even if another row is unfinished.
+This table and the checklists below supersede earlier definitions of completion. The original two-case Task 2 is **2.0** below. The percentages describe design priorities. They do not measure progress or quota. Work on the number requested, even if another row is unfinished.
 
 ## Live checkpoint
 
@@ -23,23 +23,36 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 ### Active · Task 2 · 2026-12-28 · In progress
 
 - **Last verified** — `3add386` on `codex/gpt-suggested`, based on `699a8af`. Original pool of 34 cases, 33 with client emails, 2 with interactive reviews. No expanded batch started.
-- **Next action** — Start 2A. Trace delivery from `claimAftermath` through the inbox and debrief. Inspect the two existing reviews and the one case without an email. Write tests for a follow-up without an underlying finding and for reaching the last outstanding client after finishing the drawer.
+- **Next batch · 2A.1a** — Trace `claimAftermath` and fix only the case where the final client has no later investigation in which to deliver their email. Cover it with a focused regression test. Stop after checking that delivery. If it needs a larger redesign, save the reproduction and the smallest safe next change instead.
+- **After that** — 2A.1b covers the remaining delivery checks. Leave the new email format for 2A.2 and the register for 2A.3. Keep 2A.1 unchecked until all its checks pass.
 - **Work in flight** — None. No known blocker. Original test results are in the historical handoff. Run fresh checks on changed work.
 - **Remaining** — 2A, the 32 cases in 2B, 2C, 2D and final verification. Keep the two original reviews working throughout.
 
-## How to continue a task
+## One prompt, one batch
 
-1. **Read this entire file first.** Run `git status --short --branch`, `git worktree list` and `git log -5 --oneline`. Work only on the existing **`codex/gpt-suggested`** branch. If checked out elsewhere, use that worktree. Otherwise switch with `git switch codex/gpt-suggested` if safe. Stop if the branch is missing or switching would overwrite changes. Preserve unrelated work. Leave `main` untouched. Do not push, merge, deploy or open a pull request. A push to `main` deploys the game.
-2. **Recover before restarting.** Read the requested row, its latest checkpoint, checklist and relevant handoffs. Inspect the actual implementation, tests, recent commits, `git diff`, `git diff --cached` and relevant untracked files. A previous run may have stopped mid-edit or just after a commit. Verify what exists, keep usable work, reconcile stale notes and resume at the first unmet requirement. Never discard a dirty tree or assume every change is yours. If a recorded commit was rebased, locate its equivalent by subject and content.
-3. **Work through the whole requested number.** Start with the next concrete action. Continue from one batch to the next without asking for routine approval or waiting for another prompt. A batch is a recovery point. Do not stop at a prototype, an arbitrary case count, a passing test or the first local commit. If a dependency is blocked, advance any independent work on the same task. Do not begin another numbered task.
-4. **Write progress here early and often.** Before the first edit to the game, record the active step and the next action. Update after each case, meaningful implementation step, test result or blocker, before a long test run and before any context or usage limit. Mark a running check as pending until you have its result. If cut off unexpectedly, the next AI should lose at most one small step. Keep the checkpoint on disk even when a change is too incomplete to commit. Never rely on a final message to save progress.
-5. **Keep recovery practical.** Record the date, task and step, last verified commit, specific files or case stems changed, what is saved but uncommitted, decisions and reasons, passing/failed/pending checks, the exact next action and any blocker. Record enough to reproduce a failure without private logs or plaintext answers. Use the checklist for durable counts. Commit coherent, tested batches locally with the updated file. Use the previous commit as the baseline and name the current batch by commit subject so no commit has to contain its own hash.
-6. **Finish honestly.** Use the completion rules below. If already marked Done, verify the current scope against the code and recorded checks before confirming it. If a gap remains, reopen the affected step. A missing test result, unfinished case or outstanding regression keeps the task open.
+1. **Resume cheaply.** Read the shared instructions above Task 1, the requested task, its checkpoint and relevant handoff. Run `git status --short --branch`, `git worktree list` and `git log -5 --oneline`. Work only on the existing **`codex/gpt-suggested`** branch. Use its existing worktree or switch safely with `git switch codex/gpt-suggested`. Stop if missing or switching risks overwriting work. Leave `main` untouched. Do not push, merge, deploy or open a pull request.
+2. **Check for an interrupted batch first.** Inspect relevant staged, unstaged and untracked changes and recent commits. Trust verified code and test results over stale notes. Preserve unrelated work. If a model stopped mid-batch, finishing that batch is this run's limit. If it already committed and only the notes are stale, reconcile them before selecting the next unfinished batch.
+3. **Choose one deliverable.** Announce the batch ID and stopping point. Write them into the live checkpoint before editing game files. Follow the limits below even if a checklist item describes several runs. Split large items into lettered parts such as 2A.1a and 2A.1b. Leave the parent unchecked until all its parts pass. Do not start a second batch, queue background work or use other agents to expand the run.
+4. **Leave room for the handoff.** Aim for a short session of about 10 minutes or less, including checks. Reserve roughly the last third for verification, saving and reporting. This is a planning target. Quota varies by model and may be invisible. Never claim a guaranteed allowance. If usage looks low, the change grows, or a test will run too long, stop adding scope and checkpoint early. Prefer targeted reads, concise test output and small diffs. Avoid rereading unrelated cases, encoded blobs or long logs.
+5. **Verify this batch.** Add and run focused regression tests for the change. For browser changes, build first and play the relevant flow from a fresh session at desktop and phone sizes. Record incomplete checks for a dedicated follow-up batch. Full-suite checks are reserved for final verification. Keep a failed or partial item open. Never hide failures to reach the stopping point.
+6. **Save and stop.** Update the checkpoint as each meaningful step lands, before long checks and again before ending. Keep the table and ticks in sync. Commit a coherent, tested batch with this file locally. If interrupted mid-change, preserve the work on disk, identify uncommitted files and record how to resume. Do not commit broken code or claim an unverified result. End the turn even if there is spare capacity.
+
+### Batch limits
+
+| Work | Maximum for one prompt |
+| --- | --- |
+| Shared systems, feedback, navigation or polish | One independently testable behaviour or one small part of a checklist item |
+| Task 2B | One case cell, working left to right. Each four-case row is a tracking group. |
+| Task 2C | One delivery change or one client's second exchange |
+| Task 4B or 4C | One stage of one case or replay version. Split writing, integration and playtesting as needed. Register a pair together only when both are ready. |
+| Audits, fixes and final checks | One bounded audit, one regression fix or one verification batch below |
+
+**Checkpoint format** — Keep a compact entry with date, task, batch ID, status, last verified commit, current commit subject or uncommitted paths, decisions, checks passed/failed/pending and the exact next action. Include any blocker and reproduction steps. Mark running checks pending until the result is known. Keep private logs and answers out. Use the previous commit as a baseline so a commit never has to contain its own hash.
 
 ### What to tell the user
 
-- **In progress** — If interrupted or genuinely blocked, save the checkpoint first. State what passed, what remains, the blocker if any and the next step. End with **“To resume, say ‘Continue working on task 2’.”** Substitute the current number. Do not suggest moving on.
-- **Done** — Only after every required box and the common checks pass, mark the row Done, retire the live entry, add a short dated handoff, and commit locally. Verify the commit and working tree. Summarise the change, tests, limitations, branch and commit. End with **“Task 2 is fully complete. You can move to Task 3. Say ‘Continue working on task 3’.”** Substitute the actual numbers. Then stop. After Task 5, say the roadmap is complete and ready for the user's review. Leave release decisions to the user.
+- **Batch finished or paused** — Give the batch ID, result, tests, commit or uncommitted work, and next batch in a few lines. Report counts where meaningful, such as reviews verified out of 34. Say whether the handoff is saved and it is safe to switch models. End with **“To resume, say ‘Continue working on task 2’.”** Substitute the current task number. Stop without suggesting the next numbered task.
+- **Whole task done** — Only after every requirement and final check passes, mark the task Done, retire its checkpoint, append a dated handoff and commit locally. Verify the commit and working tree. Report checks and limitations. End with **“Task 2 is fully complete. You can move to Task 3. Say ‘Continue working on task 3’.”** Substitute the actual numbers. After Task 5, say the roadmap is complete and ready for the user's review. Never start the next task automatically.
 
 ## Rules for all five tasks
 
@@ -48,11 +61,18 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 - Keep solutions and outcome-specific content encoded using the existing codec. No answers in this file, fixtures committed in plaintext, CSS, ID names, order, filters, asset names, accessible labels, network requests or pre-submission hints. Inspect the built game as well as the source. Keep cases separately loaded. Measure any growth in the opening download and avoid shipping a whole second case library in the drawer.
 - Use existing components and engine rules where they fit. Protect slow devices, reduced motion and larger text. Add regression coverage with each change. Play the changed flow in a fresh browser on desktop and phone-sized layouts as you go. Try a plausible wrong decision as well as a good one.
 
-### Required before any task is Done
+### Final verification in separate batches
 
-1. Check every acceptance criterion in the requested section against working code and tests. Reconcile case counts with `case/index.ts`. Test old saves and backup round trips where state changes. Fix regressions and repeat affected checks.
-2. On the final implementation run **`npm run lint` → `npm run build` → `npm test` → `npm run test:e2e`** in order. Some tests read `dist/`. Run focused WebKit checks for changed browser flows. If ignored local worktrees or playtest logs break lint, run the same command on a clean copy of the exact project files including new work. Record both results. Do not weaken tests or ignore project errors. A check that could not run stays pending.
-3. Record browser engines, dimensions, inputs, any emulation, test counts and remaining warnings. Check `git diff --check`, review the changes and stage specific files only. Exclude build output, local notes, screenshots and unencoded answers. Review `git diff --cached --check` and the staged diff. Commit the task and this file together on `codex/gpt-suggested`. Confirm `git status --short --branch` and `git log -1 --oneline`. Leave unrelated changes intact.
+After implementation, track the following results in the live checkpoint for the same tested code revision. Use one prompt per row, except where a row specifies multiple runs. Record the command, result, test counts, browsers, sizes, input methods, emulation and warnings. A missing result stays pending. A progress-only Markdown commit does not invalidate prior checks. If implementation or tests change, rerun the sequence against the corrected revision.
+
+| Batch | Required work |
+| --- | --- |
+| V1 | Review the task checklist against code and focused tests. Check registry counts where relevant, old saves and backup round trips. Split a large audit into smaller runs. |
+| V2 | Run `npm run lint`, then `npm run build`, then `npm test`. Some tests read the build. If ignored worktrees or playtest logs break lint, repeat on a clean copy of the same project files and record both results. |
+| V3 | Cover the entire Chrome suite in four prompts, one shard each. Run `npm run test:e2e -- --fully-parallel --shard=1/4`, then on later prompts use `2/4`, `3/4` and `4/4`. Track each result separately. Use the same build or rebuild the same revision if necessary. Never count one shard as the full suite. |
+| V4 | Run focused WebKit checks for changed browser flows. Split by flow if needed. Review all recorded results, resolve outstanding issues and close the task only when everything passes. |
+
+**Every local commit** — Run `git diff --check`, review changes and stage specific files only. Exclude build output, playtest notes, screenshots and unencoded answers. Review the staged diff and `git diff --cached --check`. Commit on `codex/gpt-suggested`. Confirm `git status --short --branch` and `git log -1 --oneline`. Keep unrelated changes intact.
 
 ## Task 1 — Make findings quicker to write
 
@@ -84,9 +104,9 @@ Full cases can offer 40 evidence strips for a single choice. The board already l
 
 ### 2B — Give the other 32 clients individual stories
 
-Each stem below refers to `case/<stem>.ts`. Tick each case individually after its content, routes and playtest pass. Use the batch labels for handoffs and local commits. Change each completed cell from `[ ]` to `[x]` and keep going through all eight batches. The two pilots plus these 32 must cover exactly the 34 original cases.
+Each stem below refers to `case/<stem>.ts`. Tick each case individually after its content, routes and playtest pass. Use a label such as `2B.1 / short15` for the handoff and local commit. Change the completed cell from `[ ]` to `[x]`, name the next cell in the checkpoint and stop. The two pilots plus these 32 must cover exactly the 34 original cases.
 
-| Batch | Case 1 | Case 2 | Case 3 | Case 4 |
+| Group | Case 1 | Case 2 | Case 3 | Case 4 |
 | --- | --- | --- | --- | --- |
 | 2B.1 | [ ] `short15` | [ ] `case15` | [ ] `short13` | [ ] `case14` |
 | 2B.2 | [ ] `short05` | [ ] `case06` | [ ] `short07` | [ ] `case09` |
@@ -187,10 +207,12 @@ Create six five-minute cases and two full cases in four independently playable p
 
 ## Handoff notes
 
-Keep these historical entries. Append a brief dated note after each completed batch or task with scope, decisions, verification and outstanding issues. Use the live checkpoint for unfinished work. Keep this history short enough for the next AI to read in full.
+Keep these historical entries. Use the live checkpoint and checklist between batches. Append a brief dated note when a whole task finishes with scope, decisions, verification and outstanding issues. Keep this history short enough for the next AI to read in full.
 
 **2026-12-27 — Task 1 complete.** Both board views keep the writing controls in reach. Drafts show full quotes, offer source jumps and protect unfinished work. Searches and positions last for the session. With 26 pins, two selections and one click now start a finding without scrolling back or reopening list view for the next one. Verified two findings, an edit and a reload with distinct proof, a 40-pin board and a five-minute case at 320 × 568. Rebased onto `50c47ef`. Build, 118 unit tests, 157 Chrome tests and four focused WebKit runs passed. Lint passed excluding Git-ignored `.claude/` and `gameplay-test-logs-spoilers/`. Phones were emulated. No known regressions.
 
 **2026-12-28 — Task 2.0 pilot complete under the original scope.** Rebased onto `699a8af`. The payroll and gorilla emails now offer optional reviews based on first-run advice. Drafts, citations and replies survive backups and replays without affecting scores or career progression. Verified both decisions, changed conditions, dismissal, reopening, old saves and failed writes. Build, 126 unit tests, 159 Chrome tests and four focused WebKit runs passed. Checked 1280 × 720 and emulated 320 × 568 and 390 × 844 phones. Lint passed on a clean copy with one existing InterviewRoom warning. Ignored local worktrees and playtest logs still fail in-place lint. No known gameplay regressions.
 
 **2026-12-28 — Roadmap expanded.** Task 1 remains complete. The original Task 2 handoff above covers 2.0 only. The expanded task resumes at 2A. Checked the registry, email coverage, scoring, career notes and current tests. Added the short-prompt workflow in `AGENTS.md`. Planning only, with no game changes.
+
+**2026-12-28 — Short sessions.** One prompt now covers one small batch. Resume Task 2 at 2A.1a. Keep the same completion criteria across model switches.
