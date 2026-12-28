@@ -10,9 +10,9 @@
 
 ## 3B — Give colleagues distinct memories
 
-- [ ] Build on Selwyn, Noor and Wilbur and the existing career notes. Let one person speak when they have something relevant to add. Selwyn can ask what the report proves, Noor what the client can practically do, Wilbur what he once got wrong himself. Keep professional disagreement possible without contradicting the marks. Vary delivery and avoid showing the same lesson on three surfaces.
-- [ ] Use only the player's earlier first-run results to identify repeated habits. Require at least two comparable prior opportunities for a pattern and sufficient subsequent evidence for a claim of improvement. A report with no relevant issue supplies no evidence of improvement. Test sparse histories, changed case order, old saves and replays. Keep past feedback stable when later results arrive.
-- [ ] After relevant client post has actually arrived, offer an optional comparison of original advice, evidence and eventual outcome in case history. Make clear what was knowable at the time. A good decision can have an unlucky outcome. Never rescore with hindsight, reveal undelivered mail or confuse a replay with the first report.
+- [x] Build on Selwyn, Noor and Wilbur and the existing career notes. Let one person speak when they have something relevant to add. Selwyn can ask what the report proves, Noor what the client can practically do, Wilbur what he once got wrong himself. Keep professional disagreement possible without contradicting the marks. Vary delivery and avoid showing the same lesson on three surfaces.
+- [x] Use only the player's earlier first-run results to identify repeated habits. Require at least two comparable prior opportunities for a pattern and sufficient subsequent evidence for a claim of improvement. A report with no relevant issue supplies no evidence of improvement. Test sparse histories, changed case order, old saves and replays. Keep past feedback stable when later results arrive.
+- [x] After relevant client post has actually arrived, offer an optional comparison of original advice, evidence and eventual outcome in case history. Make clear what was knowable at the time. A good decision can have an unlucky outcome. Never rescore with hindsight, reveal undelivered mail or confuse a replay with the first report.
 
 ## 3C — Check the teaching against the marks
 

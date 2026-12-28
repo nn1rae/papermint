@@ -133,6 +133,8 @@ const tally = shape({ heldUp: num, total: num });
 const reviewChoices = { citation: oneOf(...REVIEW_CITATIONS), decision: oneOf(...REVIEW_DECISIONS) };
 const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
 const reviewFiled = shape({ ...reviewChoices, filed: oneOf(true) });
+const alignment = oneOf('recommended', 'arguable', 'misaligned');
+const findingStatus = oneOf('caught', 'misjudged', 'wrong');
 const caseResult = shape(
   {
     score: num,
@@ -143,9 +145,20 @@ const caseResult = shape(
   },
   {
     verdict,
+    verdictAlignment: alignment,
+    clauseGaps: num,
+    incompleteProof: num,
+    capped: flag,
     raised: list(shape({ findingId: text }, { confidence })),
     clauseIds: list(text),
     conditionNote: text,
+    rationale: text,
+    firstFindings: list(
+      shape(
+        { claimPartId: text, evidencePartId: text, pinIds: list(text), status: findingStatus },
+        { findingId: text, confidence }
+      )
+    ),
     aftermathTold: flag,
     aftermathRead: flag,
     review: (v) => reviewDraft(v) || reviewFiled(v),

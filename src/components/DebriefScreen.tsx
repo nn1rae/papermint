@@ -696,7 +696,14 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <h2 id="aftermath-heading" className="section-title debrief__post">
             What happened after your first report
           </h2>
-          <AftermathEmail caseDef={summary} verdict={firstResult.verdict} news={news} />
+          <AftermathEmail
+            caseDef={summary}
+            verdict={firstResult.verdict}
+            news={news}
+            showComparison
+            isReplay={Boolean(committeeNote.replayNote)}
+            fullCase={caseDef}
+          />
         </section>
       )}
 

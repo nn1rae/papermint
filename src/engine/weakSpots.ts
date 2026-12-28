@@ -29,11 +29,32 @@ export function listJudgements(evaluation: DebriefEvaluation): Judgement[] {
   ];
 }
 
-/** The slips that a player repeats, worst first. */
-export function listWeakSpots(judgements: Judgement[]): string[] {
-  const spots: { share: number; text: string }[] = [];
-  const add = (count: number, total: number, minShare: number, text: string) => {
-    if (count >= MIN_REPEATS && count / total >= minShare) spots.push({ share: count / total, text });
+export type WeakSpotTopic =
+  | 'likelihood_low'
+  | 'likelihood_high'
+  | 'impact_low'
+  | 'impact_high'
+  | 'missed_issues'
+  | 'csf_misfile';
+
+interface WeakSpotEntry {
+  share: number;
+  topic: WeakSpotTopic;
+  text: string;
+}
+
+function collectWeakSpots(judgements: Judgement[]): WeakSpotEntry[] {
+  const spots: WeakSpotEntry[] = [];
+  const add = (
+    count: number,
+    total: number,
+    minShare: number,
+    topic: WeakSpotTopic,
+    text: string
+  ) => {
+    if (count >= MIN_REPEATS && count / total >= minShare) {
+      spots.push({ share: count / total, topic, text });
+    }
   };
 
   const rated = judgements.flatMap((j) => (j.rated ? [j.rated] : []));
@@ -44,23 +65,41 @@ export function listWeakSpots(judgements: Judgement[]): string[] {
   for (const part of ['likelihood', 'impact'] as const) {
     for (const [direction, sign] of [['low', -1], ['high', 1]] as const) {
       const count = rated.filter((r) => r[part] * sign > 0).length;
-      add(count, rated.length, 1 / 3,
-        `You rated ${part} too ${direction} in ${count} of ${rated.length} findings. ${ratingAdvice[part]}`);
+      const topic: WeakSpotTopic = `${part}_${direction}`;
+      add(
+        count,
+        rated.length,
+        1 / 3,
+        topic,
+        `You rated ${part} too ${direction} in ${count} of ${rated.length} findings. ${ratingAdvice[part]}`
+      );
     }
   }
 
   for (const [code, name] of Object.entries(CSF_FUNCTION_NAMES)) {
     const all = judgements.filter((j) => j.csf === code);
     const missed = all.filter((j) => !j.rated).length;
-    add(missed, all.length, 1 / 2, `You missed ${missed} of ${all.length} ${name} problems.`);
+    add(missed, all.length, 1 / 2, 'missed_issues', `You missed ${missed} of ${all.length} ${name} problems.`);
     const found = all.length - missed;
     const misfiled = all.filter((j) => j.rated && j.rated.csf !== code).length;
-    add(misfiled, found, 1 / 2,
-      `You filed ${misfiled} of ${found} ${name} findings under another NIST CSF function. ${name}: ${CSF_FUNCTION_SCOPE[code as NistCsfFunction]}.`);
+    add(
+      misfiled,
+      found,
+      1 / 2,
+      'csf_misfile',
+      `You filed ${misfiled} of ${found} ${name} findings under another NIST CSF function. ${name}: ${CSF_FUNCTION_SCOPE[code as NistCsfFunction]}.`
+    );
   }
 
-  return spots
-    .sort((a, b) => b.share - a.share)
-    .slice(0, MAX_SHOWN)
-    .map((s) => s.text);
+  return spots.sort((a, b) => b.share - a.share).slice(0, MAX_SHOWN);
+}
+
+/** The slips that a player repeats, worst first. */
+export function listWeakSpots(judgements: Judgement[]): string[] {
+  return collectWeakSpots(judgements).map((s) => s.text);
+}
+
+/** Topics currently surfaced in "What to work on", so other panels need not repeat the same lesson. */
+export function listWeakSpotTopics(judgements: Judgement[]): Set<WeakSpotTopic> {
+  return new Set(collectWeakSpots(judgements).map((s) => s.topic));
 }

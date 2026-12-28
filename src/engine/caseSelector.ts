@@ -1,4 +1,4 @@
-import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
+import { MAX_CLAUSES, tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import type { CaseSummary } from './caseSummary';
 import type { Confidence, PlayerSubmission, ReviewProgress, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
@@ -6,6 +6,15 @@ import { listJudgements, type Judgement } from './weakSpots';
 export const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
 export const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
 export const CASE_RESULTS_STORAGE_KEY = 'papermint:case-results:v1';
+
+export interface FirstFindingSummary {
+  claimPartId: string;
+  evidencePartId: string;
+  pinIds: string[];
+  status: 'caught' | 'misjudged' | 'wrong';
+  findingId?: string;
+  confidence?: Confidence;
+}
 
 export interface CaseResult {
   score: number;
@@ -15,10 +24,22 @@ export interface CaseResult {
   confidence: ConfidenceTally;
   /** Missing on results saved before aftermath emails existed. */
   verdict?: VerdictChoice;
+  /** Missing on results saved before colleague memories existed. */
+  verdictAlignment?: 'recommended' | 'arguable' | 'misaligned';
+  /** Unused or weak contract clauses when conditional approval was scored. */
+  clauseGaps?: number;
+  /** Partly right findings backed by fewer than two independent sources. */
+  incompleteProof?: number;
+  /** True when the misaligned verdict cap lowered the score. */
+  capped?: boolean;
   raised?: { findingId: string; confidence?: Confidence }[];
   /** Missing on results saved before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
   conditionNote?: string;
+  /** First-run written rationale, kept for optional comparison in case history. */
+  rationale?: string;
+  /** Compact ID-only summary of first-run findings for case history comparison. */
+  firstFindings?: FirstFindingSummary[];
   aftermathTold?: boolean;
   aftermathRead?: boolean;
   review?: ReviewProgress;
@@ -104,6 +125,38 @@ export function recordFirstResult(
   // No later investigation can deliver the last client's email. File it unread with the report.
   const deliverNow = cases?.find((c) => c.id === caseId)?.encodedAftermath &&
     cases.every((c) => c.id === caseId || completed.includes(c.id));
+  const incompleteProof = evaluation.misjudged.filter((m) => m.breakdown.matchedGroupCount < 2).length;
+  const clauseGaps =
+    evaluation.scoring.strongClausesPicked !== undefined
+      ? Math.max(0, MAX_CLAUSES - evaluation.scoring.strongClausesPicked)
+      : undefined;
+  const trimmedRationale = submission.rationale?.trim() || undefined;
+  const firstFindings: FirstFindingSummary[] = [
+    ...evaluation.caught.map((c) => ({
+      claimPartId: c.playerFinding.claimPartId,
+      evidencePartId: c.playerFinding.evidencePartId,
+      pinIds: c.playerFinding.pinIds,
+      status: 'caught' as const,
+      findingId: c.solutionFinding.id,
+      ...(c.playerFinding.confidence && { confidence: c.playerFinding.confidence }),
+    })),
+    ...evaluation.misjudged.map((m) => ({
+      claimPartId: m.playerFinding.claimPartId,
+      evidencePartId: m.playerFinding.evidencePartId,
+      pinIds: m.playerFinding.pinIds,
+      status: 'misjudged' as const,
+      findingId: m.solutionFinding.id,
+      ...(m.playerFinding.confidence && { confidence: m.playerFinding.confidence }),
+    })),
+    ...evaluation.wronglyAccused.map((w) => ({
+      claimPartId: w.playerFinding.claimPartId,
+      evidencePartId: w.playerFinding.evidencePartId,
+      pinIds: w.playerFinding.pinIds,
+      status: 'wrong' as const,
+      ...(w.playerFinding.confidence && { confidence: w.playerFinding.confidence }),
+    })),
+  ];
+
   const result: CaseResult = {
     score: evaluation.normalizedScore,
     caught: evaluation.caught.length,
@@ -112,11 +165,17 @@ export function recordFirstResult(
     wronglyAccused: evaluation.wronglyAccused.length,
     confidence: tallyConfidence(evaluation),
     verdict: submission.verdict,
+    verdictAlignment: evaluation.verdictAlignment,
+    ...(clauseGaps !== undefined && { clauseGaps }),
+    incompleteProof,
+    ...(evaluation.cappedFrom !== undefined && { capped: true }),
     ...(deliverNow && { aftermathTold: true }),
     clauseIds: submission.clauseIds,
     conditionNote: submission.verdict === 'approve_with_conditions'
       ? submission.conditions?.trim() || undefined
       : undefined,
+    ...(trimmedRationale && { rationale: trimmedRationale }),
+    firstFindings,
     raised: [...evaluation.caught, ...evaluation.misjudged].map((f) => ({
       findingId: f.solutionFinding.id,
       confidence: f.playerFinding.confidence,

@@ -103,7 +103,12 @@ export function ClientRegister({ cases, inbox, setInbox, drawerId }: Props) {
             setReading(undefined);
             setInbox(updated);
           }}>
-          <AftermathEmail caseDef={reading.caseDef} verdict={reading.verdict} news={reading.news} />
+          <AftermathEmail
+            caseDef={reading.caseDef}
+            verdict={reading.verdict}
+            news={reading.news}
+            showComparison
+          />
         </EmailDialog>
       )}
     </section>
