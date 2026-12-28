@@ -6,6 +6,7 @@ import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type Confiden
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
 
+/** The text is empty until the case file is read. See `withoutReviewText`. */
 export interface ClientReview extends Pick<EvidenceQuestion, 'request' | 'claim' | 'evidence' | 'replies'> {
   actions?: EvidenceQuestion['actions'];
   conditions?: string[];
@@ -20,7 +21,7 @@ export interface AftermathNews extends AftermathEnding {
   covered?: boolean;
   confidence?: Confidence;
   review?: ClientReview;
-  /** Letters without a review fetch clause wording only when the report is unfolded. */
+  /** Without the case file, clause wording is fetched only when the report is unfolded. */
   originalTerms?: Pick<CaseResult, 'clauseIds' | 'conditionNote'>;
 }
 
@@ -34,7 +35,7 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
   const originalTerms = conditional && (picks?.length || result.conditionNote)
     ? { clauseIds: picks, conditionNote: result.conditionNote } : undefined;
   const history = (options: EvidenceQuestion['conditions']) => ({
-    conditions: picks?.flatMap((id) => options?.find((c) => c.id === id)?.text ?? []),
+    conditions: options && picks?.flatMap((id) => options.find((c) => c.id === id)?.text ?? []),
     conditionNote: conditional ? result.conditionNote : undefined,
     progress: result.review,
   });
@@ -43,7 +44,11 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
     if (!letter) return null;
     const { question, ...ending } = letter;
     if (!question) return { ...ending, originalTerms };
-    return { ...ending, review: { ...question, ...history(question.conditions) } };
+    return {
+      ...ending,
+      originalTerms: question.conditions ? undefined : originalTerms,
+      review: { ...question, ...history(question.conditions) },
+    };
   }
   if (!aftermath) return null;
   const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
@@ -63,11 +68,11 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
     raised: result.raised && Boolean(match),
     covered,
     confidence: match?.confidence,
-    originalTerms: review ? undefined : originalTerms,
+    originalTerms: review?.conditions ? undefined : originalTerms,
   };
   // Most rejections end with the letter. There is no supplier to sign off.
   const request = review?.requests[route];
-  if (review && request) {
+  if (review && request !== undefined) {
     news.review = {
       request,
       claim: review.claim,

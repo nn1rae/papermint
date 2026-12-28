@@ -3,7 +3,7 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_13 } from '../../case/case13';
 import { SHORT_18 } from '../../case/short18';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { summariseCase } from '../../src/engine/caseSummary';
+import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { chooseVerdict, fileReport, leaveCase, readScore, refuseNextResultWrite, requestFile, startWork } from './play';
 
@@ -280,7 +280,7 @@ for (const phone of [true, false]) {
       viewport: phone ? { width: 320, height: 568 } : { width: 1280, height: 720 } });
 
     test('files the client’s own actions and recalls them after reload', async ({ page }) => {
-      const summary = summariseCase(CASE_POOL.find(c => decodeCaseSolution(c.encodedSolution).aftermath)!);
+      const summary = withoutReviewText(summariseCase(CASE_POOL.find(c => decodeCaseSolution(c.encodedSolution).aftermath)!));
       const letter = { subject: 'Records office', body: ['Please check the handover.'] };
       const record = (source: string) => ({ source, text: 'Extract', feedback: 'Comment ' + source });
       const question = {
@@ -341,3 +341,27 @@ for (const phone of [true, false]) {
     });
   });
 }
+
+test('a letter opens at once and offers a retry when its review cannot be downloaded', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate((id) => {
+    const tally = { heldUp: 0, total: 0 };
+    localStorage.setItem('papermint:case-results:v1', JSON.stringify({ [id]: {
+      score: 70, caught: 0, totalFindings: 1, wronglyAccused: 0,
+      confidence: { hunch: tally, likely: tally, certain: tally },
+      verdict: 'approve', aftermathTold: true,
+    } }));
+  }, SHORT_18.id);
+  await page.reload();
+  const { approve, review } = decodeCaseSolution(SHORT_18.encodedSolution).aftermath!;
+  const dialog = page.getByRole('dialog');
+  await page.route('**/assets/short18-*.js', (route) => route.abort());
+  await page.locator('.inbox-list button').click();
+  await expect(dialog).toContainText(approve.body[0]);
+  await expect(dialog.getByRole('status')).toContainText('Couldn’t load the rest of this letter');
+  await expect(dialog.locator('.remediation')).toHaveCount(0);
+  await page.unroute('**/assets/short18-*.js');
+  await button(page, 'Try again').click();
+  await expect(dialog).toContainText(review!.requests.approve);
+  await expect(button(page, 'Try again')).toHaveCount(0);
+});

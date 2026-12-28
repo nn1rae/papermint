@@ -6,7 +6,7 @@ import { claimAftermath, markAftermathRead, readAftermath, readInbox, saveReview
 import { createBackup, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { readCareer } from '../../src/engine/career';
 import { CASE_RESULTS_STORAGE_KEY, loadCaseResults, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
-import { summariseCase } from '../../src/engine/caseSummary';
+import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { validateCase } from '../../src/engine/validator';
 import type { RemediationReview, ReviewProgress } from '../../src/engine/types';
@@ -210,6 +210,35 @@ describe('Supplier reviews', () => {
       (r: RemediationReview) => { r.requests.reject = 'Question'; },
       (r: RemediationReview) => { r.actions = { ...actions, more: 'One' }; },
     ]) expect(errors(change)).toContain('AFTERMATH_REVIEW_INVALID');
+  });
+
+  it('keeps review text out of the drawer without changing a letter, its status or what can be saved', () => {
+    for (const source of CASE_POOL) {
+      const full = summariseCase(source);
+      const light = withoutReviewText(full);
+      for (const route of [
+        { verdict: 'approve' }, { verdict: 'reject' }, { clauseIds: [] }, { conditionNote: 'Please confirm.' },
+        ...source.clauses!.map(({ id }) => ({ clauseIds: [id] })),
+      ] as Partial<CaseResult>[]) {
+        const saved = { ...result, ...route, aftermathTold: true, review: { citation: 'B' } as const };
+        const before = readAftermath(full, saved);
+        const after = readAftermath(light, saved);
+        expect(after?.subject).toBe(before?.subject);
+        expect(after?.body).toEqual(before?.body);
+        expect(after?.review?.actions).toEqual(before?.review?.actions);
+        expect(after?.review?.progress).toEqual(before?.review?.progress);
+        expect(after?.review?.request).toBe(before?.review && '');
+        if (!before?.review) continue;
+        // The original terms stay reachable even if the case file cannot be loaded.
+        expect(after!.originalTerms?.clauseIds?.length ?? 0).toBe(before.review.conditions?.length ?? 0);
+        const text = JSON.stringify(decodeCaseSolution(light.encodedAftermath!));
+        for (const hidden of [before.review.request, before.review.claim, ...Object.values(before.review.replies)]) {
+          expect(text).not.toContain(JSON.stringify(hidden).slice(1, -1));
+        }
+        saveCaseResult(source.id, saved);
+        expect(saveReview(light, { citation: 'C' })).toEqual({ citation: 'C' });
+      }
+    }
   });
 
   it('files every decision with every record on every route that asks a question', () => {

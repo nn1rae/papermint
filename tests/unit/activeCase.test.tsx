@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
-import { summariseCase } from '../../src/engine/caseSummary';
+import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { buildShareText, GAME_URL } from '../../src/engine/shareText';
@@ -56,7 +56,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
   });
 
   it('lists every case by a summary that finds the full one, and keeps full cases out of the main script', async () => {
-    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map(summariseCase))));
+    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map((c) => withoutReviewText(summariseCase(c))))));
     for (const caseDef of CASE_POOL) {
       expect(await loadCase(caseDef.id)).toBe(caseDef);
       // The id goes into the case's link as it is.

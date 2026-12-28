@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { loadCase } from '../activeCase';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
-import type { AftermathNews } from '../engine/aftermath';
-import type { CaseSummary } from '../engine/caseSummary';
+import { readAftermath, type AftermathNews } from '../engine/aftermath';
+import { loadCaseResults } from '../engine/caseSelector';
+import { summariseCase, type CaseSummary } from '../engine/caseSummary';
 import {
   EMAIL_DROP_CONTACT_MS,
   ENVELOPE_TEAR_CONTACT_MS,
@@ -52,34 +53,58 @@ function OriginalTerms({ caseDef, news }: Pick<AftermathEmailProps, 'caseDef' | 
   );
 }
 
-export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news }) => (
-  <article className="aftermath-email paper-surface kind--email">
-    <p className="mono-timestamp">
-      From {caseDef.managerName}, {caseDef.clientOrganisation}
-    </p>
-    <h2 id="aftermath-subject" className="aftermath-email__subject">
-      {news.subject}
-    </h2>
-    {news.body.map((paragraph) => (
-      <p key={paragraph}>{paragraph}</p>
-    ))}
-    <p>{caseDef.managerName}</p>
-    <div className="aftermath-email__record">
-      <strong>Your report:</strong> {VERDICT_TEXT[verdict](caseDef.supplierName)}{' '}
-      {news.raised !== undefined && (news.raised
-        ? `You raised this problem${
-            news.confidence ? ` and called it ${CONFIDENCE_TEXT[news.confidence]}` : ''
-          }.`
-        : 'You did not raise this problem.')}
-      {news.covered !== undefined &&
-        (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
-      <OriginalTerms key={caseDef.id} news={news} caseDef={caseDef} />
-    </div>
-    {news.review && (
-      <Remediation caseDef={caseDef} review={news.review} />
-    )}
-  </article>
-);
+export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news: letter }) => {
+  const caseId = caseDef.id;
+  const waiting = letter.review?.request === '';
+  const [full, setFull] = useState<AftermathNews | null>();
+  const load = useCallback(() => {
+    loadCase(caseId).then(
+      (source) => setFull(readAftermath(summariseCase(source), loadCaseResults()[caseId])),
+      () => setFull(null),
+    );
+  }, [caseId]);
+  useEffect(() => {
+    if (waiting) load();
+  }, [waiting, load]);
+  const news = (waiting && full) || letter;
+
+  return (
+    <article className="aftermath-email paper-surface kind--email">
+      <p className="mono-timestamp">
+        From {caseDef.managerName}, {caseDef.clientOrganisation}
+      </p>
+      <h2 id="aftermath-subject" className="aftermath-email__subject">
+        {news.subject}
+      </h2>
+      {news.body.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+      <p>{caseDef.managerName}</p>
+      <div className="aftermath-email__record">
+        <strong>Your report:</strong> {VERDICT_TEXT[verdict](caseDef.supplierName)}{' '}
+        {news.raised !== undefined && (news.raised
+          ? `You raised this problem${
+              news.confidence ? ` and called it ${CONFIDENCE_TEXT[news.confidence]}` : ''
+            }.`
+          : 'You did not raise this problem.')}
+        {news.covered !== undefined &&
+          (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
+        <OriginalTerms key={caseDef.id} news={news} caseDef={caseDef} />
+      </div>
+      {news.review?.request && (
+        <Remediation caseDef={caseDef} review={news.review} />
+      )}
+      {waiting && !full && (
+        <p role="status">
+          {full === null ? 'Couldn’t load the rest of this letter. ' : 'Loading the rest of this letter…'}
+          {full === null && (
+            <button type="button" className="btn-slate" onClick={load}>Try again</button>
+          )}
+        </p>
+      )}
+    </article>
+  );
+};
 
 interface EmailDialogProps {
   labelledBy: string;
