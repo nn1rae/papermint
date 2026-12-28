@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { deliverOutstandingMail, markAftermathRead, readInbox } from '../engine/aftermath';
-import { soundEngine } from '../engine/audio';
+import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
 import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
   caseNumber,
@@ -18,14 +17,13 @@ import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
-import { AftermathEmail, EmailDialog } from './AftermathEmail';
+import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CoverPicture } from './CoverPicture';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
-import { reviewStatus } from './Remediation';
 import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
@@ -51,7 +49,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
   const [inbox, setInbox] = useState(() => readInbox(cases));
-  const [readingId, setReadingId] = useState<string | null>(null);
   // Decided once per visit, so the list does not move when its last unread email is opened.
   const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
   React.useEffect(() => {
@@ -60,7 +57,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       setHasNews(true);
     }
   }, [cases]);
-  const reading = inbox.find((email) => email.caseDef.id === readingId);
 
   const { tiles, completedIds, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
@@ -106,37 +102,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const drawer = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
 
   const inboxSection = inbox.length > 0 && (
-    <section aria-labelledby="inbox-heading">
-      <h2 id="inbox-heading" className="section-title">
-        Emails from past clients
-      </h2>
-      <p className="section-subtitle">How your verdicts turned out.</p>
-      <ul className="inbox-list paper-surface kind--email">
-        {inbox.map(({ caseDef, news, read }) => (
-          <li key={caseDef.id}>
-            <button
-              type="button"
-              onClick={() => {
-                setReadingId(caseDef.id);
-                markAftermathRead(caseDef.id);
-                setInbox(readInbox(cases));
-              }}
-            >
-              <span className={read ? 'inbox-list__state' : 'inbox-list__state inbox-list__state--new'}>
-                {read ? 'Opened' : 'Unread'}
-              </span>
-              <strong>
-                {news.subject}
-                {news.review && (
-                  <span className="inbox-list__review">{reviewStatus(news.review.progress, news.review.actions)}</span>
-                )}
-              </strong>
-              <span>{caseDef.managerName}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ClientRegister
+      cases={cases}
+      inbox={inbox}
+      setInbox={setInbox}
+      drawerId={drawer.some(t => t.caseDef.isShort) ? '#drawer-quick' : drawer.length ? '#drawer-case' : undefined}
+    />
   );
 
   const pickOne = (
@@ -275,20 +246,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
-      {reading && (
-        <EmailDialog
-          labelledBy="aftermath-subject"
-          note="A copy is kept with its debrief."
-          onClose={() => {
-            soundEngine.playSheetClose();
-            setReadingId(null);
-            setInbox(readInbox(cases));
-          }}
-        >
-          <AftermathEmail caseDef={reading.caseDef} verdict={reading.verdict} news={reading.news} />
-        </EmailDialog>
-      )}
-
       <CaseDrawer
         id="quick"
         heading="Five-minute cases"
@@ -378,7 +335,7 @@ const CaseDrawer: React.FC<{
   if (tiles.length === 0) return null;
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="section-title">
+      <h2 id={headingId} tabIndex={-1} className="section-title">
         {heading}
       </h2>
       <p className="section-subtitle">

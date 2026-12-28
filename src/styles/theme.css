@@ -1863,6 +1863,35 @@ html:has(.home)::after {
   margin-top: 6px;
 }
 
+.client-register {
+  min-width: 0;
+}
+
+.client-register__tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.client-register__tools > * {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: #faf6ea;
+  color: var(--violet-ink);
+  border: 1px solid var(--violet-ink);
+  border-radius: 3px;
+  font: 600 1rem/1.25 var(--font-sans);
+}
+
+.inbox-list__folder {
+  display: block;
+  color: var(--text-secondary);
+  font: 500 0.9rem/1.4 var(--font-mono);
+}
+
 .inbox-list {
   max-height: 268px;
   margin: 14px 0 0;
@@ -1880,7 +1909,8 @@ html:has(.home)::after {
 
 .inbox-list button {
   display: grid;
-  grid-template-columns: 5.4rem minmax(0, 1fr) auto;
+  grid-template-columns: 5.4rem minmax(0, 1fr) minmax(0, 24%);
+  overflow-wrap: anywhere;
   gap: 4px 16px;
   align-items: baseline;
   width: 100%;

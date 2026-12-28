@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { loadCase } from '../activeCase';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import type { AftermathNews } from '../engine/aftermath';
 import type { CaseSummary } from '../engine/caseSummary';
@@ -24,6 +25,33 @@ interface AftermathEmailProps {
   news: AftermathNews;
 }
 
+function OriginalTerms({ caseDef, news }: Pick<AftermathEmailProps, 'caseDef' | 'news'>) {
+  const ids = news.originalTerms?.clauseIds;
+  const note = news.review?.conditionNote ?? news.originalTerms?.conditionNote;
+  const [loaded, setLoaded] = React.useState<string[] | null>();
+  const terms = news.review?.conditions ?? loaded;
+  const hasClauses = ids?.length || terms?.length;
+  if (!hasClauses && !note) return null;
+
+  return (
+    <details onToggle={event => {
+      if (!event.currentTarget.open || !ids?.length || loaded) return;
+      loadCase(caseDef.id).then(
+        source => setLoaded(ids.flatMap(id => source.clauses?.find(c => c.id === id)?.text ?? [])),
+        () => setLoaded(null),
+      );
+    }}>
+      <summary>{hasClauses ? 'Your original conditions' : 'Your original note'}</summary>
+      {terms?.map(text => <p key={text}>{text}</p>)}
+      {ids?.length && !terms ? (
+        <p role="status">{loaded === null ? 'Couldn’t load the case. Close and reopen to try again.' : 'Loading conditions…'}</p>
+      ) : null}
+      {ids && terms && terms.length < ids.length && <p>Some original wording is unavailable.</p>}
+      {note && <p>Your note · {note}</p>}
+    </details>
+  );
+}
+
 export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news }) => (
   <article className="aftermath-email paper-surface kind--email">
     <p className="mono-timestamp">
@@ -45,13 +73,7 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
         : 'You did not raise this problem.')}
       {news.covered !== undefined &&
         (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
-      {(news.review?.conditions?.length || news.review?.conditionNote) ? (
-        <details>
-          <summary>{news.review.conditions?.length ? 'Your original conditions' : 'Your original note'}</summary>
-          {news.review.conditions?.map((text) => <p key={text}>{text}</p>)}
-          {news.review.conditionNote && <p>Your note · {news.review.conditionNote}</p>}
-        </details>
-      ) : null}
+      <OriginalTerms key={caseDef.id} news={news} caseDef={caseDef} />
     </div>
     {news.review && (
       <Remediation caseDef={caseDef} review={news.review} />

@@ -20,6 +20,8 @@ export interface AftermathNews extends AftermathEnding {
   covered?: boolean;
   confidence?: Confidence;
   review?: ClientReview;
+  /** Letters without a review fetch clause wording only when the report is unfolded. */
+  originalTerms?: Pick<CaseResult, 'clauseIds' | 'conditionNote'>;
 }
 
 /** Picks the ending for a finished case, or null when there is none to tell. */
@@ -29,6 +31,8 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
   const { aftermath, clauses, enquiry } = decodeCaseSolution(caseDef.encodedAftermath);
   const conditional = result.verdict === 'approve_with_conditions';
   const picks = conditional ? result.clauseIds : undefined;
+  const originalTerms = conditional && (picks?.length || result.conditionNote)
+    ? { clauseIds: picks, conditionNote: result.conditionNote } : undefined;
   const history = (options: EvidenceQuestion['conditions']) => ({
     conditions: picks?.flatMap((id) => options?.find((c) => c.id === id)?.text ?? []),
     conditionNote: conditional ? result.conditionNote : undefined,
@@ -38,7 +42,7 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
     const letter = enquiry[result.verdict];
     if (!letter) return null;
     const { question, ...ending } = letter;
-    if (!question) return ending;
+    if (!question) return { ...ending, originalTerms };
     return { ...ending, review: { ...question, ...history(question.conditions) } };
   }
   if (!aftermath) return null;
@@ -59,6 +63,7 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
     raised: result.raised && Boolean(match),
     covered,
     confidence: match?.confidence,
+    originalTerms: review ? undefined : originalTerms,
   };
   // Rejection already has its own ending. There is no supplier to sign off.
   if (review && route !== 'reject') {

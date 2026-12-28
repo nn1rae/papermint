@@ -9,7 +9,7 @@ const repairActions = { close: 'Close the issue', more: 'Ask for more work' };
 export function reviewStatus(progress?: ReviewProgress, actions?: ClientReview['actions']) {
   if (progress?.filed && progress.decision && actions) return `You chose · ${actions[progress.decision]}`;
   if (progress?.filed) return progress.decision === 'close' ? 'You closed the issue' : 'You asked for more work';
-  return progress ? 'Review in progress' : 'Optional review';
+  return progress ? 'Review in progress · Resume draft' : 'Awaiting judgement · Optional';
 }
 
 interface RemediationProps {
@@ -69,12 +69,14 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
         {filed && decision && cited ? (
           <div className="remediation__reply">
             <h3 ref={reply} tabIndex={-1}>Reply from {caseDef.managerName}</h3>
-            <p>{review.replies[decision]}</p>
             <div className="aftermath-email__record">
               <strong>Your decision · {decisions[decision]}</strong>
               <p>You cited {cited.source}</p>
-              {cited.feedback}
+              <q>{cited.text}</q>
             </div>
+            <p><strong>{caseDef.managerName} writes</strong></p>
+            <p>{review.replies[decision]}</p>
+            <p>{cited.feedback}</p>
           </div>
         ) : null}
         <p className="remediation__claim"><strong>{review.actions ? 'Claim to check' : 'Supplier’s claim'}</strong> “{review.claim}”</p>

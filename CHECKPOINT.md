@@ -3,23 +3,22 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.3 · Client history |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.4 · Persistence and scale |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2A.3 in full.** Build the outstanding risk register from the inbox and share client history with the debrief on `codex/gpt-suggested`. No known blocker.
+**Next batch — 2A.4 in full.** On `codex/gpt-suggested`, verify stable evidence IDs, draft and reply recovery across upgrades and backups, failed writes and skipped reviews with both pilots. Replace the fixed two-review expectation with growing coverage. No known blocker.
 
-### Verified on `3f16fe2` with “Support independent client decisions and keep keyboard focus on evidence”
+### Verified on `ee3da4d` with “Add a searchable risk register and client history to the inbox”
 
-- 2.0 and 2A.1 complete through `2edbcfe`. Original pool of 34 cases, 33 letters and two pilot reviews unchanged.
-- 2A.2 complete. Verified the validator and first-verdict routing from `19d54e8` and `032bd26`. Enquiries show their own actions and save only for delivered questions, including after rejection. Notes stay separate from selected clauses.
-- Reproduced delayed focus stealing the second citation before the fix. Focus now moves at render. Both pilots passed dismissal, backup, replay and both decisions.
-- Focused `npx eslint` on changed TS/TSX passed. `npm test -- tests/unit/{cleanSupplier.test.tsx,remediation.test.ts}` and `npm test -- tests/unit/activeCase.test.tsx` passed 19 tests including built solution checks. `npm run build` passed with existing large chunk warning, opening JS +87 bytes gzip.
-- `npm run test:e2e -- remediation.spec.ts` passed 8 Chrome tests at emulated 320 × 568 touch and 1280 × 720 keyboard and mouse, reduced motion. Independent enquiry synthetic only. All six rejection combinations covered in unit tests.
-- Remaining after client history are 2A.4, eight 2B rows, 2C, 2D and final verification.
+- 2.0 and 2A.1–3 complete. Published pool unchanged at 34 cases, 33 letters and two pilot reviews. Independent enquiries and the keyboard focus fix shipped in `ee3da4d`.
+- 2A.3 separates unread post, pending decisions, drafts, requests for work and replies. Search covers folder, title, client, supplier, manager and subject. Shared inbox and debrief records show the cited extract alongside the decision and reply. Older letters load clause wording on demand.
+- Focused `npx eslint` on changed TS/TSX, `npm test -- tests/unit/{remediation.test.ts,engine.test.ts,cleanSupplier.test.tsx}` and post-build `npm test -- tests/unit/activeCase.test.tsx` passed (46 tests). `npm run build` passed with existing large chunk warning. Opening JS +1,042 bytes gzip.
+- 15 Chrome passes via `npm run test:e2e -- clientRegister.spec.ts remediation.spec.ts delivery.spec.ts realCase.spec.ts -g 'Risk register|optional review|Independent enquiry|Delivery at|the case list needs|finished cases bring' --workers=2`. Keyboard, mouse and emulated touch at 320 × 568, 360 × 800, 1280 × 720 and 1280 × 800. Full register used one synthetic letter. Verified search, focus, drawer access, draft to reply, both pilot decisions, replay and lazy loading.
+- Remaining after 2A.4 are eight 2B rows, 2C, 2D and final verification.
 
 ## Historical handoffs
 
