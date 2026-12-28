@@ -3,25 +3,25 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2C · Second four follow-on threads |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2D · Whole-career verification and audit |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2C (second four follow-on threads).** On `codex/gpt-suggested`, add four more second-exchange threads (e.g. 2 full + 2 short to reach 8 total with 4 of each length), verify the complete eight-thread set across both decisions and routes, and close out 2C before moving to 2D. No blocker.
+**Next batch — 2D (prove the whole career works).** On `codex/gpt-suggested`, audit all 34 original cases for unique reachable interactive reviews, alternative outcomes and 8+ later threads, add full-registry automated coverage, play mixed and skip-all careers, check pre-review/pilot/current save restores, audit writing and phone/laptop/keyboard layouts, and run final Task 2 verification. No blocker.
 
-**Follow-on bodies load on demand.** Opening JS is 422,642 bytes gzip (+1,382 above 2B.8). `withoutReviewText` keeps only follow-on subjects in the drawer summary for the toast bar and inbox; full follow-on bodies fetch from the case file on open and offer retry if download fails.
+**Eight follow-on threads complete (4 full, 4 short).** Opening JS is 423,316 bytes gzip (+674 above 2C Batch 1; only follow-on subjects sit in the drawer summary while full bodies load on demand from case chunks).
 
-### Verified on `84a2a23` with “Add follow-on mail delivery and four second-exchange threads”
+### Verified on `193aae2` with “Add second four follow-on threads to complete 2C”
 
-- 2.0, 2A, 2B.1–2B.8 and 2C delivery + first four follow-on threads complete (`case13`, `short18`, `realCase`, `short15` — 2 full, 2 short, covering both `aftermath.review` and `enquiry.question`).
-- Delivery (`aftermath.ts`, `App.tsx`, `AftermathEmail.tsx`, `ClientRegister.tsx`, `caseSummary.ts`, `validator.ts`, `backup.ts`) delivers each follow-on once after further play or at end of career on inbox close/visit, renders newest letter on top above earlier correspondence and review, adds the `Follow-ups` filter, and survives reload, dismissal, replay, two tabs, backup restore and v1 pilot upgrades without affecting scores or career.
-- Both decisions produce distinct, credible outcomes across all four shapes: sound closure rewarded (`short18`, `short15`), cost of unnecessary delay (`short18`, `short15`), useful challenge catching real gaps (`case13`, `realCase`, `short15` reject), and premature closure coming back to haunt (`case13`, `realCase`, `short15` reject). Original letters, findings, clauses and scoring are untouched.
-- Focused ESLint passed with 0 errors across all 15 changed files. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 176 tests across 20 files. A search of `dist/assets` for phrases from the new follow-on letters found none in plain text.
-- Chrome passed 50 tests (42 + 8) across `followUps`, `remediation`, `delivery`, `clientRegister`, `clientReviews` and `realCase` mail tests, at emulated touch `320 × 568` / `360 × 800` and keyboard `1280 × 720` / `1280 × 800`. WebKit and the full Chrome suite were not run.
-- Outstanding work: 2C second batch (four more threads), 2D and final verification. Keep both pilots in regression runs.
+- 2.0, 2A, 2B.1–2B.8 and 2C complete: 8 second-exchange threads total — Batch 1 (`case13`, `short18`, `realCase`, `short15`) and Batch 2 (`case04`, `case12`, `short01`, `short06`) — 4 full and 4 short, spanning standard `aftermath.review`, `+rejectQ` reviews with custom actions, and `enquiry.question`.
+- Balanced outcomes across all eight threads so caution is not an automatic win: sound closure rewarded and cost of unnecessary delay/caution (`case04`, `case12`, `short18`, `short15` approve/conditions), alongside useful challenge and premature closure coming back to haunt (`case13`, `realCase`, `short01`, `short06`, `short15` reject). Original letters, findings, clauses and scoring are untouched.
+- Expanded `tests/unit/remediation.test.ts` (asserting ≥ 8 threads, ≥ 3 of each length, unique subjects, and all verdict routes including `reject` for `+rejectQ` threads) and `tests/e2e/followUps.spec.ts` (all 8 threads for `close` vs `more`, plus end-of-career filing on `reject` route).
+- Focused ESLint passed with 0 errors across all 6 changed files. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 181 tests across 20 files. A search of `dist/assets` for phrases from the four new follow-on letters found none in plain text.
+- Chrome passed 42 targeted tests across `followUps`, `remediation`, `delivery`, `clientRegister`, `clientReviews` and `realCase` mail specs plus all 11 tests in `remediation.spec.ts` (both pilots), at emulated touch `320 × 568` / `360 × 800` and keyboard `1280 × 720` / `1280 × 800`. WebKit and the full Chrome suite were not run.
+- Outstanding work: 2D and final Task 2 verification. Keep both pilots in regression runs.
 
 ## Historical handoffs
 

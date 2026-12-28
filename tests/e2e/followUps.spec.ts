@@ -1,7 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { CASE_04 } from '../../case/case04';
+import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
 import { REAL_CASE } from '../../case/realCase';
+import { SHORT_01 } from '../../case/short01';
+import { SHORT_06 } from '../../case/short06';
 import { SHORT_15 } from '../../case/short15';
 import { SHORT_18 } from '../../case/short18';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
@@ -11,7 +15,7 @@ import { getMidweekSlot } from '../../src/engine/midweek';
 import { readAftermath } from '../../src/engine/aftermath';
 import { chooseVerdict, fileReport, leaveCase, readScore, requestFile, startWork } from './play';
 
-const THREADS = [CASE_13, SHORT_18, REAL_CASE, SHORT_15];
+const THREADS = [CASE_13, SHORT_18, REAL_CASE, SHORT_15, CASE_04, CASE_12, SHORT_01, SHORT_06];
 const [laterCase, secondLaterCase] = CASE_POOL.filter((c) =>
   !THREADS.some((t) => t.id === c.id) && !c.isShort &&
   c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
@@ -31,18 +35,21 @@ for (const phone of [true, false]) {
     test.use({ reducedMotion: 'reduce', viewport: { width, height }, hasTouch: phone });
     const activate = (item: Locator) => (phone ? item.tap() : item.press('Space'));
 
-    test('each of the four threads shows a distinct later letter for close vs more', async ({ page }) => {
+    test('each of the eight threads shows a distinct later letter for close vs more', async ({ page }) => {
       const dialog = page.getByRole('dialog');
       const filter = page.getByRole('combobox', { name: 'Filter risk register' });
       await page.goto('/');
       for (const source of THREADS) {
         const summary = summariseCase(source);
+        const { aftermath } = decodeCaseSolution(source.encodedSolution);
+        const verdict = aftermath?.review?.requests.reject ? 'reject' : 'approve';
+        const routeBase: CaseResult = { ...base, verdict };
         const expected = {
           close: readAftermath(summary, {
-            ...base, review: { citation: 'B', decision: 'close', filed: true }, laterTold: true,
+            ...routeBase, review: { citation: 'B', decision: 'close', filed: true }, laterTold: true,
           })!,
           more: readAftermath(summary, {
-            ...base, review: { citation: 'B', decision: 'more', filed: true }, laterTold: true,
+            ...routeBase, review: { citation: 'B', decision: 'more', filed: true }, laterTold: true,
           })!,
         };
         expect(expected.close.later!.subject).not.toBe(expected.more.later!.subject);
@@ -53,7 +60,7 @@ for (const phone of [true, false]) {
           }, {
             key: CASE_RESULTS_STORAGE_KEY,
             id: source.id,
-            saved: { ...base, review: { citation: 'B', decision, filed: true }, laterTold: true },
+            saved: { ...routeBase, review: { citation: 'B', decision, filed: true }, laterTold: true },
           });
           await page.reload();
           await filter.selectOption('Follow-ups');
@@ -153,9 +160,11 @@ for (const phone of [true, false]) {
     });
 
     test('delivers a due follow-on at the end of a career right after filing in the inbox', async ({ page }) => {
-      const source = phone ? SHORT_15 : REAL_CASE;
+      const source = phone ? SHORT_15 : CASE_04;
+      const verdict = phone ? 'approve' : 'reject';
+      const routeBase: CaseResult = { ...base, verdict };
       const expected = readAftermath(summariseCase(source), {
-        ...base, review: { citation: 'B', decision: 'more', filed: true }, laterTold: true,
+        ...routeBase, review: { citation: 'B', decision: 'more', filed: true }, laterTold: true,
       })!;
       const actions = expected.review!.actions ?? { close: 'Close the issue', more: 'Ask for more work' };
       await page.goto('/');
@@ -167,7 +176,7 @@ for (const phone of [true, false]) {
         completed: COMPLETED_CASES_STORAGE_KEY,
         ids: CASE_POOL.map((c) => c.id),
         id: source.id,
-        saved: base,
+        saved: routeBase,
       });
       await page.reload();
       const dialog = page.getByRole('dialog');

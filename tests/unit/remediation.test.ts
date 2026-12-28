@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { CASE_04 } from '../../case/case04';
+import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
 import { REAL_CASE } from '../../case/realCase';
+import { SHORT_01 } from '../../case/short01';
+import { SHORT_06 } from '../../case/short06';
 import { SHORT_15 } from '../../case/short15';
 import { SHORT_18 } from '../../case/short18';
 import { claimAftermath, deliverOutstandingMail, markAftermathRead, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
@@ -303,7 +307,29 @@ describe('Supplier reviews', () => {
 });
 
 describe('Follow-on client threads', () => {
-  const followUpCases = [CASE_13, SHORT_18, REAL_CASE, SHORT_15];
+  const followUpCases = [CASE_13, SHORT_18, REAL_CASE, SHORT_15, CASE_04, CASE_12, SHORT_01, SHORT_06];
+
+  it('covers at least eight original cases across both lengths with unique follow-on subjects', () => {
+    const withLater = CASE_POOL.filter((c) => {
+      const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
+      return Boolean(
+        aftermath?.review?.later ||
+        (enquiry && Object.values(enquiry).some((letter) => letter.question?.later))
+      );
+    });
+    expect(withLater.map((c) => c.id).sort()).toEqual(followUpCases.map((c) => c.id).sort());
+    expect(withLater.length).toBeGreaterThanOrEqual(8);
+    expect(withLater.filter((c) => c.isShort).length).toBeGreaterThanOrEqual(3);
+    expect(withLater.filter((c) => !c.isShort).length).toBeGreaterThanOrEqual(3);
+    const subjects = withLater.flatMap((c) => {
+      const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
+      if (aftermath?.review?.later) return [aftermath.review.later.close.subject, aftermath.review.later.more.subject];
+      return [...new Set(
+        Object.values(enquiry ?? {}).flatMap((l) => l.question?.later ? [l.question.later.close.subject, l.question.later.more.subject] : [])
+      )];
+    });
+    expect(new Set(subjects).size).toBe(subjects.length);
+  });
 
   it('validates follow-on letters on both reviews and enquiries', () => {
     const checkReview = (change: (review: RemediationReview) => void) => {
@@ -350,7 +376,7 @@ describe('Follow-on client threads', () => {
       const summary = summariseCase(source);
       const light = withoutReviewText(summary);
       const { aftermath, enquiry } = decodeCaseSolution(source.encodedSolution);
-      const verdicts = enquiry
+      const verdicts = enquiry || aftermath?.review?.requests.reject
         ? (['approve', 'approve_with_conditions', 'reject'] as const)
         : (['approve', 'approve_with_conditions'] as const);
       for (const verdict of verdicts) {
