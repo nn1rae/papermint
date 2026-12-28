@@ -3,25 +3,25 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.7 · Next four reviews |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.8 · Final four reviews |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2B.7 in full.** On `codex/gpt-suggested`, write, integrate and test `short11`, `realCase`, `short17` and `case02` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
+**Next batch — 2B.8 in full.** On `codex/gpt-suggested`, write, integrate and test `short14`, `case11`, `short01` and `short03` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
 
-**Review text loads on demand.** The opening JS is about 414,674 bytes gzip, 2,294 above 2B.5. The drawer keeps each letter, its status and the client’s actions. The request, claim, evidence, replies and condition wording come from the case file when a letter opens. A failed download keeps the letter readable and offers a retry. New rows add only their no-terms letter and actions to the opening download.
+**Review text loads on demand.** The opening JS is about 417,881 bytes gzip, 3,207 above 2B.6. The drawer keeps each letter, its status and the client’s actions. The request, claim, evidence, replies and condition wording come from the case file when a letter opens. A failed download keeps the letter readable and offers a retry. New rows add only their no-terms letter and actions to the opening download.
 
-### Verified on `32a36bd` with “Give four clients a register, a drill, some hay and a ticket to judge”
+### Verified on `9b5a9c4` with “Give four clients a map, a certificate, a bilge and a box to judge”
 
-- 2.0, 2A and 2B.1 to 2B.6 complete. The pool is still 34 cases with 34 letters, and 26 are now interactive, both pilots included.
-- 2B.6 changed only case content and the browser row. `short12`, `short08` and `case12` use the client’s own actions across all five routes; `case03` uses a supplier-fix review across the four hired routes and leaves rejection with its letter alone. Original letters, findings, clauses and scoring are untouched.
-- Focused ESLint passed. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 161 tests across 20 files, including every citation and decision on every route and clause across the pool. A search of `dist/` for phrases from the new reviews found none in plain text.
+- 2.0, 2A and 2B.1 to 2B.7 complete. The pool is still 34 cases with 34 letters, and 30 are now interactive, both pilots included.
+- 2B.7 changed only case content and the browser row. `short11`, `short17` and `case02` use the client’s own actions across all five routes; `realCase` uses a supplier-fix review across the four hired routes and leaves rejection with its letter alone. Original letters, findings, clauses and scoring are untouched.
+- Focused ESLint passed. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 165 tests across 20 files, including every citation and decision on every route and clause across the pool. A search of `dist/` for phrases from the new reviews found none in plain text.
 - Chrome passed 43 tests (35 + 8) across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every applicable route, by emulated touch at 320 × 568 and keyboard at 1280 × 720. WebKit and the full Chrome suite were not run.
 - `npx playwright test <specs> --fully-parallel --workers=4` runs the row’s browser checks in under two minutes.
-- Outstanding work includes two 2B rows (2B.7, 2B.8), 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
+- Outstanding work includes the final 2B row (2B.8), 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
 
 ## Historical handoffs
 
