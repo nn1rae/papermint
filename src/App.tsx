@@ -1152,6 +1152,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         />
       ) : (
         aftermathNews &&
+        !aftermathResult?.aftermathRead &&
         !state.aftermathRead &&
         !readingEmail && (
           <EmailBar

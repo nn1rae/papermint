@@ -21,6 +21,7 @@ export type CaseSummary = Pick<CaseDefinition, (typeof SUMMARY_FIELDS)[number]> 
 
 export function summariseCase(caseDef: CaseDefinition): CaseSummary {
   const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedSolution);
+  if (aftermath?.review) aftermath.review.conditions = caseDef.clauses;
   return {
     ...(Object.fromEntries(SUMMARY_FIELDS.map((field) => [field, caseDef[field]])) as unknown as CaseSummary),
     encodedAftermath:

@@ -128,6 +128,9 @@ const gameState = shape(
 );
 
 const tally = shape({ heldUp: num, total: num });
+const reviewChoices = { citation: oneOf('A', 'B', 'C'), decision: oneOf('close', 'more') };
+const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
+const reviewFiled = shape({ ...reviewChoices, filed: oneOf(true) });
 const caseResult = shape(
   {
     score: num,
@@ -140,8 +143,10 @@ const caseResult = shape(
     verdict,
     raised: list(shape({ findingId: text }, { confidence })),
     clauseIds: list(text),
+    conditionNote: text,
     aftermathTold: flag,
     aftermathRead: flag,
+    review: (v) => reviewDraft(v) || reviewFiled(v),
     judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
     strings: num,
   }

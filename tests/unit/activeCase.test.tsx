@@ -30,6 +30,11 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           expect(bundleText).not.toContain(solution.verdict.modelRationale.slice(0, 48));
           if (solution.aftermath) {
             expect(bundleText).not.toContain(solution.aftermath.approve.body[0].slice(0, 48));
+            const review = solution.aftermath.review;
+            if (review) {
+              for (const reply of Object.values(review.replies)) expect(bundleText).not.toContain(reply);
+              for (const record of Object.values(review.evidence)) expect(bundleText).not.toContain(record.feedback);
+            }
           }
           for (const c of solution.clauses!) {
             expect(bundleText).not.toContain(c.explanation.slice(0, 40));

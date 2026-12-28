@@ -1,6 +1,6 @@
 import { tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import type { CaseSummary } from './caseSummary';
-import type { Confidence, PlayerSubmission, VerdictChoice } from './types';
+import type { Confidence, PlayerSubmission, ReviewProgress, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
 
 export const ACTIVE_CASE_STORAGE_KEY = 'papermint:active-case-id:v1';
@@ -18,8 +18,10 @@ export interface CaseResult {
   raised?: { findingId: string; confidence?: Confidence }[];
   /** Missing on results saved before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
+  conditionNote?: string;
   aftermathTold?: boolean;
   aftermathRead?: boolean;
+  review?: ReviewProgress;
   /** Missing on results saved before weak spots existed. */
   judgements?: Judgement[];
   /** How many loose ends the strings on the board reached. Missing on results saved before strings were read. */
@@ -103,6 +105,9 @@ export function recordFirstResult(
     confidence: tallyConfidence(evaluation),
     verdict: submission.verdict,
     clauseIds: submission.clauseIds,
+    conditionNote: submission.verdict === 'approve_with_conditions'
+      ? submission.conditions?.trim() || undefined
+      : undefined,
     raised: [...evaluation.caught, ...evaluation.misjudged].map((f) => ({
       findingId: f.solutionFinding.id,
       confidence: f.playerFinding.confidence,

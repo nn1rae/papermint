@@ -1919,6 +1919,12 @@ html:has(.home)::after {
   color: #ffffff;
 }
 
+.inbox-list__review {
+  display: block;
+  color: var(--violet-ink);
+  font: 700 0.9rem/1.4 var(--font-mono);
+}
+
 /* ---------- The cases: a sheet of large stamps ---------- */
 .case-drawer {
   display: grid;
@@ -2669,6 +2675,149 @@ html:has(.home)::after {
   font-size: 1rem;
   line-height: 1.4;
   rotate: -0.4deg;
+  overflow-wrap: anywhere;
+}
+
+.aftermath-email__record summary {
+  padding: 10px 0 4px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aftermath-email__record p {
+  margin: 8px 0;
+}
+
+/* A return slip clipped to the original letter. */
+.remediation {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.remediation button {
+  font-family: var(--font-sans);
+  scroll-margin-block: 16px;
+}
+
+.remediation__note {
+  display: inline-block;
+  margin: 8px 0 0 10px;
+  font: 600 0.97rem/1.4 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.remediation .remediation__claim,
+.remediation__reply h3 {
+  margin: 20px 0 12px;
+}
+
+.remediation .remediation__claim {
+  line-height: 1.35;
+}
+
+.remediation__reply h3:focus {
+  outline: none;
+}
+
+.remediation fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+  font: 1rem/1.4 var(--font-sans);
+}
+
+.remediation legend {
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.remediation__strip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  min-height: 46px;
+  background: var(--paper-light), #faf6ea;
+  box-shadow: 0 2px 3px rgba(20, 20, 50, 0.25);
+}
+
+.remediation__strip strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.remediation__strip:has(input) {
+  cursor: pointer;
+}
+
+.remediation__strip input {
+  flex: none;
+  margin: 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--violet-ink);
+}
+
+.remediation__strip:has(:checked) {
+  color: var(--violet-ink);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.remediation__decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.remediation__decision label {
+  flex: 1 1 12rem;
+  font-weight: 700;
+}
+
+.aftermath-dialog:has(.remediation) {
+  width: min(720px, calc(100vw - 28px));
+  scroll-padding-bottom: 78px;
+  overscroll-behavior: contain;
+}
+
+.aftermath-dialog .aftermath-email:has(.remediation) {
+  max-width: none;
+}
+
+.aftermath-dialog:has(.remediation) .aftermath-dialog__footer {
+  position: sticky;
+  bottom: 0;
+  padding-block: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--paper-light), var(--kind);
+}
+
+@media (min-width: 681px) {
+  .remediation__strip {
+    padding-block: 7px;
+    margin-top: 6px;
+  }
+  .remediation fieldset {
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 680px), (max-height: 470px) {
+  .aftermath-dialog:has(.remediation) .aftermath-dialog__footer span {
+    display: none;
+  }
+  .aftermath-dialog:has(.remediation) .aftermath-dialog__footer {
+    justify-content: end;
+  }
+  .remediation__note {
+    display: block;
+    margin-left: 0;
+  }
 }
 
 /* Something came in the post while you work. */

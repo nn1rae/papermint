@@ -493,6 +493,27 @@ export interface AftermathEnding {
   body: string[];
 }
 
+export type ReviewDecision = 'close' | 'more';
+export type ReviewCitation = 'A' | 'B' | 'C';
+
+export interface ReviewProgress {
+  citation?: ReviewCitation;
+  decision?: ReviewDecision;
+  filed?: boolean;
+}
+
+/** A second question from the client, kept inside the encoded email. */
+export interface RemediationReview {
+  /** A conditional verdict with no recorded clauses cannot establish an agreement. */
+  noTerms: AftermathEnding;
+  requests: Record<'approve' | 'conditionsRaised' | 'conditionsMissed' | 'noTerms', string>;
+  claim: string;
+  evidence: Record<ReviewCitation, { source: string; text: string; feedback: string }>;
+  replies: Record<ReviewDecision, string>;
+  /** Copied from the case at build time so an email can quote the player's picks. */
+  conditions?: StatementOption[];
+}
+
 /** An email about this case that arrives while the player works on a later one. */
 export interface CaseAftermath {
   /** The finding behind what went wrong. */
@@ -501,6 +522,7 @@ export interface CaseAftermath {
   conditionsRaised: AftermathEnding;
   conditionsMissed: AftermathEnding;
   reject: AftermathEnding;
+  review?: RemediationReview;
 }
 
 export interface CaseSolution {

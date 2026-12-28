@@ -1,17 +1,25 @@
 import { loadCaseResults, saveCaseResult, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
 import type { CaseSummary } from './caseSummary';
-import type { AftermathEnding, Confidence, VerdictChoice } from './types';
+import type { AftermathEnding, Confidence, RemediationReview, ReviewProgress, VerdictChoice } from './types';
 
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
 
+export interface ClientReview extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies'> {
+  request: string;
+  conditions?: string[];
+  conditionNote?: string;
+  progress?: ReviewProgress;
+}
+
 export interface AftermathNews extends AftermathEnding {
   /** Whether the first report raised the problem that caused this. */
-  raised: boolean;
+  raised?: boolean;
   /** Whether a chosen clause fixed it. Missing when no clauses were chosen from a list. */
   covered?: boolean;
   confidence?: Confidence;
+  review?: ClientReview;
 }
 
 /** Picks the ending for a finished case, or null when there is none to tell. */
@@ -21,20 +29,46 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
   const { aftermath, clauses } = decodeCaseSolution(caseDef.encodedAftermath);
   if (!aftermath) return null;
   const match = result.raised?.find((r) => r.findingId === aftermath.findingId);
-  const covered =
-    result.clauseIds &&
-    Boolean(
-      clauses?.some(
-        (c) => c.findingId === aftermath.findingId && result.clauseIds?.includes(c.clauseId)
-      )
-    );
-  const ending =
-    result.verdict === 'approve_with_conditions'
-      ? (covered ?? match)
-        ? aftermath.conditionsRaised
-        : aftermath.conditionsMissed
-      : aftermath[result.verdict];
-  return { ...ending, raised: Boolean(match), covered, confidence: match?.confidence };
+  const picks = result.verdict === 'approve_with_conditions' ? result.clauseIds : undefined;
+  const covered = picks && Boolean(clauses?.some(
+    (c) => c.findingId === aftermath.findingId && picks.includes(c.clauseId)
+  ));
+  const review = aftermath.review;
+  // Earlier emails used the finding as a fallback. A review needs the actual terms.
+  const route = result.verdict === 'approve_with_conditions'
+    ? review && !picks?.length
+      ? 'noTerms'
+      : (covered ?? match) ? 'conditionsRaised' : 'conditionsMissed'
+    : result.verdict;
+  const ending = route === 'noTerms' ? review!.noTerms : aftermath[route];
+  const news: AftermathNews = {
+    ...ending,
+    raised: result.raised && Boolean(match),
+    covered,
+    confidence: match?.confidence,
+  };
+  // Rejection already has its own ending. There is no supplier to sign off.
+  if (review && route !== 'reject') {
+    news.review = {
+      request: review.requests[route],
+      claim: review.claim,
+      evidence: review.evidence,
+      replies: review.replies,
+      conditions: picks?.flatMap((id) => review.conditions?.find((c) => c.id === id)?.text ?? []),
+      conditionNote: result.verdict === 'approve_with_conditions' ? result.conditionNote : undefined,
+      progress: result.review,
+    };
+  }
+  return news;
+}
+
+/** Read the latest copy so a stale tab cannot replace a filed reply or undo a read receipt. */
+export function saveReview(caseId: string, progress: ReviewProgress): ReviewProgress | null {
+  const result = loadCaseResults()[caseId];
+  if (!result?.aftermathTold || !result.verdict || result.verdict === 'reject') return null;
+  if (result.review?.filed) return result.review;
+  if (progress.filed && !(progress.citation && progress.decision)) return null;
+  return saveCaseResult(caseId, { ...result, aftermathRead: true, review: progress }) ? progress : null;
 }
 
 /**

@@ -25,6 +25,7 @@ import { CoverPicture } from './CoverPicture';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
+import { reviewStatus } from './Remediation';
 import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
@@ -118,7 +119,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               <span className={read ? 'inbox-list__state' : 'inbox-list__state inbox-list__state--new'}>
                 {read ? 'Opened' : 'Unread'}
               </span>
-              <strong>{news.subject}</strong>
+              <strong>
+                {news.subject}
+                {news.review && (
+                  <span className="inbox-list__review">{reviewStatus(news.review.progress)}</span>
+                )}
+              </strong>
               <span>{caseDef.managerName}</span>
             </button>
           </li>
@@ -270,6 +276,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           onClose={() => {
             soundEngine.playSheetClose();
             setReadingId(null);
+            setInbox(readInbox(cases));
           }}
         >
           <AftermathEmail caseDef={reading.caseDef} verdict={reading.verdict} news={reading.news} />

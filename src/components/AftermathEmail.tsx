@@ -8,6 +8,7 @@ import {
   prefersReducedMotion,
 } from '../engine/motion';
 import type { VerdictChoice } from '../engine/types';
+import { Remediation } from './Remediation';
 
 const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
   approve: (supplier) => `You approved ${supplier}.`,
@@ -35,16 +36,26 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
       <p key={paragraph}>{paragraph}</p>
     ))}
     <p>{caseDef.managerName}</p>
-    <p className="aftermath-email__record">
+    <div className="aftermath-email__record">
       <strong>Your report:</strong> {VERDICT_TEXT[verdict](caseDef.supplierName)}{' '}
-      {news.raised
+      {news.raised !== undefined && (news.raised
         ? `You raised this problem${
             news.confidence ? ` and called it ${CONFIDENCE_TEXT[news.confidence]}` : ''
           }.`
-        : 'You did not raise this problem.'}
+        : 'You did not raise this problem.')}
       {news.covered !== undefined &&
         (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
-    </p>
+      {(news.review?.conditions?.length || news.review?.conditionNote) ? (
+        <details>
+          <summary>Your original conditions</summary>
+          {news.review.conditions?.map((text) => <p key={text}>{text}</p>)}
+          {news.review.conditionNote && <p>Your note · {news.review.conditionNote}</p>}
+        </details>
+      ) : null}
+    </div>
+    {news.review && (
+      <Remediation caseId={caseDef.id} manager={caseDef.managerName} review={news.review} />
+    )}
   </article>
 );
 
