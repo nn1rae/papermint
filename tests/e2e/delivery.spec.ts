@@ -1,0 +1,68 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CASE_POOL } from '../../case/all';
+import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
+import { decodeCaseSolution } from '../../src/engine/codec';
+import { getMidweekSlot } from '../../src/engine/midweek';
+import { leaveCase, requestFile, startWork } from './play';
+
+const source = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
+const subject = decodeCaseSolution(source.encodedSolution).aftermath!.approve.subject;
+const [first, second] = CASE_POOL.filter((c) =>
+  c.id !== source.id && !c.isShort &&
+  c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
+);
+const bar = (page: Page) => page.locator('.aftermath-bar');
+const inbox = (page: Page) => page.locator('.inbox-list button');
+
+async function queueLetter(page: Page) {
+  await page.goto('/');
+  await page.evaluate(({ key, id }) => {
+    const tally = { heldUp: 0, total: 0 };
+    localStorage.setItem(key, JSON.stringify({
+      [id]: {
+        score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0, verdict: 'approve',
+        confidence: { hunch: tally, likely: tally, certain: tally },
+      },
+    }));
+  }, { key: CASE_RESULTS_STORAGE_KEY, id: source.id });
+}
+
+async function investigate(page: Page, id: string) {
+  await page.locator(`[data-case-id="${id}"]`).click();
+  await startWork(page);
+}
+
+async function spend(page: Page) {
+  for (let i = 0; i < 3; i++) await requestFile(page);
+}
+
+for (const width of [360, 1280]) {
+  test.describe(`Delivery at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce', hasTouch: width === 360 });
+
+    test('a stale second tab cannot redeliver an opened letter', async ({ page, context }) => {
+      await queueLetter(page);
+      const other = await context.newPage();
+      await other.goto('/');
+      await investigate(page, first.id);
+      await investigate(other, second.id);
+      await spend(page);
+      await expect(bar(page)).toContainText(subject);
+      await bar(page).getByText('Read email').click();
+      await expect(page.getByRole('dialog')).toContainText(subject);
+      await page.keyboard.press('Escape');
+      await expect(bar(page)).toHaveCount(0);
+
+      await spend(other);
+      await expect(bar(other)).toHaveCount(0);
+      await leaveCase(other);
+      await leaveCase(page);
+      for (const tab of [page, other]) {
+        await tab.reload();
+        await expect(inbox(tab)).toHaveCount(1);
+        await expect(inbox(tab)).toContainText(subject);
+        await expect(inbox(tab)).toContainText('Opened');
+      }
+    });
+  });
+}
