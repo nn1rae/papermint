@@ -1297,4 +1297,61 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'cisternwick-weirtally-2028': {
+    name: 'A warm-pool thermometer from Keldstowe',
+    sound: 'spark',
+    line: 'The shiny AV9 sticker peels back at the corner. Underneath it says AV-4B, and the water is still thirty-four and a half.',
+    size: [72, 86],
+    art: (
+      <>
+        <path d="M8 10h56v72H8z" fill="#189370" />
+        <path d="M8 10h10v72H8z" fill="#5fc27c" />
+        <path d="M56 10h8v72h-8z" fill="#0f664d" />
+        <path d="M16 18h40v22H16z" fill="#12343f" />
+        <Lettering x={36} y={33} size={11} fill="#ffe08a">34.5°</Lettering>
+        <path d="M16 48h40v24H16z" fill="#97a19d" stroke="#27302d" strokeWidth="1.5" />
+        <Shown>
+          <Lettering x={36} y={64} size={9.5} fill="#121615">AV-4B</Lettering>
+          <path d="M4 4l6 4M68 4l-6 4M36 0v6" stroke="#ffc93c" strokeWidth="2.4" strokeLinecap="round" />
+        </Shown>
+        <Part open="translate(14px, -10px) rotate(18deg)" at="56px 48px">
+          <path d="M16 48h40v24H16z" fill="#fbf8f1" stroke="#2f55c4" strokeWidth="1.6" />
+          <Lettering x={36} y={64} size={10} fill="#2f55c4">AV9</Lettering>
+        </Part>
+      </>
+    ),
+  },
+  'brimwick-pouchtally-2028': {
+    name: 'Yellow pouch W-114 from Tarnstowe',
+    sound: 'soft',
+    line: 'You slip out the reversible card. There is no name on the plastic, only a barcode, a USB stick and one wrapped peppermint.',
+    size: [84, 72],
+    art: (
+      <>
+        <Shown>
+          <path d="M20-10h44v26H20z" fill="#fbf8f1" stroke="#5d6a66" strokeWidth="1.5" />
+          <Lettering x={42} y={3} size={7.5} fill="#125943">0 NAMES</Lettering>
+          <Lettering x={42} y={12} size={7} fill="#2f55c4">W-114</Lettering>
+          <circle cx="70" cy="4" r="6" fill="#ff8fb3" stroke="#fff" strokeWidth="1.5" />
+          <path d="M62 4l3-3v6zM78 4l-3-3v6z" fill="#ffd0e0" />
+        </Shown>
+        <path d="M6 16h72v52H6z" fill="#e8a51e" />
+        <path d="M6 16h10v52H6z" fill="#ffd95a" />
+        <path d="M70 16h8v52h-8z" fill="#b8780b" />
+        <Part open="scaleY(-0.55)" at="42px 16px">
+          <path d="M6 16h72l-6 18H12z" fill="#ffc93c" stroke="#b8780b" strokeWidth="1.4" />
+        </Part>
+        <path d="M16 38h52v14H16z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.3" />
+        <Gone>
+          <path d="M22 43h28M22 48h20" stroke="#5d6a66" strokeWidth="1.6" />
+        </Gone>
+        <Shown>
+          <Lettering x={42} y={48} size={7.5} fill="#121615">LOCAL ONLY</Lettering>
+        </Shown>
+        <path d="M16 56h26v8H16z" fill="#fbf8f1" />
+        <path d="M19 57v6M22 57v6M26 57v6M29 57v6M33 57v6M37 57v6" stroke="#121615" strokeWidth="1.3" />
+        <Lettering x={58} y={63} size={8} fill="#3a2606">W-114</Lettering>
+      </>
+    ),
+  },
 };

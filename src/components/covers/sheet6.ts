@@ -173,7 +173,160 @@ const greenhouseGrains = grainsFor({
   paper: [(_, y) => y * 0.9],
 });
 
+/** A tiled 1930s lido plant-room dosing cabinet with a peeling outer badge, brass dial gauge and copper pipes. */
+const tileGrid = [36, 72, 108, 144, 180, 216, 252]
+  .map((x) => `M${x} 0V226`)
+  .join('') + [36, 72, 108, 144, 180].map((y) => `M0 ${y}H296`).join('');
+const cabinetBox = 'M68 38H206V196H68z';
+const dialTicks = [210, 240, 270, 300, 330]
+  .map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    return `M${(248 + Math.cos(a) * 14).toFixed(1)} ${(98 + Math.sin(a) * 14).toFixed(1)}L${(248 + Math.cos(a) * 20).toFixed(1)} ${(98 + Math.sin(a) * 20).toFixed(1)}`;
+  })
+  .join('');
+
+const plantRoomCabinet = [
+  SOFT,
+  ground(192),
+  glow(128, 86, 156, 120, 0.56),
+  dim(264, 198, 118, 108, 0.52),
+  // 1930s tiled plant-room wall behind the cabinet
+  flat('M0 0H296V226H0z', 224, 'class="stone"'),
+  wash('soft5', [['M0 164H296V226H0z', 0.42], ['M220 0H296V226H220z', 0.34]], [['M16 14H170V84H16z', 0.45]]),
+  cutLine(tileGrid, 0.95),
+  // Vertical copper dosing pipes on left and right
+  cut('M26 0H42V226H26zM240 122H256V226H240z'),
+  flat('M28 0H40V226H28zM242 122H254V226H242z', 176, 'class="metal"'),
+  wash('soft2', [['M35 0H40V226H35z', 0.55], ['M249 122H254V226H249z', 0.55]], [['M29 0H32V226H29z', 0.75]]),
+  // Horizontal conduit linking cabinet to brass dial gauge
+  cut('M204 92H236V104H204zM40 132H70V144H40z'),
+  flat('M205 94H235V102H205zM41 134H69V142H41z', 164, 'class="metal"'),
+  // Brass circular pressure & temperature dial on the right
+  cut('M248 68a30 30 0 1 0 0 60a30 30 0 1 0 0 -60z'),
+  flat('M248 70a28 28 0 1 0 0 56a28 28 0 1 0 0 -56z', 184, 'class="metal"'),
+  cut('M248 76a22 22 0 1 0 0 44a22 22 0 1 0 0 -44z'),
+  flat('M248 77.5a20.5 20.5 0 1 0 0 41a20.5 20.5 0 1 0 0 -41z', 246, 'class="paper"'),
+  cutLine(dialTicks, 1.5),
+  cutLine('M248 98L261 86', 2.2),
+  cut('M248 94.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0 -7z'),
+  // Main enamelled plant-room dosing cabinet
+  cut('M64 34H210V200H64z'),
+  `<clipPath id="cabinet-clip"><path d="${cabinetBox}"/></clipPath>`,
+  '<g clip-path="url(#cabinet-clip)">',
+  flat(cabinetBox, 198, 'class="metal"'),
+  wash('soft5', [['M162 38H206V196H162z', 0.56], ['M68 168H206V196H68z', 0.44]], [['M72 42H122V148H72z', 0.65]]),
+  // Recessed meter readout window
+  cut('M84 54H190V92H84z'),
+  flat('M86 56H188V90H86z', 58, 'class="stone"'),
+  bare('M94 64H152M94 74H132', 0.8),
+  numerals(137, 81, 16, '34.5', 238),
+  // Riveted steel plate underneath a peeling top sticker
+  cut('M88 112H186V148H88z'),
+  flat('M90 114H184V146H90z', 148, 'class="metal"'),
+  numerals(137, 136, 13, 'AV-4B', 32),
+  // Peeling corner sticker sitting over the left half of the plate
+  cut('M88 112H154L134 148H88z'),
+  flat('M89.5 113.5H151.5L133 146.5H89.5z', 244, 'class="paper"'),
+  cut('M154 112L174 128L134 148z'),
+  flat('M153 114L170 128L136 145z', 208, 'class="paper"'),
+  // Indicator lamps and rotary isolator dial at the bottom
+  cut('M94 166a7 7 0 1 0 0 14a7 7 0 1 0 0 -14zM120 166a7 7 0 1 0 0 14a7 7 0 1 0 0 -14z'),
+  flat('M94 167.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0 -11z', 238, 'class="paper"'),
+  flat('M120 167.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0 -11z', 142, 'class="metal"'),
+  cut('M166 160a13 13 0 1 0 0 26a13 13 0 1 0 0 -26z'),
+  flat('M166 162a11 11 0 1 0 0 22a11 11 0 1 0 0 -22z', 112, 'class="metal"'),
+  bare('M159 167L173 179', 0.8),
+  '</g>',
+  cutLine(cabinetBox, 2.2),
+  // Cabinet hinges on left edge
+  cut('M60 58H69V76H60zM60 156H69V174H60z'),
+].join('');
+
+const plantRoomGrains = grainsFor({
+  metal: [(x, y) => y + 0.008 * (x - 137) ** 2, (x) => (x - 137) * 0.9],
+  stone: [(_, y) => y * 0.96, (x) => x * 0.96],
+  paper: [(_, y) => y * 0.88],
+});
+
+/** A reusable talking-newspaper postal pouch with a reversible address card, wicker basket and USB stick. */
+const pouchBody = 'M36 52H192V182H36z';
+const basketBody = 'M208 112H286L278 192H216z';
+const basketWeave = [126, 140, 154, 168, 182]
+  .map((y) => `M212 ${y}H282`)
+  .join('') + [226, 242, 258, 272].map((x) => `M${x} 114L${x + (x < 248 ? 4 : -4)} 190`).join('');
+const barcodeLines = [54, 60, 64, 70, 74, 78, 84, 90, 94, 100, 106, 110, 116]
+  .map((x, i) => `M${x} 146V168` + (i % 2 === 0 ? `M${x + 1.4} 146V168` : ''))
+  .join('');
+
+const talkingPouch = [
+  SOFT,
+  ground(204),
+  glow(114, 76, 160, 118, 0.58),
+  dim(268, 194, 118, 96, 0.54),
+  // Wooden church-hall packing table surface
+  flat('M0 156H296V226H0z', 166, 'class="wood"'),
+  wash('soft5', [['M0 184H296V226H0z', 0.48], ['M34 180H194V198H34z', 0.65], ['M212 186H282V202H212z', 0.62]]),
+  cutLine('M0 156H296M0 184H296', 1.6),
+  // Wicker sorting basket on the right holding jumbled pouches
+  cut('M216 92L234 62L270 76L258 114z'),
+  flat('M218 93L235 65L267 77L256 112z', 218, 'class="cloth"'),
+  cut('M240 112L254 70L282 82L272 114z'),
+  flat('M242 111L255 73L279 83L270 112z', 184, 'class="cloth"'),
+  cutLine(basketBody, 3.2),
+  `<clipPath id="basket-clip"><path d="${basketBody}"/></clipPath>`,
+  '<g clip-path="url(#basket-clip)">',
+  flat('M204 108H290V196H204z', 186, 'class="wood"'),
+  wash('soft5', [['M254 112H286V192H254z', 0.58]], [['M214 112H236V192H214z', 0.5]]),
+  cutLine(basketWeave, 1.3),
+  '</g>',
+  cut('M204 106H290V116H204z'),
+  flat('M206 108H288V114H206z', 208, 'class="wood"'),
+  // Main reusable postal pouch laid flat on the left
+  cut('M33 49H195V185H33z'),
+  `<clipPath id="pouch-clip"><path d="${pouchBody}"/></clipPath>`,
+  '<g clip-path="url(#pouch-clip)">',
+  flat(pouchBody, 224, 'class="cloth"'),
+  wash('soft5', [['M154 52H192V182H154z', 0.42], ['M36 164H192V182H36z', 0.35]], [['M40 56H126V96H40z', 0.62]]),
+  // Folded Velcro top flap
+  cut('M36 52H192L178 86H50z'),
+  flat('M38 54H190L177 84H51z', 198, 'class="cloth"'),
+  cutLine('M56 76H172', 1.4),
+  // Clear address-slip window with reversible white cardboard card partly pulled out
+  cut('M50 96H178V138H50z'),
+  flat('M52 98H176V136H52z', 248, 'class="paper"'),
+  cutLine('M62 110H148M62 118H132M62 126H110', 1.5),
+  // Printed outer pouch barcode & tag number
+  cut('M48 144H126V172H48z'),
+  flat('M50 146H124V170H50z', 248, 'class="paper"'),
+  cutLine(barcodeLines, 1.4),
+  numerals(158, 165, 13, 'W-114', 28),
+  '</g>',
+  cutLine(pouchBody, 2.4),
+  // Small USB audio memory stick resting in front of the pouch
+  '<g transform="translate(154 196) rotate(-8)">',
+  cut('M-28 -8H16V8H-28zM16 -5H30V5H16z'),
+  flat('M-26 -6H14V6H-26z', 98, 'class="metal"'),
+  flat('M16 -3.5H28.5V3.5H16z', 228, 'class="metal"'),
+  bare('M-20 -2H6', 0.7),
+  '</g>',
+  // Reversible spare address card peeking out the top of the pouch
+  '<g transform="translate(114 36) rotate(-4)">',
+  cut('M-46 -16H46V16H-46z'),
+  flat('M-44 -14H44V14H-44z', 248, 'class="paper"'),
+  cutLine('M-34 -5H24M-34 3H12', 1.4),
+  '</g>',
+].join('');
+
+const talkingPouchGrains = grainsFor({
+  cloth: [(x, y) => (x + y) * 0.76, (x, y) => (x - y) * 0.76],
+  wood: [(_, y) => y * 0.9, (x, y) => x + 2.2 * Math.sin(y / 12)],
+  metal: [(x, y) => y + 0.01 * (x - 154) ** 2],
+  paper: [(_, y) => y * 0.92],
+});
+
 export const COVERS: Record<string, Cover> = {
   'bellstock-pullcord-2028': { art: belfryBell, piece: [92, 64, 114, 44, -2], grains: belfryGrains },
   'cobbletrack-laneslip-2028': { art: greenhouseBooks, piece: [88, 72, 118, 42, 2], grains: greenhouseGrains },
+  'cisternwick-weirtally-2028': { art: plantRoomCabinet, piece: [86, 62, 116, 44, -2], grains: plantRoomGrains },
+  'brimwick-pouchtally-2028': { art: talkingPouch, piece: [84, 68, 120, 44, 2], grains: talkingPouchGrains },
 };

@@ -20,6 +20,7 @@ export const FRIENDS = [
   { id: 'signal', pair: ['wrackholm-ebbward-2028', 'vesperline-skystave-2028'], text: 'The hut says it with a lamp, all night. The shell says it once, in red. They both mean that it is time to come home.' },
   { id: 'lullaby', pair: ['featherfrank-2028', 'tuttiwell-standlight-2028'], text: 'The bass plays the only lullaby low enough for Agatha. She is asleep before the second note. The first one was very long.' },
   { id: 'errand', pair: ['bellstock-pullcord-2028', 'cobbletrack-laneslip-2028'], text: 'The bell rings six o’clock, and the book parcel waits by the vestry door. Nobody shares the greenhouse code, and nobody forgets their spectacles.' },
+  { id: 'warmth', pair: ['cisternwick-weirtally-2028', 'brimwick-pouchtally-2028'], text: 'The thermometer checks the yellow pouch and declares it thirty-four and a half degrees. Inside is a peppermint, slightly soft, and nobody’s home address.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];
