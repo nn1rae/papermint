@@ -124,12 +124,15 @@ describe('Supplier reviews', () => {
   }
 
   it('saves a draft, requires proof and advice, and never replaces a filed review', () => {
-    const { id } = reviews[0];
+    const summary = summariseCase(reviews[0]);
+    const { id } = summary;
+    saveCaseResult(id, { ...result, verdict: 'reject', aftermathTold: true });
+    expect(saveReview(summary, { decision: 'more' })).toBeNull();
     saveCaseResult(id, result);
-    expect(saveReview(id, { decision: 'more' })).toBeNull();
+    expect(saveReview(summary, { decision: 'more' })).toBeNull();
     claimAftermath(cases, 'another');
-    expect(saveReview(id, { decision: 'more', filed: true })).toBeNull();
-    expect(saveReview(id, { citation: 'C', filed: true })).toBeNull();
+    expect(saveReview(summary, { decision: 'more', filed: true })).toBeNull();
+    expect(saveReview(summary, { citation: 'C', filed: true })).toBeNull();
     const draft = { citation: 'B' } as const;
     const filed = { ...draft, decision: 'close', filed: true } as const;
     const restore = () => {
@@ -139,11 +142,11 @@ describe('Supplier reviews', () => {
       restoreBackup(parseBackup(file));
       return readInbox(cases)[0].news.review?.progress;
     };
-    saveReview(id, draft);
+    saveReview(summary, draft);
     expect(restore()).toEqual(draft);
     const career = readCareer(cases, loadCaseResults());
-    saveReview(id, filed);
-    expect(saveReview(id, { decision: 'more' })).toEqual(filed);
+    saveReview(summary, filed);
+    expect(saveReview(summary, { decision: 'more' })).toEqual(filed);
     expect(restore()).toEqual(filed);
     expect(loadCaseResults()[id]).toEqual({ ...result, aftermathTold: true, aftermathRead: true, review: filed });
     expect(readCareer(cases, loadCaseResults())).toEqual(career);

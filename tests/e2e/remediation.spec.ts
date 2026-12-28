@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
-import { decodeCaseSolution } from '../../src/engine/codec';
+import { summariseCase } from '../../src/engine/caseSummary';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { chooseVerdict, fileReport, leaveCase, readScore, requestFile, startWork } from './play';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -114,7 +115,20 @@ for (const short of [true, false]) {
       await expect(dialog.getByText(clause.text)).toBeVisible();
       await expect(dialog.getByText(/Send the minutes/)).toBeVisible();
       await checkSize();
-      await button(page, 'Review the fix').click();
+      const open = button(page, 'Review the fix');
+      if (short) await open.tap();
+      else {
+        // Move on before the next paint, as a fast keyboard user can.
+        const retained = await open.evaluate(async (toggle) => {
+          (toggle as HTMLButtonElement).click();
+          await Promise.resolve();
+          const citation = toggle.closest('section')!.querySelectorAll('input')[1];
+          citation.focus();
+          await new Promise(requestAnimationFrame);
+          return document.activeElement === citation;
+        });
+        expect(retained).toBe(true);
+      }
       await expect(dialog).toContainText(review.claim);
       await expect(dialog).not.toContainText(review.replies.close);
       const file = button(page, 'File review');
@@ -185,6 +199,75 @@ for (const short of [true, false]) {
       await button(page, 'Read the reply').click();
       await expect(dialog.getByText(review.replies.more)).toBeVisible();
       await expect(file).toHaveCount(0);
+    });
+  });
+}
+
+// Substitute only the encoded drawer entry in this browser until real enquiries ship.
+for (const phone of [true, false]) {
+  test.describe(`Independent enquiry · ${phone ? 'touch' : 'keyboard'}`, () => {
+    test.use({ reducedMotion: 'reduce', hasTouch: phone,
+      viewport: phone ? { width: 320, height: 568 } : { width: 1280, height: 720 } });
+
+    test('files the client’s own actions and recalls them after reload', async ({ page }) => {
+      const summary = summariseCase(CASE_POOL.find(c => decodeCaseSolution(c.encodedSolution).aftermath)!);
+      const letter = { subject: 'Records office', body: ['Please check the handover.'] };
+      const record = (source: string) => ({ source, text: 'Extract', feedback: 'Comment ' + source });
+      const question = {
+        request: 'Can we release the boxes?', claim: 'All boxes are listed.',
+        evidence: { A: record('List'), B: record('Receipt'), C: record('Register') },
+        actions: { close: 'Release the boxes', more: 'Request a recount' },
+        replies: { close: 'Response one', more: 'Response two' },
+      };
+      const encoded = encodeCaseSolution({ enquiry: {
+        approve: letter, approve_with_conditions: { ...letter, question }, reject: { ...letter, question },
+      } });
+      await page.route('**/assets/index-*.js', async route => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(summary.encodedAftermath!, encoded);
+        await route.fulfill({ response, body });
+      });
+      await page.goto('/');
+      await page.evaluate(({ id, phone }) => {
+        const tally = { heldUp: 0, total: 0 };
+        localStorage.setItem('papermint:case-results:v1', JSON.stringify({ [id]: {
+          score: 70, caught: 0, totalFindings: 0, wronglyAccused: 0,
+          confidence: { hunch: tally, likely: tally, certain: tally },
+          verdict: phone ? 'reject' : 'approve_with_conditions', aftermathTold: true,
+          conditionNote: 'Check on Friday.',
+        } }));
+      }, { id: summary.id, phone });
+      await page.reload();
+      const mail = page.locator('.inbox-list button');
+      const dialog = page.getByRole('dialog');
+      const activate = async (target: ReturnType<typeof button>) =>
+        phone ? target.tap() : target.press('Space');
+      await activate(mail);
+      await expect(dialog).not.toContainText(/this problem|original conditions|the fix|Supplier’s claim/);
+      if (phone) await expect(dialog).not.toContainText('Check on Friday.');
+      else {
+        await dialog.getByText('Your original note').click();
+        await expect(dialog.getByText('Your note · Check on Friday.')).toBeVisible();
+      }
+      await activate(button(page, 'Review the evidence'));
+      await activate(dialog.getByRole('radio', { name: /Receipt/ }));
+      await page.reload();
+      await activate(mail);
+      await activate(button(page, 'Resume review'));
+      await expect(dialog.getByRole('radio', { name: /Receipt/ })).toBeChecked();
+      const choice = phone ? 'close' : 'more';
+      await activate(dialog.getByRole('radio', { name: question.actions[choice] }));
+      await activate(button(page, 'File review'));
+      await expect(dialog.getByRole('heading', { name: /Reply from/ })).toBeFocused();
+      await expect(dialog).toContainText(question.replies[choice]);
+      await expect(dialog).toContainText(question.evidence.B.feedback);
+      expect(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
+      await page.reload();
+      await expect(mail).toContainText('You chose · ' + question.actions[choice]);
+      await activate(mail);
+      await activate(button(page, 'Read the reply'));
+      await expect(dialog).toContainText('Your decision · ' + question.actions[choice]);
+      await expect(dialog.getByRole('radio')).toHaveCount(0);
     });
   });
 }

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CommitteeReview } from '../../src/components/CommitteeReview';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
-import { claimAftermath, readAftermath, readInbox } from '../../src/engine/aftermath';
+import { claimAftermath, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { noteAbout } from '../../src/engine/career';
 import { loadCaseResults, recordFirstResult, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
@@ -115,6 +115,24 @@ describe('Clean supplier', () => {
       });
       expect(mail.news.raised).toBeUndefined();
       expect(mail.news.covered).toBeUndefined();
+      expect(saveReview(summary, { citation: 'A' })).toEqual({ citation: 'A' });
+      saveCaseResult(summary.id, { ...result, aftermathTold: true, verdict: 'reject' });
+      expect(saveReview(summary, { citation: 'A' })).toBeNull();
+
+      const handover = summariseCase(withSolution({ enquiry: {
+        ...enquiry, reject: { ...letter, question },
+      } }));
+      for (const citation of ['A', 'B', 'C'] as const) {
+        for (const decision of ['close', 'more'] as const) {
+          const original = { ...result, aftermathTold: true, verdict: 'reject' as const };
+          saveCaseResult(handover.id, original);
+          expect(saveReview(handover, { citation })).toEqual({ citation });
+          const filed = { citation, decision, filed: true };
+          expect(saveReview(handover, filed)).toEqual(filed);
+          expect(readInbox([handover])[0].news.review).toMatchObject({ ...question, progress: filed });
+          expect(loadCaseResults()[handover.id]).toEqual({ ...original, aftermathRead: true, review: filed });
+        }
+      }
     } finally {
       vi.unstubAllGlobals();
     }

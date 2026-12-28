@@ -3,32 +3,23 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.2 · Honest alternatives |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.3 · Client history |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2A.2 in full.** Finish honest alternatives on `codex/gpt-suggested`.
-The section is open. Two earlier commits already cover part of it. No uncommitted game work or known blocker.
+**Next batch — 2A.3 in full.** Build the outstanding risk register from the inbox and share client history with the debrief on `codex/gpt-suggested`. No known blocker.
 
-### Verified at `032bd26`
+### Verified on `3f16fe2` with “Support independent client decisions and keep keyboard focus on evidence”
 
-- **2.0** — Two pilots delivered in `3add386`. The original pool has 34 cases, 33 client letters and two interactive reviews.
-- **2A.1 complete** — Delivery through `c640331`, recovery checks in `2edbcfe`. Final delivery, backlog, route audit, priority, Later, rapid replay navigation, reload, stale tabs and interrupted writes passed.
-- Six Chrome delivery tests passed at 360 × 800 touch emulation and 1280 × 800. Refused writes recovered once and retained read receipts.
-- **2A.2 partial** — `19d54e8` validated the independent enquiry format. `032bd26` routed encoded summaries through the inbox by first verdict, preserving unknown terms and separate notes.
-- Synthetic enquiry only. No published cases changed. Build, focused ESLint and 13 unit tests passed. Large chunk warning, opening JS +0.08 kB gzip.
-- Chrome pilots passed together on rerun at emulated 320 × 568 and 1280 × 720. The initial keyboard failure remains open.
-
-### Finish in the next batch
-
-- Reproduce the intermittent desktop failure in `tests/e2e/remediation.spec.ts` (“optional review survives”, previously line 127).
-- Space on the second citation folded the review and hid File review. Isolated and paired reruns passed unchanged.
-- Check deferred `showReview` focus in `Remediation.tsx` with a deterministic regression.
-- Verify the existing type, validator and routing. Complete enquiry-specific actions and wording, saving including rejection, unit coverage and browser checks together.
-- Then resume at 2A.3 on a new prompt. Still outstanding are 2A.3–4, all eight 2B rows, 2C, 2D and final verification.
+- 2.0 and 2A.1 complete through `2edbcfe`. Original pool of 34 cases, 33 letters and two pilot reviews unchanged.
+- 2A.2 complete. Verified the validator and first-verdict routing from `19d54e8` and `032bd26`. Enquiries show their own actions and save only for delivered questions, including after rejection. Notes stay separate from selected clauses.
+- Reproduced delayed focus stealing the second citation before the fix. Focus now moves at render. Both pilots passed dismissal, backup, replay and both decisions.
+- Focused `npx eslint` on changed TS/TSX passed. `npm test -- tests/unit/{cleanSupplier.test.tsx,remediation.test.ts}` and `npm test -- tests/unit/activeCase.test.tsx` passed 19 tests including built solution checks. `npm run build` passed with existing large chunk warning, opening JS +87 bytes gzip.
+- `npm run test:e2e -- remediation.spec.ts` passed 8 Chrome tests at emulated 320 × 568 touch and 1280 × 720 keyboard and mouse, reduced motion. Independent enquiry synthetic only. All six rejection combinations covered in unit tests.
+- Remaining after client history are 2A.4, eight 2B rows, 2C, 2D and final verification.
 
 ## Historical handoffs
 

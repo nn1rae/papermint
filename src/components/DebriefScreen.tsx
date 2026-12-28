@@ -530,12 +530,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </section>
       )}
 
-      {news && firstResult.verdict && (
+      {summary && news && firstResult.verdict && (
         <section aria-labelledby="aftermath-heading">
           <h2 id="aftermath-heading" className="section-title debrief__post">
             What happened after your first report
           </h2>
-          <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
+          <AftermathEmail caseDef={summary} verdict={firstResult.verdict} news={news} />
         </section>
       )}
 

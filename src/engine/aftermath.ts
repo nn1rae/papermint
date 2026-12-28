@@ -74,9 +74,10 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
 }
 
 /** Read the latest copy so a stale tab cannot replace a filed reply or undo a read receipt. */
-export function saveReview(caseId: string, progress: ReviewProgress): ReviewProgress | null {
+export function saveReview(caseDef: CaseSummary, progress: ReviewProgress): ReviewProgress | null {
+  const caseId = caseDef.id;
   const result = loadCaseResults()[caseId];
-  if (!result?.aftermathTold || !result.verdict || result.verdict === 'reject') return null;
+  if (!result?.aftermathTold || !readAftermath(caseDef, result)?.review) return null;
   if (result.review?.filed) return result.review;
   if (progress.filed && !(progress.citation && progress.decision)) return null;
   return saveCaseResult(caseId, { ...result, aftermathRead: true, review: progress }) ? progress : null;

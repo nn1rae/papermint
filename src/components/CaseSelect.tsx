@@ -128,7 +128,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               <strong>
                 {news.subject}
                 {news.review && (
-                  <span className="inbox-list__review">{reviewStatus(news.review.progress)}</span>
+                  <span className="inbox-list__review">{reviewStatus(news.review.progress, news.review.actions)}</span>
                 )}
               </strong>
               <span>{caseDef.managerName}</span>

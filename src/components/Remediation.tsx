@@ -1,22 +1,24 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { saveReview, type ClientReview } from '../engine/aftermath';
+import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine } from '../engine/audio';
 import type { ReviewCitation, ReviewDecision, ReviewProgress } from '../engine/types';
 
-const decisions = { close: 'Close the issue', more: 'Ask for more work' };
+const repairActions = { close: 'Close the issue', more: 'Ask for more work' };
 
-export function reviewStatus(progress?: ReviewProgress) {
+export function reviewStatus(progress?: ReviewProgress, actions?: ClientReview['actions']) {
+  if (progress?.filed && progress.decision && actions) return `You chose · ${actions[progress.decision]}`;
   if (progress?.filed) return progress.decision === 'close' ? 'You closed the issue' : 'You asked for more work';
   return progress ? 'Review in progress' : 'Optional review';
 }
 
 interface RemediationProps {
-  caseId: string;
-  manager: string;
+  caseDef: CaseSummary;
   review: ClientReview;
 }
 
-export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, review }) => {
+export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => {
+  const decisions = review.actions ?? repairActions;
   const id = useId();
   const heading = useRef<HTMLButtonElement>(null);
   const reply = useRef<HTMLHeadingElement>(null);
@@ -27,19 +29,20 @@ export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, revie
   const { citation, decision, filed } = progress;
   const cited = citation && review.evidence[citation];
 
-  const showReview = () => {
+  // Focus once the panel exists, before the user can move on to a record.
+  useLayoutEffect(() => {
+    if (!expanded) return;
     (reply.current ?? heading.current)?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: 'start' });
-  };
+  }, [expanded, filed]);
 
   const update = (change: ReviewProgress) => {
-    const saved = saveReview(caseId, { ...progress, ...change });
+    const saved = saveReview(caseDef, { ...progress, ...change });
     setFailed(!saved);
     if (!saved) return;
     setProgress(saved);
     if (saved.filed) {
       soundEngine.playSheetClose();
-      requestAnimationFrame(showReview);
     } else {
       soundEngine.playPencil(2);
       if (change.decision) file.current?.scrollIntoView({ block: 'nearest' });
@@ -47,7 +50,7 @@ export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, revie
   };
 
   return (
-    <section className="remediation" aria-label="Supplier review">
+    <section className="remediation" aria-label={review.actions ? 'Client enquiry' : 'Supplier review'}>
       <p><strong>P.S.</strong> {review.request}</p>
       <button
         className="btn-slate"
@@ -55,20 +58,17 @@ export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, revie
         ref={heading}
         aria-expanded={expanded}
         aria-controls={id}
-        onClick={() => {
-          setExpanded(!expanded);
-          if (!expanded) requestAnimationFrame(showReview);
-        }}
+        onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? 'Fold away' : filed ? 'Read the reply' : citation || decision ? 'Resume review' : 'Review the fix'}
+        {expanded ? 'Fold away' : filed ? 'Read the reply' : citation || decision ? 'Resume review' : review.actions ? 'Review the evidence' : 'Review the fix'}
       </button>
       <span className="remediation__note">
-        {filed ? reviewStatus(progress) : 'Optional · No slots or points'}
+        {filed ? reviewStatus(progress, review.actions) : 'Optional · No slots or points'}
       </span>
       <div id={id} hidden={!expanded}>
         {filed && decision && cited ? (
           <div className="remediation__reply">
-            <h3 ref={reply} tabIndex={-1}>Reply from {manager}</h3>
+            <h3 ref={reply} tabIndex={-1}>Reply from {caseDef.managerName}</h3>
             <p>{review.replies[decision]}</p>
             <div className="aftermath-email__record">
               <strong>Your decision · {decisions[decision]}</strong>
@@ -77,7 +77,7 @@ export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, revie
             </div>
           </div>
         ) : null}
-        <p className="remediation__claim"><strong>Supplier’s claim</strong> “{review.claim}”</p>
+        <p className="remediation__claim"><strong>{review.actions ? 'Claim to check' : 'Supplier’s claim'}</strong> “{review.claim}”</p>
         <fieldset>
           <legend>{filed ? 'Evidence on file' : 'Cite the most telling record'}</legend>
           {(Object.keys(review.evidence) as ReviewCitation[]).map((key) => {
@@ -105,8 +105,8 @@ export const Remediation: React.FC<RemediationProps> = ({ caseId, manager, revie
         {!filed && (
           <>
             <fieldset className="remediation__decision">
-              <legend>Can the client rely on the fix?</legend>
-              {(Object.keys(decisions) as ReviewDecision[]).map((key) => (
+              <legend>{review.actions ? 'What should the client do?' : 'Can the client rely on the fix?'}</legend>
+              {(['close', 'more'] as ReviewDecision[]).map((key) => (
                 <label className="remediation__strip" key={key}>
                   <input
                     type="radio"

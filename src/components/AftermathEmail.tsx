@@ -47,14 +47,14 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
         (news.covered ? ' Your conditions covered it.' : ' Your conditions did not cover it.')}
       {(news.review?.conditions?.length || news.review?.conditionNote) ? (
         <details>
-          <summary>Your original conditions</summary>
+          <summary>{news.review.conditions?.length ? 'Your original conditions' : 'Your original note'}</summary>
           {news.review.conditions?.map((text) => <p key={text}>{text}</p>)}
           {news.review.conditionNote && <p>Your note · {news.review.conditionNote}</p>}
         </details>
       ) : null}
     </div>
     {news.review && (
-      <Remediation caseId={caseDef.id} manager={caseDef.managerName} review={news.review} />
+      <Remediation caseDef={caseDef} review={news.review} />
     )}
   </article>
 );
