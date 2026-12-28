@@ -27,6 +27,19 @@ async function queueLetter(page: Page) {
   }, { key: CASE_RESULTS_STORAGE_KEY, id: source.id });
 }
 
+async function refuseNextResultWrite(page: Page) {
+  await page.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) {
+        Storage.prototype.setItem = write;
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      write.call(this, name, value);
+    };
+  }, CASE_RESULTS_STORAGE_KEY);
+}
+
 async function investigate(page: Page, id: string) {
   await page.locator(`[data-case-id="${id}"]`).click();
   await startWork(page);
@@ -39,6 +52,20 @@ async function spend(page: Page) {
 for (const width of [360, 1280]) {
   test.describe(`Delivery at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce', hasTouch: width === 360 });
+
+    test('a refused delivery retries on the next paid action', async ({ page }) => {
+      await queueLetter(page);
+      await investigate(page, first.id);
+      await refuseNextResultWrite(page);
+      await spend(page);
+      await expect(bar(page)).toHaveCount(0);
+      await page.reload();
+      await requestFile(page);
+      await expect(bar(page)).toContainText(subject);
+      await leaveCase(page);
+      await expect(inbox(page)).toHaveCount(1);
+      await expect(inbox(page)).toContainText('Unread');
+    });
 
     test('a stale second tab cannot redeliver an opened letter', async ({ page, context }) => {
       await queueLetter(page);

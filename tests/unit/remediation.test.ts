@@ -29,6 +29,19 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Client email routes', () => {
+  it('leaves the oldest letter queued when its delivery cannot be saved', () => {
+    const [first, second] = reviews;
+    for (const c of [first, second]) saveCaseResult(c.id, result);
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(claimAftermath(cases, 'another')).toBeUndefined();
+    write.mockRestore();
+    expect(readInbox(cases)).toEqual([]);
+    expect(claimAftermath(cases, 'another')).toBe(first.id);
+    expect(claimAftermath(cases, 'another')).toBe(second.id);
+  });
+
   it('keeps every original ending reachable through the drawer summaries', () => {
     expect(new Set(cases.map((c) => c.id)).size).toBeGreaterThanOrEqual(34);
     expect(cases.filter((c) => c.encodedAftermath).length).toBeGreaterThanOrEqual(33);

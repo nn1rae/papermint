@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1g · Interrupted queue writes |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1h · Interrupted end-of-career delivery |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1f complete** — Local commit subject `Verify client delivery across two browser tabs` on `codex/gpt-suggested`, baseline `5044fa9`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
-- **Checks passed** — 2A.1c–e covered routes, queue, midweek, Later and rapid replay switches. Build, focused ESLint and 2 Chrome delivery tests at 360 × 800 touch emulation and 1280 × 800 passed. Two different investigations shared a career, one letter arrived and both tabs retained its opened state after reload.
-- **Next batch · 2A.1g** — Simulate a refused result write in claimAftermath during paid work. Prevent false delivery and check retry in queue order. Stop after this interruption.
-- **Remaining** — Keep 2A.1 open for interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.1g complete** — Local commit subject `Keep unsaved client letters at the front of the queue` on `codex/gpt-suggested`, baseline `6813d43`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
+- **Checks passed** — 2A.1c–f passed route, queue, navigation and stale-tab checks. Reproduced a false claim on a refused write. Build, focused ESLint, 6 remediation tests and 2 Chrome delivery checks at 360 × 800 touch emulation and 1280 × 800 passed. Reload and the next paid action now recover the oldest letter.
+- **Next batch · 2A.1h** — Check interrupted delivery in the completed drawer. Refuse a backlog write, verify no false delivery, then retry and preserve read receipts. Review 2A.1 evidence before ticking.
+- **Remaining** — Keep 2A.1 open for completed drawer interruption. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 

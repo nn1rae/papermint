@@ -83,8 +83,8 @@ export function claimAftermath(
     if (caseId === currentCaseId || result.aftermathTold) continue;
     const caseDef = cases.find((c) => c.id === caseId);
     if (!caseDef || !readAftermath(caseDef, result)) continue;
-    saveCaseResult(caseId, { ...result, aftermathTold: true });
-    return caseId;
+    // A failed write leaves this letter first in line for the next paid action.
+    return saveCaseResult(caseId, { ...result, aftermathTold: true }) ? caseId : undefined;
   }
   return undefined;
 }
