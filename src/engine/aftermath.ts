@@ -1,7 +1,7 @@
 import { loadCaseResults, loadCompletedCaseIds, saveCaseResult, saveCaseResults, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
 import type { CaseSummary } from './caseSummary';
-import type { AftermathEnding, Confidence, EvidenceQuestion, ReviewProgress, VerdictChoice } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type Confidence, type EvidenceQuestion, type ReviewProgress, type VerdictChoice } from './types';
 
 /** Slots spent on a case before news of an earlier one interrupts it. */
 export const AFTERMATH_SLOT = 3;
@@ -81,11 +81,16 @@ export function readAftermath(caseDef: CaseSummary, result?: CaseResult): Afterm
 /** Read the latest copy so a stale tab cannot replace a filed reply or undo a read receipt. */
 export function saveReview(caseDef: CaseSummary, progress: ReviewProgress): ReviewProgress | null {
   const caseId = caseDef.id;
-  const result = loadCaseResults()[caseId];
+  const results = loadCaseResults();
+  const result = results[caseId];
   if (!result?.aftermathTold || !readAftermath(caseDef, result)?.review) return null;
   if (result.review?.filed) return result.review;
-  if (progress.filed && !(progress.citation && progress.decision)) return null;
-  return saveCaseResult(caseId, { ...result, aftermathRead: true, review: progress }) ? progress : null;
+  const { citation, decision, filed } = progress;
+  if (citation !== undefined && !REVIEW_CITATIONS.includes(citation)) return null;
+  if (decision !== undefined && !REVIEW_DECISIONS.includes(decision)) return null;
+  if (filed && !(citation && decision)) return null;
+  results[caseId] = { ...result, aftermathRead: true, review: progress };
+  return saveCaseResults(results) ? progress : null;
 }
 
 /**

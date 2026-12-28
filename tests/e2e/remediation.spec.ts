@@ -1,16 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { CASE_13 } from '../../case/case13';
+import { SHORT_18 } from '../../case/short18';
+import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
-import { chooseVerdict, fileReport, leaveCase, readScore, requestFile, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, readScore, refuseNextResultWrite, requestFile, startWork } from './play';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const shoot = async (page: Page, name: string) => {
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${name}.png` });
 };
 
-for (const short of [true, false]) {
-  const source = CASE_POOL.find((c) => Boolean(c.isShort) === short && decodeCaseSolution(c.encodedSolution).aftermath?.review)!;
+for (const source of [SHORT_18, CASE_13]) {
+  const short = !!source.isShort;
   const later = CASE_POOL.find((c) => c.id !== source.id && !c.isShort)!;
   const { aftermath, clauses } = decodeCaseSolution(source.encodedSolution);
   const review = aftermath!.review!;
@@ -74,6 +77,73 @@ for (const short of [true, false]) {
       await page.reload();
       await expect(mail).toHaveCount(1);
       await expect(mail).not.toContainText('Unread');
+    });
+
+    test('retries refused edits and filing without losing the saved draft on replay', async ({ page }) => {
+      const key = CASE_RESULTS_STORAGE_KEY;
+      const id = source.id;
+      await page.goto('/');
+      await page.evaluate(({ key, id }) => {
+        const tally = { heldUp: 0, total: 0 };
+        localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify([id]));
+        localStorage.setItem(key, JSON.stringify({ [id]: {
+          score: 61, caught: 0, totalFindings: 1, wronglyAccused: 0, verdict: 'approve',
+          confidence: { hunch: tally, likely: tally, certain: tally },
+          aftermathTold: true, aftermathRead: true, review: { citation: 'A' },
+        } }));
+      }, { key, id });
+      await page.reload();
+      const mail = page.locator('.inbox-list button');
+      const dialog = page.getByRole('dialog');
+      const file = button(page, 'File review');
+      const saved = () => page.evaluate(({ key, id }) =>
+        JSON.parse(localStorage.getItem(key)!)[id], { key, id });
+      const original = await saved();
+      const activate = async (item: typeof mail) => short ? item.tap() : item.press('Space');
+      await activate(mail);
+      await activate(button(page, 'Resume review'));
+      const citation = dialog.getByRole('radio').nth(2);
+      const advice = dialog.getByRole('radio', { name: 'Ask for more work' });
+      for (const input of [citation, advice]) {
+        const before = await saved();
+        await refuseNextResultWrite(page);
+        await activate(input);
+        await expect(dialog.getByRole('alert')).toContainText('Change not saved');
+        await expect(input).not.toBeChecked();
+        await expect(file).toBeDisabled();
+        expect(await saved()).toEqual(before);
+        const retry = button(page, 'Retry saving');
+        await expect(retry).toBeFocused();
+        await activate(retry);
+        await expect(input).toBeChecked();
+        await expect(dialog.getByRole('alert')).toHaveCount(0);
+      }
+      const draft = { citation: 'C', decision: 'more' };
+      expect(await saved()).toEqual({ ...original, review: draft });
+      await page.keyboard.press('Escape');
+      await page.locator(`[data-case-id="${id}"]`).click();
+      await startWork(page);
+      await chooseVerdict(page, 2);
+      await fileReport(page);
+      await readScore(page);
+      await activate(button(page, 'Resume review'));
+      await expect(page.getByRole('radio').nth(2)).toBeChecked();
+      await expect(page.getByRole('radio', { name: 'Ask for more work' })).toBeChecked();
+      await refuseNextResultWrite(page);
+      await activate(file);
+      await expect(page.getByRole('alert')).toContainText('Review not filed');
+      await expect(page.getByText(review.replies.more)).toHaveCount(0);
+      expect(await saved()).toEqual({ ...original, review: draft });
+      await activate(button(page, 'Retry filing'));
+      await expect(page.getByText(review.replies.more)).toBeVisible();
+      await leaveCase(page);
+      await page.reload();
+      expect(await saved()).toEqual({ ...original, review: { ...draft, filed: true } });
+      await expect(mail).toHaveCount(1);
+      await activate(mail);
+      await activate(button(page, 'Read the reply'));
+      await expect(dialog).toContainText(review.evidence.C.feedback);
+      await expect(dialog).toContainText(review.replies.more);
     });
 
     test('an optional review survives dismissal, backup and a different verdict on replay', async ({ page }) => {

@@ -2,7 +2,7 @@ import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { saveReview, type ClientReview } from '../engine/aftermath';
 import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine } from '../engine/audio';
-import type { ReviewCitation, ReviewDecision, ReviewProgress } from '../engine/types';
+import { REVIEW_DECISIONS, type ReviewCitation, type ReviewProgress } from '../engine/types';
 
 const repairActions = { close: 'Close the issue', more: 'Ask for more work' };
 
@@ -25,7 +25,9 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
   const file = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [progress, setProgress] = useState<ReviewProgress>(review.progress ?? {});
-  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState<ReviewProgress>();
+  const retry = useRef<HTMLButtonElement>(null);
+  const retryTarget = useRef<HTMLInputElement | null>(null);
   const { citation, decision, filed } = progress;
   const cited = citation && review.evidence[citation];
 
@@ -36,10 +38,19 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
     heading.current?.scrollIntoView({ block: 'start' });
   }, [expanded, filed]);
 
-  const update = (change: ReviewProgress) => {
+  useLayoutEffect(() => {
+    if (pending) retry.current?.focus();
+  }, [pending]);
+
+  const update = (change: ReviewProgress, target?: HTMLInputElement) => {
     const saved = saveReview(caseDef, { ...progress, ...change });
-    setFailed(!saved);
-    if (!saved) return;
+    if (!saved) {
+      if (target) retryTarget.current = target;
+      setPending(change);
+      return;
+    }
+    if (pending && !target && !saved.filed) retryTarget.current?.focus();
+    setPending(undefined);
     setProgress(saved);
     if (saved.filed) {
       soundEngine.playSheetClose();
@@ -91,7 +102,7 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
                     type="radio"
                     name={id + '-citation'}
                     checked={citation === key}
-                    onChange={() => update({ citation: key })}
+                    onChange={event => update({ citation: key }, event.currentTarget)}
                   />
                 )}
                 <span>
@@ -108,30 +119,39 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
           <>
             <fieldset className="remediation__decision">
               <legend>{review.actions ? 'What should the client do?' : 'Can the client rely on the fix?'}</legend>
-              {(['close', 'more'] as ReviewDecision[]).map((key) => (
+              {REVIEW_DECISIONS.map((key) => (
                 <label className="remediation__strip" key={key}>
                   <input
                     type="radio"
                     name={id + '-decision'}
                     checked={decision === key}
-                    onChange={() => update({ decision: key })}
+                    onChange={event => update({ decision: key }, event.currentTarget)}
                   />
                   {decisions[key]}
                 </label>
               ))}
             </fieldset>
-            {failed && <p role="alert">Couldn’t save that change. Check your browser storage and try again.</p>}
+            {pending && (
+              <div className="aftermath-email__record">
+                <p role="alert">
+                  {pending.filed ? 'Review not filed.' : 'Change not saved.'} Check your browser storage and try again.
+                </p>
+                <button ref={retry} type="button" className="btn-slate" onClick={() => update(pending)}>
+                  {pending.filed ? 'Retry filing' : 'Retry saving'}
+                </button>
+              </div>
+            )}
             <button
               ref={file}
               className="btn-mint"
               type="button"
-              disabled={!cited || !decision}
+              disabled={!!pending || !cited || !decision}
               onClick={() => update({ filed: true })}
             >
               File review
             </button>
             <span className="remediation__note" role="status">
-              {!cited ? 'Choose a record to cite.' : !decision ? 'Choose a decision.' : 'Final once filed.'}
+              {pending ? 'Not saved.' : !cited ? 'Choose a record to cite.' : !decision ? 'Choose a decision.' : 'Final once filed.'}
             </span>
           </>
         )}

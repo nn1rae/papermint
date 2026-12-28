@@ -3,7 +3,7 @@ import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import type { CaseDefinition, CaseSolution, ClientEnquiry } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type CaseDefinition, type CaseSolution, type ClientEnquiry, type RemediationReview } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -21,8 +21,18 @@ export interface CaseValidationResult {
   errors: string[];
 }
 
+const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+function validRecords(review: Pick<RemediationReview, 'evidence' | 'replies'>): boolean {
+  if (Object.keys(review.evidence ?? {}).length !== REVIEW_CITATIONS.length) return false;
+  return REVIEW_DECISIONS.every(id => filled(review.replies?.[id])) &&
+    REVIEW_CITATIONS.every(id => {
+      const record = review.evidence[id];
+      return filled(record?.source) && filled(record?.text) && filled(record?.feedback);
+    });
+}
+
 function validEnquiry(enquiry: ClientEnquiry): boolean {
-  const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
   let hasQuestion = false;
   for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
     const letter = enquiry?.[verdict];
@@ -31,15 +41,8 @@ function validEnquiry(enquiry: ClientEnquiry): boolean {
     const q = letter.question;
     if (q === undefined) continue;
     if (!filled(q?.request) || !filled(q?.claim)) return false;
-    for (const decision of ['close', 'more'] as const) {
-      if (!filled(q.actions?.[decision]) || !filled(q.replies?.[decision])) return false;
-    }
+    if (!validRecords(q) || !REVIEW_DECISIONS.every(id => filled(q.actions?.[id]))) return false;
     if (q.actions.close.trim() === q.actions.more.trim()) return false;
-    if (Object.keys(q.evidence ?? {}).length !== 3) return false;
-    for (const id of ['A', 'B', 'C'] as const) {
-      const record = q.evidence[id];
-      if (!filled(record?.source) || !filled(record?.text) || !filled(record?.feedback)) return false;
-    }
     hasQuestion = true;
   }
   return hasQuestion;
@@ -268,6 +271,10 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     !solution.findings.some((f) => f.id === solution.aftermath?.findingId)
   ) {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
+  }
+
+  if (solution.aftermath?.review && !validRecords(solution.aftermath.review)) {
+    errors.push('AFTERMATH_REVIEW_INVALID');
   }
 
   if (solution.enquiry !== undefined) {

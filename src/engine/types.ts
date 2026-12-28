@@ -493,8 +493,12 @@ export interface AftermathEnding {
   body: string[];
 }
 
-export type ReviewDecision = 'close' | 'more';
-export type ReviewCitation = 'A' | 'B' | 'C';
+// Version 1 saves use these keys within a case's first verdict. Never renumber
+// records to match their display order, or reuse a key for a different record.
+export const REVIEW_CITATIONS = ['A', 'B', 'C'] as const;
+export const REVIEW_DECISIONS = ['close', 'more'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+export type ReviewCitation = (typeof REVIEW_CITATIONS)[number];
 
 export interface ReviewProgress {
   citation?: ReviewCitation;

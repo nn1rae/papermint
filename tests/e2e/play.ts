@@ -1,8 +1,22 @@
 import { expect, type Page } from '@playwright/test';
+import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { CSF_FUNCTION_NAMES } from '../../src/engine/frameworks';
 import type { Confidence, NistCsfFunction, RiskLevel } from '../../src/engine/types';
 
 /** The moves that most tests make. */
+
+export async function refuseNextResultWrite(page: Page) {
+  await page.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) {
+        Storage.prototype.setItem = write;
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      write.call(this, name, value);
+    };
+  }, CASE_RESULTS_STORAGE_KEY);
+}
 
 export const startWork = (page: Page) => page.getByRole('button', { name: 'Start work' }).click();
 

@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_POOL } from '../../case/all';
-import { claimAftermath, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
+import { CASE_13 } from '../../case/case13';
+import { SHORT_18 } from '../../case/short18';
+import { claimAftermath, markAftermathRead, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
 import { createBackup, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { readCareer } from '../../src/engine/career';
-import { loadCaseResults, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
+import { CASE_RESULTS_STORAGE_KEY, loadCaseResults, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
-import { decodeCaseSolution } from '../../src/engine/codec';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { validateCase } from '../../src/engine/validator';
+import type { ReviewProgress } from '../../src/engine/types';
 
 const tally = { heldUp: 0, total: 0 };
 const result: CaseResult = {
@@ -82,19 +86,86 @@ describe('Client email routes', () => {
 });
 
 describe('Supplier reviews', () => {
-  it('offers the two reviews only with the original emails, even when every review is skipped', () => {
-    expect(reviews.map((c) => c.title).sort()).toEqual([
-      'The Cat Is on the Payroll', 'The Gorilla Has Until Friday',
-    ]);
-    for (const c of cases) saveCaseResult(c.id, { ...result, verdict: 'approve' });
-    expect(readInbox(cases)).toEqual([]);
-    const career = readCareer(cases, loadCaseResults());
-    for (const c of cases.filter((c) => c.encodedAftermath)) {
-      expect(claimAftermath(cases, 'another')).toBe(c.id);
+  for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
+    it(`keeps every skipped review available exactly once after ${verdict}`, () => {
+      const expected = CASE_POOL.filter(c => {
+        const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
+        return enquiry?.[verdict].question || (aftermath?.review && verdict !== 'reject');
+      }).map(c => c.id);
+      if (verdict !== 'reject') expect(expected).toEqual(expect.arrayContaining([SHORT_18.id, CASE_13.id]));
+      for (const c of cases) saveCaseResult(c.id, { ...result, verdict });
+      expect(readInbox(cases)).toEqual([]);
+      const career = readCareer(cases, loadCaseResults());
+      for (const c of cases.filter(c => c.encodedAftermath)) {
+        expect(claimAftermath(cases, 'another')).toBe(c.id);
+      }
+      const available = () => readInbox(cases).filter(m => m.news.review).map(m => m.caseDef.id);
+      expect(available()).toEqual([...expected].reverse());
+      for (const id of expected) markAftermathRead(id);
+      const { file, complete } = createBackup();
+      expect(complete).toBe(true);
+      window.localStorage.clear();
+      restoreBackup(parseBackup(file));
+      expect(claimAftermath(cases, 'another')).toBeUndefined();
+      expect(available()).toEqual([...expected].reverse());
+      for (const { read, news } of readInbox(cases)) {
+        if (!news.review) continue;
+        expect(read).toBe(true);
+        expect(news.review.progress).toBeUndefined();
+        expect(Object.keys(news.review.evidence).sort()).toEqual(['A', 'B', 'C']);
+      }
+      expect(readCareer(cases, loadCaseResults())).toEqual(career);
+    });
+  }
+
+  for (const pilot of [SHORT_18, CASE_13]) {
+    it(`${pilot.title} keeps version 1 letters and citations when evidence moves`, () => {
+      const summary = summariseCase(pilot);
+      const encoded = decodeCaseSolution(summary.encodedAftermath!);
+      const review = encoded.aftermath!.review!;
+      const { A, B, C } = review.evidence;
+      review.evidence = { C, A, B };
+      const upgraded = { ...summary, encodedAftermath: encodeCaseSolution(encoded) };
+      const original = {
+        ...result, aftermathTold: true, aftermathRead: true,
+        clauseIds: [pilot.clauses![0].id], conditionNote: 'Please confirm.',
+      };
+      const versions: ReviewProgress[] = [
+        { citation: 'A' }, { decision: 'more' }, { citation: 'B', decision: 'close' },
+        { citation: 'C', decision: 'more', filed: true },
+      ];
+      for (const progress of [undefined, ...versions]) {
+        const saved = progress ? { ...original, review: progress } : original;
+        const data = { [CASE_RESULTS_STORAGE_KEY]: JSON.stringify({ [pilot.id]: saved }) };
+        restoreBackup(parseBackup(JSON.stringify({ app: 'papermint', version: 1, data })));
+        const [mail] = readInbox([upgraded]);
+        expect(mail.news).toEqual(readAftermath(summary, saved));
+        expect(mail.news.review?.progress).toEqual(progress);
+        if (progress?.citation) {
+          expect(mail.news.review!.evidence[progress.citation]).toEqual({ A, B, C }[progress.citation]);
+        }
+        expect(claimAftermath([upgraded], 'another')).toBeUndefined();
+        expect(parseBackup(createBackup().file)).toEqual(data);
+      }
+    });
+  }
+
+  it('rejects incompatible evidence keys before publication or restore', () => {
+    const solution = decodeCaseSolution(SHORT_18.encodedSolution);
+    const review = solution.aftermath!.review!;
+    const { A, B, C } = review.evidence;
+    Object.assign(review, { evidence: { A, B, D: C } });
+    expect(validateCase({ ...SHORT_18, encodedSolution: encodeCaseSolution(solution) }).errors)
+      .toContain('AFTERMATH_REVIEW_INVALID');
+    const summary = summariseCase(SHORT_18);
+    const original = { ...result, aftermathTold: true };
+    saveCaseResult(summary.id, original);
+    for (const invalid of [{ citation: 'D' }, { decision: 'later' }, { citation: 'A', filed: true }]) {
+      const data = { [CASE_RESULTS_STORAGE_KEY]: JSON.stringify({ [summary.id]: { ...original, review: invalid } }) };
+      expect(() => parseBackup(JSON.stringify({ app: 'papermint', version: 1, data }))).toThrow();
+      expect(saveReview(summary, invalid as ReviewProgress)).toBeNull();
     }
-    expect(claimAftermath(cases, 'another')).toBeUndefined();
-    expect(readInbox(cases).filter((m) => m.news.review)).toHaveLength(2);
-    expect(readCareer(cases, loadCaseResults())).toEqual(career);
+    expect(loadCaseResults()[summary.id]).toEqual(original);
   });
 
   for (const c of reviews) {

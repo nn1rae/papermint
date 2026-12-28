@@ -9,6 +9,7 @@ import { FRIENDS_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
 import { SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS } from './types';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 
 const APP = 'papermint';
@@ -128,7 +129,7 @@ const gameState = shape(
 );
 
 const tally = shape({ heldUp: num, total: num });
-const reviewChoices = { citation: oneOf('A', 'B', 'C'), decision: oneOf('close', 'more') };
+const reviewChoices = { citation: oneOf(...REVIEW_CITATIONS), decision: oneOf(...REVIEW_DECISIONS) };
 const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
 const reviewFiled = shape({ ...reviewChoices, filed: oneOf(true) });
 const caseResult = shape(
