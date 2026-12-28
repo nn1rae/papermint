@@ -1,7 +1,13 @@
 # PaperMint numbered tasks
 
-“Continue working on task 2” and equivalent numbered requests mean **one small batch per prompt**. Open `GPTSUGGESTED.md`. Read the shared instructions above Task 1, the requested task and its relevant handoff. Resume from the live checkpoint, including unfinished work from another model.
+“Continue working on task N”, “resume task N” and “do task N” mean one feature-sized batch on `codex/gpt-suggested`. Read only these roadmap documents, in order.
 
-Set a narrow stopping point before editing. Complete at most one small change, one case or one verification batch. Allow time for focused checks, updating the checkpoint and a local commit. Stop after the batch even if time remains. Leave the exact next action for the next model. Only recommend the next task after the entire current task passes its completion checks. Never start it automatically.
+1. `CHECKPOINT.md` for status, current handoff and next action.
+2. `docs/roadmap/RULES.md` for batch scope, checks and local commits.
+3. `docs/roadmap/task-N.md` with N replaced by the requested number. Never load the other task files.
 
-Work only on `codex/gpt-suggested`. Leave `main` untouched. Do not push, merge, deploy or open a pull request. For other requests, follow the user's stated scope.
+Inspect relevant code, tests and Git changes. Finish the section, four-case row, four exchanges, case pair or replay set specified by the rules. Update the checkpoint and active checklist once immediately before committing. Leave `main` untouched. Do not push, merge, deploy or open a pull request.
+
+Report the batch, outcome, checks, commit or uncommitted work, and next step in a few lines. For unfinished tasks, identify any blocker and end with “To resume, say ‘Continue working on task N’.” Use the real number. Once the entire task passes final verification, say “Task N is fully complete. You can move to Task M. Say ‘Continue working on task M’.” Substitute the next number for M. After Task 5, report readiness for the user's review. Never start the next numbered task without confirmation.
+
+For other requests, follow the user's stated scope.

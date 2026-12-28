@@ -1,0 +1,30 @@
+# Task 4 — Make judgement matter on every playthrough
+
+**Goal** — Even an experienced analyst should need to read this week's evidence. A meticulous supplier can be sound. A personable one can be impossible to recommend. A worrying document can have an innocent explanation. Keep the most interesting decisions open to reasoned disagreement.
+
+## 4A — Remove the tells
+
+- [ ] Recount the current pool privately. At the original baseline 15 of 18 five-minute cases recommended the same verdict. Audit drawer copy, welcome, opening, guidance, empty states, stamps, share text and player-facing documentation. Remove universal promises of wrongdoing. Preserve the missing-piece motif, opening case and sense of mystery. Check reading order, accessibility text, folder colours, clause counts, recommendation patterns and file names for accidental hints.
+- [ ] Keep the existing quick start and easy access to any case. Diversify “Next case” and “Pick one for me” using public traits such as length, setting and recent play. Preserve the gentler route after a difficult report and the preference for unfinished cases. Do not use hidden verdicts to pick the next folder. Test small pools, one remaining case, direct links and a completed drawer. Never reroll a case just because the page refreshed.
+
+## 4B — Eight new original investigations
+
+Create six five-minute cases and two full cases in four independently playable pairs. Record both new stems at the pair’s commit. Check off each pair only when both cases have the full treatment below. Mix the outcomes across releases. Keep answers and the mapping between cases and outcomes out of this file.
+
+- [ ] **4B.1** — Two five-minute investigations. Establish the quality bar with one genuinely sound supplier and one where rejection is well supported. Make both equally plausible in the drawer.
+- [ ] **4B.2** — Two more five-minute investigations with different types of evidence and different human stakes.
+- [ ] **4B.3** — A final quick pair. Across the six, include at least three genuinely sound suppliers and at least two strong grounds for rejection in separate cases. Include a plausible accusation that fails when two sources are read together. Do not simply alternate the right answer.
+- [ ] **4B.4** — Two full investigations. Give each a different difficult trade-off involving the cost of delay, resilience, privacy, dependence on another firm or an expiring alternative. Make at least one defensible alternative verdict turn on a real trade-off. A condition must be specific, feasible and checkable. Preserve the value of interviews, spending slots wisely and knowing when to stop.
+
+**Every new case** needs an original setting, a memorable client, internally consistent dates and arithmetic, independent proof, believable distractions, a fair route within the slot budget, neutral IDs, encoded solutions, original engraved artwork, a souvenir and pair interaction, direct links, export, debrief and a bespoke interactive client return at the Task 2 standard. Follow `README.md` and `LEVEL_AUTHORING_GUIDE.md` if present. Read the current validator and examples first. If the guide assumes a fault in every case, follow the engine's sound-supplier rules. Preserve all published IDs, evidence, answers, previous pairings and earned career benefits. If Task 2 is unfinished, record the integration dependency and avoid a parallel email system.
+
+**Playtest every pair** from the drawer and through links. Solve from the available papers before checking the encoded answer where possible. Try a careful report, a plausible competing explanation, an empty report and an unsupported accusation. A sound supplier should reward justified restraint. Explain why a suspect detail is harmless in the debrief. Confirm that no file count, interface state or choice position betrays the answer.
+
+## 4C — Replays worth investigating
+
+- [ ] **4C.1 · Save model.** Offer an explicitly chosen fresh version after a first completion and keep an ordinary replay available. Original visits and existing case links retain the published case. Freeze the selected version when started. Preserve it with its drafts, pins, interviews, evidence links, scoring, export and restore. Keep old saves on the original. Continuing a saved game must never silently replace a different version. Preserve first-run career history and original client correspondence. No repeat salary, promotions, mail or souvenirs.
+- [ ] **4C.2 · First two versions.** Author one additional version each for a quick and a full case. Change a material fact and follow it through every relevant document, interview, response, feasible route and explanation. Let the player discover the difference through evidence. Avoid automatic number shuffles, hidden dice rolls and labels that imply which decision changed. Verify the design before adding more.
+- [ ] **4C.3 · Four further versions.** Reach six distinct cases with one additional version each, four quick and two full in total. Include versions where the best verdict changes and others where it stands for a different reason. Never train players to reverse the original verdict. Record completed stems here without identifying outcomes.
+- [ ] **4C.4 · Whole-pool audit.** Validate every original, new case and additional version. Check role and slot constraints, chronology, links, cached or interrupted loading, saved-version recovery and neutrality in the built UI. Verify 42 original investigations plus six separate replay versions against the current registry, accounting for any later additions. Test previously completed careers, the last folder, new content after promotion and existing souvenir pairs. Compare the quick-case mix with the baseline in aggregate. Complete the common checks.
+
+**Start with** `case/index.ts`, `case/all.ts`, `src/activeCase.ts`, `src/components/CaseSelect.tsx`, `OpeningCurtain.tsx`, `Welcome.tsx`, `souvenirArt.tsx`, `src/engine/caseSelector.ts`, `caseLink.ts`, `caseSummary.ts`, `friends.ts`, `validator.ts`, `tests/unit/domNeutrality.test.tsx` and `tests/e2e/caseLinks.spec.ts`.
