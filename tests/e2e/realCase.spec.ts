@@ -877,9 +877,10 @@ for (const width of [360, 1280]) {
     const event = caseDef.midweek!;
     if (event.kind !== 'departure') throw new Error('unreachable');
     const person = caseDef.people.find((p) => p.id === event.personId)!;
-    const earlier = CASE_POOL.find(
+    // Queue in reverse registry order so the oldest report must win.
+    const [newer, earlier] = CASE_POOL.filter(
       (c) => c.id !== caseDef.id && decodeCaseSolution(c.encodedSolution).aftermath
-    )!;
+    );
     const { approve } = decodeCaseSolution(earlier.encodedSolution).aftermath!;
     const bar = page.locator('.aftermath-bar');
     const visitor = page.locator('.visitor', { hasText: person.name });
@@ -890,27 +891,15 @@ for (const width of [360, 1280]) {
     await page.goto('/');
     await page.locator(`[data-case-id="${caseDef.id}"]`).click();
     await startWork(page);
-    await page.evaluate(
-      ([id]) =>
-        window.localStorage.setItem(
-          'papermint:case-results:v1',
-          JSON.stringify({
-            [id]: {
-              score: 0,
-              caught: 0,
-              totalFindings: 0,
-              wronglyAccused: 0,
-              confidence: {
-                hunch: { heldUp: 0, total: 0 },
-                likely: { heldUp: 0, total: 0 },
-                certain: { heldUp: 0, total: 0 },
-              },
-              verdict: 'approve',
-            },
-          })
-        ),
-      [earlier.id]
-    );
+    await page.evaluate(([first, second]) => {
+      const tally = { heldUp: 0, total: 0 };
+      const result = {
+        score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0,
+        confidence: { hunch: tally, likely: tally, certain: tally },
+        verdict: 'approve',
+      };
+      localStorage.setItem('papermint:case-results:v1', JSON.stringify({ [first]: result, [second]: result }));
+    }, [earlier.id, newer.id]);
     await patchSave(page, caseDef.id, { slotsSpent: 5 });
 
     await expect(bar).toHaveCount(0);
@@ -947,6 +936,8 @@ for (const width of [360, 1280]) {
 
     // The put-off email about the earlier case waits unread in the inbox.
     await leaveCase(page);
+    await expect(page.locator('.inbox-list button')).toHaveCount(1);
+    await expect(page.locator('.inbox-list button')).toContainText('Unread');
     await page.locator('.inbox-list').getByRole('button', { name: approve.subject }).click();
     await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   });
