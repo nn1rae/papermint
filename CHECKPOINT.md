@@ -3,24 +3,24 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.2 · Next four reviews |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.3 · Next four reviews |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2B.2 in full.** On `codex/gpt-suggested`, write, integrate and test `short05`, `case06`, `short07` and `case09` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
+**Next batch — 2B.3 in full.** On `codex/gpt-suggested`, write, integrate and test `short02`, `case05`, `short16` and `case07` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
 
-**Watch the opening download.** This row added 23,073 bytes gzip to the opening JS (403,721 to 426,794), because encoded text barely compresses. Eight rows at this rate would add about 185 KB. Settle whether review text should load on demand before many more rows land.
+**Watch the opening download.** The opening JS is now 445,351 bytes gzip, up 18,557 with this row and 41,630 since 2A. Encoded text barely compresses. Six more rows at this rate would add about 110 KB. Settle whether review text should load on demand before many more rows land.
 
-### Verified on `525e482` with “Let four more clients ask what to do next”
+### Verified on `81cee87` with “Give four more clients a decision of their own”
 
-- 2.0, 2A and 2B.1 complete. The pool is still 34 cases, now with 34 letters and six interactive cases, both pilots included. `short15` uses the independent enquiry route with a separate question after rejection.
-- A finding-based review may now carry the client’s own actions and an optional question after rejection. The validator requires those actions for a rejection question, and checks every request, the claim and the letter for missing terms. `case15` uses it on all five routes. `short13` and `case14` keep their original rejection endings.
-- `npx eslint src/engine tests` and `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 140 tests, including every citation and decision on every route and clause across the pool, and the built solution checks.
-- Chrome passed 42 distinct tests across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every route, by emulated touch at 320 × 568 and keyboard at 1280 × 720. Two mistakes in the new spec were fixed and its 16 tests rerun. WebKit and the full Chrome suite were not run.
-- Outstanding work includes seven 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
+- 2.0, 2A, 2B.1 and 2B.2 complete. The pool is still 34 cases with 34 letters, and ten are now interactive, both pilots included.
+- Only case content and the browser row changed. All four new reviews use the client’s own actions. `short05`, `case06` and `case09` ask on all five routes. `short07` keeps its original rejection ending, as there is no supplier left to judge.
+- `npx eslint src/engine tests/e2e/clientReviews.spec.ts` and `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 144 tests, including every citation and decision on every route and clause across the pool, and the built solution checks.
+- Chrome passed 42 tests across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every route that asks, by emulated touch at 320 × 568 and keyboard at 1280 × 720. WebKit and the full Chrome suite were not run.
+- Outstanding work includes six 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
 
 ## Historical handoffs
 

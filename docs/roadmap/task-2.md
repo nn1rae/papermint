@@ -20,7 +20,7 @@ Tick each case individually at commit only after its content, routes and playtes
 | Group | Case 1 | Case 2 | Case 3 | Case 4 |
 | --- | --- | --- | --- | --- |
 | 2B.1 | [x] `short15` | [x] `case15` | [x] `short13` | [x] `case14` |
-| 2B.2 | [ ] `short05` | [ ] `case06` | [ ] `short07` | [ ] `case09` |
+| 2B.2 | [x] `short05` | [x] `case06` | [x] `short07` | [x] `case09` |
 | 2B.3 | [ ] `short02` | [ ] `case05` | [ ] `short16` | [ ] `case07` |
 | 2B.4 | [ ] `short10` | [ ] `case16` | [ ] `short06` | [ ] `case08` |
 | 2B.5 | [ ] `short09` | [ ] `case10` | [ ] `short04` | [ ] `case04` |
