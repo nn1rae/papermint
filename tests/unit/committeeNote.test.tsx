@@ -326,6 +326,15 @@ describe('buildCommitteeNote', () => {
     expect(workingControlNote.note.sentences.join(' ')).toContain('working control');
     expect(workingControlNote.note.sentences.join(' ')).toContain(control.title);
 
+    const unsupported = evaluateAndNote(singleProblemSolution, [
+      perfectFinding(), { ...wrongFinding('extra', '', 'likely'), pinIds: [] },
+    ], submissionOf('approve_with_conditions', { clauseIds: strongClauses }));
+    expect(unsupported.evaluation.wronglyAccused[0]).toMatchObject({ kind: 'unsupported', penaltyPoints: 14 });
+    expect(unsupported.evaluation.normalizedScore).toBe(60);
+    expect(unsupported.note.reasonCodes).toEqual(['wrongly_accused']);
+    expect(unsupported.note.sentences[1]).toContain('unsupported accusation');
+    expect(unsupported.note.jumps[0].targetId).toBe(markId.wrong('extra'));
+
     // Arguable verdict
     const arguable = evaluateAndNote(
       singleProblemSolution,
@@ -530,6 +539,60 @@ describe('buildCommitteeNote', () => {
     });
     expect(largeNote.reasonCodes).toEqual(['likelihood_rating']);
     expect(largeNote.sentences.join(' ')).toContain('rounded to 100');
+  });
+
+  it.each([
+    // Saved version, one-source points, score, dual one-step deduction, wrong-verdict score.
+    [undefined, 11, 74, 1, 73],
+    [2, 0, 43, 1, 73],
+    [3, 0, 43, 1, 73],
+    [4, 0, 43, 6, 60],
+    [5, 3, 51, 6, 60],
+  ] as const)('explains the actual partial credit, ratings and cap for version %s', (
+    scoringVersion, points, score, deduction, verdictScore
+  ) => {
+    const submission = submissionOf('approve_with_conditions', { scoringVersion });
+    const partial = evaluateAndNote(singleProblemSolution, [
+      perfectFinding(firstProblem, { pinIds: [firstProblem.evidenceGroups[0].pinIds[0]] }),
+    ], submission);
+    expect(partial.evaluation.scoring.version).toBe(scoringVersion ?? 1);
+    expect(partial.evaluation.misjudged[0].pointsAwarded).toBe(points);
+    expect(partial.evaluation.normalizedScore).toBe(score);
+    expect(partial.note.reasonCodes).toEqual(scoringVersion
+      ? ['incomplete_proof', 'confidence_stakes'] : ['incomplete_proof']);
+    if (!points) expect(partial.note.sentences.join(' ')).not.toContain('earned only partial credit');
+
+    const ratings = evaluateAndNote(singleProblemSolution, [perfectFinding(firstProblem, {
+      likelihood: stepOff(firstProblem.likelihood, 1), impact: stepOff(firstProblem.impact, 1),
+    })], submission);
+    expect(ratings.evaluation.totalScore).toBe(35 - deduction);
+    expect(ratings.note.reasonCodes).toEqual(deduction === 1
+      ? ['rating_distance'] : ['likelihood_rating', 'impact_rating']);
+    expect(ratings.note.jumps).toHaveLength(1);
+
+    const wrong = evaluateAndNote(twoProblemSolution, [perfectFinding(), perfectFinding(secondProblem)],
+      submissionOf('approve', { scoringVersion }));
+    expect(wrong.evaluation.normalizedScore).toBe(verdictScore);
+    expect(wrong.note.reasonCodes).toEqual([verdictScore === 60 ? 'cap_applied' : 'wrong_verdict']);
+  });
+
+  it('separates actual verdict cuts from an inactive ceiling and recognises three equal losses', () => {
+    const empty = submissionOf('approve_with_conditions', { clauseIds: [] });
+    const limited = evaluateAndNote(singleProblemSolution, [], empty);
+    const atLimit = evaluateAndNote(twoProblemSolution, [], empty);
+    expect(limited.evaluation.verdictPoints).toBe(3);
+    expect(limited.note.reasonCodes).toEqual(['missed_issues', 'unsupported_verdict', 'missing_or_weak_conditions']);
+    expect(atLimit.evaluation.verdictPoints).toBe(3);
+    expect(atLimit.evaluation.scoring.unsupportedVerdictCut).toBe(0);
+    expect(atLimit.note.reasonCodes).toEqual(['missed_issues', 'arguable_verdict', 'missing_or_weak_conditions']);
+
+    const tied = evaluateAndNote(singleProblemSolution, [
+      perfectFinding(firstProblem, { confidence: 'likely', csfFunction: otherCsf(firstProblem.csfFunction) }),
+    ], submissionOf('approve_with_conditions', { clauseIds: ['k-01', 'k-02'] }));
+    expect(tied.evaluation.totalScore).toBe(29);
+    expect(tied.note.reasonCodes).toEqual(['missing_or_weak_conditions', 'confidence_stakes', 'control_classification']);
+    expect(tied.note.sentences[1]).toContain('contract conditions, confidence and control classification');
+    expect(tied.note.jumps.map((j) => j.kind)).toEqual(['verdict', 'caught']);
   });
 
   it('flags when a replay result differs from the recorded first run', () => {

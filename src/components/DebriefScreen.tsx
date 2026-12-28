@@ -440,7 +440,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
       {step && (
         <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
-          <ColleagueQuote note={step.note} />
+          <ColleagueQuote note={step.note} firstReport={Boolean(committeeNote.replayNote)} />
           <div className="payslip paper-surface">
             <h2 id="career-heading">
               {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}

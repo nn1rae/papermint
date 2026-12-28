@@ -16,7 +16,7 @@
 
 ## 3C — Check the teaching against the marks
 
-- [ ] Cover each scoring reason above, mixed causes, ties, the opening example and every supported scoring version with fixed regression examples. Compare the score before and after the change across the pool. Verify desktop and phone links, keyboard focus, optional detail and exports.
-- [ ] Play a sequence with a repeat mistake, improvement, an unrelated case and a replay. Check that the colleague's words remain true in each. Complete the common final checks.
+- [x] Cover each scoring reason above, mixed causes, ties, the opening example and every supported scoring version with fixed regression examples. Compare the score before and after the change across the pool. Verify desktop and phone links, keyboard focus, optional detail and exports.
+- [x] Play a sequence with a repeat mistake, improvement, an unrelated case and a replay. Check that the colleague's words remain true in each. Complete the common final checks.
 
 **Start with** `src/components/DebriefScreen.tsx`, `CommitteeReview.tsx`, `ColleagueQuote.tsx`, `src/engine/evaluator.ts`, `career.ts`, `weakSpots.ts`, `aftermath.ts`, `tests/unit/debriefVerdict.test.tsx` and `tests/unit/cleanSupplier.test.tsx`.

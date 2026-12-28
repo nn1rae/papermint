@@ -122,10 +122,13 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
 
     // Cases 1 & 2: miss the real problem (not yet 2 prior opportunities -> base notes, not a repeat habit yet)
     await playShortCase(page, c1, { mode: 'empty_miss', rationale: 'Missed on first run.' });
+    const firstQuote = await page.locator('.colleague-quote blockquote').innerText();
+    expect(firstQuote).toContain('Something got past you');
     await expect(page.getByTestId('aftermath-comparison')).toHaveCount(0); // No post arrived yet!
     await page.getByRole('button', { name: 'All cases' }).click();
 
     await playShortCase(page, c2, { mode: 'empty_miss' });
+    await expect(page.locator('.colleague-quote blockquote')).toContainText('eleven sorts of biscuit');
     await page.getByRole('button', { name: 'All cases' }).click();
 
     // Case 3: 3rd missed issue -> repeat habit confirmed by Wilbur!
@@ -145,19 +148,19 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     // Unrelated clean supplier case (0 findings) supplies NO evidence of improvement for missed issues
     await playShortCase(page, cleanSupplierShort, { mode: 'clean_supplier' });
     const cleanQuote = (await page.locator('.colleague-quote blockquote').textContent()) ?? '';
-    expect(cleanQuote).not.toMatch(/Two cases in a row where nothing slipped past/i);
+    expect(cleanQuote).not.toMatch(/You raised every issue/i);
     await page.getByRole('button', { name: 'All cases' }).click();
 
     // Case 4: 1st clean catch -> still not enough subsequent evidence for improvement
     await playShortCase(page, c4, { mode: 'clean_catch' });
     const c4Quote = (await page.locator('.colleague-quote blockquote').textContent()) ?? '';
-    expect(c4Quote).not.toMatch(/Two cases in a row where nothing slipped past/i);
+    expect(c4Quote).not.toMatch(/You raised every issue/i);
     await page.getByRole('button', { name: 'All cases' }).click();
 
     // Case 5: 2nd clean catch -> verified improvement!
     await playShortCase(page, c5, { mode: 'clean_catch' });
     await expect(page.locator('.colleague-quote blockquote')).toContainText(
-      'Two cases in a row where nothing slipped past you.'
+      'You raised every issue in the last two folders that had any.'
     );
     await page.getByRole('button', { name: 'All cases' }).click();
 
@@ -206,6 +209,8 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     await readScore(page);
 
     await expect(page.getByTestId('debrief-score')).toContainText('100');
+    await expect(page.locator('.colleague-quote')).toContainText('On your first report');
+    await expect(page.locator('.colleague-quote blockquote')).toHaveText(firstQuote);
     const debriefCompare = page.getByTestId('aftermath-comparison');
     await expect(debriefCompare).toBeVisible();
     await debriefCompare.locator('summary').click();

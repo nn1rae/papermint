@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { readAftermath } from '../../src/engine/aftermath';
-import { createBackup, parseBackup } from '../../src/engine/backup';
+import { createBackup, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { buildHistoryComparison } from '../../src/engine/caseHistory';
 import {
   CASE_RESULTS_STORAGE_KEY,
@@ -14,6 +14,7 @@ import {
 } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
+import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import type { PlayerFinding, PlayerSubmission } from '../../src/engine/types';
 
@@ -125,7 +126,7 @@ describe('Optional case history comparison (3B)', () => {
       scoringVersion: 5,
     };
     const firstEval = evaluateCaseSubmission(aftermathCase, sol, [firstFinding], firstSub);
-    recordFirstResult(aftermathCase.id, firstEval, firstSub, 0);
+    recordFirstResult(aftermathCase.id, firstEval, firstSub, 0, undefined, false);
     markCaseCompleted(aftermathCase.id);
 
     // Simulate replay with a completely different (0-finding reject) submission
@@ -173,6 +174,34 @@ describe('Optional case history comparison (3B)', () => {
     expect(complete).toBe(true);
     const parsed = parseBackup(file);
     expect(JSON.parse(parsed[CASE_RESULTS_STORAGE_KEY])[aftermathCase.id]).toEqual(delivered);
+    window.localStorage.clear();
+    restoreBackup(parsed);
+    const restored = loadCaseResults()[aftermathCase.id];
+    expect(restored.linkedIssueMissed).toBe(false);
+    expect(buildHistoryComparison(aftermathCase, restored, readAftermath(summary, restored))).toEqual(comp);
+
+    // The same mark and verdict can accompany different advice or evidence.
+    const input = { solution: sol, evaluation: firstEval, submission: firstSub, findings: [firstFinding], firstResult: restored };
+    expect(buildCommitteeNote(input).replayNote).toBeUndefined();
+    expect(buildCommitteeNote({ ...input, submission: { ...firstSub, rationale: 'Different advice.' } }).replayNote)
+      .toContain('first run');
+    const changedPins = [{ ...firstFinding, pinIds: [...firstFinding.pinIds].reverse() }];
+    const sameScore = evaluateCaseSubmission(aftermathCase, sol, changedPins, firstSub);
+    expect(sameScore.normalizedScore).toBe(firstEval.normalizedScore);
+    expect(buildCommitteeNote({ ...input, evaluation: sameScore, findings: changedPins }).replayNote).toContain('first run');
+  });
+
+  it('does not praise an empty rejection or infer an omission from unavailable evidence', () => {
+    const summary = summariseCase(aftermathCase);
+    const sol = decodeCaseSolution(aftermathCase.encodedSolution);
+    const empty = { heldUp: 0, total: 0 };
+    const result: CaseResult = {
+      verdict: 'reject', score: 4, caught: 0, totalFindings: sol.findings.length, wronglyAccused: 0,
+      confidence: { hunch: empty, likely: empty, certain: empty }, aftermathTold: true,
+    };
+    const comparison = buildHistoryComparison(aftermathCase, result, readAftermath(summary, result))!;
+    expect(comparison.knowableAtTheTime.yourCoverage).toContain('does not say');
+    expect(comparison.hindsightNote).not.toContain('judged the file soundly');
   });
 
   it('handles clean suppliers and old saves lacking firstFindings or rationale', () => {

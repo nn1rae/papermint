@@ -545,6 +545,40 @@ export function evaluateCaseSubmission(
 /** Only the last strings tied are paid for. The same number in every case, so it is no hint. */
 export const STRINGS_READ = 5;
 
+function stringTests(caseDef: CaseDefinition) {
+  const pinRegistry = buildPinRegistry(caseDef);
+  const touches = (pinId: string, ids: readonly string[]) =>
+    (pinRegistry.get(pinId)?.cellIds ?? [pinId]).some((id) => ids.includes(id));
+  const proves = ({ fromPinId, toPinId }: BoardConnection, { evidenceGroups }: SolutionFinding) => {
+    const [from, to] = [fromPinId, toPinId].map((id) =>
+      evidenceGroups.findIndex((g) => touches(id, g.pinIds))
+    );
+    // Each group is one source, so this asks for two sources, as a finding does.
+    return from >= 0 && to >= 0 && from !== to;
+  };
+  return { touches, proves };
+}
+
+/** Pay also covers false alarms and partial findings. Only a linked real issue tests follow-through. */
+export function linkedIssueMissed(
+  caseDef: CaseDefinition,
+  evaluation: DebriefEvaluation,
+  connections: readonly BoardConnection[]
+): boolean | undefined {
+  if (!connections.length) return undefined;
+  const { proves } = stringTests(caseDef);
+  const raised = [...evaluation.caught, ...evaluation.misjudged];
+  let linked = false;
+  for (const line of connections) {
+    if (raised.some((f) => proves(line, f.solutionFinding))) {
+      linked = true;
+    } else if (evaluation.missed.some((problem) => proves(line, problem))) {
+      return true;
+    }
+  }
+  return linked ? false : undefined;
+}
+
 /**
  * What the strings on the board reached and the report did not settle: real problems that it missed
  * or got partly wrong, and false alarms that it rightly left out. Each id has the first string that
@@ -556,16 +590,7 @@ export function followStrings(
   evaluation: DebriefEvaluation,
   connections: readonly BoardConnection[]
 ): Map<string, BoardConnection> {
-  const pinRegistry = buildPinRegistry(caseDef);
-  const touches = (pinId: string, ids: readonly string[]) =>
-    (pinRegistry.get(pinId)?.cellIds ?? [pinId]).some((id) => ids.includes(id));
-  const proves = ({ fromPinId, toPinId }: BoardConnection, { evidenceGroups }: SolutionFinding) => {
-    const [from, to] = [fromPinId, toPinId].map((id) =>
-      evidenceGroups.findIndex((g) => touches(id, g.pinIds))
-    );
-    // Each group is one source, so this asks for two sources, as a finding does.
-    return from >= 0 && to >= 0 && from !== to;
-  };
+  const { touches, proves } = stringTests(caseDef);
   const { caught, misjudged, missed, wronglyAccused, duplicates } = evaluation;
   // Two problems can share their proof. A string that the report was paid for says nothing about the other.
   const open = connections.filter((c) => !caught.some((f) => proves(c, f.solutionFinding)));

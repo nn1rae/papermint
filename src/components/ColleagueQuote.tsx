@@ -3,7 +3,7 @@ import type { ColleagueNote } from '../engine/career';
 import { Portrait } from './Portrait';
 import { HiddenButton } from './Secrets';
 
-export const ColleagueQuote: React.FC<{ note: ColleagueNote }> = ({ note }) => (
+export const ColleagueQuote: React.FC<{ note: ColleagueNote; firstReport?: boolean }> = ({ note, firstReport }) => (
   <figure className="colleague-quote paper-surface">
     <div className="colleague-quote__face">
       <span className="oval">
@@ -11,6 +11,7 @@ export const ColleagueQuote: React.FC<{ note: ColleagueNote }> = ({ note }) => (
       </span>
     </div>
     <div>
+      {firstReport && <strong>On your first report</strong>}
       <blockquote>{note.text}</blockquote>
       <figcaption>
         <HiddenButton secret="signature" clicks={3} className="signature">

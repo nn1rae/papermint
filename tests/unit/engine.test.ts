@@ -11,10 +11,12 @@ import {
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
   followStrings,
+  linkedIssueMissed,
   MIN_PARTIAL_POINTS,
   STRINGS_READ,
   tallyConfidence,
 } from '../../src/engine/evaluator';
+import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { listEarlyShowings, replyToPin, sipsLeft, TEA_SIPS } from '../../src/engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from '../../src/engine/midweek';
 import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
@@ -44,6 +46,31 @@ const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
   }));
 
 describe('Case codec, validator, evaluator, and exporter', () => {
+  it('keeps the published full marks and classification deductions across the pool and all five versions', () => {
+    for (const caseDef of CASE_POOL) {
+      const solution = decodeCaseSolution(caseDef.encodedSolution);
+      const complete = perfectFindings(caseDef);
+      for (const scoringVersion of [undefined, 2, 3, 4, 5] as const) {
+        const submission = {
+          verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
+        };
+        const full = evaluateCaseSubmission(caseDef, solution, complete, submission);
+        expect(full.normalizedScore, caseDef.id).toBe(100);
+        if (!complete.length) continue;
+        const findings = complete.map((f, i): PlayerFinding => i ? f : {
+          ...f, csfFunction: f.csfFunction === 'PR' ? 'DE' : 'PR',
+        });
+        const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
+        const maximum = 20 * complete.length + 15;
+        expect(evaluation.totalScore).toBe(maximum - 2);
+        expect(evaluation.normalizedScore).toBe(Math.round((maximum - 2) / maximum * 100));
+        const note = buildCommitteeNote({ solution, findings, submission, evaluation });
+        expect(note.reasonCodes).toEqual(['control_classification']);
+        expect(note.jumps[0].openDetails).toBe(true);
+      }
+    }
+  });
+
   it('encodes solution data so raw finding text does not appear in encodedSolution', () => {
     expect(DEMO_CASE.encodedSolution.startsWith('dd1:')).toBe(true);
     expect(DEMO_CASE.encodedSolution).not.toContain('PR.AA-03');
@@ -355,6 +382,14 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const [one, two] = solution.findings[0].evidenceGroups;
     const good = { id: 'good', fromPinId: one.pinIds[0], toPinId: two.pinIds[0], label: '' };
     const idle = Array.from({ length: STRINGS_READ }, (_, i) => ({ id: `s${i}`, fromPinId: 'x', toPinId: 'y', label: '' }));
+    const caught = evaluateCaseSubmission(DEMO_CASE, solution, perfectFindings(DEMO_CASE), {
+      verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
+    });
+    expect(linkedIssueMissed(DEMO_CASE, nothing, [good])).toBe(true);
+    expect(linkedIssueMissed(DEMO_CASE, caught, [good])).toBe(false);
+    expect(linkedIssueMissed(DEMO_CASE, caught, [])).toBeUndefined();
+    const [a, b] = solution.falseAlarms.find((fa) => fa.relatedPinIds.length > 1)!.relatedPinIds;
+    expect(linkedIssueMissed(DEMO_CASE, nothing, [{ ...good, fromPinId: a, toPinId: b }])).toBeUndefined();
     expect(countPaidStrings(DEMO_CASE, solution, nothing, [good, ...idle])).toBe(0);
     expect(countPaidStrings(DEMO_CASE, solution, nothing, [...idle, good])).toBe(1);
   });

@@ -29,6 +29,8 @@ export interface HabitSignal {
 interface HabitMeasurement {
   opportunities: number;
   slips: number;
+  /** The opposite rating error also breaks a run of accurate calls. */
+  oppositeError?: boolean;
 }
 
 interface HabitSpec {
@@ -42,6 +44,22 @@ const MIN_IMPROVEMENT_CASES = 2;
 
 const ratedJudgements = (result: CaseResult) =>
   (result.judgements ?? []).flatMap((j) => (j.rated ? [{ expected: j.csf, rated: j.rated }] : []));
+
+function ratingHabit(axis: 'impact' | 'likelihood', direction: 'low' | 'high'): HabitSpec {
+  const sign = direction === 'low' ? -1 : 1;
+  return {
+    id: `${axis}_${direction}`,
+    minShare: 1 / 3,
+    measure: (result) => {
+      const rated = ratedJudgements(result);
+      return {
+        opportunities: rated.length,
+        slips: rated.filter((j) => j.rated[axis] * sign > 0).length,
+        oppositeError: rated.some((j) => j.rated[axis] * sign < 0),
+      };
+    },
+  };
+}
 
 /**
  * Ordered from most costly/structural habits to subtler calibration habits.
@@ -96,54 +114,17 @@ const HABIT_SPECS: readonly HabitSpec[] = [
     minShare: 0.4,
     measure: (r) => {
       if (r.totalFindings === 0) return { opportunities: 0, slips: 0 };
-      const found = r.raised ? r.raised.length : r.caught;
+      // Older scores count only full catches. A partial finding may also have raised the issue.
+      const found = r.raised?.length ?? r.judgements?.filter((j) => j.rated).length ??
+        (r.caught === r.totalFindings ? r.caught : undefined);
+      if (found === undefined) return { opportunities: 0, slips: 0 };
       return { opportunities: r.totalFindings, slips: Math.max(0, r.totalFindings - found) };
     },
   },
-  {
-    id: 'impact_low',
-    minShare: 1 / 3,
-    measure: (r) => {
-      const rated = ratedJudgements(r);
-      return {
-        opportunities: rated.length,
-        slips: rated.filter((j) => j.rated.impact < 0).length,
-      };
-    },
-  },
-  {
-    id: 'impact_high',
-    minShare: 1 / 3,
-    measure: (r) => {
-      const rated = ratedJudgements(r);
-      return {
-        opportunities: rated.length,
-        slips: rated.filter((j) => j.rated.impact > 0).length,
-      };
-    },
-  },
-  {
-    id: 'likelihood_low',
-    minShare: 1 / 3,
-    measure: (r) => {
-      const rated = ratedJudgements(r);
-      return {
-        opportunities: rated.length,
-        slips: rated.filter((j) => j.rated.likelihood < 0).length,
-      };
-    },
-  },
-  {
-    id: 'likelihood_high',
-    minShare: 1 / 3,
-    measure: (r) => {
-      const rated = ratedJudgements(r);
-      return {
-        opportunities: rated.length,
-        slips: rated.filter((j) => j.rated.likelihood > 0).length,
-      };
-    },
-  },
+  ratingHabit('impact', 'low'),
+  ratingHabit('impact', 'high'),
+  ratingHabit('likelihood', 'low'),
+  ratingHabit('likelihood', 'high'),
   {
     id: 'csf_misfile',
     minShare: 0.4,
@@ -159,10 +140,10 @@ const HABIT_SPECS: readonly HabitSpec[] = [
     id: 'board_unfiled',
     minShare: 0.5,
     measure: (r) => {
-      if (r.strings === undefined || r.totalFindings === 0) {
+      if (r.linkedIssueMissed === undefined) {
         return { opportunities: 0, slips: 0 };
       }
-      return { opportunities: 1, slips: r.strings > 0 ? 1 : 0 };
+      return { opportunities: 1, slips: r.linkedIssueMissed ? 1 : 0 };
     },
   },
   {
@@ -222,11 +203,14 @@ function detectHabit(spec: HabitSpec, finished: readonly CaseResult[]): HabitSig
     };
   }
 
+  if (cur.oppositeError) return null;
+
   // Current report had a relevant opportunity and zero slips. Check whether an earlier
   // established pattern has now been followed by sufficient clean subsequent evidence.
   let lastSlipIdx = -1;
   for (let i = prior.length - 1; i >= 0; i--) {
-    if (spec.measure(prior[i]).slips > 0) {
+    const previous = spec.measure(prior[i]);
+    if (previous.slips > 0 || previous.oppositeError) {
       lastSlipIdx = i;
       break;
     }
@@ -281,17 +265,17 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
         },
         {
           from: selwyn,
-          text: 'That is several reports in a row with an accusation the papers did not prove. Ask what the file actually establishes before you write a supplier’s name in red ink.',
+          text: 'That is several reports with an accusation the papers did not prove. Ask what the file actually establishes before you write a supplier’s name in red ink.',
         },
       ],
       improved: [
         {
           from: wilbur,
-          text: 'Two folders running without a single false alarm. Earlier on you were chasing every shadow in the margin; now you are letting the benign papers stay quiet.',
+          text: 'Two more folders without a single false alarm. Earlier on you were chasing every shadow in the margin; now you are letting the benign papers stay quiet.',
         },
         {
           from: selwyn,
-          text: 'Your last two reports stuck strictly to what the records proved, with no stray accusations. That restraint takes longer to learn than most analysts admit.',
+          text: 'You have sent me two more reports without a stray accusation. That restraint takes longer to learn than most analysts admit.',
         },
       ],
     },
@@ -309,7 +293,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: selwyn,
-          text: 'Every “certain” you wrote across your last two cases held up on the evidence. You stopped betting the firm’s name on half-built findings, and it shows.',
+          text: 'In the last two reports where you used “certain”, every such finding held up. You stopped betting the firm’s name on half-built findings, and it shows.',
         },
       ],
     },
@@ -317,7 +301,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       repeat: [
         {
           from: selwyn,
-          text: 'This is not the first folder where you spotted a real flaw and stopped at one piece of paper. Ask yourself what the report actually proves if the supplier answers back with a polite denial.',
+          text: 'This is not the first folder where you spotted a real flaw and filed it without two supporting sources. Ask yourself what the report actually proves if the supplier answers back with a polite denial.',
         },
         {
           from: wilbur,
@@ -327,7 +311,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: selwyn,
-          text: 'Two cases running where every real finding stood on two independent sources. Earlier on you were filing half-pinned leads; now the paperwork can survive a challenge.',
+          text: 'In two more reports you backed every real issue you raised with two independent sources. Earlier on you were filing half-pinned leads; now the paperwork can survive a challenge.',
         },
       ],
     },
@@ -363,7 +347,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: wilbur,
-          text: 'Two cases in a row where nothing slipped past you. Earlier on a quiet problem was getting out the door behind the obvious one; you have stopped letting that happen.',
+          text: 'You raised every issue in the last two folders that had any. I used to miss one as regularly as the last bus.',
         },
       ],
     },
@@ -381,7 +365,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: noor,
-          text: 'Your impact ratings have been right on the mark across the last two cases. Earlier you were softening the blow; now you are telling the client plainly what is at stake.',
+          text: 'Your impact ratings matched ours in the last two reports where you made that call. The client can see what is at stake.',
         },
       ],
     },
@@ -399,7 +383,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: selwyn,
-          text: 'Two folders running with measured impact ratings. Keeping proportion when a supplier annoys you is half the craft.',
+          text: 'Two more reports with measured impact ratings. Keeping proportion when a supplier annoys you is half the craft.',
         },
       ],
     },
@@ -417,7 +401,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: selwyn,
-          text: 'Two reports running where your likelihood calls matched what the controls actually stop. Earlier you were giving flimsy promises too much benefit of the doubt.',
+          text: 'Two more reports where your likelihood calls matched what the controls actually stop. Earlier you were giving flimsy promises too much benefit of the doubt.',
         },
       ],
     },
@@ -435,7 +419,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: wilbur,
-          text: 'Your likelihood calls have steadied nicely over the last two cases — realistic without assuming the worst at every turn.',
+          text: 'Your last two sets of likelihood ratings agreed with ours. I still expect the roof to fall in every Tuesday.',
         },
       ],
     },
@@ -453,7 +437,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: wilbur,
-          text: 'Every NIST CSF tag landed in the right drawer across your last two reports. Looks like those six verbs have finally stuck.',
+          text: 'Every real issue you classified in your last two sets of findings landed in the right NIST CSF drawer. Looks like those six verbs have finally stuck.',
         },
       ],
     },
@@ -471,7 +455,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: noor,
-          text: 'Two reports running where every thread you pulled made it onto the client’s pages instead of staying pinned to the board.',
+          text: 'Twice now you have put every real issue you linked on the board into the report. The client gets to see what the string was for.',
         },
       ],
     },
@@ -489,7 +473,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
       improved: [
         {
           from: wilbur,
-          text: 'Two reports running where you backed solid two-source proof with “certain”. Much better than hiding good work behind a cautious hedge.',
+          text: 'Two more reports where you backed solid two-source proof with “certain”. Much better than hiding good work behind a cautious hedge.',
         },
       ],
     },

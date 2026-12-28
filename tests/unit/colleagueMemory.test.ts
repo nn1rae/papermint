@@ -153,6 +153,35 @@ describe('Colleague memories and repeat-habit detection (3B)', () => {
     expect(detectHabits([slip, slip, clean, clean, clean])).toEqual([]);
   });
 
+  it.each(['impact', 'likelihood'] as const)('requires accurate %s ratings after an overcorrection', (axis) => {
+    const rated = (delta: number) => makeResult({
+      judgements: [{ csf: 'PR', rated: { likelihood: 0, impact: 0, csf: 'PR', [axis]: delta } }],
+    });
+    for (const sign of [-1, 1]) {
+      const prior = [rated(sign), rated(sign)];
+      const opposite = rated(-sign);
+      const right = rated(0);
+      expect(detectHabits([...prior, right, opposite])).toEqual([]);
+      expect(detectHabits([...prior, opposite, right])).toEqual([]);
+      expect(detectHabits([...prior, opposite, right, cleanSupplierResult(), right])).toMatchObject([
+        { status: 'improved', habitId: sign < 0 ? `${axis}_low` : `${axis}_high` },
+      ]);
+    }
+  });
+
+  it('requires linked issues for board feedback and never infers missed issues from partial old scores', () => {
+    const old = makeResult({ caught: 0, judgements: undefined, strings: 1 });
+    expect(detectHabits([old, old, old])).toEqual([]);
+    const missed = makeResult({ linkedIssueMissed: true });
+    const filed = makeResult({ linkedIssueMissed: false });
+    const noLinks = makeResult({ strings: 0 });
+    expect(detectHabits([missed, missed, missed])).toMatchObject([{ habitId: 'board_unfiled', status: 'repeat' }]);
+    expect(detectHabits([missed, missed, noLinks, filed])).toEqual([]);
+    expect(detectHabits([missed, missed, filed, noLinks, filed])).toMatchObject([
+      { habitId: 'board_unfiled', status: 'improved' },
+    ]);
+  });
+
   it('does not treat an empty failing report as restraint against false alarms', () => {
     const falseAlarm = makeResult({ score: 45, wronglyAccused: 1 });
     const emptyFailure = makeResult({ score: 0, caught: 0, totalFindings: 2, wronglyAccused: 0, raised: [] });

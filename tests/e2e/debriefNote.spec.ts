@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { ACTIVE_CASE_STORAGE_KEY } from '../../src/engine/caseSelector';
+import { CSF_FUNCTION_NAMES } from '../../src/engine/frameworks';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, Confidence, NistCsfFunction, RiskLevel } from '../../src/engine/types';
 import {
@@ -130,7 +132,7 @@ const singleFindingShort = CASE_POOL.find(
 
 test.describe('Debrief committee note and jump-return (3A)', () => {
   test('desktop: explains a 94/100 mark before Next case, jumps to the marked finding and returns cleanly', async ({
-    page,
+    page, browserName,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await pinCaseInStorage(page, singleFindingShort.id);
@@ -162,19 +164,28 @@ test.describe('Debrief committee note and jump-return (3A)', () => {
 
     // Jump to the exact marked finding and return without losing focus/place
     const jump = note.locator('.committee-note__jump').first();
-    await jump.click();
+    await jump.focus();
+    await page.keyboard.press('Enter');
     const target = page.locator('.marked.is-jump-target');
     await expect(target).toBeVisible();
     await expect(target).toBeFocused();
     await expect(target.getByRole('button', { name: /Back to score summary/ })).toBeVisible();
 
-    await target.getByRole('button', { name: /Back to score summary/ }).click();
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(target.getByRole('button', { name: /Back to score summary/ })).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page.locator('.marked.is-jump-target')).toHaveCount(0);
     await expect(jump).toBeFocused();
 
     // Preserved controls: breakdown, model answer fold, career payslip, exports and replay
     await expect(page.getByTestId('debrief-career')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Export my notes (.md)' })).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export my notes (.md)' }).click();
+    const notes = readFileSync(await (await download).path(), 'utf8');
+    expect(notes).toContain('**Confidence:** LIKELY');
+    expect(notes).toContain('**Supporting Pins:**');
+    expect(notes).not.toContain('Committee note');
+    expect(notes).not.toContain(decodeCaseSolution(singleFindingShort.encodedSolution).verdict.modelRationale);
     await expect(page.getByRole('button', { name: 'Copy my result' })).toBeVisible();
     await page.getByText('Compare your reasons with the model answer').click();
     await expect(page.getByText('What a senior analyst wrote')).toBeVisible();
@@ -265,5 +276,35 @@ test.describe('Debrief committee note and jump-return (3A)', () => {
     await expect(page.getByTestId('debrief-score')).toContainText('100');
     await expect(page.getByTestId('committee-note')).toContainText('held up in full');
     await expect(page.getByTestId('committee-note-replay')).toContainText('0 of 100');
+  });
+});
+
+test.describe('Opening report on a small touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+
+  test('a different control classification explains the same 94 and opens its evidence', async ({ page }) => {
+    const opening = CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!;
+    const [issue] = decodeCaseSolution(opening.encodedSolution).findings;
+    const chosen = issue.csfFunction === 'PR' ? 'DE' : 'PR';
+    await pinCaseInStorage(page, opening.id);
+    await page.goto('/');
+    await startWork(page);
+    await fileOneFinding(page, opening, { csf: chosen });
+
+    await expect(page.getByTestId('debrief-score')).toContainText('Score: 94 / 100');
+    const note = page.getByTestId('committee-note');
+    await expect(note).toContainText(CSF_FUNCTION_NAMES[chosen]);
+    await expect(note).toContainText(CSF_FUNCTION_NAMES[issue.csfFunction]);
+    const jump = note.getByRole('button', { name: /Open/ });
+    await jump.tap();
+    const marked = page.locator('.marked.is-jump-target');
+    await expect(marked).toBeFocused();
+    await expect(marked.locator('.marked__note')).toContainText('−2');
+    await expect(marked.getByText(`Why ${CSF_FUNCTION_NAMES[issue.csfFunction]}`)).toBeVisible();
+    await expect(marked.locator('details.fold')).toHaveAttribute('open', '');
+    await marked.getByRole('button', { name: /Back to score summary/ }).tap();
+    await expect(jump).toBeFocused();
+    await expect(jump).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 });

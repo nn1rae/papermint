@@ -49,6 +49,8 @@ export interface CaseResult {
   judgements?: Judgement[];
   /** How many loose ends the strings on the board reached. Missing on results saved before strings were read. */
   strings?: number;
+  /** Absent when no string linked evidence for a real issue, or on older reports. */
+  linkedIssueMissed?: boolean;
 }
 
 export function loadCompletedCaseIds(): string[] {
@@ -118,7 +120,8 @@ export function recordFirstResult(
   evaluation: DebriefEvaluation,
   submission: PlayerSubmission,
   strings?: number,
-  cases?: readonly CaseSummary[]
+  cases?: readonly CaseSummary[],
+  linkedIssueMissed?: boolean
 ): boolean {
   const completed = loadCompletedCaseIds();
   if (completed.includes(caseId) || loadCaseResults()[caseId]) return true;
@@ -182,6 +185,7 @@ export function recordFirstResult(
     })),
     judgements: listJudgements(evaluation),
     strings,
+    linkedIssueMissed,
   };
   return saveCaseResult(caseId, result);
 }

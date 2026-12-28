@@ -158,7 +158,11 @@ export function buildHistoryComparison(
     inTheFiles = target
       ? `The issue behind this letter (“${target.title}”) was already documented in the original folder.`
       : 'The underlying risk behind this letter was present in the original folder.';
-    if (news.raised && news.covered) {
+    if (news.raised === undefined) {
+      yourCoverage = news.covered
+        ? 'Your contract conditions covered this issue. The saved report does not say whether you raised it.'
+        : 'The saved report does not say whether you raised this issue.';
+    } else if (news.raised && news.covered) {
       yourCoverage = 'Your first report both raised this issue and included a contract condition that covered it.';
     } else if (news.raised && news.covered === false) {
       yourCoverage = 'Your first report raised this issue, though your contract conditions did not cover it.';
@@ -206,14 +210,11 @@ export function buildHistoryComparison(
       : `Follow-up review filed: “${actions[result.review.decision]}”.`;
   }
 
-  const soundAtTheTime = isClean
-    ? alignment !== 'misaligned' && result.wronglyAccused === 0
-    : solution.aftermath
-      ? alignment !== 'misaligned' &&
-        (result.verdict === 'reject' ||
-          Boolean(news.covered) ||
-          (news.covered === undefined && Boolean(news.raised)))
-      : alignment !== 'misaligned' && result.caught > 0;
+  const addressedIssue = !solution.aftermath ||
+    (news.raised && (result.verdict === 'reject' || news.covered !== false));
+  const soundAtTheTime =
+    alignment !== 'misaligned' && result.wronglyAccused === 0 &&
+    (isClean || (result.caught > 0 && addressedIssue));
 
   let hindsightNote: string;
   if (soundAtTheTime) {

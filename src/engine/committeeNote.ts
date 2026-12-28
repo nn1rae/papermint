@@ -105,6 +105,10 @@ const REASON_PRIORITY: Record<ScoreReasonCode, number> = {
   impact_statement: 14,
 };
 
+function sameIds(saved: readonly string[] = [], current: readonly string[] = []): boolean {
+  return saved.length === current.length && saved.every((id, i) => id === current[i]);
+}
+
 function isDifferentReplay(
   firstResult: CaseResult | undefined,
   evaluation: DebriefEvaluation,
@@ -115,6 +119,25 @@ function isDifferentReplay(
   if (firstResult.caught !== evaluation.caught.length) return true;
   if (firstResult.wronglyAccused !== evaluation.wronglyAccused.length) return true;
   if (firstResult.verdict !== undefined && firstResult.verdict !== submission.verdict) return true;
+  // Equal marks can hide different advice. Older results may have no written record.
+  if (firstResult.firstFindings) {
+    if ((firstResult.rationale ?? '') !== submission.rationale.trim()) return true;
+    if (submission.verdict === 'approve_with_conditions') {
+      if ((firstResult.conditionNote ?? '') !== submission.conditions.trim()) return true;
+      if (!sameIds(firstResult.clauseIds, submission.clauseIds)) return true;
+    }
+    const marked = [...evaluation.caught, ...evaluation.misjudged, ...evaluation.wronglyAccused];
+    if (firstResult.firstFindings.length !== marked.length) return true;
+    return firstResult.firstFindings.some((item, i) => {
+      const { playerFinding: current } = marked[i];
+      return (
+        item.claimPartId !== current.claimPartId ||
+        item.evidencePartId !== current.evidencePartId ||
+        item.confidence !== current.confidence ||
+        !sameIds(item.pinIds, current.pinIds)
+      );
+    });
+  }
   return false;
 }
 
@@ -198,12 +221,10 @@ function collectReasons({
   }
 
   // 2. Unsupported verdict credit cap (no real problem in findings on a non-clean case)
-  const nothingReal = !isClean && caught.length === 0 && misjudged.length === 0;
-  if (nothingReal && verdictAlignment !== 'misaligned' && (scoring.unsupportedVerdictCut > 0 || scoring.clauseDeduction > 0)) {
-    const capWeight = Math.max(scoring.unsupportedVerdictCut, scoring.baseVerdictPoints - evaluation.verdictPoints);
+  if (scoring.unsupportedVerdictCut > 0) {
     reasons.push({
       code: 'unsupported_verdict',
-      weight: capWeight,
+      weight: scoring.unsupportedVerdictCut,
       shortLabel: 'unsupported verdict credit',
       summary: `with no real problem established in your findings, verdict credit was capped at 3 of ${evaluation.maxVerdictPoints}`,
       lesson: 'Back your recommendation with at least one proved finding from two independent sources.',
@@ -215,7 +236,8 @@ function collectReasons({
         },
       ],
     });
-  } else if (scoring.clauseDeduction > 0) {
+  }
+  if (scoring.clauseDeduction > 0) {
     const weak = scoring.weakClausesPicked ?? 0;
     const missing = scoring.missingClausesCount ?? 0;
     const strong = scoring.strongClausesPicked ?? 0;
@@ -353,13 +375,11 @@ function collectReasons({
         only.breakdown.matchedGroupCount === 0
           ? 'the pinned records did not support it'
           : 'it relied on one supporting source instead of two';
-      summary = hasAlsoWording
-        ? `“${only.solutionFinding.title}” earned only partial credit because ${proofPart} and the wording did not match`
-        : `“${only.solutionFinding.title}” earned only partial credit because ${proofPart}`;
+      summary = `“${only.solutionFinding.title}” fell short because ${proofPart}${hasAlsoWording ? ' and the wording did not match' : ''}`;
     } else {
       summary = hasZeroSources
-        ? `${incompleteProof.length} findings earned only partial credit because their pinned proof was weak or incomplete`
-        : `${incompleteProof.length} findings earned only partial credit because each needed two independent supporting sources`;
+        ? `${incompleteProof.length} findings lacked supporting records`
+        : `${incompleteProof.length} findings each relied on a single supporting source`;
     }
     reasons.push({
       code: 'incomplete_proof',
@@ -380,8 +400,8 @@ function collectReasons({
     const weight = misstatedOnly.reduce((sum, m) => sum + (MAX_FINDING_POINTS - m.pointsAwarded), 0);
     const summary =
       misstatedOnly.length === 1
-        ? `“${misstatedOnly[0].solutionFinding.title}” earned only partial credit because the claim or evidence wording did not match what the papers proved`
-        : `${misstatedOnly.length} findings earned only partial credit because their claim or evidence wording did not match the papers`;
+        ? `on “${misstatedOnly[0].solutionFinding.title}” the claim or evidence wording did not match what the papers proved`
+        : `on ${misstatedOnly.length} findings the claim or evidence wording did not match the papers`;
     reasons.push({
       code: 'misstated_finding',
       weight,
@@ -442,7 +462,7 @@ function collectReasons({
       caughtLikelihood.length + misjudgedLikelihoodDemoted.length + misjudgedLikelihoodStep.length;
     if (misjudgedLikelihoodDemoted.length === 1 && total === 1) {
       const [only] = misjudgedLikelihoodDemoted;
-      summary = `rating likelihood two steps off (${only.playerFinding.likelihood} instead of ${only.solutionFinding.likelihood}) on “${only.solutionFinding.title}” demoted it to partial credit`;
+      summary = `rating likelihood two steps off (${only.playerFinding.likelihood} instead of ${only.solutionFinding.likelihood}) on “${only.solutionFinding.title}” kept it from counting as a full catch`;
     } else if (caughtLikelihood.length === 1 && total === 1) {
       const [only] = caughtLikelihood;
       summary = `your likelihood rating on “${only.solutionFinding.title}” was ${only.playerFinding.likelihood} instead of ${only.solutionFinding.likelihood}`;
@@ -509,7 +529,7 @@ function collectReasons({
       caughtImpact.length + misjudgedImpactDemoted.length + misjudgedImpactStep.length;
     if (misjudgedImpactDemoted.length === 1 && total === 1) {
       const [only] = misjudgedImpactDemoted;
-      summary = `rating impact two steps off (${only.playerFinding.impact} instead of ${only.solutionFinding.impact}) on “${only.solutionFinding.title}” demoted it to partial credit`;
+      summary = `rating impact two steps off (${only.playerFinding.impact} instead of ${only.solutionFinding.impact}) on “${only.solutionFinding.title}” kept it from counting as a full catch`;
     } else if (caughtImpact.length === 1 && total === 1) {
       const [only] = caughtImpact;
       summary = `your impact rating on “${only.solutionFinding.title}” was ${only.playerFinding.impact} instead of ${only.solutionFinding.impact}`;
@@ -807,15 +827,19 @@ function buildMainReasonSentence(
   }
 
   if (first.weight === second.weight) {
-    const tail = reasons.length > 2 ? ', alongside smaller slips below' : '';
-    return `Marks went mainly to ${first.shortLabel} (${first.summary}) and ${second.shortLabel} (${second.summary})${tail}.`;
+    const tied = reasons.filter((r) => r.weight === first.weight);
+    if (tied.length > 2) {
+      const labels = tied.map((r) => r.shortLabel);
+      return `The largest deductions were tied between ${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}.`;
+    }
+    return `The largest deductions were for ${first.shortLabel} (${first.summary}) and ${second.shortLabel} (${second.summary}).`;
   }
 
   if (reasons.length === 2) {
-    return `What mattered most was that ${first.summary}; ${second.shortLabel} also cost marks.`;
+    return `What mattered most was that ${first.summary}, though ${second.shortLabel} also cost marks.`;
   }
 
-  return `What mattered most was that ${first.summary}, with further losses from ${second.shortLabel} and smaller slips below.`;
+  return `What mattered most was that ${first.summary}, with further deductions including ${second.shortLabel}.`;
 }
 
 /**

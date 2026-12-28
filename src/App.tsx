@@ -56,6 +56,7 @@ import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import {
   countPaidStrings,
+  linkedIssueMissed,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
 } from './engine/evaluator';
@@ -145,7 +146,8 @@ function recordReport(
     evaluation,
     submission,
     countPaidStrings(caseDef, solution, evaluation, connections),
-    PLAYABLE_CASES
+    PLAYABLE_CASES,
+    linkedIssueMissed(caseDef, evaluation, connections)
   );
   if (recorded) markCaseCompleted(caseDef.id);
   return recorded;
