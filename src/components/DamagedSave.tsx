@@ -21,7 +21,7 @@ export const DamagedSave: React.FC<DamagedSaveProps> = ({
   onShowCases,
 }) => (
   <main className="notice paper-surface" aria-labelledby="damaged-save-title">
-    <p>{caseDef.title}</p>
+    <p>{caseDef.title}{caseDef.replayVersion && ' · Fresh version'}</p>
     <h1 id="damaged-save-title" className="section-title">
       This save cannot be read
     </h1>

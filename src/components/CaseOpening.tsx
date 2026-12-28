@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { caseSlot } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
@@ -17,7 +18,7 @@ export interface OpeningFolder {
 
 /** Takes a stamp off the page: copies it, and leaves its place empty. */
 export function liftFolder(next: CaseSummary): OpeningFolder | null {
-  const stamp = document.querySelector<HTMLElement>(`[data-case-id="${next.id}"]`);
+  const stamp = document.querySelector<HTMLElement>(`[data-case-id="${caseSlot(next.id, next.replayVersion)}"]`);
   const body = stamp?.querySelector('.case-folder__body');
   if (!stamp || !body) return null;
   const { left, top, width, height } = body.getBoundingClientRect();

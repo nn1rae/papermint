@@ -37,6 +37,9 @@ const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
     <p className="brief__from">
       From <strong>{caseDef.managerName}</strong>, {caseDef.managerRole}
     </p>
+    {caseDef.replayVersion && (
+      <p><span className="ink">Fresh version</span> These papers are saved separately. Your first report still counts towards your career.</p>
+    )}
     <blockquote className="brief__words">“{caseDef.briefLeadText}”</blockquote>
     <dl className="brief__facts">
       <div>

@@ -399,6 +399,8 @@ export type MidweekEvent = { email: { subject: string; body: string[] } } & (
 
 export interface CaseDefinition {
   id: string;
+  /** Stable edition of a fresh replay. Published cases have no version tag. */
+  replayVersion?: number;
   isDemo?: boolean;
   /** A one-day case with a handful of papers, for a quick game. */
   isShort?: boolean;
@@ -659,6 +661,8 @@ export interface PlayerSubmission {
 
 export interface GameState {
   caseId: string;
+  /** Identifies the papers, independently of the submission's scoring rules. */
+  replayVersion?: number;
   hasCompletedIntro: boolean;
   slotsSpent: number;
   unlockedDocumentIds: string[];

@@ -1,5 +1,6 @@
 import { MAX_CLAUSES, tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import type { CaseSummary } from './caseSummary';
+import { caseSlot, parseCaseSlot } from './storage';
 import type { Confidence, PlayerSubmission, ReviewProgress, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
 
@@ -206,9 +207,9 @@ export function folderColour(cases: readonly CaseSummary[], caseDef: CaseSummary
   return FOLDER_COLOURS[Math.max(0, caseNumber(cases, caseDef)) % FOLDER_COLOURS.length];
 }
 
-export function saveActiveCaseId(caseId: string): void {
+export function saveActiveCaseId(caseId: string, replayVersion?: number): void {
   try {
-    window.localStorage.setItem(ACTIVE_CASE_STORAGE_KEY, caseId);
+    window.localStorage.setItem(ACTIVE_CASE_STORAGE_KEY, caseSlot(caseId, replayVersion));
   } catch {
     // Ignore storage errors
   }
@@ -529,8 +530,12 @@ export function pickNextCase(
 /** The case to resume on page load, or null when the player should choose one. */
 export function loadActiveCase(pool: readonly CaseSummary[]): CaseSummary | null {
   try {
-    const savedId = window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY);
-    return pool.find((c) => c.id === savedId) ?? null;
+    const slot = parseCaseSlot(window.localStorage.getItem(ACTIVE_CASE_STORAGE_KEY) ?? '');
+    if (!slot) return null;
+    const original = pool.find((c) => c.id === slot.caseId);
+    if (!original || !slot.replayVersion) return original ?? null;
+    // An unavailable edition must reach the load error, never the original board.
+    return { ...original, replayVersion: slot.replayVersion };
   } catch {
     return null;
   }

@@ -663,6 +663,7 @@ export function exportInvestigationMarkdown(
     '',
     `# Third-Party Risk Assessment Notes: ${caseDef.supplierName}`,
     '',
+    ...(caseDef.replayVersion ? [`- **Fresh version:** ${caseDef.replayVersion}`] : []),
     `- **Assessed Supplier:** ${caseDef.supplierName}`,
     `- **Client Organisation:** ${caseDef.clientOrganisation}`,
     `- **Proposed Service:** ${caseDef.proposedService}`,

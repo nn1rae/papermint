@@ -8,7 +8,7 @@ import { CSF_FUNCTION_NAMES } from './frameworks';
 import { FRIENDS_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
 import { SECRETS_KEY } from './secrets';
-import { LAST_SEEN_KEY, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
 import { REVIEW_CITATIONS, REVIEW_DECISIONS } from './types';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 
@@ -185,7 +185,7 @@ const wholeNumber = (raw: string) => /^\d+$/.test(raw);
 const KEYS = new Map<string, (raw: string) => boolean>([
   [CASE_RESULTS_STORAGE_KEY, json(mapOf(caseResult))],
   [COMPLETED_CASES_STORAGE_KEY, json(list(text))],
-  [ACTIVE_CASE_STORAGE_KEY, () => true],
+  [ACTIVE_CASE_STORAGE_KEY, (raw) => parseCaseSlot(raw) !== null],
   [FRIENDS_KEY, json(list(text))],
   [SECRETS_KEY, json(list(text))],
   [INTAKE_BEST_KEY, wholeNumber],
@@ -217,8 +217,9 @@ export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key);
 
 function isReadable(key: string, raw: string): boolean {
   if (!isCaseKey(key)) return KEYS.get(key)!(raw);
-  const belongsHere: Check = (v) => isObject(v) && v.caseId === key.slice(STORAGE_PREFIX.length);
-  return json((v) => gameState(v) && belongsHere(v))(raw);
+  const slot = parseCaseSlot(key.slice(STORAGE_PREFIX.length));
+  return slot !== null && json((v) => isObject(v) && v.caseId === slot.caseId &&
+    v.replayVersion === slot.replayVersion && gameState(v))(raw);
 }
 
 function readSaved(): SavedData {

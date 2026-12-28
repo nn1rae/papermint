@@ -4,6 +4,7 @@ import type { CaseDefinition, EvidenceQuestion, FollowUpLetters } from './types'
 /** All that the game knows about a case before it is opened. The build copies these for every case. */
 const SUMMARY_FIELDS = [
   'id',
+  'replayVersion',
   'isShort',
   'title',
   'clientOrganisation',

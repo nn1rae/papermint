@@ -67,6 +67,7 @@ import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { gossipFor } from './engine/office';
 import {
+  caseSlot,
   clearSavedData,
   createInitialGameState,
   formatSlotTimestamp,
@@ -138,6 +139,8 @@ function recordReport(
   { findings, connections }: GameState,
   submission: PlayerSubmission
 ): boolean {
+  // A fresh version earns marks in its own debrief only, even if an old backup lacks results.
+  if (caseDef.replayVersion) return true;
   // The report is sealed, so the solution may be decoded.
   const solution = decodeCaseSolution(caseDef.encodedSolution);
   const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
@@ -272,12 +275,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   // Without this, an old copy of the case would save itself over newer work, even a filed report.
   useEffect(() => {
     const adopt = () => {
-      if (unsaved.current || !loadSavedGame(caseDef.id)) return;
+      if (unsaved.current || !loadSavedGame(caseDef.id, caseDef.replayVersion)) return;
       adopted.current = loadGameState(caseDef);
       setState(adopted.current);
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === `${STORAGE_PREFIX}${caseDef.id}`) adopt();
+      if (e.key === `${STORAGE_PREFIX}${caseSlot(caseDef.id, caseDef.replayVersion)}`) adopt();
     };
     // The Back button can show a page again as it was when the player left it.
     const onShow = (e: PageTransitionEvent) => {
@@ -364,7 +367,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
   const handleExportMarkdown = useCallback(() => {
     const md = exportInvestigationMarkdown(caseDef, state);
-    downloadFile(`${caseDef.id}-assessment-notes.md`, md, 'text/markdown');
+    downloadFile(`${caseSlot(caseDef.id, caseDef.replayVersion)}-assessment-notes.md`, md, 'text/markdown');
   }, [caseDef, state]);
 
   const handleStartInvestigation = () => {
@@ -483,7 +486,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       : [];
 
   const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
-    if (state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
+    if (caseDef.replayVersion || state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
     const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
     if (!aftermathCaseId) return {};
     const aftermathLater = Boolean(loadCaseResults()[aftermathCaseId]?.laterTold) || undefined;
@@ -672,7 +675,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     };
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
-    if (!state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
+    if (!caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
@@ -787,7 +790,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           onShowTerms={() => setShowTerms(true)}
           onRestartCase={() =>
             onAskFirst({
-              title: 'Play this case again?',
+              title: caseDef.replayVersion ? 'Play the fresh version again?' : 'Play this case again?',
               detail:
                 'This deletes your board, findings, notes and this debrief. Your first score stays in your track record. To keep your notes, export them first.',
               action: 'Delete and play again',
@@ -945,6 +948,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       <DeskLines pattern={activeTab} paused={covered} />
       <main className="workspace-container" inert={covered}>
+        {caseDef.replayVersion && <p><span className="ink">Fresh version</span> {caseDef.title}</p>}
         {activeTab === 'desk' && (
           <InvestigationDesk
             caseDef={caseDef}
@@ -1243,7 +1247,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
 /** Opens the case, unless that would replace a save that cannot be read. */
 const CaseDoor: React.FC<CaseRoomProps> = (props) => {
-  const [damaged, setDamaged] = useState(() => readDamagedSave(props.caseDef.id));
+  const [damaged, setDamaged] = useState(() => readDamagedSave(props.caseDef.id, props.caseDef.replayVersion));
   if (damaged === null) return <CaseRoom {...props} />;
   return (
     <DamagedSave
@@ -1311,25 +1315,27 @@ export const App: React.FC = () => {
   }, []);
 
   const activeId = active?.id;
+  const replayVersion = active?.replayVersion;
+  const ready = caseDef && caseDef.id === activeId && caseDef.replayVersion === replayVersion;
   useEffect(() => {
     if (!activeId) return;
     let wanted = true;
     setLoadFailed(false);
-    loadCase(activeId).then(
+    loadCase(activeId, replayVersion).then(
       (loaded) => wanted && setCaseDef(loaded),
       () => wanted && setLoadFailed(true)
     );
     return () => {
       wanted = false;
     };
-  }, [activeId]);
+  }, [activeId, replayVersion]);
 
   useScreenFocus(
     sortingIntake
       ? 'intake'
       : !active
         ? 'cases'
-        : caseDef?.id === active.id
+        : ready
           ? `case-${visit}`
           : 'loading'
   );
@@ -1348,7 +1354,7 @@ export const App: React.FC = () => {
   const showCase = (next: CaseSummary) => {
     setBadLink(false);
     // Before the download, so that a reload comes back to this case.
-    saveActiveCaseId(next.id);
+    saveActiveCaseId(next.id, next.replayVersion);
     setLastCaseId(next.id);
     setActive(next);
     setVisit((n) => n + 1);
@@ -1364,7 +1370,7 @@ export const App: React.FC = () => {
     const folder = prefersReducedMotion() ? null : liftFolder(next);
     if (!folder) return openCase(next);
     // The download starts now. If it fails, the case page asks again and says so.
-    loadCase(next.id).catch(() => undefined);
+    loadCase(next.id, next.replayVersion).catch(() => undefined);
     setFolderIsOpen(false);
     setOpeningFolder(folder);
   };
@@ -1392,7 +1398,7 @@ export const App: React.FC = () => {
 
   const followLink = () => {
     const linkedId = takeLinkedCaseId();
-    if (linkedId === null || (active && linkedId === active.id)) return;
+    if (linkedId === null || (linkedId === activeId && !replayVersion)) return;
     const linked = PLAYABLE_CASES.find((c) => c.id === linkedId);
     const follow = () => {
       setConfirmRequest(null);
@@ -1410,7 +1416,7 @@ export const App: React.FC = () => {
     if (active && (saveFailed || (working && linked))) {
       setConfirmRequest({
         title: 'Leave this case?',
-        detail: `${linked ? `The link opens “${linked.title}”.` : 'The link does not match any case.'} ${
+        detail: `${linked ? `The link opens ${replayVersion ? 'the original version of ' : ''}“${linked.title}”.` : 'The link does not match any case.'} ${
           saveFailed
             ? `Your progress is not being saved, so you would lose your work on “${active.title}”.`
             : `Your work on “${active.title}” stays saved, and you can return to it from the case list.`
@@ -1461,7 +1467,7 @@ export const App: React.FC = () => {
       {openingFolder && !(folderIsOpen && loadFailed) && (
         <CaseOpening
           folder={openingFolder}
-          isReady={folderIsOpen && caseDef?.id === active?.id}
+          isReady={folderIsOpen && Boolean(ready)}
           onDark={showChosenCase}
           onDone={() => {
             showChosenCase();
@@ -1514,11 +1520,16 @@ export const App: React.FC = () => {
     );
   }
 
-  if (caseDef?.id !== active.id) {
+  if (!ready) {
     return (
       <>
         {overlays}
-        <CaseLoading title={active.title} failed={loadFailed} onShowCases={handleShowCases} />
+        <CaseLoading
+          title={active.title}
+          replayVersion={replayVersion}
+          failed={loadFailed}
+          onShowCases={handleShowCases}
+        />
       </>
     );
   }

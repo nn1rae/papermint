@@ -28,7 +28,7 @@ import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
-import { CaseFolder, readTile } from './CaseSelect';
+import { CaseFolder, FreshVersionButton, readFreshTile, readTile } from './CaseSelect';
 import { Claim } from './Claim';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -101,8 +101,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const completedIds = loadCompletedCaseIds();
   const nextCase = pickNextCase(cases, caseDef, completedIds, normalizedScore);
   const firstResult = results[caseDef.id];
-  const step = readCareerStep(cases, results, caseDef.id);
+  const fresh = Boolean(caseDef.replayVersion);
+  const step = !fresh && readCareerStep(cases, results, caseDef.id);
   const summary = cases.find((c) => c.id === caseDef.id);
+  const otherVersion = summary && !fresh && readFreshTile(cases, summary, completedIds, results);
   const news = summary && firstResult?.aftermathTold ? readAftermath(summary, firstResult) : null;
 
   const committeeNote = useMemo(
@@ -113,7 +115,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         submission,
         evaluation,
         strings,
-        firstResult,
+        firstResult: fresh ? undefined : firstResult,
       }),
     [
       solution,
@@ -122,6 +124,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       evaluation,
       strings,
       firstResult,
+      fresh,
     ]
   );
 
@@ -307,6 +310,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <div className="cover__words">
           <p className="cover__eyebrow">The committee has marked your report on {caseDef.supplierName}.</p>
           <h1 id="debrief-hero-title">{caseDef.title}</h1>
+          {fresh && <p><span className="ink">Fresh version</span> Your first report still counts towards your career.</p>}
           <p className="cover__count">
             {isClean
               ? 'There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.'
@@ -414,6 +418,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <button type="button" className="btn-slate" onClick={onRestartCase}>
             Play again
           </button>
+          {otherVersion && <FreshVersionButton tile={otherVersion} onChooseCase={onChooseCase} />}
+          {fresh && summary && (
+            <button type="button" className="btn-slate" onClick={() => onChooseCase(summary)}>
+              Open original version
+            </button>
+          )}
           <span className="cover__papers">
             <button type="button" className="quiet-text-btn" onClick={() => window.print()}>
               Print or save the report (PDF)
@@ -424,7 +434,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button
               type="button"
               className="quiet-text-btn"
-              onClick={() => copy(buildShareText(caseDef.title, evaluation))}
+              onClick={() => copy(buildShareText(fresh ? `${caseDef.title} · Fresh version` : caseDef.title, evaluation))}
             >
               Copy my result
             </button>
@@ -701,8 +711,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             verdict={firstResult.verdict}
             news={news}
             showComparison
-            isReplay={Boolean(committeeNote.replayNote)}
-            fullCase={caseDef}
+            isReplay={fresh || Boolean(committeeNote.replayNote)}
+            fullCase={fresh ? undefined : caseDef}
           />
         </section>
       )}

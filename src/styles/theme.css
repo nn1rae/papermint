@@ -1976,6 +1976,24 @@ html:has(.home)::after {
   height: round(100%, var(--perforation));
 }
 
+.case-drawer > li:has(> .fresh-version) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.case-drawer > li:has(> .fresh-version) > .case-folder {
+  flex: 1 0 auto;
+  height: auto;
+}
+
+.case-drawer .fresh-version {
+  flex-shrink: 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .case-folder {
   position: relative;
   isolation: isolate;

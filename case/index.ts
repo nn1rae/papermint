@@ -52,3 +52,10 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case17').then((m) => m.CASE_17),
   () => import('./case18').then((m) => m.CASE_18),
 ];
+
+/** One optional, separately loaded edition per case. Never reuse a version for different papers. */
+export const REPLAY_LOADERS: readonly {
+  caseId: string;
+  version: number;
+  load: () => Promise<CaseDefinition>;
+}[] = [];
