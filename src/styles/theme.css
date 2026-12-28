@@ -2694,6 +2694,17 @@ html:has(.home)::after {
   font-size: 1.9rem;
 }
 
+.aftermath-email__earlier {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--border-subtle);
+}
+
+.aftermath-email__earlier-subject {
+  margin: 4px 0 14px;
+  font-size: 1.35rem;
+}
+
 /* What the player wrote then, clipped to the email */
 .aftermath-email .aftermath-email__record {
   margin: 22px 0 4px;

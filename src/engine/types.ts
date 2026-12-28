@@ -506,6 +506,9 @@ export interface ReviewProgress {
   filed?: boolean;
 }
 
+/** A second letter sent after further play, depending on the player's review decision. */
+export type FollowUpLetters = Record<ReviewDecision, AftermathEnding>;
+
 /** A second question from the client, kept inside the encoded email. */
 export interface RemediationReview {
   /** A conditional verdict with no recorded clauses cannot establish an agreement. */
@@ -517,12 +520,14 @@ export interface RemediationReview {
   replies: Record<ReviewDecision, string>;
   /** The client’s own choices, when the question is not whether a supplier’s fix holds. */
   actions?: Record<ReviewDecision, string>;
+  /** A second letter sent after further play, once this review is filed. */
+  later?: FollowUpLetters;
   /** Copied from the case at build time so an email can quote the player's picks. */
   conditions?: StatementOption[];
 }
 
 /** A new question about the client's next step, independent of any original finding. */
-export interface EvidenceQuestion extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies'> {
+export interface EvidenceQuestion extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies' | 'later'> {
   request: string;
   actions: Record<ReviewDecision, string>;
   /** Added only to the conditional letter when building the drawer summary. */
@@ -679,6 +684,8 @@ export interface GameState {
   /** The earlier case whose aftermath arrived during this one. */
   aftermathCaseId?: string;
   aftermathRead?: boolean;
+  /** True when the email delivered during this case is the follow-up rather than the first letter. */
+  aftermathLater?: boolean;
   /** Missing in cases without an event, and in cases started before events existed. */
   midweek?: 'pending' | 'unread' | 'read';
   /** People stop looking at papers when their tea is gone. Missing in cases started before that rule. */

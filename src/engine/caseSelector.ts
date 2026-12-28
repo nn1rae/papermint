@@ -22,6 +22,8 @@ export interface CaseResult {
   aftermathTold?: boolean;
   aftermathRead?: boolean;
   review?: ReviewProgress;
+  laterTold?: boolean;
+  laterRead?: boolean;
   /** Missing on results saved before weak spots existed. */
   judgements?: Judgement[];
   /** How many loose ends the strings on the board reached. Missing on results saved before strings were read. */

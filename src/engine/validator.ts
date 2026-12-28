@@ -3,7 +3,7 @@ import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import { REVIEW_CITATIONS, REVIEW_DECISIONS, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type RemediationReview } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -36,26 +36,37 @@ function validActions(actions?: EvidenceQuestion['actions']): boolean {
   return REVIEW_DECISIONS.every(id => filled(actions?.[id])) && actions!.close.trim() !== actions!.more.trim();
 }
 
+function validEnding(ending?: AftermathEnding): boolean {
+  return !!ending && filled(ending.subject) &&
+    Array.isArray(ending.body) && ending.body.length > 0 && ending.body.every(filled);
+}
+
+function validLater(later?: FollowUpLetters): boolean {
+  if (later === undefined) return true;
+  if (!REVIEW_DECISIONS.every(id => validEnding(later[id]))) return false;
+  return later.close.subject.trim() !== later.more.subject.trim() ||
+    later.close.body.join('\n').trim() !== later.more.body.join('\n').trim();
+}
+
 function validReview(review: RemediationReview): boolean {
-  const { noTerms, requests, claim, actions } = review;
-  return validRecords(review) && filled(claim) && filled(noTerms?.subject) &&
-    Array.isArray(noTerms.body) && noTerms.body.length > 0 && noTerms.body.every(filled) &&
+  const { noTerms, requests, claim, actions, later } = review;
+  return validRecords(review) && filled(claim) && validEnding(noTerms) &&
     (['approve', 'conditionsRaised', 'conditionsMissed', 'noTerms'] as const).every(id => filled(requests?.[id])) &&
     // A question after rejection cannot be about a supplier’s fix, so it needs the client’s own actions.
     (requests.reject === undefined || (filled(requests.reject) && actions !== undefined)) &&
-    (actions === undefined || validActions(actions));
+    (actions === undefined || validActions(actions)) &&
+    validLater(later);
 }
 
 function validEnquiry(enquiry: ClientEnquiry): boolean {
   let hasQuestion = false;
   for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
     const letter = enquiry?.[verdict];
-    if (!filled(letter?.subject) || !Array.isArray(letter?.body) ||
-        !letter.body.length || !letter.body.every(filled)) return false;
+    if (!validEnding(letter)) return false;
     const q = letter.question;
     if (q === undefined) continue;
     if (!filled(q?.request) || !filled(q?.claim)) return false;
-    if (!validRecords(q) || !validActions(q.actions)) return false;
+    if (!validRecords(q) || !validActions(q.actions) || !validLater(q.later)) return false;
     hasQuestion = true;
   }
   return hasQuestion;

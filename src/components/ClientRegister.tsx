@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { markAftermathRead, readInbox, type InboxEmail } from '../engine/aftermath';
+import { deliverOutstandingMail, markAftermathRead, readInbox, type InboxEmail } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
 import { caseNumber } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
@@ -14,6 +14,7 @@ const views = {
   'Asked for more work': ({ news: { review } }: InboxEmail) =>
     !review?.actions && !!review?.progress?.filed && review.progress.decision === 'more',
   'Replies': ({ news }: InboxEmail) => !!news.review?.progress?.filed,
+  'Follow-ups': ({ news }: InboxEmail) => !!news.later,
 };
 
 interface Props {
@@ -32,7 +33,7 @@ export function ClientRegister({ cases, inbox, setInbox, drawerId }: Props) {
     const c = mail.caseDef;
     const number = String(caseNumber(cases, c) + 1).padStart(2, '0');
     const folder = `${c.isShort ? 'Quick' : 'Case'} ${number} · ${c.title}`;
-    const index = [folder, c.managerName, c.clientOrganisation, c.supplierName, mail.news.subject].join(' ').toLowerCase();
+    const index = [folder, c.managerName, c.clientOrganisation, c.supplierName, mail.news.subject, mail.news.later?.subject ?? ''].join(' ').toLowerCase();
     return { mail, folder, index };
   });
   const words = query.toLowerCase().trim().split(/\s+/);
@@ -74,9 +75,12 @@ export function ClientRegister({ cases, inbox, setInbox, drawerId }: Props) {
                   </span>
                   <strong>
                     <span className="inbox-list__folder">{folder}</span>
-                    {news.subject}
+                    {news.later ? news.later.subject : news.subject}
                     {news.review && (
-                      <span className="inbox-list__review">{reviewStatus(news.review.progress, news.review.actions)}</span>
+                      <span className="inbox-list__review">
+                        {reviewStatus(news.review.progress, news.review.actions)}
+                        {news.later && ' · Later update'}
+                      </span>
                     )}
                   </strong>
                   <span>{caseDef.managerName}</span>
@@ -90,6 +94,7 @@ export function ClientRegister({ cases, inbox, setInbox, drawerId }: Props) {
         <EmailDialog labelledBy="aftermath-subject" note="A copy is kept with its debrief."
           onClose={() => {
             soundEngine.playSheetClose();
+            deliverOutstandingMail(cases);
             const updated = readInbox(cases);
             // The opener can disappear from Unread or Drafts while the letter is open.
             if (!updated.some(mail => mail.caseDef.id === reading.caseDef.id && views[view](mail))) {

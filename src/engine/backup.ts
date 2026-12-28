@@ -123,6 +123,7 @@ const gameState = shape(
     draftClauseIds: list(text),
     aftermathCaseId: text,
     aftermathRead: flag,
+    aftermathLater: flag,
     midweek: oneOf('pending', 'unread', 'read'),
     hasTea: flag,
   }
@@ -148,6 +149,8 @@ const caseResult = shape(
     aftermathTold: flag,
     aftermathRead: flag,
     review: (v) => reviewDraft(v) || reviewFiled(v),
+    laterTold: flag,
+    laterRead: flag,
     judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
     strings: num,
   }

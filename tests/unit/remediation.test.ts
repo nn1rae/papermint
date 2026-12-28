@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { CASE_13 } from '../../case/case13';
+import { REAL_CASE } from '../../case/realCase';
+import { SHORT_15 } from '../../case/short15';
 import { SHORT_18 } from '../../case/short18';
-import { claimAftermath, markAftermathRead, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
+import { claimAftermath, deliverOutstandingMail, markAftermathRead, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
 import { createBackup, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { readCareer } from '../../src/engine/career';
-import { CASE_RESULTS_STORAGE_KEY, loadCaseResults, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
+import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, loadCaseResults, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { validateCase } from '../../src/engine/validator';
@@ -144,8 +146,10 @@ describe('Supplier reviews', () => {
         if (progress?.citation) {
           expect(mail.news.review!.evidence[progress.citation]).toEqual({ A, B, C }[progress.citation]);
         }
-        expect(claimAftermath([upgraded], 'another')).toBeUndefined();
         expect(parseBackup(createBackup().file)).toEqual(data);
+        // A filed v1 review on a pilot with a follow-on delivers its later letter once, then stops.
+        expect(claimAftermath([upgraded], 'another')).toBe(progress?.filed ? pilot.id : undefined);
+        expect(claimAftermath([upgraded], 'another')).toBeUndefined();
       }
     });
   }
@@ -295,5 +299,124 @@ describe('Supplier reviews', () => {
     expect(restore()).toEqual(filed);
     expect(loadCaseResults()[id]).toEqual({ ...result, aftermathTold: true, aftermathRead: true, review: filed });
     expect(readCareer(cases, loadCaseResults())).toEqual(career);
+  });
+});
+
+describe('Follow-on client threads', () => {
+  const followUpCases = [CASE_13, SHORT_18, REAL_CASE, SHORT_15];
+
+  it('validates follow-on letters on both reviews and enquiries', () => {
+    const checkReview = (change: (review: RemediationReview) => void) => {
+      const solution = decodeCaseSolution(SHORT_18.encodedSolution);
+      change(solution.aftermath!.review!);
+      return validateCase({ ...SHORT_18, encodedSolution: encodeCaseSolution(solution) }).errors;
+    };
+    expect(checkReview(() => {})).toEqual([]);
+    for (const change of [
+      (r: RemediationReview) => { r.later!.close.subject = ' '; },
+      (r: RemediationReview) => { r.later!.more.body = []; },
+      (r: RemediationReview) => { r.later!.more = { ...r.later!.close }; },
+    ]) expect(checkReview(change)).toContain('AFTERMATH_REVIEW_INVALID');
+
+    const solution = decodeCaseSolution(SHORT_15.encodedSolution);
+    solution.enquiry!.approve.question!.later!.close.body = [' '];
+    expect(validateCase({ ...SHORT_15, encodedSolution: encodeCaseSolution(solution) }).errors)
+      .toContain('CLIENT_ENQUIRY_INVALID');
+  });
+
+  it('keeps follow-on body text out of the drawer summary while keeping subjects for inbox and bar', () => {
+    for (const source of followUpCases) {
+      const full = summariseCase(source);
+      const light = withoutReviewText(full);
+      const raw = JSON.stringify(decodeCaseSolution(light.encodedAftermath!));
+      for (const decision of ['close', 'more'] as const) {
+        const saved: CaseResult = {
+          ...result, verdict: 'approve', aftermathTold: true, aftermathRead: true,
+          review: { citation: 'B', decision, filed: true }, laterTold: true,
+        };
+        const before = readAftermath(full, saved)!;
+        const after = readAftermath(light, saved)!;
+        expect(before.later).toBeDefined();
+        expect(after.later).toEqual({ subject: before.later!.subject, body: [] });
+        for (const p of before.later!.body) {
+          expect(raw).not.toContain(JSON.stringify(p).slice(1, -1));
+        }
+      }
+    }
+  });
+
+  for (const source of followUpCases) {
+    it(`${source.title} delivers distinct follow-on letters once per decision without affecting career`, () => {
+      const summary = summariseCase(source);
+      const light = withoutReviewText(summary);
+      const { aftermath, enquiry } = decodeCaseSolution(source.encodedSolution);
+      const verdicts = enquiry
+        ? (['approve', 'approve_with_conditions', 'reject'] as const)
+        : (['approve', 'approve_with_conditions'] as const);
+      for (const verdict of verdicts) {
+        const seen: Record<'close' | 'more', { subject: string; body: string[] }> = {} as never;
+        for (const decision of ['close', 'more'] as const) {
+          window.localStorage.clear();
+          saveCaseResult(source.id, { ...result, verdict, aftermathTold: true, aftermathRead: true });
+          const career = readCareer(cases, loadCaseResults());
+          // Unfiled review never triggers a follow-on.
+          expect(claimAftermath([light], 'another')).toBeUndefined();
+          expect(readAftermath(summary, loadCaseResults()[source.id])?.later).toBeUndefined();
+          expect(saveReview(light, { citation: 'A', decision, filed: true })).toEqual({ citation: 'A', decision, filed: true });
+          // Replaying the same case cannot deliver its own follow-on.
+          expect(claimAftermath([light], source.id)).toBeUndefined();
+          // Failed write leaves the follow-on queued.
+          const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+          });
+          expect(claimAftermath([light], 'another')).toBeUndefined();
+          write.mockRestore();
+          // Delivered exactly once during another case.
+          expect(claimAftermath([light], 'another')).toBe(source.id);
+          expect(claimAftermath([light], 'another')).toBeUndefined();
+          const unread = readInbox([summary])[0];
+          expect(unread.read).toBe(false);
+          expect(unread.news.later).toBeDefined();
+          seen[decision] = unread.news.later!;
+          markAftermathRead(source.id);
+          expect(readInbox([summary])[0].read).toBe(true);
+          // Survives backup and restore without redelivering.
+          const { file, complete } = createBackup();
+          expect(complete).toBe(true);
+          window.localStorage.clear();
+          restoreBackup(parseBackup(file));
+          expect(claimAftermath([light], 'another')).toBeUndefined();
+          expect(readInbox([summary])[0].read).toBe(true);
+          expect(readInbox([summary])[0].news.later).toEqual(seen[decision]);
+          expect(readCareer(cases, loadCaseResults())).toEqual(career);
+        }
+        expect(seen.close.subject).not.toBe(seen.more.subject);
+        expect(seen.close.body).not.toEqual(seen.more.body);
+      }
+      if (aftermath && !aftermath.review?.requests.reject) {
+        window.localStorage.clear();
+        saveCaseResult(source.id, { ...result, verdict: 'reject', aftermathTold: true, aftermathRead: true });
+        expect(claimAftermath([light], 'another')).toBeUndefined();
+      }
+    });
+  }
+
+  it('delivers due follow-ons at the end of a career exactly once and never early', () => {
+    const summary = summariseCase(SHORT_18);
+    const pool = cases.map(withoutReviewText);
+    saveCaseResult(summary.id, {
+      ...result, verdict: 'approve', aftermathTold: true, aftermathRead: true,
+      review: { citation: 'B', decision: 'close', filed: true },
+    });
+    // Mid-career: does not deliver early.
+    window.localStorage.setItem(COMPLETED_CASES_STORAGE_KEY, JSON.stringify([summary.id]));
+    expect(deliverOutstandingMail(pool)).toBe(false);
+    expect(readInbox([summary])[0].news.later).toBeUndefined();
+    // End of career: delivers once as unread, then stops.
+    window.localStorage.setItem(COMPLETED_CASES_STORAGE_KEY, JSON.stringify(pool.map(c => c.id)));
+    expect(deliverOutstandingMail(pool)).toBe(true);
+    expect(deliverOutstandingMail(pool)).toBe(false);
+    expect(readInbox([summary])[0].read).toBe(false);
+    expect(readInbox([summary])[0].news.later?.subject).toBe('Wickersedge: the snow in December');
   });
 });

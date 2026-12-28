@@ -1,5 +1,5 @@
 import { decodeCaseSolution, encodeCaseSolution } from './codec';
-import type { CaseDefinition, EvidenceQuestion } from './types';
+import type { CaseDefinition, EvidenceQuestion, FollowUpLetters } from './types';
 
 /** All that the game knows about a case before it is opened. The build copies these for every case. */
 const SUMMARY_FIELDS = [
@@ -38,17 +38,27 @@ export function summariseCase(caseDef: CaseDefinition): CaseSummary {
 const blankReview = { claim: '', evidence: {}, replies: {}, conditions: undefined } as unknown as
   Pick<EvidenceQuestion, 'claim' | 'evidence' | 'replies' | 'conditions'>;
 
+function stripLater(later?: FollowUpLetters): FollowUpLetters | undefined {
+  if (!later) return undefined;
+  return {
+    close: { subject: later.close.subject, body: [] },
+    more: { subject: later.more.subject, body: [] },
+  };
+}
+
 /** The summary for the main script. An empty request means that a review waits in the case file. */
 export function withoutReviewText(summary: CaseSummary): CaseSummary {
   if (!summary.encodedAftermath) return summary;
   const solution = decodeCaseSolution(summary.encodedAftermath);
   const review = solution.aftermath?.review;
   if (review) {
-    Object.assign(review, blankReview);
+    Object.assign(review, blankReview, review.later ? { later: stripLater(review.later) } : {});
     for (const route of Object.keys(review.requests) as (keyof typeof review.requests)[]) review.requests[route] = '';
   }
   for (const { question } of Object.values(solution.enquiry ?? {})) {
-    if (question) Object.assign(question, blankReview, { request: '' });
+    if (question) {
+      Object.assign(question, blankReview, { request: '' }, question.later ? { later: stripLater(question.later) } : {});
+    }
   }
   return { ...summary, encodedAftermath: encodeCaseSolution(solution) };
 }

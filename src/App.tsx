@@ -483,7 +483,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
     if (state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
     const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
-    return aftermathCaseId ? { aftermathCaseId } : {};
+    if (!aftermathCaseId) return {};
+    const aftermathLater = Boolean(loadCaseResults()[aftermathCaseId]?.laterTold) || undefined;
+    return { aftermathCaseId, ...(aftermathLater && { aftermathLater }) };
   };
 
   const handleRequestDocument = (requestId: string) => {
@@ -696,6 +698,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const aftermathCase = PLAYABLE_CASES.find((c) => c.id === state.aftermathCaseId);
   const aftermathResult = aftermathCase && loadCaseResults()[aftermathCase.id];
   const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
+  const aftermathUnread = state.aftermathLater
+    ? Boolean(aftermathNews?.later && !aftermathResult?.laterRead)
+    : Boolean(aftermathNews && !aftermathResult?.aftermathRead);
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
   const dialogs = (
@@ -1153,13 +1158,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         />
       ) : (
         aftermathNews &&
-        !aftermathResult?.aftermathRead &&
+        aftermathUnread &&
         !state.aftermathRead &&
         !readingEmail && (
           <EmailBar
             inert={covered}
-            kicker="Email about an earlier case"
-            subject={aftermathNews.subject}
+            kicker={state.aftermathLater ? 'Follow-up on an earlier case' : 'Email about an earlier case'}
+            subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
             onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
             onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}

@@ -55,7 +55,7 @@ function OriginalTerms({ caseDef, news }: Pick<AftermathEmailProps, 'caseDef' | 
 
 export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict, news: letter }) => {
   const caseId = caseDef.id;
-  const waiting = letter.review?.request === '';
+  const waiting = letter.review?.request === '' || letter.later?.body.length === 0;
   const [full, setFull] = useState<AftermathNews | null>();
   const load = useCallback(() => {
     loadCase(caseId).then(
@@ -67,19 +67,58 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
     if (waiting) load();
   }, [waiting, load]);
   const news = (waiting && full) || letter;
+  const loadStatus = waiting && !full ? (
+    <p role="status">
+      {full === null ? 'Couldn’t load the rest of this letter. ' : 'Loading the rest of this letter…'}
+      {full === null && (
+        <button type="button" className="btn-slate" onClick={load}>Try again</button>
+      )}
+    </p>
+  ) : null;
 
   return (
     <article className="aftermath-email paper-surface kind--email">
-      <p className="mono-timestamp">
-        From {caseDef.managerName}, {caseDef.clientOrganisation}
-      </p>
-      <h2 id="aftermath-subject" className="aftermath-email__subject">
-        {news.subject}
-      </h2>
-      {news.body.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
-      ))}
-      <p>{caseDef.managerName}</p>
+      {news.later ? (
+        <>
+          <p className="mono-timestamp">
+            From {caseDef.managerName}, {caseDef.clientOrganisation} · Later
+          </p>
+          <h2 id="aftermath-subject" className="aftermath-email__subject">
+            {news.later.subject}
+          </h2>
+          {news.later.body.length > 0 ? (
+            <>
+              {news.later.body.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              <p>{caseDef.managerName}</p>
+            </>
+          ) : (
+            loadStatus
+          )}
+          <div className="aftermath-email__earlier">
+            <p className="mono-timestamp">Earlier letter</p>
+            <h3 className="aftermath-email__earlier-subject">{news.subject}</h3>
+            {news.body.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <p>{caseDef.managerName}</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mono-timestamp">
+            From {caseDef.managerName}, {caseDef.clientOrganisation}
+          </p>
+          <h2 id="aftermath-subject" className="aftermath-email__subject">
+            {news.subject}
+          </h2>
+          {news.body.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          <p>{caseDef.managerName}</p>
+        </>
+      )}
       <div className="aftermath-email__record">
         <strong>Your report:</strong> {VERDICT_TEXT[verdict](caseDef.supplierName)}{' '}
         {news.raised !== undefined && (news.raised
@@ -94,14 +133,7 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({ caseDef, verdict
       {news.review?.request && (
         <Remediation caseDef={caseDef} review={news.review} />
       )}
-      {waiting && !full && (
-        <p role="status">
-          {full === null ? 'Couldn’t load the rest of this letter. ' : 'Loading the rest of this letter…'}
-          {full === null && (
-            <button type="button" className="btn-slate" onClick={load}>Try again</button>
-          )}
-        </p>
-      )}
+      {!news.later && loadStatus}
     </article>
   );
 };

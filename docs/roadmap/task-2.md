@@ -39,8 +39,10 @@ Tick each case individually at commit only after its content, routes and playtes
 ## 2C — Let some decisions come back a second time
 
 - [ ] Choose at least eight original cases, including at least three of each length, where a later development would change what the player understands. Record the chosen stems and progress here at commit, four exchanges per batch. Keep the remaining stories satisfying in one exchange.
+  - Batch 1 (verified): `case13`, `short18`, `realCase`, `short15` (2 full, 2 short; covers both `aftermath.review` and `enquiry.question`).
+  - Batch 2 (pending): 4 more cases (covering both lengths, to reach 8+).
 - [ ] Let a later letter depend on what the player actually filed. Show the benefit of a sound closure, the cost of unnecessary delay, useful work prompted by a challenge and an occasional premature closure that comes back to haunt the client. Avoid turning caution into an automatic win. Make the difference observable when replaying the same scenario with the other response in an isolated test.
-- [ ] Deliver at a natural break after further play, with a way to see due post at the end of a career. Keep each thread finite, dismissible and recoverable. Never reward replay farming, require real days to pass or punish someone for leaving mail unopened. Verify delivery exactly once across reload, replay, multiple tabs and backup restore.
+- [x] Deliver at a natural break after further play, with a way to see due post at the end of a career. Keep each thread finite, dismissible and recoverable. Never reward replay farming, require real days to pass or punish someone for leaving mail unopened. Verify delivery exactly once across reload, replay, multiple tabs and backup restore.
 
 ## 2D — Prove the whole career works
 
