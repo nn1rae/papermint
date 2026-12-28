@@ -28,6 +28,39 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
+describe('Client email routes', () => {
+  it('keeps every original ending reachable through the drawer summaries', () => {
+    expect(new Set(cases.map((c) => c.id)).size).toBeGreaterThanOrEqual(34);
+    expect(cases.filter((c) => c.encodedAftermath).length).toBeGreaterThanOrEqual(33);
+    for (const source of CASE_POOL) {
+      const summary = cases.find((c) => c.id === source.id)!;
+      const { aftermath, clauses } = decodeCaseSolution(source.encodedSolution);
+      const read = (patch: Partial<CaseResult>) => readAftermath(summary, { ...result, ...patch });
+      expect(readAftermath(summary)).toBeNull();
+      expect(read({ verdict: undefined })).toBeNull();
+      if (!aftermath) {
+        expect(summary.encodedAftermath).toBeUndefined();
+        for (const verdict of ['approve', 'reject', 'approve_with_conditions'] as const) {
+          expect(read({ verdict })).toBeNull();
+        }
+        continue;
+      }
+      expect(read({ verdict: 'approve' })).toMatchObject(aftermath.approve);
+      expect(read({ verdict: 'reject' })).toMatchObject(aftermath.reject);
+      const matching = clauses?.find((c) => c.findingId === aftermath.findingId);
+      const other = source.clauses?.find((option) => !clauses?.some(
+        (c) => c.clauseId === option.id && c.findingId === aftermath.findingId
+      ));
+      expect(matching).toBeDefined();
+      expect(other).toBeDefined();
+      expect(read({ clauseIds: [matching!.clauseId], raised: [] })).toMatchObject(aftermath.conditionsRaised);
+      expect(read({ clauseIds: [other!.id], raised: [{ findingId: aftermath.findingId }] }))
+        .toMatchObject(aftermath.conditionsMissed);
+      expect(read({ clauseIds: [] })).toMatchObject(aftermath.review?.noTerms ?? aftermath.conditionsMissed);
+    }
+  });
+});
+
 describe('Supplier reviews', () => {
   it('offers the two reviews only with the original emails, even when every review is skipped', () => {
     expect(reviews.map((c) => c.title).sort()).toEqual([

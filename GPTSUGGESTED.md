@@ -9,7 +9,7 @@ Aim for a game where you can defend an unpopular decision, remember the person i
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1c · Audit original email routes |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A.1d · Queue and midweek priority |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
@@ -22,10 +22,10 @@ Keep one current entry per unfinished task that has been started. Replace stale 
 
 ### Active · Task 2 · 2026-12-28 · In progress
 
-- **Verified · 2A.1b complete** — Local commit subject `Recover outstanding client mail in completed careers` on `codex/gpt-suggested`, baseline `49c784c` (2A.1a final report delivery). The drawer now saves all eligible outstanding letters in one write when every playable ID is complete.
-- **Checks passed** — Old build showed 1 of 3 letters. New build kept the queue with one case left, recovered both missing letters at completion and preserved the opened letter across reload. Build passed (large chunk warning, opening JS +0.07 kB gzip), focused ESLint, 8 savedProgress/remediation unit tests and 4 Chrome remediation tests filtered by `completed career|final client` at 1280 × 720 and emulated touch 320 × 568 passed.
-- **Next batch · 2A.1c** — Audit the 34 original case summaries against the existing email routes and add focused coverage for eligible and absent mail. Record counts and gaps only. Stop after the audit.
-- **Remaining** — Keep 2A.1 open for the audit, queue, midweek priority, Later, same-case exclusion, rapid navigation, two tabs and interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
+- **Verified · 2A.1c complete** — Local commit subject `Audit client email routes across the original case pool` on `codex/gpt-suggested`, baseline `0791373`. Final delivery and backlog recovery passed in 2A.1a–b. Audit confirmed 34 cases, 33 email routes, 2 reviews.
+- **Checks passed** — 5 remediation unit tests and focused ESLint. Checked all summaries against approval, rejection, matching, unrelated and empty clauses, missing verdicts and absent mail. One case still lacks mail pending 2A.2 and 2B.
+- **Next batch · 2A.1d** — Check queue order, midweek priority and Later across reload using the focused realCase browser tests. Stop after that verification.
+- **Remaining** — Keep 2A.1 open for queue, midweek priority, Later, same-case exclusion, rapid navigation, two tabs and interrupted saves. Then 2A.2–4, 2B, 2C, 2D and final verification. No work in flight or known blocker.
 
 ## One prompt, one batch
 
