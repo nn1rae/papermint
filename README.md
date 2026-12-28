@@ -2,9 +2,9 @@
 
 [![“Fully compliant. On paper. Prove it.” beside three cases, for an NHS trust, a water company and a pension fund, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
 
-**The certificate is valid. The questionnaire is perfect. Something is missing.**
+**The certificate is valid. The questionnaire is perfect. Does it hold up?**
 
-Every case starts with a supplier who wants a contract. Its paperwork looks clean, and some of it may be untrue.
+Every case starts with a supplier who wants a contract. Its paperwork looks clean — some suppliers are sound, and others are hiding gaps.
 
 PaperMint is a single-player browser game about third-party cyber risk. You are the new analyst at PaperMint, a small UK firm that people hire before they sign with a supplier. For each client you have five working days (or just one, in the short cases) to read the evidence, question people and decide: approve, approve with conditions, or reject.
 
@@ -87,7 +87,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Every person in it needs a `look`, which is how the game draws them. Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
-4. For a five-minute case, set `isShort`: one day, four to six documents and one finding.
+4. For a five-minute case, set `isShort`: one day, four to six documents and up to one finding.
 5. Add one line for the case to `CASE_LOADERS` in [case/index.ts](case/index.ts). The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 

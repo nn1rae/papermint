@@ -25,8 +25,8 @@ const CaseStamp: React.FC<{ caseId: string; folder: FolderColour }> = ({ caseId,
       </span>
     </span>
     <figcaption>
-      Something is missing. <br />
-      Find it.
+      One piece is missing. <br />
+      See what holds up.
     </figcaption>
   </figure>
 );

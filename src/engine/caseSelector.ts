@@ -203,7 +203,7 @@ export const caseNumber = (cases: readonly CaseSummary[], caseDef: CaseSummary) 
 
 /** A case's folder has the same colour in its drawer and when its report is filed. */
 export function folderColour(cases: readonly CaseSummary[], caseDef: CaseSummary): FolderColour {
-  return FOLDER_COLOURS[caseNumber(cases, caseDef) % FOLDER_COLOURS.length];
+  return FOLDER_COLOURS[Math.max(0, caseNumber(cases, caseDef)) % FOLDER_COLOURS.length];
 }
 
 export function saveActiveCaseId(caseId: string): void {
@@ -215,17 +215,135 @@ export function saveActiveCaseId(caseId: string): void {
 }
 
 const STARTER_CASES = 3;
+const DIFFICULT_REPORT_SCORE = 40;
+const LENGTH_STREAK_LIMIT = 2;
+
+const SETTING_GROUPS: readonly { group: string; pattern: RegExp }[] = [
+  {
+    group: 'animals',
+    pattern: /\b(tortoise|tortoises|cat|cats|parrot|parrots|llama|pigeon|worm|zoo|vet|kennel|farm|flock)\b/i,
+  },
+  {
+    group: 'transport',
+    pattern: /\b(rail|railway|train|boat|ferry|shipping|harbour|port|aviation|airline|bus|tram|tidal island|cable)\b/i,
+  },
+  {
+    group: 'heritage',
+    pattern: /\b(museum|dictionary|theatre|band|orchestra|archive|library|gallery|cathedral|historic|historical)\b/i,
+  },
+  {
+    group: 'gardens_food',
+    pattern: /\b(garden|gnome|gnomes|glasshouse|vegetable|cheese|whisky|distill|distilling|bakery|brewery|tea room|grotto)\b/i,
+  },
+  {
+    group: 'leisure',
+    pattern: /\b(haunted|golf|pier|arcade|circus|festival|firework|model village|television|quiz|parade|promenade|amusement)\b/i,
+  },
+  {
+    group: 'public_critical',
+    pattern: /\b(nhs|hospital|health|pension|pensions|financial|water|utility|infrastructure|council|energy|power|bank|insurance)\b/i,
+  },
+];
+
+const SETTING_STOP_WORDS = new Set([
+  'with', 'from', 'since', 'that', 'this', 'once', 'year', 'open', 'first', 'held', 'long',
+  'only', 'each', 'very', 'some', 'more', 'less', 'they', 'their', 'about', 'after', 'under',
+  'over', 'into', 'have', 'been', 'present', 'founded', 'begun', 'owned', 'members', 'twenty',
+]);
+
+/** Coarse public setting derived solely from `clientSector`, never from hidden case data. */
+export function publicSettingGroup(caseDef: Pick<CaseSummary, 'clientSector'>): string {
+  const sector = (caseDef.clientSector ?? '').trim();
+  for (const { group, pattern } of SETTING_GROUPS) {
+    if (pattern.test(sector)) return group;
+  }
+  return sector.toLowerCase();
+}
+
+function publicSettingWords(caseDef: Pick<CaseSummary, 'clientSector'>): Set<string> {
+  const words = (caseDef.clientSector ?? '').toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  return new Set(words.filter((w) => !SETTING_STOP_WORDS.has(w)));
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    [x, y] = [y, x % y];
+  }
+  return x;
+}
+
+/** Deterministic non-sequential step across a drawer of size `n`, coprime to `n` when possible. */
+function drawerStride(n: number): number {
+  if (n <= 2) return 1;
+  const ideal = Math.max(2, Math.round(n * 0.381966));
+  for (let offset = 0; offset < n; offset++) {
+    for (const candidate of offset === 0 ? [ideal] : [ideal + offset, ideal - offset]) {
+      if (candidate >= 2 && candidate < n - 1 && gcd(candidate, n) === 1) {
+        return candidate;
+      }
+    }
+  }
+  return Math.min(2, n - 1);
+}
+
+function circularDistance(a: number, b: number, n: number): number {
+  if (n <= 1) return 0;
+  const diff = Math.abs(a - b) % n;
+  return Math.min(diff, n - diff);
+}
+
+function stableHash(text: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function resolveRecentCases(
+  pool: readonly CaseSummary[],
+  ids: readonly (string | null | undefined)[]
+): CaseSummary[] {
+  const byId = new Map(pool.map((c) => [c.id, c]));
+  const trail: CaseSummary[] = [];
+  for (const id of ids) {
+    if (!id) continue;
+    const found = byId.get(id);
+    if (found && trail.at(-1)?.id !== found.id) trail.push(found);
+  }
+  return trail;
+}
+
+function tailLengthStreak(trail: readonly CaseSummary[]): number {
+  if (trail.length === 0) return 0;
+  const targetShort = Boolean(trail.at(-1)!.isShort);
+  let streak = 0;
+  for (let i = trail.length - 1; i >= 0; i--) {
+    if (Boolean(trail[i].isShort) !== targetShort) break;
+    streak++;
+  }
+  return streak;
+}
 
 /**
- * Picks a random case from `pool`, strongly preferring uncompleted cases first,
- * and avoiding `excludeCaseId` whenever more than one candidate exists.
- * A new player gets short cases until `STARTER_CASES` are finished.
+ * Picks a case from `pool` using public traits (unfinished status, length, setting and recent play),
+ * avoiding `excludeCaseId` whenever another candidate exists. A new player gets short cases until
+ * `STARTER_CASES` are finished, and a difficult report steers towards a shorter case.
  */
 export function pickRandomCase(
   pool: readonly CaseSummary[],
   options?: {
     excludeCaseId?: string | null;
     completedIds?: readonly string[];
+    /** Recent cases played or opened (oldest to newest), defaults to `completedIds`. */
+    recentIds?: readonly string[];
+    /** Score out of 100 from the most recent report, used to prefer a gentler case after a hard week. */
+    lastScore?: number;
+    /** Case IDs currently in progress on the desk, avoided when untouched folders remain. */
+    inProgressIds?: readonly string[];
     rng?: () => number;
   }
 ): CaseSummary {
@@ -237,25 +355,69 @@ export function pickRandomCase(
   }
 
   const rng = options?.rng ?? Math.random;
-  const completedSet = new Set(options?.completedIds ?? []);
+  const completedIds = options?.completedIds ?? [];
+  const completedSet = new Set(completedIds);
   const excludeId = options?.excludeCaseId ?? null;
+  const inProgressSet = new Set(options?.inProgressIds ?? []);
+  const recentTrail = resolveRecentCases(pool, [
+    ...(options?.recentIds ?? completedIds),
+    excludeId,
+  ]);
+  const lastCase = recentTrail.at(-1);
 
   const uncompleted = pool.filter((c) => !completedSet.has(c.id) && c.id !== excludeId);
-  const starters =
-    completedSet.size < STARTER_CASES ? uncompleted.filter((c) => c.isShort) : [];
-  const candidates =
-    starters.length > 0
-      ? starters
-      : uncompleted.length > 0
-      ? uncompleted
-      : pool.filter((c) => c.id !== excludeId);
+  const untouched = uncompleted.filter((c) => !inProgressSet.has(c.id));
+  let candidates = untouched.length > 0 ? untouched : uncompleted;
 
-  const finalPool = candidates.length > 0 ? candidates : pool;
-  const index = Math.min(finalPool.length - 1, Math.floor(rng() * finalPool.length));
-  return finalPool[index];
+  if (candidates.length === 0) {
+    const anyUncompleted = pool.filter((c) => !completedSet.has(c.id));
+    if (anyUncompleted.length > 0) {
+      candidates = anyUncompleted;
+    } else {
+      const avoidId = excludeId ?? lastCase?.id ?? null;
+      const nonRepeating = pool.filter((c) => c.id !== avoidId);
+      candidates = nonRepeating.length > 0 ? nonRepeating : [...pool];
+    }
+  }
+
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+
+  let wantShort: boolean | null = null;
+  if (completedSet.size < STARTER_CASES && uncompleted.length > 0) {
+    wantShort = true;
+  } else if (options?.lastScore !== undefined && options.lastScore < DIFFICULT_REPORT_SCORE) {
+    wantShort = true;
+  } else if (lastCase && tailLengthStreak(recentTrail) >= LENGTH_STREAK_LIMIT) {
+    wantShort = !lastCase.isShort;
+  }
+
+  if (wantShort !== null) {
+    const byLength = candidates.filter((c) => Boolean(c.isShort) === wantShort);
+    if (byLength.length > 0) candidates = byLength;
+  }
+
+  if (candidates.length > 1 && lastCase) {
+    const recentGroups = new Set(recentTrail.slice(-2).map(publicSettingGroup));
+    const freshTwo = candidates.filter((c) => !recentGroups.has(publicSettingGroup(c)));
+    if (freshTwo.length > 0) {
+      candidates = freshTwo;
+    } else {
+      const lastGroup = publicSettingGroup(lastCase);
+      const freshOne = candidates.filter((c) => publicSettingGroup(c) !== lastGroup);
+      if (freshOne.length > 0) candidates = freshOne;
+    }
+  }
+
+  const index = Math.min(candidates.length - 1, Math.floor(rng() * candidates.length));
+  return candidates[index];
 }
 
-/** The unfinished case to offer after `current`: the next one of the same length, if any is left. */
+/**
+ * Deterministically picks the next unfinished case after `current` using only public traits
+ * (length, setting, folder colour, drawer spread and recent play). Pure and stable across refreshes.
+ */
 export function pickNextCase(
   pool: readonly CaseSummary[],
   current: CaseSummary,
@@ -263,13 +425,105 @@ export function pickNextCase(
   /** Out of 100, for the case that just ended. */
   score = 100
 ): CaseSummary | null {
-  const at = pool.findIndex((c) => c.id === current.id);
-  const left = [...pool.slice(at + 1), ...pool.slice(0, at)].filter(
-    (c) => !completedIds.includes(c.id)
+  const completedSet = new Set(completedIds);
+  const unfinished = pool.filter((c) => c.id !== current.id && !completedSet.has(c.id));
+  if (unfinished.length === 0) return null;
+  if (unfinished.length === 1) return unfinished[0];
+
+  const recentTrail = resolveRecentCases(pool, [...completedIds, current.id]);
+  const completedCount = completedSet.size;
+
+  // After a hard week, a short day. New players also stay on short cases for their first three.
+  // Once settled, switch length after two consecutive cases of the same length.
+  let wantShort: boolean;
+  if (score < DIFFICULT_REPORT_SCORE) {
+    wantShort = true;
+  } else if (completedCount < STARTER_CASES && Boolean(current.isShort)) {
+    wantShort = true;
+  } else if (tailLengthStreak(recentTrail) >= LENGTH_STREAK_LIMIT) {
+    wantShort = !current.isShort;
+  } else {
+    wantShort = Boolean(current.isShort);
+  }
+
+  const byLength = unfinished.filter((c) => Boolean(c.isShort) === wantShort);
+  const candidates = byLength.length > 0 ? byLength : unfinished;
+  if (candidates.length === 1) return candidates[0];
+
+  const recentWindow = recentTrail.slice(-3);
+  const currentSector = (current.clientSector ?? '').trim().toLowerCase();
+  const currentWords = publicSettingWords(current);
+  const currentInPool = caseNumber(pool, current) >= 0;
+  const currentColour = currentInPool ? folderColour(pool, current) : null;
+  const prevColour =
+    recentTrail.length >= 2 ? folderColour(pool, recentTrail[recentTrail.length - 2]) : null;
+
+  const drawer = caseDrawer(pool, candidates[0]);
+  const drawerSize = drawer.length;
+  const recentSameLength = recentTrail.filter(
+    (c) => Boolean(c.isShort) === Boolean(candidates[0].isShort)
   );
-  // After a hard week, a short day.
-  const short = Boolean(current.isShort) || score < 40;
-  return left.find((c) => Boolean(c.isShort) === short) ?? left[0] ?? null;
+  const lastSameLength = recentSameLength.at(-1);
+  const anchorPos =
+    lastSameLength !== undefined
+      ? caseNumber(pool, lastSameLength)
+      : drawerSize > 0
+        ? stableHash(current.id) % drawerSize
+        : 0;
+  const targetPos = drawerSize > 0 ? (anchorPos + drawerStride(drawerSize)) % drawerSize : 0;
+  const recentSamePositions = recentSameLength.slice(-3).map((c) => caseNumber(pool, c));
+
+  let best = candidates[0];
+  let bestScore = Number.NEGATIVE_INFINITY;
+
+  for (const cand of candidates) {
+    let rank = 0;
+
+    // 1. Public setting novelty.
+    const candGroup = publicSettingGroup(cand);
+    const candSector = (cand.clientSector ?? '').trim().toLowerCase();
+    for (let back = 0; back < recentWindow.length; back++) {
+      const prior = recentWindow[recentWindow.length - 1 - back];
+      if (publicSettingGroup(prior) === candGroup) {
+        rank -= back === 0 ? 60 : back === 1 ? 30 : 15;
+        break;
+      }
+    }
+    if (candSector && candSector === currentSector) rank -= 20;
+    if (currentWords.size > 0) {
+      let shared = 0;
+      for (const word of publicSettingWords(cand)) {
+        if (currentWords.has(word)) shared++;
+      }
+      rank -= shared * 10;
+    }
+
+    // 2. Folder colour variety.
+    const candColour = folderColour(pool, cand);
+    if (currentColour && candColour === currentColour) rank -= 12;
+    else if (prevColour && candColour === prevColour) rank -= 4;
+
+    // 3. Non-sequential spread across the drawer.
+    if (drawerSize > 2) {
+      const pos = caseNumber(pool, cand);
+      if (recentSamePositions.length > 0) {
+        const minDist = Math.min(
+          ...recentSamePositions.map((p) => circularDistance(pos, p, drawerSize))
+        );
+        rank += (minDist / (drawerSize / 2)) * 18;
+        if (pos === (anchorPos + 1) % drawerSize) rank -= 10;
+      }
+      const distToTarget = circularDistance(pos, targetPos, drawerSize);
+      rank += 12 - (distToTarget / Math.max(1, drawerSize / 2)) * 12;
+    }
+
+    if (rank > bestScore) {
+      bestScore = rank;
+      best = cand;
+    }
+  }
+
+  return best;
 }
 
 /** The case to resume on page load, or null when the player should choose one. */

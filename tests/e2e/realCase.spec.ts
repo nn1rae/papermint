@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { createBackup } from '../../src/engine/backup';
+import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
@@ -680,11 +681,9 @@ for (const width of [375, 1280]) {
     await chooseVerdict(page);
     await fileReport(page);
     const score = await readScore(page);
-    const total = decodeCaseSolution(caseDef.encodedSolution).findings.length;
     const expected = [
       `PaperMint: ${caseDef.title}`,
       `Score: ${score} / 100`,
-      `Problems caught: 0 of ${total}`,
       'Wrong accusations: 0',
       'https://nn1rae.github.io/papermint/',
     ].join('\n');
@@ -1756,7 +1755,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: findings are judged one at a time, then the next case is offered`, async ({
     page,
   }) => {
-    const [first, second, third] = CASE_POOL.filter((c) => c.isShort);
+    const [first, second] = CASE_POOL.filter((c) => c.isShort);
     const [sf] = decodeCaseSolution(second.encodedSolution).findings;
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [first.id]);
@@ -1807,10 +1806,16 @@ for (const width of [360, 1280]) {
     await review.getByRole('button', { name: 'See your score' }).click();
 
     await expect(page.getByTestId('debrief-career')).toContainText('New on your desk: File search.');
+    const scoreText = (await page.getByTestId('debrief-score').textContent()) ?? '';
+    const expectedScore = Number(/Score:\s*(\d+)/.exec(scoreText)![1]);
+    const expectedNext = pickNextCase(CASE_POOL, second, [first.id, second.id], expectedScore)!;
     const next = page.locator('#next-case');
-    await expect(next).toContainText(third.briefLeadText);
+    await expect(next).toContainText(expectedNext.briefLeadText);
     await fits(page);
-    await expect(next.locator(`[data-case-id="${third.id}"]`)).toBeVisible();
+    await expect(next.locator(`[data-case-id="${expectedNext.id}"]`)).toBeVisible();
+    // Reloading the debrief never rerolls the offered Next case.
+    await page.reload();
+    await expect(page.locator('#next-case').locator(`[data-case-id="${expectedNext.id}"]`)).toBeVisible();
     await page.getByRole('button', { name: 'Next case' }).click();
     await expect(page.locator('.case-opening')).toBeVisible();
     await page.keyboard.press('Escape');

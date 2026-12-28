@@ -34,6 +34,8 @@ interface CaseSelectProps {
   cases: readonly CaseSummary[];
   /** The player followed a link to a case that does not exist. */
   badLink: boolean;
+  /** The case last opened during this session, so “Pick one for me” avoids handing it straight back. */
+  lastCaseId?: string | null;
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
@@ -42,6 +44,7 @@ interface CaseSelectProps {
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
   badLink,
+  lastCaseId,
   onShowSettings,
   onChooseCase,
   onOpenIntake,
@@ -58,10 +61,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     }
   }, [cases]);
 
-  const { tiles, completedIds, record, career, note } = useMemo(() => {
+  const { tiles, completedIds, lastScore, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
     const results = loadCaseResults();
     const caseTiles = cases.map((caseDef) => readTile(cases, caseDef, completed, results));
+    const latestCompletedId = completed.at(-1) ?? Object.keys(results).at(-1);
+    const latestScore = latestCompletedId ? results[latestCompletedId]?.score : undefined;
 
     const played = caseTiles.flatMap((t) => (t.result ? [t.result] : []));
     const sum = (pick: (r: (typeof played)[number]) => number) =>
@@ -73,6 +78,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     return {
       tiles: caseTiles,
       completedIds: completed,
+      lastScore: latestScore,
       career: readCareer(cases, results),
       note: latestNote(cases, results),
       record:
@@ -115,7 +121,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       <button
         type="button"
         className="btn-slate"
-        onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+        onClick={() =>
+          onChooseCase(
+            pickRandomCase(cases, {
+              completedIds,
+              excludeCaseId: lastCaseId,
+              lastScore,
+              inProgressIds: onDesk.map((t) => t.caseDef.id),
+            })
+          )
+        }
       >
         Pick one for me
       </button>
@@ -249,7 +264,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       <CaseDrawer
         id="quick"
         heading="Five-minute cases"
-        about="One day, two slots, a few files. Something is missing from every one of them."
+        about="One day, two slots, a few files. See whether the paperwork holds up."
         tiles={drawer.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />

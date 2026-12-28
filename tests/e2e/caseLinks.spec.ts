@@ -192,3 +192,62 @@ test('a link to a finished case shows its debrief, and a replay leaves the first
   await file(2);
   expect(await results()).toBe(first);
 });
+
+for (const width of [360, 1280]) {
+  test(`${width}px wide: Pick one for me and quick start stay neutral, respect one remaining case and completed drawers, and never reroll on refresh`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    // Quick start and drawer copy carry no universal promise of wrongdoing.
+    const bodyText = await page.locator('main').textContent();
+    expect(bodyText).not.toMatch(/Something is missing from every one|Find the gaps/i);
+    await expect(page.getByRole('button', { name: 'Start your first review' })).toBeVisible();
+
+    // Pick one for me chooses a folder and refreshing resumes that exact folder instead of rerolling.
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.keyboard.press('Escape');
+    await expect(brief(page)).toBeVisible();
+    await expect(page.locator('.brief__stamp figcaption')).toContainText('One piece is missing.');
+    await expect(page.locator('.brief__stamp figcaption')).not.toContainText('Find it.');
+    const firstPickedId = await page.evaluate(() => localStorage.getItem('papermint:active-case-id:v1'));
+    expect(firstPickedId).toBeTruthy();
+    await page.reload();
+    await expect(brief(page)).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('papermint:active-case-id:v1'))).toBe(firstPickedId);
+
+    // Going back to All cases and clicking Pick one for me avoids handing the same case straight back.
+    await page.getByRole('button', { name: 'All cases' }).click();
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.keyboard.press('Escape');
+    await expect(brief(page)).toBeVisible();
+    const secondPickedId = await page.evaluate(() => localStorage.getItem('papermint:active-case-id:v1'));
+    expect(secondPickedId).not.toBe(firstPickedId);
+
+    // One remaining unfinished case: Pick one for me selects that exact remaining case.
+    const lastCase = CASE_POOL.at(-1)!;
+    const allButLast = CASE_POOL.slice(0, -1).map((c) => c.id);
+    await page.evaluate((ids) => {
+      localStorage.removeItem('papermint:active-case-id:v1');
+      localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+    }, allButLast);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.keyboard.press('Escape');
+    await expect(brief(page)).toContainText(lastCase.briefLeadText);
+
+    // Completed drawer: Pick one for me still opens a case and avoids repeating the most recently completed case.
+    const allIds = CASE_POOL.map((c) => c.id);
+    await page.evaluate((ids) => {
+      localStorage.removeItem('papermint:active-case-id:v1');
+      localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
+    }, allIds);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.keyboard.press('Escape');
+    await expect(brief(page)).toBeVisible();
+    const replayId = await page.evaluate(() => localStorage.getItem('papermint:active-case-id:v1'));
+    expect(replayId).not.toBe(lastCase.id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

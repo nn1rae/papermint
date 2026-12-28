@@ -4,11 +4,17 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
+import { CaseSelect } from '../../src/components/CaseSelect';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
+import { EvidenceBoard } from '../../src/components/EvidenceBoard';
+import { InvestigationDesk } from '../../src/components/InvestigationDesk';
+import { OpeningCurtain } from '../../src/components/OpeningCurtain';
+import { folderColour } from '../../src/engine/caseSelector';
 import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { buildShareText, GAME_URL } from '../../src/engine/shareText';
+import { createInitialGameState } from '../../src/engine/storage';
 import { validateCase } from '../../src/engine/validator';
 
 describe('Playable case pool validation and pre-debrief neutrality', () => {
@@ -98,28 +104,105 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
   });
 
-  it('shares a result as the title, counts and link only, and no "0 of 0" for a clean supplier', () => {
+  it('shares a result in the same spoiler-free shape for both sound and faulty suppliers', () => {
     for (const caseDef of CASE_POOL) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
-      const total = solution.findings.length;
       for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
         const evaluation = evaluateCaseSubmission(caseDef, solution, [], {
           verdict,
           conditions: '',
           rationale: '',
           submittedAtSlot: 0,
-          scoringVersion: 4,
+          scoringVersion: 5,
         });
-        // The whole text is pinned, so nothing else from the case can get in.
-        expect(buildShareText(caseDef.title, evaluation).split('\n')).toEqual([
+        // Every case shares the exact same four lines so neither finding count nor absence spoils it.
+        const lines = buildShareText(caseDef.title, evaluation).split('\n');
+        expect(lines).toEqual([
           `PaperMint: ${caseDef.title}`,
           `Score: ${evaluation.normalizedScore} / 100`,
-          ...(total ? [`Problems caught: 0 of ${total}`] : []),
           'Wrong accusations: 0',
           GAME_URL,
         ]);
+        expect(lines.join('\n')).not.toMatch(/Problems caught:/i);
       }
     }
+  });
+
+  it('keeps drawer, welcome, opening, guidance, docs and structural metadata free of wrongdoing tells', () => {
+    const shortCases = CASE_POOL.filter((c) => c.isShort);
+    const fullCases = CASE_POOL.filter((c) => !c.isShort);
+    // Consistent clause counts within each drawer so clean suppliers cannot be spotted by length.
+    expect(new Set(shortCases.map((c) => (c.clauses ?? []).length)).size).toBe(1);
+    expect(new Set(fullCases.map((c) => (c.clauses ?? []).length)).size).toBe(1);
+
+    const firstShort = shortCases[0];
+    const drawerHtml = renderToStaticMarkup(
+      <CaseSelect
+        cases={PLAYABLE_CASES}
+        badLink={false}
+        onShowSettings={() => {}}
+        onChooseCase={() => {}}
+        onOpenIntake={() => {}}
+      />
+    );
+    const openingHtml = renderToStaticMarkup(
+      <OpeningCurtain
+        caseDef={firstShort}
+        folder={folderColour(PLAYABLE_CASES, firstShort)}
+        onShowSettings={() => {}}
+        onShowCases={() => {}}
+        onStartInvestigation={() => {}}
+      />
+    );
+    const deskHtml = renderToStaticMarkup(
+      <InvestigationDesk
+        caseDef={firstShort}
+        state={createInitialGameState(firstShort)}
+        tools={[]}
+        onOpenDocument={() => {}}
+        onRequestDocument={() => {}}
+        onReadEmail={() => {}}
+      />
+    );
+    const boardHtml = renderToStaticMarkup(
+      <EvidenceBoard
+        place={{}}
+        selection={[]}
+        onSelect={() => {}}
+        caseDef={firstShort}
+        pins={[]}
+        groups={[]}
+        connections={[]}
+        findings={[]}
+        isReadOnly={false}
+        onMovePin={() => {}}
+        onUpdatePinNote={() => {}}
+        onSetPinGroup={() => {}}
+        onRemovePin={() => {}}
+        onAddGroup={() => {}}
+        onUpdateGroup={() => {}}
+        onMoveGroupWithPins={() => {}}
+        onRemoveGroup={() => {}}
+        onToggleConnection={() => {}}
+        onUpdateConnectionLabel={() => {}}
+        onRemoveConnection={() => {}}
+        onJumpToSource={() => {}}
+        onDraftFindingFromPins={() => {}}
+      />
+    );
+    const indexHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    const readme = fs.readFileSync(path.join(process.cwd(), 'README.md'), 'utf8');
+
+    const forbidden =
+      /something is missing from every one|something is missing\.\s*(<br\s*\/?>\s*)?find it|find the gaps|can you find the lie|some of it is untrue/i;
+    for (const text of [drawerHtml, openingHtml, deskHtml, boardHtml, indexHtml, readme]) {
+      expect(text).not.toMatch(forbidden);
+    }
+    // Missing-piece motif and opening quick start remain intact.
+    expect(drawerHtml).toContain('Start your first review');
+    expect(drawerHtml).toContain(firstShort.title);
+    expect(openingHtml).toContain('cover-picture__hole');
+    expect(openingHtml).toContain('One piece is missing.');
   });
 
   it('validates all referenced IDs, independent evidence sources, and route with >=2 spare slots for every case', () => {

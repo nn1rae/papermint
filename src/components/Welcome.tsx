@@ -26,7 +26,7 @@ export const Welcome: React.FC<{
       </h2>
       <p>Every supplier says that it is safe. You check before your client signs.</p>
       <p>
-        <strong>Find the gaps · Rate the risk · Approve&nbsp;or&nbsp;reject</strong>
+        <strong>Check the claims · Weigh the risk · Approve&nbsp;or&nbsp;reject</strong>
       </p>
       <p className="welcome__first">
         Your first review, 5 minutes: <strong>{firstTitle}</strong>

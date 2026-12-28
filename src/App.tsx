@@ -1068,7 +1068,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                       id: `conn-${Date.now()}`,
                       fromPinId,
                       toPinId,
-                      label: 'These don’t agree',
+                      label: 'Compare these',
                     },
                   ],
                 };
@@ -1259,6 +1259,7 @@ const CaseDoor: React.FC<CaseRoomProps> = (props) => {
 /** The case list and everything around the open case, which downloads when it is chosen. */
 export const App: React.FC = () => {
   const [active, setActive] = useState<CaseSummary | null>(() => loadActiveCase(PLAYABLE_CASES));
+  const [lastCaseId, setLastCaseId] = useState<string | null>(() => loadActiveCase(PLAYABLE_CASES)?.id ?? null);
   const [caseDef, setCaseDef] = useState<CaseDefinition | null>(null);
   const [loadFailed, setLoadFailed] = useState<boolean>(false);
   /** Goes up each time a case is opened, so that its room starts afresh. */
@@ -1348,6 +1349,7 @@ export const App: React.FC = () => {
     setBadLink(false);
     // Before the download, so that a reload comes back to this case.
     saveActiveCaseId(next.id);
+    setLastCaseId(next.id);
     setActive(next);
     setVisit((n) => n + 1);
     window.scrollTo({ top: 0 });
@@ -1503,6 +1505,7 @@ export const App: React.FC = () => {
         <CaseSelect
           cases={PLAYABLE_CASES}
           badLink={badLink}
+          lastCaseId={lastCaseId}
           onShowSettings={() => setShowSettings(true)}
           onChooseCase={handleChooseCase}
           onOpenIntake={handleOpenIntake}

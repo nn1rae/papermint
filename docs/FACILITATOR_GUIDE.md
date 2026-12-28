@@ -52,4 +52,4 @@ The debrief appears after a player files. It shows what they caught, missed and 
 7. What would have changed your verdict?
 8. Which condition would you put in the contract, and how would you check that the supplier met it?
 9. How would you explain your decision to a manager with one minute to listen?
-10. Where could the same problem get past our own supplier checks?
+10. Where could a gap like this — or a false alarm — get past our own supplier checks?

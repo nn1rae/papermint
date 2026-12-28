@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { DESK_TOOLS, readCareer, readCareerStep } from '../../src/engine/career';
-import { pickNextCase, type CaseResult } from '../../src/engine/caseSelector';
+import {
+  caseNumber,
+  folderColour,
+  pickNextCase,
+  pickRandomCase,
+  publicSettingGroup,
+  type CaseResult,
+} from '../../src/engine/caseSelector';
+import type { CaseSummary } from '../../src/engine/caseSummary';
 import { listDates, searchFiles } from '../../src/engine/deskTools';
 import { explainMistake, INTAKE_RULES, makeFile, rulesAfter } from '../../src/engine/intake';
 import type { EvidenceDocument } from '../../src/engine/types';
@@ -18,22 +26,106 @@ const finished = (count: number) =>
   Object.fromEntries(PLAYABLE_CASES.slice(0, count).map((c) => [c.id, result]));
 
 describe('Next case and desk tools', () => {
-  it('offers the next unfinished case of the same length, then any other, then nothing', () => {
+  it('diversifies Next case by public length, setting, colour and drawer spread, and stays deterministic', () => {
     const short = PLAYABLE_CASES.filter((c) => c.isShort);
     const full = PLAYABLE_CASES.filter((c) => !c.isShort);
-    const ids = (list: typeof short) => list.map((c) => c.id);
-    expect(pickNextCase(PLAYABLE_CASES, short[0], [short[0].id, short[1].id])).toBe(short[2]);
-    expect(pickNextCase(PLAYABLE_CASES, short.at(-1)!, [short.at(-1)!.id])).toBe(short[0]);
+    const ids = (list: readonly CaseSummary[]) => list.map((c) => c.id);
+
+    // Deterministic on repeated calls (never rerolls on refresh).
+    const firstNext = pickNextCase(PLAYABLE_CASES, short[0], [short[0].id], 85);
+    expect(firstNext).not.toBeNull();
+    expect(pickNextCase(PLAYABLE_CASES, short[0], [short[0].id], 85)).toBe(firstNext);
+    // Stays on short cases during the starter ramp, avoids adjacent drawer march and same setting/colour.
+    expect(firstNext?.isShort).toBe(true);
+    expect(firstNext?.id).not.toBe(short[1].id);
+    expect(publicSettingGroup(firstNext!)).not.toBe(publicSettingGroup(short[0]));
+    expect(folderColour(PLAYABLE_CASES, firstNext!)).not.toBe(folderColour(PLAYABLE_CASES, short[0]));
+
+    // Walks every case in the pool exactly once, switching length after streaks once settled.
+    const completed: string[] = [];
+    const visited: CaseSummary[] = [];
+    let cur: CaseSummary | null = short[0];
+    while (cur) {
+      completed.push(cur.id);
+      visited.push(cur);
+      cur = pickNextCase(PLAYABLE_CASES, cur, completed, 85);
+    }
+    expect(visited).toHaveLength(PLAYABLE_CASES.length);
+    expect(new Set(visited.map((c) => c.id)).size).toBe(PLAYABLE_CASES.length);
+    // First three are short starters; the fourth introduces a full case.
+    expect(visited.slice(0, 3).every((c) => c.isShort)).toBe(true);
+    expect(visited[3].isShort).toBeFalsy();
+    // Never repeats the same public setting back-to-back while distinct settings remain early on.
+    for (let i = 1; i < 12; i++) {
+      expect(publicSettingGroup(visited[i])).not.toBe(publicSettingGroup(visited[i - 1]));
+    }
+
+    // Falls back to the other drawer when one drawer is exhausted, and returns null when all are done.
     expect(pickNextCase(PLAYABLE_CASES, short[3], ids(short))?.isShort).toBeFalsy();
-    expect(pickNextCase(PLAYABLE_CASES, full[0], ids([...PLAYABLE_CASES]))).toBeNull();
+    expect(pickNextCase(PLAYABLE_CASES, full[0], ids(PLAYABLE_CASES))).toBeNull();
   });
 
-  it('offers a short case after a full one that went badly', () => {
+  it('offers a short case after a full one that went badly, and never reads encoded data', () => {
     const short = PLAYABLE_CASES.filter((c) => c.isShort);
     const full = PLAYABLE_CASES.filter((c) => !c.isShort);
-    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 39)).toBe(short[0]);
-    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 40)).toBe(full[1]);
-    expect(pickNextCase(PLAYABLE_CASES, full[0], [full[0].id, ...short.map((c) => c.id)], 0)).toBe(full[1]);
+    const gentle = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 39);
+    const steady = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 40);
+    const noShortLeft = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id, ...short.map((c) => c.id)], 0);
+    expect(gentle?.isShort).toBe(true);
+    expect(steady?.isShort).toBeFalsy();
+    expect(steady?.id).not.toBe(full[0].id);
+    expect(noShortLeft?.isShort).toBeFalsy();
+    expect(noShortLeft?.id).not.toBe(full[0].id);
+
+    // Stripping all encoded aftermath data yields identical picks (no hidden verdicts consulted).
+    const stripped = PLAYABLE_CASES.map(({ encodedAftermath: _hidden, ...pub }) => pub);
+    expect(pickNextCase(stripped, stripped[0], [stripped[0].id], 80)?.id).toBe(
+      pickNextCase(PLAYABLE_CASES, PLAYABLE_CASES[0], [PLAYABLE_CASES[0].id], 80)?.id
+    );
+    expect(pickRandomCase(stripped, { completedIds: [stripped[0].id], rng: () => 0.42 }).id).toBe(
+      pickRandomCase(PLAYABLE_CASES, { completedIds: [PLAYABLE_CASES[0].id], rng: () => 0.42 }).id
+    );
+  });
+
+  it('handles small pools, one remaining case and completed drawers cleanly for both selectors', () => {
+    const [a, b, c] = [
+      { ...PLAYABLE_CASES[0], id: 'p-1', isShort: true, clientSector: 'Museum' },
+      { ...PLAYABLE_CASES[0], id: 'p-2', isShort: false, clientSector: 'Railways' },
+      { ...PLAYABLE_CASES[0], id: 'p-3', isShort: true, clientSector: 'Cheese making' },
+    ];
+    expect(pickNextCase([], a, [])).toBeNull();
+    expect(pickNextCase([a], a, [])).toBeNull();
+    expect(pickNextCase([a], a, [a.id])).toBeNull();
+    expect(pickNextCase([a, b], a, [a.id])).toBe(b);
+    expect(pickNextCase([a, b], a, [a.id, b.id])).toBeNull();
+    expect(pickRandomCase([a], { completedIds: [a.id], excludeCaseId: a.id })).toBe(a);
+    expect(pickRandomCase([a, b], { completedIds: [a.id] })).toBe(b);
+    expect(pickRandomCase([a, b], { completedIds: [a.id, b.id] })).toBe(a);
+
+    // One remaining case in the full pool is always returned regardless of score or length.
+    const last = PLAYABLE_CASES.at(-1)!;
+    const allButLast = PLAYABLE_CASES.slice(0, -1).map((x) => x.id);
+    expect(pickNextCase(PLAYABLE_CASES, PLAYABLE_CASES[0], allButLast, 0)).toBe(last);
+    expect(pickNextCase(PLAYABLE_CASES, PLAYABLE_CASES[0], allButLast, 100)).toBe(last);
+    expect(pickRandomCase(PLAYABLE_CASES, { completedIds: allButLast, rng: () => 0.5 })).toBe(last);
+
+    // Completed full pool: Next case returns null; Pick one for me avoids repeating the last played case.
+    const allIds = PLAYABLE_CASES.map((x) => x.id);
+    expect(pickNextCase(PLAYABLE_CASES, last, allIds, 100)).toBeNull();
+    for (const roll of [0, 0.3, 0.7, 0.99]) {
+      const picked = pickRandomCase(PLAYABLE_CASES, { completedIds: allIds, rng: () => roll });
+      expect(picked.id).not.toBe(last.id);
+    }
+
+    // Small 3-case pool diversifies away from recent length streak and setting.
+    expect(
+      pickRandomCase([a, b, c], {
+        completedIds: [a.id, c.id],
+        lastScore: 80,
+        rng: () => 0.5,
+      })
+    ).toBe(b);
+    expect(caseNumber([a, b, c], c)).toBe(1);
   });
 
   it('gives every tool once, with the promotion that brings it', () => {

@@ -867,14 +867,24 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(replay.id).toBe('case-beta');
   });
 
-  it('picks only short cases until three are finished', () => {
+  it('picks only short cases until three are finished, then diversifies by recent length, setting and score', () => {
     const short = CASE_POOL.filter((c) => c.isShort).map((c) => c.id);
-    const pick = (completedIds: string[], roll: number) =>
-      pickRandomCase(CASE_POOL, { completedIds, rng: () => roll });
+    const full = CASE_POOL.filter((c) => !c.isShort).map((c) => c.id);
+    const pick = (
+      completedIds: string[],
+      roll: number,
+      extra?: { lastScore?: number; inProgressIds?: string[] }
+    ) => pickRandomCase(CASE_POOL, { completedIds, rng: () => roll, ...extra });
     for (const roll of [0, 0.5, 0.99]) {
       expect(pick([], roll).isShort).toBe(true);
       expect(pick(short.slice(0, 2), roll).isShort).toBe(true);
     }
+    // After three short starters, Pick one for me switches to a full case.
     expect(pick(short.slice(0, 3), 0).isShort).toBeFalsy();
+    // After a difficult report (< 40), it prefers a gentler short case even after three completions.
+    expect(pick([...short.slice(0, 2), full[0]], 0.5, { lastScore: 30 }).isShort).toBe(true);
+    // Avoids already in-progress cases when untouched folders exist.
+    const untouchedPick = pick(short.slice(0, 3), 0, { inProgressIds: [full[0]] });
+    expect(untouchedPick.id).not.toBe(full[0]);
   });
 });

@@ -424,7 +424,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           <h3>Nothing is pinned yet</h3>
           <p>
             Open a file on the desk, or meet somebody, and select a line. It lands here as a card. Then
-            you can pull a string between two cards that do not agree.
+            you can pull a string between two cards to compare them.
           </p>
         </div>
       ) : viewMode === 'canvas' ? (

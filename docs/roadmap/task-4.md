@@ -4,8 +4,8 @@
 
 ## 4A — Remove the tells
 
-- [ ] Recount the current pool privately. At the original baseline 15 of 18 five-minute cases recommended the same verdict. Audit drawer copy, welcome, opening, guidance, empty states, stamps, share text and player-facing documentation. Remove universal promises of wrongdoing. Preserve the missing-piece motif, opening case and sense of mystery. Check reading order, accessibility text, folder colours, clause counts, recommendation patterns and file names for accidental hints.
-- [ ] Keep the existing quick start and easy access to any case. Diversify “Next case” and “Pick one for me” using public traits such as length, setting and recent play. Preserve the gentler route after a difficult report and the preference for unfinished cases. Do not use hidden verdicts to pick the next folder. Test small pools, one remaining case, direct links and a completed drawer. Never reroll a case just because the page refreshed.
+- [x] Recount the current pool privately. At the original baseline 15 of 18 five-minute cases recommended the same verdict. Audit drawer copy, welcome, opening, guidance, empty states, stamps, share text and player-facing documentation. Remove universal promises of wrongdoing. Preserve the missing-piece motif, opening case and sense of mystery. Check reading order, accessibility text, folder colours, clause counts, recommendation patterns and file names for accidental hints.
+- [x] Keep the existing quick start and easy access to any case. Diversify “Next case” and “Pick one for me” using public traits such as length, setting and recent play. Preserve the gentler route after a difficult report and the preference for unfinished cases. Do not use hidden verdicts to pick the next folder. Test small pools, one remaining case, direct links and a completed drawer. Never reroll a case just because the page refreshed.
 
 ## 4B — Eight new original investigations
 
