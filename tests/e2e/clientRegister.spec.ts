@@ -9,10 +9,7 @@ const [draft, fresh] = CASE_POOL.filter(c => {
   return review && !review.actions;
 });
 const review = decodeCaseSolution(draft.encodedSolution).aftermath!.review!;
-const other = CASE_POOL.find(c => {
-  const { aftermath } = decodeCaseSolution(c.encodedSolution);
-  return aftermath && !aftermath.review && c.clauses?.length;
-})!;
+const other = CASE_POOL.find(c => c !== draft && c !== fresh && c.clauses?.length)!;
 const active = CASE_POOL.find(c => !c.isShort && c !== draft && c !== fresh && c !== other)!;
 
 for (const width of [320, 1280]) {

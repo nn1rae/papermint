@@ -26,7 +26,7 @@ Tick each case individually at commit only after its content, routes and playtes
 | 2B.5 | [x] `short09` | [x] `case10` | [x] `short04` | [x] `case04` |
 | 2B.6 | [x] `short12` | [x] `case03` | [x] `short08` | [x] `case12` |
 | 2B.7 | [x] `short11` | [x] `realCase` | [x] `short17` | [x] `case02` |
-| 2B.8 | [ ] `short14` | [ ] `case11` | [ ] `short01` | [ ] `short03` |
+| 2B.8 | [x] `short14` | [x] `case11` | [x] `short01` | [x] `short03` |
 
 **What earns a tick**
 
