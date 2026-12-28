@@ -1,23 +1,58 @@
 # PaperMint improvements
 
-In a new chat, say **“Open GPTSUGGESTED.md and do task 1.”** Replace 1 with the task number you want. Each request means implement, test and commit that task locally. The five tasks share one branch. You can do them in any order.
+**Say “Continue working on task 2”.** Use the same sentence with 3, 4 or 5 when ready. No other prompt or chat history is needed. “Do task N” and “resume task N” mean the same thing.
 
-| Task | What to improve | Suggested share of effort | Status |
-| --- | --- | ---: | --- |
-| 1 | Make findings quicker to write | 35% | Done |
-| 2 | Let players verify what happened after their verdict | 25% | Done |
-| 3 | Explain the result on the first debrief screen | 20% | Open |
-| 4 | Make repeat play less predictable | 12% | Open |
-| 5 | Improve mobile and keyboard play | 8% | Open |
+Aim for a game where you can defend an unpopular decision, remember the person it affected and find out months later whether your advice held up. Keep the pleasure of discovering a small, damning detail among entirely respectable papers. Sometimes the supplier deserves the contract.
 
-## Instructions for every chat
+## Current plan
 
-1. Read the requested section, the handoff notes at the end and the current code. Work only on the requested task. The percentages indicate priorities, not token quotas.
-2. Run `git status --short --branch` and `git worktree list`. Work on **`codex/gpt-suggested`**, created from `main` at `f963506`. If necessary, switch to that existing branch with `git switch codex/gpt-suggested`. If it is already checked out elsewhere, use that worktree. Preserve unrelated work. If the branch is missing or switching would overwrite work, stop and explain the issue.
-3. Keep all five tasks on this branch. **Leave `main` untouched. Do not push, merge, deploy or open a pull request unless the user explicitly requests it.** A push to `main` deploys the game. After task 5 the user still decides when to merge.
-4. Preserve PaperMint’s British English, dry humour, engraved artwork and paper desk. Keep the game local and playable without an account. Preserve existing saves, first-run results, case links and scoring unless a task specifically calls for a change. Never expose solutions through labels, ordering, IDs, filters or pre-submission hints.
-5. Add regression coverage for the behaviour you change. Run `npm run lint`, `npm run build`, `npm test` and `npm run test:e2e` in that order. Some tests read the build output. Play the changed flow in a fresh local browser session. Record any checks you could not complete and why.
-6. Review the diff, update only the relevant status above and add a short dated handoff note below. Commit the requested work and this file together on `codex/gpt-suggested`. Stage specific files, excluding unrelated changes, local playtest notes, generated output and unencoded answers. Report the branch, commit, checks and any remaining issues. If the task is already done, verify the existing work before deciding whether anything remains.
+| Task | What the player gains | Priority share | Status | Resume at |
+| --- | --- | ---: | --- | --- |
+| 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2A · Two original reviews delivered in `3add386` |
+| 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
+| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
+| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
+
+This table and the checklists below supersede earlier definitions of completion. The original two-case Task 2 is **2.0** below. The percentages guide design priorities and never limit a task's scope. Work on the number requested, even if another row is unfinished.
+
+## Live checkpoint
+
+Keep one current entry per unfinished task that has been started. Replace stale details as work advances. The table, checked boxes and checkpoint must agree. Keep finished history at the end.
+
+### Active · Task 2 · 2026-12-28 · In progress
+
+- **Last verified** — `3add386` on `codex/gpt-suggested`, based on `699a8af`. Original pool of 34 cases, 33 with client emails, 2 with interactive reviews. No expanded batch started.
+- **Next action** — Start 2A. Trace delivery from `claimAftermath` through the inbox and debrief. Inspect the two existing reviews and the one case without an email. Write tests for a follow-up without an underlying finding and for reaching the last outstanding client after finishing the drawer.
+- **Work in flight** — None. No known blocker. Original test results are in the historical handoff. Run fresh checks on changed work.
+- **Remaining** — 2A, the 32 cases in 2B, 2C, 2D and final verification. Keep the two original reviews working throughout.
+
+## How to continue a task
+
+1. **Read this entire file first.** Run `git status --short --branch`, `git worktree list` and `git log -5 --oneline`. Work only on the existing **`codex/gpt-suggested`** branch. If checked out elsewhere, use that worktree. Otherwise switch with `git switch codex/gpt-suggested` if safe. Stop if the branch is missing or switching would overwrite changes. Preserve unrelated work. Leave `main` untouched. Do not push, merge, deploy or open a pull request. A push to `main` deploys the game.
+2. **Recover before restarting.** Read the requested row, its latest checkpoint, checklist and relevant handoffs. Inspect the actual implementation, tests, recent commits, `git diff`, `git diff --cached` and relevant untracked files. A previous run may have stopped mid-edit or just after a commit. Verify what exists, keep usable work, reconcile stale notes and resume at the first unmet requirement. Never discard a dirty tree or assume every change is yours. If a recorded commit was rebased, locate its equivalent by subject and content.
+3. **Work through the whole requested number.** Start with the next concrete action. Continue from one batch to the next without asking for routine approval or waiting for another prompt. A batch is a recovery point. Do not stop at a prototype, an arbitrary case count, a passing test or the first local commit. If a dependency is blocked, advance any independent work on the same task. Do not begin another numbered task.
+4. **Write progress here early and often.** Before the first edit to the game, record the active step and the next action. Update after each case, meaningful implementation step, test result or blocker, before a long test run and before any context or usage limit. Mark a running check as pending until you have its result. If cut off unexpectedly, the next AI should lose at most one small step. Keep the checkpoint on disk even when a change is too incomplete to commit. Never rely on a final message to save progress.
+5. **Keep recovery practical.** Record the date, task and step, last verified commit, specific files or case stems changed, what is saved but uncommitted, decisions and reasons, passing/failed/pending checks, the exact next action and any blocker. Record enough to reproduce a failure without private logs or plaintext answers. Use the checklist for durable counts. Commit coherent, tested batches locally with the updated file. Use the previous commit as the baseline and name the current batch by commit subject so no commit has to contain its own hash.
+6. **Finish honestly.** Use the completion rules below. If already marked Done, verify the current scope against the code and recorded checks before confirming it. If a gap remains, reopen the affected step. A missing test result, unfinished case or outstanding regression keeps the task open.
+
+### What to tell the user
+
+- **In progress** — If interrupted or genuinely blocked, save the checkpoint first. State what passed, what remains, the blocker if any and the next step. End with **“To resume, say ‘Continue working on task 2’.”** Substitute the current number. Do not suggest moving on.
+- **Done** — Only after every required box and the common checks pass, mark the row Done, retire the live entry, add a short dated handoff, and commit locally. Verify the commit and working tree. Summarise the change, tests, limitations, branch and commit. End with **“Task 2 is fully complete. You can move to Task 3. Say ‘Continue working on task 3’.”** Substitute the actual numbers. Then stop. After Task 5, say the roadmap is complete and ready for the user's review. Leave release decisions to the user.
+
+## Rules for all five tasks
+
+- Preserve British English, dry humour, engraved artwork, paper desk, tactility, sound choices and difficulty. Write people with jobs, loyalties and something to lose. Let the funniest line be an ordinary detail somebody thought worth recording. Keep distress and consequences credible.
+- Preserve published cases, original answers, scoring versions, links, first-run results, promotions, tools, souvenirs and saves. Keep the game local, playable without an account and free of external services. Never require a real-time wait, a daily visit or an optional activity to progress.
+- Keep solutions and outcome-specific content encoded using the existing codec. No answers in this file, fixtures committed in plaintext, CSS, ID names, order, filters, asset names, accessible labels, network requests or pre-submission hints. Inspect the built game as well as the source. Keep cases separately loaded. Measure any growth in the opening download and avoid shipping a whole second case library in the drawer.
+- Use existing components and engine rules where they fit. Protect slow devices, reduced motion and larger text. Add regression coverage with each change. Play the changed flow in a fresh browser on desktop and phone-sized layouts as you go. Try a plausible wrong decision as well as a good one.
+
+### Required before any task is Done
+
+1. Check every acceptance criterion in the requested section against working code and tests. Reconcile case counts with `case/index.ts`. Test old saves and backup round trips where state changes. Fix regressions and repeat affected checks.
+2. On the final implementation run **`npm run lint` → `npm run build` → `npm test` → `npm run test:e2e`** in order. Some tests read `dist/`. Run focused WebKit checks for changed browser flows. If ignored local worktrees or playtest logs break lint, run the same command on a clean copy of the exact project files including new work. Record both results. Do not weaken tests or ignore project errors. A check that could not run stays pending.
+3. Record browser engines, dimensions, inputs, any emulation, test counts and remaining warnings. Check `git diff --check`, review the changes and stage specific files only. Exclude build output, local notes, screenshots and unencoded answers. Review `git diff --cached --check` and the staged diff. Commit the task and this file together on `codex/gpt-suggested`. Confirm `git status --short --branch` and `git log -1 --oneline`. Leave unrelated changes intact.
 
 ## Task 1 — Make findings quicker to write
 
@@ -34,68 +69,128 @@ Full cases can offer 40 evidence strips for a single choice. The board already l
 
 **Start with** `src/components/EvidenceBoard.tsx`, `FindingPage.tsx`, `Tray.tsx`, `FindingsAndVerdict.tsx`, `src/App.tsx`, `tests/unit/findingForm.test.tsx` and `tests/e2e/savedProgress.spec.ts`.
 
-## Task 2 — Let players verify what happened after their verdict
+## Task 2 — Find out whether the advice held up
 
-**Goal** — Let the player experience the next part of supplier risk work. A supplier says it has fixed a problem. Can the client rely on that promise?
+**Goal** — Every original client has a reason to write again. A player can follow a decision from the first report to a real consequence, judge fresh evidence and see what the client did next. Keep a five-minute case a five-minute case. Follow-ups are optional.
 
-The existing aftermath emails already respond to verdicts and selected conditions. Build on that system. Start with **The Cat Is on the Payroll** and one full case with a suitable supplier and follow-up email. Deliver two complete, distinct examples.
+- [x] **2.0 · Original pilot.** `short18` and `case13` have playable evidence reviews. Preserve both, their first-run history and existing saved citations. Include them in the final audit.
 
-- Have a past client return with a short, optional remediation review. Refer to the player’s actual first-run advice and conditions. Give the client a credible reason to challenge that advice or ask for reassurance.
-- Supply a brief claim and fresh evidence the player can inspect. Include a convincing fix in one review and an incomplete fix in the other. Let the player decide whether to close the issue or ask for more work, and cite the evidence behind that decision.
-- Show the client’s response and explain what the evidence established. Make that decision visible later in the case history or inbox. If the original verdict or conditions make a review inappropriate, use a coherent alternative outcome without inventing an agreement.
-- Keep reviews optional and separate from the original score, salary and promotion. Preserve existing email delivery, avoid duplicate reviews on replay or reload, and include progress in save export and restore. Old saves with missing details must still load.
+### 2A — Give the player a way back to every client
 
-**Done when** — Play through the two reviews, test both decisions, and verify that changing the original advice changes the follow-up appropriately. Check returning later, dismissing, reopening, reloading and restoring a backup. A player who skips every review can still play all cases.
+- [ ] **2A.1 · Delivery.** Audit all 34 cases and their existing email routes. Preserve the existing email queue, midweek priority, read states and Later action. Ensure the last case and a career with no fresh cases left can still receive outstanding post without starting a replay. Keep news out of an unsubmitted investigation of that same case. Test rapid navigation, reload, two tabs and interrupted saves.
+- [ ] **2A.2 · Honest alternatives.** Support an email and a meaningful evidence question even when no original finding needs fixing. Today the validator expects a finding and matching clause for an aftermath. Add a distinct, validated route for follow-ups that need neither. Preserve the checks for existing finding-based emails. Never invent a fault, a contract after rejection, a selected condition, or an admission. Missing historical facts stay unknown. Free text can be quoted as the player's note, never interpreted as a signed term.
+- [ ] **2A.3 · Client history.** Make an outstanding risk register available from the existing inbox. Let players find a case, see what awaits their judgement, resume a draft, follow a request for more work and revisit the reply. Show original advice, recorded conditions, the client's claim, cited evidence, decision and subsequent correspondence together. Distinguish unread mail from unfinished work and a player's decision from what the client actually did. Keep the drawer, active case and next-case action easy to reach even with 34 clients. Use the same saved record in the inbox and debrief.
+- [ ] **2A.4 · Persistence and scale.** Keep stable identifiers for saved evidence. Preserve earlier review drafts, filed answers, first-run advice and prior letters after a replay, upgrade, backup or restore. A failed write must offer a retry without showing a false success. Keep skipped reviews available without reminders piling up. Demonstrate the path with both pilots before scaling the writing. Replace the test that expects exactly two reviews with coverage that grows with the pool and still checks both pilots.
 
-**Start with** `src/engine/aftermath.ts`, `caseSelector.ts`, `storage.ts`, `backup.ts`, `types.ts`, `src/components/AftermathEmail.tsx`, `CaseSelect.tsx`, `src/App.tsx` and `tests/unit/loops.test.ts`.
+### 2B — Give the other 32 clients individual stories
 
-## Task 3 — Explain the result on the first debrief screen
+Each stem below refers to `case/<stem>.ts`. Tick each case individually after its content, routes and playtest pass. Use the batch labels for handoffs and local commits. Change each completed cell from `[ ]` to `[x]` and keep going through all eight batches. The two pilots plus these 32 must cover exactly the 34 original cases.
 
-**Goal** — A player should understand the most important reason for their score before choosing “Next case”.
+| Batch | Case 1 | Case 2 | Case 3 | Case 4 |
+| --- | --- | --- | --- | --- |
+| 2B.1 | [ ] `short15` | [ ] `case15` | [ ] `short13` | [ ] `case14` |
+| 2B.2 | [ ] `short05` | [ ] `case06` | [ ] `short07` | [ ] `case09` |
+| 2B.3 | [ ] `short02` | [ ] `case05` | [ ] `short16` | [ ] `case07` |
+| 2B.4 | [ ] `short10` | [ ] `case16` | [ ] `short06` | [ ] `case08` |
+| 2B.5 | [ ] `short09` | [ ] `case10` | [ ] `short04` | [ ] `case04` |
+| 2B.6 | [ ] `short12` | [ ] `case03` | [ ] `short08` | [ ] `case12` |
+| 2B.7 | [ ] `short11` | [ ] `realCase` | [ ] `short17` | [ ] `case02` |
+| 2B.8 | [ ] `short14` | [ ] `case11` | [ ] `short01` | [ ] `short03` |
 
-In the opening playthrough, a correct finding and matching verdict earned 94/100. The explanation for the missing points was several sections below the score.
+**What earns a tick**
 
-- Put a short committee note beside or directly under the score, before the next-case action. Say what the player got right, what mattered most to the result and one practical lesson to carry into the next case.
-- Use the actual evaluation and existing explanations. Distinguish a missed issue from weak proof, a false alarm, a rating error, a missed condition or a verdict cap. Account for rounding and the difference between raw points and the displayed score.
-- Link the note to the relevant marked finding or verdict. Keep the complete breakdown, model answer, exports, career rewards and next-case action available.
-- Handle perfect reports, zero scores and sound suppliers naturally. Never invent a mistake or praise. Keep the summary short enough to read on a phone.
+1. Read the original brief, relevant documents, people, dates, promises, clauses and endings. Keep each existing ending coherent. Give the client a concrete decision with a deadline or cost. Bring back a voice, object or small detail that belongs to that case. If swapping supplier names would let the letter work in another case, rewrite it.
+2. Give every case at least one reachable, optional **interactive** follow-up. A letter alone is insufficient. Reflect approval, the actual conditions that covered or missed the problem, empty or unavailable terms and rejection as applicable. On routes where a review would be absurd, write a credible alternative outcome. A sound supplier may need assurance about a new change. A rejected supplier might leave a handover to verify. Never force a contract into existence.
+3. Supply a concise claim and fresh inspectable records with source, scope and chronology. Usually three are enough. Mix extracts, logs, witness accounts, registers, minutes and correspondence. Vary the reasoning across clients. Include convincing repairs, partial fixes, tests on the wrong population, reassuring totals, justified exceptions and misleading coincidences. Sometimes the oddest detail is harmless. Vary where the strongest evidence appears. Avoid a repeated giveaway word, a fixed answer pattern or a trick that depends on unavailable knowledge.
+4. Let players cite the decisive evidence and make a defensible choice. For repairs, close the issue or ask for more work. Use equally concrete actions for other questions. Explain the consequence of the decision **and** the strength of the citation. A good decision on weak evidence and an unhelpful decision based on a genuine observation deserve different replies. Allow more than one reasonable interpretation when the papers support it. No marks, salary changes, extra slots or required chores.
+5. Exercise every applicable first-run route in tests, including conflicting findings and clauses. Check every decision and citation combination, and play the review through the browser. Verify a changed first verdict or clause changes what the client says where relevant. Record only case stems and coverage here. Keep the answers encoded.
 
-**Done when** — Cover a perfect run, an omitted condition, a wrong rating, a false alarm, a capped score and a justified report with no findings. Verify the note matches the detailed marks and opens the right explanation. Existing scores must stay identical.
+### 2C — Let some decisions come back a second time
 
-**Start with** `src/components/DebriefScreen.tsx`, `CommitteeReview.tsx`, `src/engine/evaluator.ts`, `weakSpots.ts`, `tests/unit/debriefVerdict.test.tsx` and `tests/unit/cleanSupplier.test.tsx`.
+- [ ] Choose at least eight original cases, including at least three of each length, where a later development would change what the player understands. Record the chosen stems and progress here as you work. Keep the remaining stories satisfying in one exchange.
+- [ ] Let a later letter depend on what the player actually filed. Show the benefit of a sound closure, the cost of unnecessary delay, useful work prompted by a challenge and an occasional premature closure that comes back to haunt the client. Avoid turning caution into an automatic win. Make the difference observable when replaying the same scenario with the other response in an isolated test.
+- [ ] Deliver at a natural break after further play, with a way to see due post at the end of a career. Keep each thread finite, dismissible and recoverable. Never reward replay farming, require real days to pass or punish someone for leaving mail unopened. Verify delivery exactly once across reload, replay, multiple tabs and backup restore.
 
-## Task 4 — Make repeat play less predictable
+### 2D — Prove the whole career works
 
-**Goal** — Reward judgement, including the confidence to approve a sound supplier. Keep the correct verdict uncertain from case to case.
+- [ ] Audit all 34 original cases for unique, reachable interactive reviews, all appropriate alternative outcomes and eight or more later threads. Require automated coverage of the full registry so a missing review fails the tests. Preserve the original cases, evidence, answers, scoring and existing read history.
+- [ ] Play a mixed career with outstanding drafts, answered letters and unopened post. Also exercise a whole career that skips every review. Compare the same reports for score, salary, promotion, desk tools, souvenirs and availability of cases. Confirm no orphaned thread at the end. Restore a pre-review save, a pilot-era save and a current backup.
+- [ ] Review the writing across batches for repetition, implausible timing, unearned certainty and predictable answers. Check a full inbox and long evidence on a phone, laptop and keyboard. Complete the common final checks. **Task 2 ends here only after 2A–2D are complete.**
 
-At the planning baseline, 15 of 18 quick cases recommended approval with conditions. The drawer promises that something is missing in every case, even though the engine already supports a sound supplier.
+**Start with** `src/engine/aftermath.ts`, `caseSummary.ts`, `caseSelector.ts`, `validator.ts`, `types.ts`, `storage.ts`, `backup.ts`, `src/components/AftermathEmail.tsx`, `Remediation.tsx`, `CaseSelect.tsx`, `DebriefScreen.tsx`, `src/App.tsx`, `tests/unit/remediation.test.ts` and `tests/e2e/remediation.spec.ts`.
 
-- Review the current verdict mix before editing. Replace universal promises of wrongdoing with neutral copy throughout the drawer, opening and first-case guidance. Preserve the mystery and the missing-piece stamp motif.
-- Add a small pair of five-minute cases that broaden the mix. Give one a genuinely sound supplier with a suspicious detail that can be explained. Give the other a material problem that makes rejection defensible. Use fresh settings and original evidence. Make both look equally plausible from the drawer.
-- Keep the existing first review and all published case IDs and answers stable. Follow the current case authoring conventions in `README.md` and the local `LEVEL_AUTHORING_GUIDE.md` if present. Include the usual artwork, souvenirs, pair interaction, case links, debrief and appropriate client follow-up. Keep solutions encoded.
-- Check the route from a quick case into the next recommendation. Offer variety without revealing verdicts or establishing a predictable pattern. Preserve first-run career credit and existing unlocks.
+## Task 3 — A committee that explains its judgement and remembers yours
 
-**Done when** — Play both new cases from the drawer and direct links. Verify fair scoring for an empty report and for an unsupported accusation. Check that a player can reach the intended verdict from available evidence within the slot budget. Validate the entire pool and check that old saves still show the same history.
+**Goal** — Before choosing “Next case”, a player can explain why the committee gave that mark and what they would do differently. The opening playthrough earned 94/100 with the correct finding and verdict. Find the real reason in the evaluation. Never hard-code that example.
 
-**Start with** `case/index.ts`, `src/components/CaseSelect.tsx`, `OpeningCurtain.tsx`, `souvenirArt.tsx`, `src/engine/caseSelector.ts`, `friends.ts`, `validator.ts` and `tests/unit/domNeutrality.test.tsx`.
+### 3A — Make the first screen earn its place
 
-## Task 5 — Improve mobile and keyboard play
+- [ ] Put a short, specific committee note beside or directly below the score, before the next-case action. Aim for two or three sentences. Say what held up, what mattered most and one practical lesson, only where supported. Keep “Next case” prominent on a phone. Let the player open the exact marked finding, missed issue or verdict explanation and return without losing their place.
+- [ ] Derive reasons from the same evaluation that awarded the score. Distinguish missed issues, weak or incomplete proof, unsupported accusations, confidence stakes, likelihood, impact, control classification, arguable verdicts, missing or weak conditions, unsupported verdict credit and an applied cap. Recognise cost-free duplicates. Handle rounding, zero floors and older scoring versions. Where losses interact, explain the main reason without claiming an exact point recovery you cannot prove.
+- [ ] Preserve committee stamps and skip, full breakdown, model answer, exports, rewards and next case. Support a justified empty report, a perfect score, no correct findings, a zero score, a defensible alternative and a replay whose result differs from the first run. Never treat an unscored treatment plan or optional note as a lost mark.
 
-**Goal** — Complete an investigation comfortably with touch, keyboard alone or larger text. Fix the issues you reproduce and keep the existing visual style.
+### 3B — Give colleagues distinct memories
 
-- Test a small phone, a larger phone and a laptop. Suggested viewport sizes are 320 × 568, 390 × 844 and 1280 × 720. Try larger text, reduced motion and both light and dark settings.
-- Play a quick case from opening to debrief. In a full case, inspect a wide table or diagram, pin evidence, interview someone, present a pin, organise the board and edit a finding with a long list of choices. Include any new flows already implemented on this branch.
-- Fix clipped controls, obscured actions, accidental taps, hard-to-read text, unnecessary horizontal page scrolling and loss of position where observed. Keep wide documents readable inside their own scroll area.
-- Check visible focus, sensible tab order, dialog focus return, Escape, accessible names and feedback after pinning or filing. Ensure every essential drag or hover action has a touch and keyboard alternative.
+- [ ] Build on Selwyn, Noor and Wilbur and the existing career notes. Let one person speak when they have something relevant to add. Selwyn can ask what the report proves, Noor what the client can practically do, Wilbur what he once got wrong himself. Keep professional disagreement possible without contradicting the marks. Vary delivery and avoid showing the same lesson on three surfaces.
+- [ ] Use only the player's earlier first-run results to identify repeated habits. Require at least two comparable prior opportunities for a pattern and sufficient subsequent evidence for a claim of improvement. A report with no relevant issue supplies no evidence of improvement. Test sparse histories, changed case order, old saves and replays. Keep past feedback stable when later results arrive.
+- [ ] After relevant client post has actually arrived, offer an optional comparison of original advice, evidence and eventual outcome in case history. Make clear what was knowable at the time. A good decision can have an unlucky outcome. Never rescore with hindsight, reveal undelivered mail or confuse a replay with the first report.
 
-**Done when** — Finish the quick case by keyboard alone and with a phone-sized touch layout. Add regression tests for the most consequential fixes. Record browsers, sizes, input methods and limitations, distinguishing emulation from real-device testing.
+### 3C — Check the teaching against the marks
 
-**Start with** `tests/e2e/accessibility.spec.ts`, `hover.spec.ts`, `realCase.spec.ts`, `src/styles/`, `src/components/useCardDialog.ts` and `useScreenFocus.ts`.
+- [ ] Cover each scoring reason above, mixed causes, ties, the opening example and every supported scoring version with fixed regression examples. Compare the score before and after the change across the pool. Verify desktop and phone links, keyboard focus, optional detail and exports.
+- [ ] Play a sequence with a repeat mistake, improvement, an unrelated case and a replay. Check that the colleague's words remain true in each. Complete the common final checks.
+
+**Start with** `src/components/DebriefScreen.tsx`, `CommitteeReview.tsx`, `ColleagueQuote.tsx`, `src/engine/evaluator.ts`, `career.ts`, `weakSpots.ts`, `aftermath.ts`, `tests/unit/debriefVerdict.test.tsx` and `tests/unit/cleanSupplier.test.tsx`.
+
+## Task 4 — Make judgement matter on every playthrough
+
+**Goal** — Even an experienced analyst should need to read this week's evidence. A meticulous supplier can be sound. A personable one can be impossible to recommend. A worrying document can have an innocent explanation. Keep the most interesting decisions open to reasoned disagreement.
+
+### 4A — Remove the tells
+
+- [ ] Recount the current pool privately. At the original baseline 15 of 18 five-minute cases recommended the same verdict. Audit drawer copy, welcome, opening, guidance, empty states, stamps, share text and player-facing documentation. Remove universal promises of wrongdoing. Preserve the missing-piece motif, opening case and sense of mystery. Check reading order, accessibility text, folder colours, clause counts, recommendation patterns and file names for accidental hints.
+- [ ] Keep the existing quick start and easy access to any case. Diversify “Next case” and “Pick one for me” using public traits such as length, setting and recent play. Preserve the gentler route after a difficult report and the preference for unfinished cases. Do not use hidden verdicts to pick the next folder. Test small pools, one remaining case, direct links and a completed drawer. Never reroll a case just because the page refreshed.
+
+### 4B — Eight new original investigations
+
+Create six five-minute cases and two full cases in four independently playable pairs. Name each new stem in the checkpoint as soon as it is chosen. Check off each pair only when both cases have the full treatment below. Mix the outcomes across releases. Keep answers and the mapping between cases and outcomes out of this file.
+
+- [ ] **4B.1** — Two five-minute investigations. Establish the quality bar with one genuinely sound supplier and one where rejection is well supported. Make both equally plausible in the drawer.
+- [ ] **4B.2** — Two more five-minute investigations with different types of evidence and different human stakes.
+- [ ] **4B.3** — A final quick pair. Across the six, include at least three genuinely sound suppliers and at least two strong grounds for rejection in separate cases. Include a plausible accusation that fails when two sources are read together. Do not simply alternate the right answer.
+- [ ] **4B.4** — Two full investigations. Give each a different difficult trade-off involving the cost of delay, resilience, privacy, dependence on another firm or an expiring alternative. Make at least one defensible alternative verdict turn on a real trade-off. A condition must be specific, feasible and checkable. Preserve the value of interviews, spending slots wisely and knowing when to stop.
+
+**Every new case** needs an original setting, a memorable client, internally consistent dates and arithmetic, independent proof, believable distractions, a fair route within the slot budget, neutral IDs, encoded solutions, original engraved artwork, a souvenir and pair interaction, direct links, export, debrief and a bespoke interactive client return at the Task 2 standard. Follow `README.md` and `LEVEL_AUTHORING_GUIDE.md` if present. Read the current validator and examples first. If the guide assumes a fault in every case, follow the engine's sound-supplier rules. Preserve all published IDs, evidence, answers, previous pairings and earned career benefits. If Task 2 is unfinished, record the integration dependency and avoid a parallel email system.
+
+**Playtest every pair** from the drawer and through links. Solve from the available papers before checking the encoded answer where possible. Try a careful report, a plausible competing explanation, an empty report and an unsupported accusation. A sound supplier should reward justified restraint. Explain why a suspect detail is harmless in the debrief. Confirm that no file count, interface state or choice position betrays the answer.
+
+### 4C — Replays worth investigating
+
+- [ ] **4C.1 · Save model.** Offer an explicitly chosen fresh version after a first completion and keep an ordinary replay available. Original visits and existing case links retain the published case. Freeze the selected version when started. Preserve it with its drafts, pins, interviews, evidence links, scoring, export and restore. Keep old saves on the original. Continuing a saved game must never silently replace a different version. Preserve first-run career history and original client correspondence. No repeat salary, promotions, mail or souvenirs.
+- [ ] **4C.2 · First two versions.** Author one additional version each for a quick and a full case. Change a material fact and follow it through every relevant document, interview, response, feasible route and explanation. Let the player discover the difference through evidence. Avoid automatic number shuffles, hidden dice rolls and labels that imply which decision changed. Verify the design before adding more.
+- [ ] **4C.3 · Four further versions.** Reach six distinct cases with one additional version each, four quick and two full in total. Include versions where the best verdict changes and others where it stands for a different reason. Never train players to reverse the original verdict. Record completed stems here without identifying outcomes.
+- [ ] **4C.4 · Whole-pool audit.** Validate every original, new case and additional version. Check role and slot constraints, chronology, links, cached or interrupted loading, saved-version recovery and neutrality in the built UI. Verify 42 original investigations plus six separate replay versions against the current registry, accounting for any later additions. Test previously completed careers, the last folder, new content after promotion and existing souvenir pairs. Compare the quick-case mix with the baseline in aggregate. Complete the common checks.
+
+**Start with** `case/index.ts`, `case/all.ts`, `src/activeCase.ts`, `src/components/CaseSelect.tsx`, `OpeningCurtain.tsx`, `Welcome.tsx`, `souvenirArt.tsx`, `src/engine/caseSelector.ts`, `caseLink.ts`, `caseSummary.ts`, `friends.ts`, `validator.ts`, `tests/unit/domNeutrality.test.tsx` and `tests/e2e/caseLinks.spec.ts`.
+
+## Task 5 — Make the complete desk comfortable to use
+
+**Goal** — The player should struggle with the evidence. The controls should feel familiar after one case. Preserve the paper, light, sound and character of the room.
+
+- [ ] **5A · Baseline.** Reproduce problems before changing the interface. Check 320 × 568, 390 × 844 and 1280 × 720, Chrome and WebKit, touch, pointer, keyboard alone, larger text, reduced motion, low graphics, sound off and both light settings. Include rotation, zoom and a phone keyboard where available. Track failures by screen, input and size. Distinguish emulation from real hardware.
+- [ ] **5B · Investigation.** Finish a quick case by touch and again by keyboard alone. In a full case inspect a wide table and diagram, pin and unpin, request evidence, interview someone, present a pin, organise the board, make and edit two findings with a long proof list, choose conditions and file. Check slot costs, unsaved drafts, scroll position and focus after returning from each step.
+- [ ] **5C · Beyond the desk.** Follow committee feedback to the marked evidence, open a client email while working, dismiss it, resume a review from the register, cite evidence, file and revisit a reply. Test a full inbox, returning clients, a new investigation, a replay version, a case link, export and backup restore. Include any other player paths added on this branch. Check play without unlocking tools and again with a mature career.
+- [ ] **5D · Fix and verify.** Resolve clipped or obscured actions, accidental taps, lost position, unreadable text and unwanted horizontal page scrolling. Keep wide papers scrollable in their own area. Check contrast, visible focus, tab order, Escape, dialog focus return, names, status announcements and alternatives to drag and hover. Use short regression tests for the most consequential failures. Check input responsiveness and opening download size against the baseline. Preserve intentional animation and audio when enabled.
+- [ ] **5E · Final playthrough.** Play from a fresh profile and a restored older career. Check that a newcomer can discover how to pin, cite, file and leave a review for later without answer hints. If a genuine first-time player is available, record where they hesitated without coaching them. Label simulated checks honestly. Complete the common final checks, list remaining limitations and leave release to the user.
+
+**Start with** `tests/e2e/accessibility.spec.ts`, `hover.spec.ts`, `realCase.spec.ts`, `findings.spec.ts`, `remediation.spec.ts`, `savedProgress.spec.ts`, `src/styles/`, `src/components/useCardDialog.ts` and `useScreenFocus.ts`.
 
 ## Handoff notes
 
-Append one short entry per task with the date, task number, changes, checks and outstanding issues. Keep case solutions out of this log.
+Keep these historical entries. Append a brief dated note after each completed batch or task with scope, decisions, verification and outstanding issues. Use the live checkpoint for unfinished work. Keep this history short enough for the next AI to read in full.
 
 **2026-12-27 — Task 1 complete.** Both board views keep the writing controls in reach. Drafts show full quotes, offer source jumps and protect unfinished work. Searches and positions last for the session. With 26 pins, two selections and one click now start a finding without scrolling back or reopening list view for the next one. Verified two findings, an edit and a reload with distinct proof, a 40-pin board and a five-minute case at 320 × 568. Rebased onto `50c47ef`. Build, 118 unit tests, 157 Chrome tests and four focused WebKit runs passed. Lint passed excluding Git-ignored `.claude/` and `gameplay-test-logs-spoilers/`. Phones were emulated. No known regressions.
 
-**2026-12-28 — Task 2 complete.** Rebased onto `699a8af`. The payroll and gorilla emails now offer optional reviews based on first-run advice. Drafts, citations and replies survive backups and replays without affecting scores or career progression. Verified both decisions, changed conditions, dismissal, reopening, old saves and failed writes. Build, 126 unit tests, 159 Chrome tests and four focused WebKit runs passed. Checked 1280 × 720 and emulated 320 × 568 and 390 × 844 phones. Lint passed on a clean copy with one existing InterviewRoom warning. Ignored local worktrees and playtest logs still fail in-place lint. No known gameplay regressions.
+**2026-12-28 — Task 2.0 pilot complete under the original scope.** Rebased onto `699a8af`. The payroll and gorilla emails now offer optional reviews based on first-run advice. Drafts, citations and replies survive backups and replays without affecting scores or career progression. Verified both decisions, changed conditions, dismissal, reopening, old saves and failed writes. Build, 126 unit tests, 159 Chrome tests and four focused WebKit runs passed. Checked 1280 × 720 and emulated 320 × 568 and 390 × 844 phones. Lint passed on a clean copy with one existing InterviewRoom warning. Ignored local worktrees and playtest logs still fail in-place lint. No known gameplay regressions.
+
+**2026-12-28 — Roadmap expanded.** Task 1 remains complete. The original Task 2 handoff above covers 2.0 only. The expanded task resumes at 2A. Checked the registry, email coverage, scoring, career notes and current tests. Added the short-prompt workflow in `AGENTS.md`. Planning only, with no game changes.
