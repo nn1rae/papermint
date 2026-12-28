@@ -2471,6 +2471,7 @@ interface VoiceSampleSpeaker {
   id: string;
   name: string;
   role: string;
+  bio: string;
   look: Look;
 }
 
@@ -2478,31 +2479,36 @@ const VOICE_SPEAKERS: ReadonlyArray<VoiceSampleSpeaker> = [
   {
     id: 'person-01',
     name: 'Gareth Vance',
-    role: 'Commercial Director (older, suit)',
+    role: 'Commercial Director',
+    bio: 'Fifty-eight. Owns commercial bids and enterprise client relationships.',
     look: { skin: 2, hair: 'side', tone: 'grey', top: 'suit', colour: 'navy', lines: true },
   },
   {
     id: 'person-02',
     name: 'Nadia Osei',
-    role: 'Head of Engineering (sharp, brisk)',
+    role: 'Head of Engineering',
+    bio: 'Twenty-nine. Brisk, methodical, maintains the Slough WORM storage cluster.',
     look: { skin: 5, hair: 'bun', tone: 'black', top: 'blazer', colour: 'violet', specs: 'square' },
   },
   {
     id: 'person-03',
     name: 'Dr. Henrik Lind',
-    role: 'Chief Risk Officer (bearded, older)',
-    look: { skin: 1, hair: 'bald', tone: 'grey', top: 'cardigan', colour: 'brown', beard: 'full', face: 'square', lines: true },
+    role: 'Chief Risk Officer',
+    bio: 'Seventy-four. Retired regulatory auditor with forty years in financial oversight.',
+    look: { skin: 1, hair: 'bald', tone: 'white', top: 'cardigan', colour: 'brown', beard: 'full', face: 'square', lines: true },
   },
   {
     id: 'person-04',
-    name: 'Claire Mercer',
-    role: 'Compliance Counsel (warm, measured)',
-    look: { skin: 3, hair: 'bob', tone: 'auburn', top: 'coat', colour: 'green', extra: 'pearls' },
+    name: 'Araminta Dapplemere',
+    role: 'Owner',
+    bio: 'Seventy-one. Was a magician’s assistant and approves of people who hold still.',
+    look: { skin: 3, hair: 'bun', tone: 'white', top: 'blazer', colour: 'green', extra: 'pearls', lines: true },
   },
   {
     id: 'person-05',
     name: 'Tomás Silva',
-    role: 'Platform Operations (relaxed, dry)',
+    role: 'Platform Operations Technician',
+    bio: 'Twenty-six. Keeps the builds green and answers in short, dry sentences.',
     look: { skin: 4, hair: 'short', tone: 'black', top: 'shirt', colour: 'grey', face: 'long' },
   },
 ];
@@ -2549,13 +2555,13 @@ function buildVoiceLab(): void {
 
   const currentProfile = () => {
     const sp = VOICE_SPEAKERS[speakerIdx];
-    return deriveVoiceProfile(sp.id, sp.name, sp.look);
+    return deriveVoiceProfile(sp.id, sp.name, sp.look, { role: sp.role, bio: sp.bio });
   };
 
   const updateMeta = () => {
     const sp = VOICE_SPEAKERS[speakerIdx];
     const p = currentProfile();
-    metaEl.textContent = `${sp.name} · f0 ${p.f0Hz.toFixed(0)} Hz · tract ${p.tractScale.toFixed(2)}× · pace ${p.pace.toFixed(2)}× · breath ${(p.breathiness * 100).toFixed(0)}%`;
+    metaEl.textContent = `${sp.name} (${p.gender} · ${p.ageBand} · ${p.persona}) · f0 ${p.f0Hz.toFixed(0)} Hz · tract ${p.tractScale.toFixed(2)}× · pace ${p.pace.toFixed(2)}× · breath ${(p.breathiness * 100).toFixed(0)}% · gravel ${(p.roughness * 1000).toFixed(1)}`;
   };
 
   const inspectVoice = async (style: VoiceStyle) => {
@@ -2712,7 +2718,7 @@ function buildVoiceLab(): void {
       VOICE_SPEAKERS.map((sp, i) => ({
         atMs: i * 1400,
         play: (e: Engine) => {
-          const prof = deriveVoiceProfile(sp.id, sp.name, sp.look);
+          const prof = deriveVoiceProfile(sp.id, sp.name, sp.look, { role: sp.role, bio: sp.bio });
           e.playInterviewVoice({ profile: prof, style: activeStyle, text: ph.text });
         },
       }))

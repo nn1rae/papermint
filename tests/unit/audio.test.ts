@@ -600,6 +600,94 @@ describe('Interview voice synthesis (Brushed Paper & Wood)', () => {
     expect(peak).toBeLessThanOrEqual(0.89); // safely below -1 dBFS
   });
 
+  it('clearly separates male and female registers, age bands, and personas without cross-gender drift', async () => {
+    const { deriveVoiceProfile, deriveCaseVoiceProfiles, synthesizeVoicePhrase } = await import(
+      '../../src/engine/audio/voiceSynth'
+    );
+
+    const youngWoman = deriveVoiceProfile(
+      'p-yw',
+      'Juno Pockthorpe',
+      { skin: 2, hair: 'waves', tone: 'black', top: 'overalls', colour: 'blue', extra: 'neckerchief' },
+      { role: 'Field Engineer', bio: 'Twenty-seven. Names every camera.' }
+    );
+    const elderWoman = deriveVoiceProfile(
+      'p-ew',
+      'Winifred Tranmoor',
+      { skin: 1, hair: 'curls', tone: 'white', top: 'cardigan', colour: 'grey', lines: true },
+      { role: 'Volunteer Reader', bio: 'Eighty-four. Read four books a week at the loom.' }
+    );
+    const elderMan = deriveVoiceProfile(
+      'p-em',
+      'Barnaby Ellercott',
+      { skin: 2, hair: 'fringe', tone: 'white', top: 'waistcoat', colour: 'brown', beard: 'full', lines: true },
+      { role: 'Chief Editor', bio: 'Seventy-four. Has read the dictionary from A to V.' }
+    );
+    const youngMan = deriveVoiceProfile(
+      'p-ym',
+      'Joss Penderell',
+      { skin: 1, hair: 'short', tone: 'auburn', top: 'shirt', colour: 'blue' },
+      { role: 'Engineer', bio: 'Twenty-six. Learned to read from his great-aunt’s slips.' }
+    );
+
+    expect(youngWoman.gender).toBe('female');
+    expect(elderWoman.gender).toBe('female');
+    expect(elderMan.gender).toBe('male');
+    expect(youngMan.gender).toBe('male');
+
+    expect(youngWoman.ageBand).toBe('young');
+    expect(elderWoman.ageBand).toBe('elder');
+    expect(elderMan.ageBand).toBe('elder');
+    expect(youngMan.ageBand).toBe('young');
+
+    // Clear perceptual pitch & vocal-tract separation between genders
+    expect(elderWoman.f0Hz - youngMan.f0Hz).toBeGreaterThanOrEqual(40);
+    expect(elderWoman.tractScale).toBeGreaterThan(youngMan.tractScale + 0.14);
+
+    // Clear age differentiation within the same gender (older/elder = slower, rougher, breathier)
+    expect(elderWoman.pace).toBeLessThan(youngWoman.pace - 0.15);
+    expect(elderWoman.roughness).toBeGreaterThan(youngWoman.roughness * 3);
+    expect(elderWoman.breathiness).toBeGreaterThan(youngWoman.breathiness);
+    expect(elderMan.pace).toBeLessThan(youngMan.pace - 0.15);
+    expect(elderMan.roughness).toBeGreaterThan(youngMan.roughness * 3);
+
+    // Tenure phrase "Twenty years..." must not be misread as age 20
+    const shanthi = deriveVoiceProfile(
+      'p-sh',
+      'Shanthi Orpenwood',
+      { skin: 5, hair: 'bob', tone: 'black', top: 'blazer', colour: 'navy', lines: true },
+      { role: 'Standards and Compliance Lead', bio: 'Twenty years a magistrates’ clerk before television.' }
+    );
+    expect(shanthi.ageBand).toBe('older');
+
+    // 5 men + 2 women in one case must NEVER push any man into female pitch space
+    const bigCast = deriveCaseVoiceProfiles([
+      { id: 'm1', name: 'Lionel Wharrambe', look: { skin: 1, hair: 'crop', tone: 'white', top: 'jumper', colour: 'grey', beard: 'full', lines: true }, role: 'Cabbage Grower', bio: 'Eighty-four.' },
+      { id: 'm2', name: 'Wynford Scruttle', look: { skin: 2, hair: 'fringe', tone: 'grey', top: 'waistcoat', colour: 'brown', beard: 'moustache', lines: true }, role: 'Chief Weighman', bio: 'Seventy-two.' },
+      { id: 'm3', name: 'Hesketh Blaydock', look: { skin: 2, hair: 'bald', tone: 'white', top: 'overalls', colour: 'blue', beard: 'stubble', lines: true }, role: 'Marrow Grower', bio: 'Seventy-one.' },
+      { id: 'm4', name: 'Bharat Solanki-Finch', look: { skin: 4, hair: 'side', tone: 'grey', top: 'blazer', colour: 'navy', beard: 'moustache', lines: true }, role: 'Chief Judge', bio: 'Fifty-eight.' },
+      { id: 'm5', name: 'Ansel Brocklewood', look: { skin: 1, hair: 'side', tone: 'blond', top: 'jumper', colour: 'green', beard: 'full' }, role: 'Founder', bio: 'Thirty-nine.' },
+      { id: 'f1', name: 'Dot Mellingwood', look: { skin: 2, hair: 'curls', tone: 'white', top: 'cardigan', colour: 'pink', extra: 'flower', lines: true }, role: 'Marrow Grower', bio: 'Sixty-eight.' },
+      { id: 'f2', name: 'Juno Pockthorpe', look: { skin: 3, hair: 'waves', tone: 'black', top: 'overalls', colour: 'blue', extra: 'neckerchief' }, role: 'Field Engineer', bio: 'Twenty-seven.' },
+    ]);
+    const maleMax = Math.max(...['m1', 'm2', 'm3', 'm4', 'm5'].map((id) => bigCast.get(id)!.f0Hz));
+    const femMin = Math.min(...['f1', 'f2'].map((id) => bigCast.get(id)!.f0Hz));
+    expect(maleMax).toBeLessThanOrEqual(142);
+    expect(femMin).toBeGreaterThanOrEqual(184);
+
+    // Synthesized female audio must have a clearly higher spectral centroid (ZCR proxy) than male audio
+    const zcr = (buf: Float32Array) => {
+      let crossings = 0;
+      for (let i = 1; i < buf.length; i++) {
+        if ((buf[i - 1] >= 0 && buf[i] < 0) || (buf[i - 1] < 0 && buf[i] >= 0)) crossings++;
+      }
+      return crossings / buf.length;
+    };
+    const maleBuf = synthesizeVoicePhrase(48000, { profile: elderMan, text: 'We sign off on that quarterly.', seed: 99 });
+    const femaleBuf = synthesizeVoicePhrase(48000, { profile: youngWoman, text: 'We sign off on that quarterly.', seed: 99 });
+    expect(zcr(femaleBuf)).toBeGreaterThan(zcr(maleBuf) * 1.4);
+  });
+
   it('separates interviewees in the same case by at least 18 Hz even with identical looks', async () => {
     const { deriveCaseVoiceProfiles } = await import('../../src/engine/audio/voiceSynth');
     const look = { skin: 2, hair: 'short', tone: 'brown', top: 'suit', colour: 'navy' } as const;

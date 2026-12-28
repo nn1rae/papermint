@@ -75,8 +75,14 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const person = caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
   const caseVoices = useMemo(() => deriveCaseVoiceProfiles(caseDef.people), [caseDef.people]);
   const voiceProfile = useMemo(
-    () => caseVoices.get(person.id) ?? deriveVoiceProfile(person.id, person.name, person.look),
-    [caseVoices, person.id, person.name, person.look]
+    () =>
+      caseVoices.get(person.id) ??
+      deriveVoiceProfile(person.id, person.name, person.look, {
+        role: person.role,
+        bio: person.bio,
+        organisation: person.organisation,
+      }),
+    [caseVoices, person.id, person.name, person.look, person.role, person.bio, person.organisation]
   );
   const firstName = person.name.replace(/^(Dr|Miss) /, '').split(/[ ,]/)[0];
   const isBooked = state.unlockedPersonIds.includes(person.id);
