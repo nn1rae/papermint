@@ -4,13 +4,16 @@
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
-| 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
+| 3 | Understand the score and learn from past decisions | 15% | In progress | 3B |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
-## Live checkpoint · Ready for Task 3 · 2026-12-28
+## Live checkpoint · Task 3 (3A complete) · 2026-12-28
 
-**Task 2 is complete (2.0 and 2A–2D).** Next numbered task is Task 3 (`3A`), pending user confirmation. No blocker.
+**Batch:** 3A — Make the first screen earn its place. Previous revision `07ed80a`; current commit subject: “Explain debrief scores with a committee note and jump links (3A)”.
+**Decisions:** Enriched `evaluateCaseSubmission` with additive structured deduction/scoring fields (`CaughtDeductions`, `MisjudgedBreakdown`, `WrongAccusationResult.kind`, `EvaluationScoring`) without altering any score arithmetic, and derived the 2–3 sentence committee note plus direct jump targets in `src/engine/committeeNote.ts`. Placed the committee note beside the score on wide screens and directly below it on phones (above `Next case`), with focus-managed jump links to exact marked findings, missed issues and verdict explanations plus `← Back to score summary` / `Escape` return. Integrated the misaligned cap explanation into the committee note (preserving `data-testid="score-cap"`) and added a replay note when a replay differs from the recorded first run.
+**Verification:** Focused ESLint passed (0 errors, 0 warnings). `npm run build` passed (opening JS `430,488` bytes gzip, +7.2 KB, 34 separate case chunks, 0 plaintext leaks, existing large-chunk warning). `npm test` passed 190/190 across 21 files (6 new tests in `tests/unit/committeeNote.test.tsx`). Chrome E2E passed: `debriefNote.spec.ts` 3/3 (1280×720 desktop, 320×568 phone, 1280×800 replay), `accessibility.spec.ts` + `savedProgress.spec.ts` 16/16 (incl. reduced motion and emulated 390×844 touch), and 6 targeted debrief/clauses/copy/replay/career tests in `realCase.spec.ts` (360px/375px/1280px). WebKit (`WEBKIT=1`) `debriefNote.spec.ts` passed 6/6 across `webkit-desktop` and emulated `webkit-phone` (`iPhone 13`). Phones were emulated; no blockers.
+**Next action:** Resume Task 3 at `3B` (distinct colleague memories, repeat-habit detection and optional aftermath comparison in case history).
 
 ## Historical handoffs
 

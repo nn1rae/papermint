@@ -15,11 +15,44 @@ import type {
   VerdictChoice,
 } from './types';
 
+export interface CaughtDeductions {
+  /** Points below MAX_FINDING_POINTS because confidence was 'likely' or 'hunch'. */
+  confidence: number;
+  /** Points lost for 'It matters because' not matching (0 or 2). */
+  impactStatement: number;
+  /** Points lost for NIST CSF function mismatch (0 or 2). */
+  csfFunction: number;
+  /** Likelihood steps off (0 or 1 on a caught finding). */
+  likelihoodDistance: number;
+  /** Impact steps off (0 or 1 on a caught finding). */
+  impactDistance: number;
+  /** Total points lost for rating distance (0 or 1 on v1–v3; 0, 3 or 6 on v4+). */
+  ratingPoints: number;
+  /** Points attributable to likelihood alone (0 on v1–v3 when both ratings were off by 1). */
+  likelihoodPoints: number;
+  /** Points attributable to impact alone (0 on v1–v3 when both ratings were off by 1). */
+  impactPoints: number;
+}
+
 export interface CaughtFindingResult {
   solutionFinding: SolutionFinding;
   playerFinding: PlayerFinding;
   pointsAwarded: number;
   notes: string[];
+  deductions: CaughtDeductions;
+}
+
+export interface MisjudgedBreakdown {
+  claimMatch: boolean;
+  evidencePartMatch: boolean;
+  impactPartMatch: boolean;
+  matchedGroupCount: number;
+  likelihoodDistance: number;
+  impactDistance: number;
+  csfExact: boolean;
+  ratingCost: number;
+  creditBeforeConfidence: number;
+  confidenceCut: number;
 }
 
 export interface MisjudgedFindingResult {
@@ -27,6 +60,7 @@ export interface MisjudgedFindingResult {
   playerFinding: PlayerFinding;
   pointsAwarded: number;
   issues: string[];
+  breakdown: MisjudgedBreakdown;
 }
 
 export interface WrongAccusationResult {
@@ -34,12 +68,28 @@ export interface WrongAccusationResult {
   penaltyPoints: number;
   reason: string;
   matchedFalseAlarmTitle?: string;
+  matchedWorkingControlTitle?: string;
+  kind: 'false_alarm' | 'working_control' | 'unsupported';
 }
 
 /** A second finding about a problem that another finding already reported. Costs nothing. */
 export interface DuplicateFindingResult {
   solutionFinding: SolutionFinding;
   playerFinding: PlayerFinding;
+}
+
+export interface EvaluationScoring {
+  version: 1 | 2 | 3 | 4 | 5;
+  isClean: boolean;
+  rawPoints: number;
+  flooredAtZero: boolean;
+  uncappedScore: number;
+  baseVerdictPoints: number;
+  clauseDeduction: number;
+  strongClausesPicked?: number;
+  weakClausesPicked?: number;
+  missingClausesCount?: number;
+  unsupportedVerdictCut: number;
 }
 
 export interface DebriefEvaluation {
@@ -56,6 +106,7 @@ export interface DebriefEvaluation {
   missed: SolutionFinding[];
   wronglyAccused: WrongAccusationResult[];
   duplicates: DuplicateFindingResult[];
+  scoring: EvaluationScoring;
 }
 
 /**
@@ -258,23 +309,37 @@ export function evaluateCaseSubmission(
 
     if (isCaught) {
       let pts = stakesFor(pf).right;
+      const confidenceDeduction = MAX_FINDING_POINTS - pts;
+      let impactStatementDeduction = 0;
+      let csfFunctionDeduction = 0;
+      let ratingPoints = 0;
+      let likelihoodPoints = 0;
+      let impactPoints = 0;
       const notes: string[] = [];
       if (pts < MAX_FINDING_POINTS) {
         notes.push(`−${MAX_FINDING_POINTS - pts}: you said ${pf.confidence}. Only “certain” pays in full.`);
       }
       if (!cand.impactPartMatch) {
         pts -= 2;
+        impactStatementDeduction = 2;
         notes.push('−2: “It matters because” was not the best match for this problem.');
       }
       if (!csfExact) {
         pts -= 2;
+        csfFunctionDeduction = 2;
         notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`);
       }
       if (ratingCost > 0) {
         pts -= ratingCost;
+        ratingPoints = ratingCost;
+        likelihoodPoints = lDist * RATING_STEP_COST;
+        impactPoints = iDist * RATING_STEP_COST;
         notes.push(ratingNote);
       } else if (lDist === 1 || iDist === 1) {
         pts -= 1;
+        ratingPoints = 1;
+        if (lDist === 1 && iDist === 0) likelihoodPoints = 1;
+        if (iDist === 1 && lDist === 0) impactPoints = 1;
         notes.push(
           `−1: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}.`
         );
@@ -284,6 +349,16 @@ export function evaluateCaseSubmission(
         playerFinding: pf,
         pointsAwarded: pts,
         notes,
+        deductions: {
+          confidence: confidenceDeduction,
+          impactStatement: impactStatementDeduction,
+          csfFunction: csfFunctionDeduction,
+          likelihoodDistance: lDist,
+          impactDistance: iDist,
+          ratingPoints,
+          likelihoodPoints,
+          impactPoints,
+        },
       });
     } else {
       if (!csfExact) {
@@ -307,6 +382,18 @@ export function evaluateCaseSubmission(
         playerFinding: pf,
         pointsAwarded: pts,
         issues,
+        breakdown: {
+          claimMatch: cand.claimMatch,
+          evidencePartMatch: cand.evidencePartMatch,
+          impactPartMatch: cand.impactPartMatch,
+          matchedGroupCount: cand.matchedGroupCount,
+          likelihoodDistance: lDist,
+          impactDistance: iDist,
+          csfExact,
+          ratingCost,
+          creditBeforeConfidence: credit,
+          confidenceCut: Math.max(0, credit - pts),
+        },
       });
     }
   }
@@ -335,10 +422,13 @@ export function evaluateCaseSubmission(
     );
 
     let reason = 'What you pinned does not show that anything is wrong here.';
+    let kind: WrongAccusationResult['kind'] = 'unsupported';
     if (matchedAlarm) {
       reason = `False alarm (${matchedAlarm.title}): ${matchedAlarm.explanation}`;
+      kind = 'false_alarm';
     } else if (matchedControl) {
       reason = `Misread a working control (${matchedControl.title}): ${matchedControl.explanation}`;
+      kind = 'working_control';
     }
 
     wronglyAccused.push({
@@ -346,6 +436,8 @@ export function evaluateCaseSubmission(
       penaltyPoints: stakesFor(pf).wrong,
       reason,
       matchedFalseAlarmTitle: matchedAlarm?.title,
+      matchedWorkingControlTitle: !matchedAlarm ? matchedControl?.title : undefined,
+      kind,
     });
   }
 
@@ -366,6 +458,12 @@ export function evaluateCaseSubmission(
     verdictAlignment = 'misaligned';
   }
 
+  const baseVerdictPoints = verdictPoints;
+  let clauseDeduction = 0;
+  let strongClausesPicked: number | undefined;
+  let weakClausesPicked: number | undefined;
+  let missingClausesCount: number | undefined;
+
   // Reports filed before clauses were scored have no clauseIds and keep their points.
   // No clause can be strong when nothing needs fixing, so a clean supplier is not marked on them.
   // Where conditions are the wrong verdict there are no points left to lose.
@@ -378,16 +476,26 @@ export function evaluateCaseSubmission(
     const strong = solution.clauses?.filter(
       (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
     );
-    verdictPoints -= CLAUSE_STAKE * (MAX_CLAUSES - (strong?.length ?? 0));
+    const weak = solution.clauses?.filter(
+      (c) => !c.findingId && submission.clauseIds?.includes(c.clauseId)
+    );
+    strongClausesPicked = strong?.length ?? 0;
+    weakClausesPicked = weak?.length ?? 0;
+    missingClausesCount = Math.max(0, MAX_CLAUSES - submission.clauseIds.length);
+    clauseDeduction = CLAUSE_STAKE * (MAX_CLAUSES - strongClausesPicked);
+    verdictPoints -= clauseDeduction;
   }
 
   // Only award full verdict credit if backed by at least one caught or misjudged finding
+  let unsupportedVerdictCut = 0;
   if (
     !isClean &&
     caught.length === 0 &&
     misjudged.length === 0
   ) {
-    verdictPoints = Math.min(verdictPoints, 3);
+    const capped = Math.min(verdictPoints, 3);
+    unsupportedVerdictCut = Math.max(0, verdictPoints - capped);
+    verdictPoints = capped;
   }
 
   const rawPoints =
@@ -418,6 +526,19 @@ export function evaluateCaseSubmission(
     missed,
     wronglyAccused,
     duplicates,
+    scoring: {
+      version: version as 1 | 2 | 3 | 4 | 5,
+      isClean,
+      rawPoints,
+      flooredAtZero: rawPoints < 0,
+      uncappedScore,
+      baseVerdictPoints,
+      clauseDeduction,
+      strongClausesPicked,
+      weakClausesPicked,
+      missingClausesCount,
+      unsupportedVerdictCut,
+    },
   };
 }
 

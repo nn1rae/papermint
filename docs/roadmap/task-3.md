@@ -4,9 +4,9 @@
 
 ## 3A — Make the first screen earn its place
 
-- [ ] Put a short, specific committee note beside or directly below the score, before the next-case action. Aim for two or three sentences. Say what held up, what mattered most and one practical lesson, only where supported. Keep “Next case” prominent on a phone. Let the player open the exact marked finding, missed issue or verdict explanation and return without losing their place.
-- [ ] Derive reasons from the same evaluation that awarded the score. Distinguish missed issues, weak or incomplete proof, unsupported accusations, confidence stakes, likelihood, impact, control classification, arguable verdicts, missing or weak conditions, unsupported verdict credit and an applied cap. Recognise cost-free duplicates. Handle rounding, zero floors and older scoring versions. Where losses interact, explain the main reason without claiming an exact point recovery you cannot prove.
-- [ ] Preserve committee stamps and skip, full breakdown, model answer, exports, rewards and next case. Support a justified empty report, a perfect score, no correct findings, a zero score, a defensible alternative and a replay whose result differs from the first run. Never treat an unscored treatment plan or optional note as a lost mark.
+- [x] Put a short, specific committee note beside or directly below the score, before the next-case action. Aim for two or three sentences. Say what held up, what mattered most and one practical lesson, only where supported. Keep “Next case” prominent on a phone. Let the player open the exact marked finding, missed issue or verdict explanation and return without losing their place.
+- [x] Derive reasons from the same evaluation that awarded the score. Distinguish missed issues, weak or incomplete proof, unsupported accusations, confidence stakes, likelihood, impact, control classification, arguable verdicts, missing or weak conditions, unsupported verdict credit and an applied cap. Recognise cost-free duplicates. Handle rounding, zero floors and older scoring versions. Where losses interact, explain the main reason without claiming an exact point recovery you cannot prove.
+- [x] Preserve committee stamps and skip, full breakdown, model answer, exports, rewards and next case. Support a justified empty report, a perfect score, no correct findings, a zero score, a defensible alternative and a replay whose result differs from the first run. Never treat an unscored treatment plan or optional note as a lost mark.
 
 ## 3B — Give colleagues distinct memories
 

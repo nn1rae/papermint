@@ -8122,14 +8122,89 @@ body:has(dialog[open]) .uv-lamp {
   background-color: var(--sheet-paper-alt);
 }
 
+.cover__summary {
+  display: grid;
+  grid-template-columns: minmax(250px, auto) minmax(300px, 1fr);
+  gap: 16px 28px;
+  align-items: start;
+  order: -1;
+}
+
 /* The score counts up, then gets its stamp. */
 .debrief-score {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  order: -1;
   gap: 4px 14px;
   font-family: var(--font-serif);
+}
+
+.committee-note {
+  display: grid;
+  gap: 8px;
+  padding: 2px 0 2px 20px;
+  border-left: 3px solid var(--sheet-ink);
+  min-width: 0;
+}
+
+.committee-note--capped {
+  border-left-color: var(--wine);
+  border-left-width: 5px;
+}
+
+.committee-note__heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.committee-note__text {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.46;
+  max-width: 62ch;
+}
+
+.committee-note__replay {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.committee-note__jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.committee-note__jump {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1.5px solid var(--sheet-ink);
+  border-radius: 2px;
+  background: var(--sheet-paper-alt);
+  color: var(--sheet-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.committee-note__jump:hover {
+  background: var(--sheet-paper);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+
+.committee-note__jump:focus-visible {
+  outline: 2.5px solid var(--focus, var(--accent-text));
+  outline-offset: 2px;
 }
 
 .debrief-score__number {
@@ -8208,6 +8283,25 @@ body:has(dialog[open]) .uv-lamp {
   border-radius: 2px;
   box-shadow: var(--paper-shadow-lifted);
   overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+
+.marked.is-jump-target {
+  box-shadow: inset 5px 0 0 var(--accent-text), var(--paper-shadow-lifted);
+}
+
+.marked.is-jump-target:focus {
+  outline: 2.5px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.marked__return-bar {
+  margin-bottom: 10px;
+}
+
+.marked__return {
+  font-weight: 700;
+  color: var(--accent-text);
 }
 
 .marked__head {
@@ -8453,6 +8547,16 @@ body:has(dialog[open]) .uv-lamp {
   line-height: 1.5;
 }
 
+@media (max-width: 920px) {
+  .cover__summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .committee-note {
+    padding: 10px 0 2px 14px;
+  }
+}
+
 @media (max-width: 760px) {
   .after-work,
   .next-case__pair {
@@ -8463,13 +8567,41 @@ body:has(dialog[open]) .uv-lamp {
 @media (max-width: 700px) {
   .cover,
   .marked {
-    padding: 20px 16px 22px;
+    padding: 18px 16px 20px;
+  }
+  .cover {
+    gap: 11px;
+  }
+  .cover .cover__count {
+    font-size: 1.12rem;
+    margin-bottom: 4px;
+  }
+  .cover__verdicts {
+    margin-top: 12px;
+    padding-top: 10px;
+    gap: 6px 24px;
+  }
+  .cover__verdicts dd {
+    font-size: 1.12rem;
+  }
+  .cover__actions {
+    gap: 10px;
+  }
+  .cover__next {
+    flex: 1 1 160px;
   }
   .cover__papers {
     margin-left: 0;
   }
+  .debrief-score__number {
+    font-size: clamp(4.2rem, 15vw, 5.6rem);
+  }
   .debrief-score__stamp {
     margin-left: 4px;
+    padding: 9px 14px 7px;
+  }
+  .committee-note__text {
+    font-size: 1rem;
   }
   .marked__head {
     flex-direction: column;
@@ -8498,7 +8630,9 @@ body:has(dialog[open]) .uv-lamp {
   .cover__papers {
     row-gap: 0;
   }
-  .cover__papers .quiet-text-btn {
+  .cover__papers .quiet-text-btn,
+  .committee-note__jump,
+  .marked__return {
     min-height: 44px;
   }
 }
