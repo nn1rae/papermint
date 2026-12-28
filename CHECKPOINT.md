@@ -3,24 +3,25 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.4 · Next four reviews |
+| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2B.5 · Next four reviews |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint · Task 2 · 2026-12-28
 
-**Next batch — 2B.4 in full.** On `codex/gpt-suggested`, write, integrate and test `short10`, `case16`, `short06` and `case08` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
+**Next batch — 2B.5 in full.** On `codex/gpt-suggested`, write, integrate and test `short09`, `case10`, `short04` and `case04` together under the 2B criteria. Point `ROW` in `tests/e2e/clientReviews.spec.ts` at the new row. No blocker.
 
-**Review text loads on demand.** The opening JS is 406,772 bytes gzip, down from 466,335 and 3,051 above 2A. The drawer keeps each letter, its status and the client’s actions. The request, claim, evidence, replies and condition wording come from the case file when a letter opens. A failed download keeps the letter readable and offers a retry. New rows now add only their no-terms letter and actions to the opening download.
+**Review text loads on demand.** The opening JS is about 410,020 bytes gzip, 3,250 above 2B.3. The drawer keeps each letter, its status and the client’s actions. The request, claim, evidence, replies and condition wording come from the case file when a letter opens. A failed download keeps the letter readable and offers a retry. New rows now add only their no-terms letter and actions to the opening download.
 
-### Verified on `485d866` with “Load client reviews when a letter is opened”
+### Verified on `d3a887f` with “Give four clients a promise, a table, a stranger and a cask to judge”
 
-- 2.0, 2A and 2B.1 to 2B.3 complete. The pool is still 34 cases with 34 letters, and 14 are now interactive, both pilots included.
-- 2B.3 changed only case content and the browser row. Its four reviews use the client’s own actions and ask on all five routes. Original letters, findings, clauses and scoring are untouched.
-- Focused ESLint passed with the existing InterviewRoom warning. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 149 tests, including drawer and full letters agreeing on every route, and every citation and decision on every route and clause across the pool, and the built solution checks. A search of the build for phrases from the new reviews found none in plain text.
-- Chrome passed 43 tests, one of them a refused download and retry, across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every route, by emulated touch at 320 × 568 and keyboard at 1280 × 720. WebKit and the full Chrome suite were not run.
-- Outstanding work includes five 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
+- 2.0, 2A and 2B.1 to 2B.4 complete. The pool is still 34 cases with 34 letters, and 18 are now interactive, both pilots included.
+- 2B.4 changed only case content and the browser row. Its four reviews use the client’s own actions and ask on all five routes. Original letters, findings, clauses and scoring are untouched.
+- Focused ESLint passed. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 153 tests, including every citation and decision on every route and clause across the pool. A search of the build for phrases from the new reviews found none in plain text.
+- Chrome passed 43 tests across `clientReviews`, `remediation`, `clientRegister`, `delivery` and the mail tests in `realCase`. All four cases were played to a filed report and reviewed on every route, by emulated touch at 320 × 568 and keyboard at 1280 × 720. A surname in `short10` changed afterwards, so its four browser tests and the unit tests ran again and passed. WebKit and the full Chrome suite were not run.
+- `npx playwright test <specs> --fully-parallel --workers=4` runs the row’s browser checks in under two minutes.
+- Outstanding work includes four 2B rows, 2C, 2D and final verification. Keep both pilots in regression runs as the pool grows.
 
 ## Historical handoffs
 
