@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
-import { soundEngine, type ScheduledCue } from '../engine/audio';
+import { deriveCaseVoiceProfiles, deriveVoiceProfile, soundEngine, type ScheduledCue } from '../engine/audio';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
@@ -73,6 +73,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   }, [caseDef]);
 
   const person = caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
+  const caseVoices = useMemo(() => deriveCaseVoiceProfiles(caseDef.people), [caseDef.people]);
+  const voiceProfile = useMemo(
+    () => caseVoices.get(person.id) ?? deriveVoiceProfile(person.id, person.name, person.look),
+    [caseVoices, person.id, person.name, person.look]
+  );
   const firstName = person.name.replace(/^(Dr|Miss) /, '').split(/[ ,]/)[0];
   const isBooked = state.unlockedPersonIds.includes(person.id);
   const departure = getDeparture(caseDef, state, person.id);
@@ -126,6 +131,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const cancelReplyAudio = () => {
     for (const h of replyHandlesRef.current) h.cancel();
     replyHandlesRef.current = [];
+    soundEngine.stopInterviewVoice();
   };
   useEffect(() => {
     return () => {
@@ -165,23 +171,62 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
     );
   }, [onTable?.id]);
 
-  // Reply sounds after a paper is put on the table (synced to READ_MS / room-hush, cancelled on switch/leave).
-  const soundedReplyId = useRef<string | undefined>(undefined);
+  // Reply & voice sounds (synced to openingLine, question reply, READ_MS, or HUSH_MS; cancelled on switch/leave).
+  const soundedSpeechId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!isFresh || !lastEntry?.presentedPinId) return;
-    if (soundedReplyId.current === lastEntry.id) return;
-    soundedReplyId.current = lastEntry.id;
+    if (!isBooked || !isFresh) return;
+    const speechId = lastEntry ? lastEntry.id : `open:${person.id}`;
+    if (soundedSpeechId.current === speechId) return;
+    soundedSpeechId.current = speechId;
     cancelReplyAudio();
-    if (lastEntry.responsePinId) {
-      if (prefersReducedMotion()) soundEngine.playNewStatement();
+
+    const speak = (text: string) =>
+      soundEngine.playInterviewVoice({
+        profile: voiceProfile,
+        style: 'brushed-wood',
+        text,
+      });
+
+    // Opening line when a meeting is first booked (TypedText delayMs = 400).
+    if (!lastEntry) {
+      if (prefersReducedMotion()) {
+        speak(person.openingLine);
+        return;
+      }
+      replyHandlesRef.current.push(
+        soundEngine.schedule(400, () => speak(person.openingLine), {
+          label: 'InterviewRoom:voice-opening',
+        })
+      );
       return () => cancelReplyAudio();
     }
+
+    // Question reply (TypedText delayMs = 0).
+    if (!lastEntry.presentedPinId) {
+      speak(lastEntry.response);
+      return () => cancelReplyAudio();
+    }
+
+    // Paper on table that brings out a new pinnable statement (room-hush -> HUSH_MS).
+    if (lastEntry.responsePinId) {
+      if (prefersReducedMotion()) {
+        soundEngine.playNewStatement();
+        speak(lastEntry.response);
+      }
+      return () => cancelReplyAudio();
+    }
+
+    // Paper on table with normal reply (READ_MS reading pause).
     if (prefersReducedMotion()) {
       soundEngine.playNoteTaking();
+      speak(lastEntry.response);
       return;
     }
     replyHandlesRef.current.push(
-      soundEngine.schedule(READ_MS, () => soundEngine.playNoteTaking(), {
+      soundEngine.schedule(READ_MS, () => {
+        soundEngine.playNoteTaking();
+        speak(lastEntry.response);
+      }, {
         label: 'InterviewRoom:note-taking',
       })
     );
@@ -193,7 +238,18 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       );
     }
     return () => cancelReplyAudio();
-  }, [isFresh, lastEntry?.id, lastEntry?.presentedPinId, lastEntry?.responsePinId, state.hasTea]);
+  }, [
+    isBooked,
+    isFresh,
+    person.id,
+    person.openingLine,
+    voiceProfile,
+    lastEntry?.id,
+    lastEntry?.presentedPinId,
+    lastEntry?.responsePinId,
+    lastEntry?.response,
+    state.hasTea,
+  ]);
 
   // The papers leave with the last sip, and would take the player's place on the page with them.
   const sipsBefore = useRef({ id: person.id, sips });
@@ -235,6 +291,17 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 0,
                 () => soundEngine.playNewStatement(),
                 'InterviewRoom:room-hush'
+              ),
+              soundEngine.scheduleFromAnimationEvent(
+                e,
+                HUSH_MS,
+                () =>
+                  soundEngine.playInterviewVoice({
+                    profile: voiceProfile,
+                    style: 'brushed-wood',
+                    text: hush.response,
+                  }),
+                'InterviewRoom:voice-hush'
               )
             );
           }}

@@ -30,7 +30,22 @@ import {
   type SpeedContour,
 } from './audio/materials';
 import { dbToGain, VariantPicker, type Tier } from './audio/variation';
+import {
+  buildVoiceBuffer,
+  deriveCaseVoiceProfiles,
+  deriveVoiceProfile,
+  type VoiceProfile,
+  type VoiceStyle,
+  type VoiceUtteranceOptions,
+} from './audio/voiceSynth';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
+export {
+  deriveCaseVoiceProfiles,
+  deriveVoiceProfile,
+  type VoiceProfile,
+  type VoiceStyle,
+  type VoiceUtteranceOptions,
+};
 
 /** What a file feels like in the hand. */
 export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
@@ -488,6 +503,9 @@ class ProceduralSoundEngine {
   private readonly rainCache = new WeakMap<BaseAudioContext, Promise<AudioBuffer>>();
   private readonly thunderCache = new WeakMap<BaseAudioContext, Map<string, Promise<AudioBuffer>>>();
   private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
+  private activeInterviewVoice: VoiceHandle | null = null;
+  private interviewVoicesEnabled = true;
+  private voiceSeedSeq = 1;
   private pending: {
     ctx: BaseAudioContext;
     graph: AudioGraph;
@@ -1856,6 +1874,42 @@ class ProceduralSoundEngine {
 
   public playNoteTaking(): void {
     this.cue('note-taking', 3, (r) => this.schedulePenStrokes(r, 0, 1.35, 4));
+  }
+
+  public setInterviewVoices(enabled: boolean): void {
+    this.interviewVoicesEnabled = enabled;
+    if (!enabled) this.stopInterviewVoice();
+  }
+
+  public stopInterviewVoice(): void {
+    const prev = this.activeInterviewVoice;
+    this.activeInterviewVoice = null;
+    if (prev) prev.fadeOut(prev.ctx.currentTime, 0.028);
+  }
+
+  /**
+   * Plays a quiet, procedural non-lexical invented-voice murmur for an interviewee.
+   * Stops any previous interview voice cleanly so two people never talk over each other.
+   */
+  public playInterviewVoice(opts: VoiceUtteranceOptions & { gain?: number }): void {
+    if (!this.target && !this.interviewVoicesEnabled) return;
+    if (!this.target) this.stopInterviewVoice();
+    const seed = opts.seed ?? ((Date.now() & 0xffff) ^ (this.voiceSeedSeq++ * 2654435761));
+    this.playCue('interview-voice', { tier: 3, space: 'room' }, (r) => {
+      if (typeof r.ctx.createBuffer !== 'function' || typeof r.ctx.createBufferSource !== 'function') return;
+      const buf = buildVoiceBuffer(r.ctx, { ...opts, seed });
+      const src = r.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = r.voice.track(r.ctx.createGain());
+      g.gain.setValueAtTime(opts.gain ?? 0.92, r.now);
+      src.connect(g);
+      g.connect(r.voice.out);
+      const stopAt = r.now + buf.duration + 0.01;
+      r.voice.trackSource(src, r.now, stopAt);
+      src.start(r.now);
+      src.stop(stopAt);
+      if (!this.target) this.activeInterviewVoice = r.voice;
+    });
   }
 
   public playCardSlide(opening: boolean): void {

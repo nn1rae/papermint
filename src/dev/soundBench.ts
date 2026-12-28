@@ -1,5 +1,11 @@
-import { soundEngine, type SouvenirSound } from '../engine/audio';
+import {
+  deriveVoiceProfile,
+  soundEngine,
+  type SouvenirSound,
+  type VoiceStyle,
+} from '../engine/audio';
 import { materials } from '../engine/audio/materials';
+import type { Look } from '../engine/types';
 
 type PublicOf<T> = { [K in keyof T]: T[K] };
 type Engine = PublicOf<typeof soundEngine>;
@@ -1520,6 +1526,10 @@ class BenchAudioRig {
   }
 
   public playScene(scene: SceneDef): void {
+    this.playEvents(scene.events);
+  }
+
+  public playEvents(events: ReadonlyArray<{ atMs: number; play?: (engine: Engine) => void }>): void {
     this.stopAll();
     const { ctx, monitorIn } = this.ensureContext();
 
@@ -1530,7 +1540,7 @@ class BenchAudioRig {
 
     const bus = soundEngine.createBus(ctx, playGain);
     const base = ctx.currentTime + 0.02;
-    for (const ev of scene.events) {
+    for (const ev of events) {
       if (ev.play) {
         soundEngine.at(ctx, bus, base + ev.atMs / 1000, () => ev.play!(soundEngine));
       }
@@ -2457,6 +2467,274 @@ declare global {
   }
 }
 
+interface VoiceSampleSpeaker {
+  id: string;
+  name: string;
+  role: string;
+  look: Look;
+}
+
+const VOICE_SPEAKERS: ReadonlyArray<VoiceSampleSpeaker> = [
+  {
+    id: 'person-01',
+    name: 'Gareth Vance',
+    role: 'Commercial Director (older, suit)',
+    look: { skin: 2, hair: 'side', tone: 'grey', top: 'suit', colour: 'navy', lines: true },
+  },
+  {
+    id: 'person-02',
+    name: 'Nadia Osei',
+    role: 'Head of Engineering (sharp, brisk)',
+    look: { skin: 5, hair: 'bun', tone: 'black', top: 'blazer', colour: 'violet', specs: 'square' },
+  },
+  {
+    id: 'person-03',
+    name: 'Dr. Henrik Lind',
+    role: 'Chief Risk Officer (bearded, older)',
+    look: { skin: 1, hair: 'bald', tone: 'grey', top: 'cardigan', colour: 'brown', beard: 'full', face: 'square', lines: true },
+  },
+  {
+    id: 'person-04',
+    name: 'Claire Mercer',
+    role: 'Compliance Counsel (warm, measured)',
+    look: { skin: 3, hair: 'bob', tone: 'auburn', top: 'coat', colour: 'green', extra: 'pearls' },
+  },
+  {
+    id: 'person-05',
+    name: 'Tomás Silva',
+    role: 'Platform Operations (relaxed, dry)',
+    look: { skin: 4, hair: 'short', tone: 'black', top: 'shirt', colour: 'grey', face: 'long' },
+  },
+];
+
+const VOICE_PHRASES: ReadonlyArray<{ id: string; label: string; text: string }> = [
+  { id: 'short', label: 'Short reply', text: 'We sign off on that quarterly.' },
+  {
+    id: 'standard',
+    label: 'Normal answer',
+    text: 'Our platform was built specifically for regulated UK mutuals—ask away.',
+  },
+  {
+    id: 'question',
+    label: 'Questioning',
+    text: 'Are you certain that revision came from our legal folder?',
+  },
+];
+
+const VOICE_STYLES: ReadonlyArray<{ id: VoiceStyle; title: string; desc: string }> = [
+  {
+    id: 'brushed-wood',
+    title: 'Brushed Paper & Wood (shipped)',
+    desc: 'Softer tonal core with a subtle dry paper/air brush on each syllable — understated and blends cleanly with pen strokes.',
+  },
+];
+
+function buildVoiceLab(): void {
+  const speakersEl = document.getElementById('voice-speakers');
+  const phrasesEl = document.getElementById('voice-phrases');
+  const stylesEl = document.getElementById('voice-styles');
+  const metaEl = document.getElementById('voice-profile-meta');
+  if (!speakersEl || !phrasesEl || !stylesEl || !metaEl) return;
+
+  let speakerIdx = 0;
+  let phraseIdx = 1;
+  let activeStyle: VoiceStyle = 'brushed-wood';
+  let voiceTimers: number[] = [];
+
+  const clearVoiceTimers = () => {
+    for (const t of voiceTimers) window.clearTimeout(t);
+    voiceTimers = [];
+    rig.stopAll();
+  };
+
+  const currentProfile = () => {
+    const sp = VOICE_SPEAKERS[speakerIdx];
+    return deriveVoiceProfile(sp.id, sp.name, sp.look);
+  };
+
+  const updateMeta = () => {
+    const sp = VOICE_SPEAKERS[speakerIdx];
+    const p = currentProfile();
+    metaEl.textContent = `${sp.name} · f0 ${p.f0Hz.toFixed(0)} Hz · tract ${p.tractScale.toFixed(2)}× · pace ${p.pace.toFixed(2)}× · breath ${(p.breathiness * 100).toFixed(0)}%`;
+  };
+
+  const inspectVoice = async (style: VoiceStyle) => {
+    const sp = VOICE_SPEAKERS[speakerIdx];
+    const ph = VOICE_PHRASES[phraseIdx];
+    const prof = currentProfile();
+    const stInfo = VOICE_STYLES.find((s) => s.id === style)!;
+    const buffer = await renderOnce(1.6, (ctx, bus, offset) => {
+      soundEngine.at(ctx, bus, offset, () =>
+        soundEngine.playInterviewVoice({ profile: prof, style, text: ph.text, seed: 4201 })
+      );
+    });
+    const m = measureBuffer(buffer);
+    const titleEl = document.getElementById('insp-title');
+    const descEl = document.getElementById('insp-desc');
+    const rendersEl = document.getElementById('insp-renders');
+    const metricsEl = document.getElementById('insp-metrics');
+    if (titleEl) titleEl.textContent = `${stInfo.title} — ${sp.name}`;
+    if (descEl) descEl.textContent = `${stInfo.desc} · "${ph.text}"`;
+    if (rendersEl) {
+      rendersEl.textContent = 'Voice Lab';
+      rendersEl.className = 'status-pill ok';
+    }
+    const waveCanvas = document.getElementById('wave-canvas') as HTMLCanvasElement | null;
+    const specCanvas = document.getElementById('spec-canvas') as HTMLCanvasElement | null;
+    const waveMeta = document.getElementById('wave-meta');
+    const specMeta = document.getElementById('spec-meta');
+    if (waveCanvas) drawWaveform(waveCanvas, buffer);
+    if (specCanvas && specMeta) drawSpectrogram(specCanvas, buffer, specMeta);
+    if (waveMeta) waveMeta.textContent = `${(buffer.duration * 1000).toFixed(0)} ms · peak ${m.peakDbfs.toFixed(1)} dBFS`;
+    if (metricsEl) {
+      const cells = [
+        ['Peak', `${m.peakDbfs.toFixed(1)} dBFS`],
+        ['Loudness', `${m.loudnessDb.toFixed(1)} dB`],
+        ['1st Peak', `${m.firstPeakMs.toFixed(1)} ms`],
+        ['Decay', `${m.decayMs.toFixed(0)} ms`],
+        ['Centroid', `${Math.round(m.centroidHz)} Hz`],
+        ['< 200 Hz', `${m.below200Pct.toFixed(1)}%`],
+      ];
+      metricsEl.innerHTML = cells
+        .map(
+          ([k, v]) =>
+            `<div class="metric"><div class="metric-label">${k}</div><div class="metric-val">${v}</div></div>`
+        )
+        .join('');
+    }
+  };
+
+  const playVoice = (style: VoiceStyle) => {
+    clearVoiceTimers();
+    activeStyle = style;
+    renderStyles();
+    const prof = currentProfile();
+    const ph = VOICE_PHRASES[phraseIdx];
+    rig.playEvents([
+      { atMs: 0, play: (e) => e.playInterviewVoice({ profile: prof, style, text: ph.text }) },
+    ]);
+    void inspectVoice(style);
+  };
+
+  const renderSpeakers = () => {
+    speakersEl.innerHTML = '';
+    VOICE_SPEAKERS.forEach((sp, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = sp.name;
+      btn.title = sp.role;
+      if (i === speakerIdx) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        speakerIdx = i;
+        renderSpeakers();
+        updateMeta();
+        playVoice(activeStyle);
+      });
+      speakersEl.appendChild(btn);
+    });
+  };
+
+  const renderPhrases = () => {
+    phrasesEl.innerHTML = '';
+    VOICE_PHRASES.forEach((ph, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = ph.label;
+      btn.title = ph.text;
+      if (i === phraseIdx) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        phraseIdx = i;
+        renderPhrases();
+        playVoice(activeStyle);
+      });
+      phrasesEl.appendChild(btn);
+    });
+  };
+
+  const renderStyles = () => {
+    stylesEl.innerHTML = '';
+    VOICE_STYLES.forEach((st) => {
+      const card = document.createElement('div');
+      card.className = `voice-card${st.id === activeStyle ? ' active' : ''}`;
+      card.innerHTML = `
+        <div class="voice-card__head">
+          <span class="voice-card__title">${st.title}</span>
+        </div>
+        <div class="voice-card__desc">${st.desc}</div>
+        <div class="voice-card__actions">
+          <button type="button" data-play>▶ Play</button>
+          <button type="button" data-x3>×3 Variation</button>
+        </div>
+      `;
+      card.querySelector('[data-play]')?.addEventListener('click', () => playVoice(st.id));
+      card.querySelector('[data-x3]')?.addEventListener('click', () => {
+        clearVoiceTimers();
+        activeStyle = st.id;
+        renderStyles();
+        const prof = currentProfile();
+        const ph = VOICE_PHRASES[phraseIdx];
+        rig.playEvents([
+          { atMs: 0, play: (e) => e.playInterviewVoice({ profile: prof, style: st.id, text: ph.text }) },
+          { atMs: 1350, play: (e) => e.playInterviewVoice({ profile: prof, style: st.id, text: ph.text }) },
+          { atMs: 2700, play: (e) => e.playInterviewVoice({ profile: prof, style: st.id, text: ph.text }) },
+        ]);
+        void inspectVoice(st.id);
+      });
+      stylesEl.appendChild(card);
+    });
+  };
+
+  document.getElementById('btn-voice-scene-paper')?.addEventListener('click', () => {
+    clearVoiceTimers();
+    const prof = currentProfile();
+    const ph = VOICE_PHRASES[phraseIdx];
+    rig.playEvents([
+      { atMs: 0, play: (e) => e.playTablePaperLand() },
+      { atMs: 900, play: (e) => e.playInterviewVoice({ profile: prof, style: activeStyle, text: ph.text }) },
+      { atMs: 1150, play: (e) => e.playNoteTaking() },
+    ]);
+  });
+
+  document.getElementById('btn-voice-scene-hush')?.addEventListener('click', () => {
+    clearVoiceTimers();
+    const prof = currentProfile();
+    const ph = VOICE_PHRASES[phraseIdx];
+    rig.playEvents([
+      { atMs: 0, play: (e) => e.playNewStatement() },
+      { atMs: 280, play: (e) => e.playInterviewVoice({ profile: prof, style: activeStyle, text: ph.text }) },
+    ]);
+  });
+
+  document.getElementById('btn-voice-all-cast')?.addEventListener('click', () => {
+    clearVoiceTimers();
+    const ph = VOICE_PHRASES[phraseIdx];
+    rig.playEvents(
+      VOICE_SPEAKERS.map((sp, i) => ({
+        atMs: i * 1400,
+        play: (e: Engine) => {
+          const prof = deriveVoiceProfile(sp.id, sp.name, sp.look);
+          e.playInterviewVoice({ profile: prof, style: activeStyle, text: ph.text });
+        },
+      }))
+    );
+    VOICE_SPEAKERS.forEach((_sp, i) => {
+      voiceTimers.push(
+        window.setTimeout(() => {
+          speakerIdx = i;
+          renderSpeakers();
+          updateMeta();
+        }, i * 1400)
+      );
+    });
+  });
+
+  renderSpeakers();
+  renderPhrases();
+  renderStyles();
+  updateMeta();
+}
+
+buildVoiceLab();
 buildScenes();
 buildCueTables();
 wireControls();

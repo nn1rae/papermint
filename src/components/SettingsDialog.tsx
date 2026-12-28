@@ -72,7 +72,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   };
 
   const toggle = (
-    key: 'soundOn' | 'ambience' | 'reduceMotion' | 'largeText' | 'lowGraphics',
+    key: 'soundOn' | 'ambience' | 'interviewVoices' | 'reduceMotion' | 'largeText' | 'lowGraphics',
     label: string,
     hint: React.ReactNode,
     disabled = false
@@ -87,7 +87,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         type="checkbox"
         aria-describedby={`setting-${key}-hint`}
         disabled={disabled}
-        checked={settings[key]}
+        checked={key === 'interviewVoices' ? (settings.interviewVoices ?? true) : settings[key]}
         onChange={(e) => onChange({ [key]: e.target.checked })}
       />
     </div>
@@ -127,6 +127,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
             A quiet office behind the game: a{' '}
             <HiddenButton secret="radiator">radiator</HiddenButton>, passing rain and distant thunder.
           </>,
+          !settings.soundOn
+        )}
+        {toggle(
+          'interviewVoices',
+          'Interview voices',
+          'Quiet wooden murmurs when people speak in interviews.',
           !settings.soundOn
         )}
         <div className="settings-row">

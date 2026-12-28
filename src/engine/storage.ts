@@ -134,6 +134,8 @@ export interface Settings {
   volume: number;
   /** The quiet office in the background. */
   ambience: boolean;
+  /** Quiet invented voices when interviewees speak. Optional for backward compatibility. */
+  interviewVoices?: boolean;
   reduceMotion: boolean;
   largeText: boolean;
   /** Less to draw, for slow devices. */
@@ -147,6 +149,7 @@ export function loadSettings(): Settings {
     soundOn: true,
     volume: 1,
     ambience: true,
+    interviewVoices: true,
     reduceMotion: false,
     largeText: false,
     lowGraphics: false,

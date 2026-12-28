@@ -547,3 +547,91 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
     }
   });
 });
+
+describe('Interview voice synthesis (Brushed Paper & Wood)', () => {
+  it('derives distinct deterministic profiles per person and synthesizes finite, peak-safe audio', async () => {
+    const { deriveVoiceProfile, synthesizeVoicePhrase } = await import('../../src/engine/audio/voiceSynth');
+
+    const garethA = deriveVoiceProfile('person-01', 'Gareth Vance', {
+      skin: 2,
+      hair: 'side',
+      tone: 'grey',
+      top: 'suit',
+      colour: 'navy',
+      lines: true,
+    });
+    const garethB = deriveVoiceProfile('person-01', 'Gareth Vance', {
+      skin: 2,
+      hair: 'side',
+      tone: 'grey',
+      top: 'suit',
+      colour: 'navy',
+      lines: true,
+    });
+    const nadia = deriveVoiceProfile('person-02', 'Nadia Osei', {
+      skin: 5,
+      hair: 'bun',
+      tone: 'black',
+      top: 'blazer',
+      colour: 'violet',
+      specs: 'square',
+    });
+
+    expect(garethA).toEqual(garethB);
+    expect(garethA.f0Hz).not.toBe(nadia.f0Hz);
+
+    const samples = synthesizeVoicePhrase(48000, {
+      profile: garethA,
+      style: 'brushed-wood',
+      text: 'Our platform was built specifically for regulated UK mutuals—ask away.',
+      seed: 4201,
+    });
+
+    expect(samples.length).toBeGreaterThan(48000 * 0.4);
+    expect(samples.length).toBeLessThan(48000 * 1.6);
+
+    let peak = 0;
+    for (let i = 0; i < samples.length; i++) {
+      expect(Number.isFinite(samples[i])).toBe(true);
+      const a = Math.abs(samples[i]);
+      if (a > peak) peak = a;
+    }
+    expect(peak).toBeGreaterThan(0.05);
+    expect(peak).toBeLessThanOrEqual(0.89); // safely below -1 dBFS
+  });
+
+  it('separates interviewees in the same case by at least 18 Hz even with identical looks', async () => {
+    const { deriveCaseVoiceProfiles } = await import('../../src/engine/audio/voiceSynth');
+    const look = { skin: 2, hair: 'short', tone: 'brown', top: 'suit', colour: 'navy' } as const;
+    const cast = deriveCaseVoiceProfiles([
+      { id: 'p1', name: 'Alex One', look },
+      { id: 'p2', name: 'Alex Two', look },
+      { id: 'p3', name: 'Alex Three', look },
+      { id: 'p4', name: 'Alex Four', look },
+    ]);
+    const pitches = [...cast.values()].map((p) => p.f0Hz).sort((a, b) => a - b);
+    for (let i = 1; i < pitches.length; i++) {
+      expect(pitches[i] - pitches[i - 1]).toBeGreaterThanOrEqual(17.9);
+    }
+  });
+
+  it('routes playInterviewVoice through playCue on Tier 3 with room space and respects toggle', async () => {
+    const { soundEngine, deriveVoiceProfile } = await import('../../src/engine/audio');
+    const spy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    try {
+      const profile = deriveVoiceProfile('person-01', 'Gareth Vance');
+      soundEngine.setInterviewVoices(false);
+      soundEngine.playInterviewVoice({ profile, style: 'brushed-wood', text: 'Ask away.' });
+      expect(spy).toHaveBeenCalledTimes(0);
+
+      soundEngine.setInterviewVoices(true);
+      soundEngine.playInterviewVoice({ profile, style: 'brushed-wood', text: 'Ask away.' });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][0]).toBe('interview-voice');
+      expect(spy.mock.calls[0][1]).toEqual({ tier: 3, space: 'room' });
+    } finally {
+      soundEngine.setInterviewVoices(true);
+      spy.mockRestore();
+    }
+  });
+});

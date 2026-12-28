@@ -124,6 +124,7 @@ function applySettings(settings: Settings): void {
   soundEngine.setEnabled(settings.soundOn);
   soundEngine.setVolume(settings.volume);
   soundEngine.setAmbience(settings.ambience);
+  soundEngine.setInterviewVoices(settings.interviewVoices ?? true);
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
   document.documentElement.classList.toggle('large-text', settings.largeText);
   document.documentElement.classList.toggle('low-graphics', settings.lowGraphics);

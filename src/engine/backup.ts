@@ -177,6 +177,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
           soundOn: flag,
           volume: (v) => typeof v === 'number' && v >= 0 && v <= 1,
           ambience: flag,
+          interviewVoices: flag,
           reduceMotion: flag,
           largeText: flag,
           lowGraphics: flag,
