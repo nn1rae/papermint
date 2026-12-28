@@ -41,6 +41,16 @@ for (const width of [360, 1280]) {
     test.use({ viewport: { width, height: 800 }, reducedMotion: 'reduce', hasTouch: width === 360 });
 
     test('a completed drawer retries interrupted delivery without changing receipts', async ({ page }) => {
+      await page.addInitScript((key) => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+          if (name === key && sessionStorage.getItem('blockDelivery')) {
+            sessionStorage.setItem('deliveryAttempted', 'yes');
+            throw new DOMException('full', 'QuotaExceededError');
+          }
+          write.call(this, name, value);
+        };
+      }, CASE_RESULTS_STORAGE_KEY);
       await queueLetter(page);
       const opened = CASE_POOL.find((c) => c.id !== source.id && decodeCaseSolution(c.encodedSolution).aftermath)!;
       await page.evaluate(({ key, completed, ids, openedId, pendingId }) => {
@@ -55,16 +65,6 @@ for (const width of [360, 1280]) {
         key: CASE_RESULTS_STORAGE_KEY, completed: COMPLETED_CASES_STORAGE_KEY,
         ids: CASE_POOL.map((c) => c.id), openedId: opened.id, pendingId: source.id,
       });
-      await page.addInitScript((key) => {
-        const write = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (name, value) {
-          if (name === key && sessionStorage.getItem('blockDelivery')) {
-            sessionStorage.setItem('deliveryAttempted', 'yes');
-            throw new DOMException('full', 'QuotaExceededError');
-          }
-          write.call(this, name, value);
-        };
-      }, CASE_RESULTS_STORAGE_KEY);
       await page.reload();
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem('deliveryAttempted'))).toBe('yes');
       await expect(inbox(page)).toHaveCount(1);

@@ -2244,16 +2244,20 @@ test('the case list needs no case files, and opening a case downloads only that 
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
   await expect(page.locator('.souvenir-shelf').getByRole('listitem')).toHaveCount(CASE_POOL.length);
   await expect(page.locator('.inbox-list').getByRole('listitem')).toHaveCount(told.length);
+  await page.waitForLoadState('networkidle');
+  expect(files).toEqual([]);
+
+  // Opening a letter with a review fetches only that case's chunk on demand.
   await page.locator('.inbox-list').getByRole('button').last().click();
   const { approve } = decodeCaseSolution(told[0].encodedSolution).aftermath!;
   await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
-  expect(files).toEqual([]);
+  expect(files).toEqual(['case15']);
 
   await page.locator(`[data-case-id="${CASE_02_ID}"]`).click();
   await expect(page.locator('.brief__words')).toBeVisible();
-  expect(files).toEqual(['case02']);
+  expect(files).toEqual(['case15', 'case02']);
 });
 
 test('a case that does not load can be left or tried again, and a reload resumes it', async ({ page }) => {

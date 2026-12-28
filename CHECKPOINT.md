@@ -3,25 +3,14 @@
 | Task | What the player gains | Priority share | Status | Resume at |
 | --- | --- | ---: | --- | --- |
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
-| 2 | Follow clients through a career and verify the consequences | 30% | In progress | 2D · Whole-career verification and audit |
+| 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Open | 3A |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Open | 4A |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
-## Live checkpoint · Task 2 · 2026-12-28
+## Live checkpoint · Ready for Task 3 · 2026-12-28
 
-**Next batch — 2D (prove the whole career works).** On `codex/gpt-suggested`, audit all 34 original cases for unique reachable interactive reviews, alternative outcomes and 8+ later threads, add full-registry automated coverage, play mixed and skip-all careers, check pre-review/pilot/current save restores, audit writing and phone/laptop/keyboard layouts, and run final Task 2 verification. No blocker.
-
-**Eight follow-on threads complete (4 full, 4 short).** Opening JS is 423,316 bytes gzip (+674 above 2C Batch 1; only follow-on subjects sit in the drawer summary while full bodies load on demand from case chunks).
-
-### Verified on `193aae2` with “Add second four follow-on threads to complete 2C”
-
-- 2.0, 2A, 2B.1–2B.8 and 2C complete: 8 second-exchange threads total — Batch 1 (`case13`, `short18`, `realCase`, `short15`) and Batch 2 (`case04`, `case12`, `short01`, `short06`) — 4 full and 4 short, spanning standard `aftermath.review`, `+rejectQ` reviews with custom actions, and `enquiry.question`.
-- Balanced outcomes across all eight threads so caution is not an automatic win: sound closure rewarded and cost of unnecessary delay/caution (`case04`, `case12`, `short18`, `short15` approve/conditions), alongside useful challenge and premature closure coming back to haunt (`case13`, `realCase`, `short01`, `short06`, `short15` reject). Original letters, findings, clauses and scoring are untouched.
-- Expanded `tests/unit/remediation.test.ts` (asserting ≥ 8 threads, ≥ 3 of each length, unique subjects, and all verdict routes including `reject` for `+rejectQ` threads) and `tests/e2e/followUps.spec.ts` (all 8 threads for `close` vs `more`, plus end-of-career filing on `reject` route).
-- Focused ESLint passed with 0 errors across all 6 changed files. `npm run build` passed with the existing large chunk warning. `npx vitest run` passed 181 tests across 20 files. A search of `dist/assets` for phrases from the four new follow-on letters found none in plain text.
-- Chrome passed 42 targeted tests across `followUps`, `remediation`, `delivery`, `clientRegister`, `clientReviews` and `realCase` mail specs plus all 11 tests in `remediation.spec.ts` (both pilots), at emulated touch `320 × 568` / `360 × 800` and keyboard `1280 × 720` / `1280 × 800`. WebKit and the full Chrome suite were not run.
-- Outstanding work: 2D and final Task 2 verification. Keep both pilots in regression runs.
+**Task 2 is complete (2.0 and 2A–2D).** Next numbered task is Task 3 (`3A`), pending user confirmation. No blocker.
 
 ## Historical handoffs
 
@@ -34,3 +23,5 @@
 **2026-12-28 — Short sessions.** One prompt now covers one small batch. Resume Task 2 at 2A.1a. Keep the same completion criteria across model switches.
 
 **2026-12-28 — Feature batches.** The short-session policy above is retired. A continuation now covers a feature, a row of four cases or the equivalent in the shared rules. The next section is 2A.2.
+
+**2026-12-28 — Task 2 complete (2A–2D).** Verified from `bd9578b` with “Complete Task 2 whole-career verification and audit (2D)”. All 34 original cases (18 short, 16 full) have unique, validated, reachable interactive reviews (`aftermath.review`, `+rejectQ` or `enquiry.question`), honest alternative outcomes and 8 second-exchange threads (`case13`, `short18`, `realCase`, `short15`, `case04`, `case12`, `short01`, `short06`). Confirmed 0 diffs against `main` in original briefs, documents, clauses, scoring, career rules and original endings; audited writing balance (17 close / 18 more across 35 questions; decisive records balanced A/B/C; 0 US spellings; plausible chronology). Added full-registry enforcement, mixed vs skip-all career equivalence (score, salary, Managing Partner promotion, tools, souvenirs, case availability, zero orphaned threads), pre-review/pilot/current save restores and full-inbox/long-evidence coverage (`tests/unit/remediation.test.ts`, `tests/e2e/wholeCareer.spec.ts`); updated lazy-chunk assertion in `tests/e2e/realCase.spec.ts` and WebKit `addInitScript` order in `tests/e2e/delivery.spec.ts`. Final checks on the frozen revision: in-place `npm run lint` fails only on ignored `.claude/` worktrees and playtest logs; clean-copy `npm run lint` passed (0 errors, 1 existing `InterviewRoom.tsx:241` warning); `npm run build` passed (opening JS `423,298` bytes gzip, 34 separate case chunks, 0 plaintext leaks, existing large-chunk warning); `npm test` passed 184/184 across 20 files; full Chrome `npm run test:e2e` passed 203/204 with 1 untouched phone scroll test (`realCase.spec.ts:536`) hitting a Chromium `0.99999976` subpixel ratio flake that passed 3/3 on immediate rerun; focused WebKit (`wholeCareer`, `followUps`, `remediation`, `clientRegister`, `delivery`) passed 58/58 across `webkit-desktop` and emulated `webkit-phone` (`iPhone 13`). Checked emulated touch `320 × 568` / `360 × 800` and keyboard `1280 × 720` / `1280 × 800`. No known regressions.

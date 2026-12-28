@@ -46,8 +46,8 @@ Tick each case individually at commit only after its content, routes and playtes
 
 ## 2D — Prove the whole career works
 
-- [ ] Audit all 34 original cases for unique, reachable interactive reviews, all appropriate alternative outcomes and eight or more later threads. Require automated coverage of the full registry so a missing review fails the tests. Preserve the original cases, evidence, answers, scoring and existing read history.
-- [ ] Play a mixed career with outstanding drafts, answered letters and unopened post. Also exercise a whole career that skips every review. Compare the same reports for score, salary, promotion, desk tools, souvenirs and availability of cases. Confirm no orphaned thread at the end. Restore a pre-review save, a pilot-era save and a current backup.
-- [ ] Review the writing across batches for repetition, implausible timing, unearned certainty and predictable answers. Check a full inbox and long evidence on a phone, laptop and keyboard. Complete the common final checks. **Task 2 ends here only after 2A–2D are complete.**
+- [x] Audit all 34 original cases for unique, reachable interactive reviews, all appropriate alternative outcomes and eight or more later threads. Require automated coverage of the full registry so a missing review fails the tests. Preserve the original cases, evidence, answers, scoring and existing read history.
+- [x] Play a mixed career with outstanding drafts, answered letters and unopened post. Also exercise a whole career that skips every review. Compare the same reports for score, salary, promotion, desk tools, souvenirs and availability of cases. Confirm no orphaned thread at the end. Restore a pre-review save, a pilot-era save and a current backup.
+- [x] Review the writing across batches for repetition, implausible timing, unearned certainty and predictable answers. Check a full inbox and long evidence on a phone, laptop and keyboard. Complete the common final checks. **Task 2 ends here only after 2A–2D are complete.**
 
 **Start with** `src/engine/aftermath.ts`, `caseSummary.ts`, `caseSelector.ts`, `validator.ts`, `types.ts`, `storage.ts`, `backup.ts`, `src/components/AftermathEmail.tsx`, `Remediation.tsx`, `CaseSelect.tsx`, `DebriefScreen.tsx`, `src/App.tsx`, `tests/unit/remediation.test.ts` and `tests/e2e/remediation.spec.ts`.
