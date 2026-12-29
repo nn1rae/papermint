@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
-import { prefersReducedMotion } from '../engine/motion';
+import { prefersLowGraphics, prefersReducedMotion } from '../engine/motion';
 
 export type BurstKind = 'pin' | 'leaf' | 'tea' | 'spark';
 export type ChipTone = 'mint' | 'amber' | 'white';
@@ -90,13 +90,14 @@ export const ReactiveWorldLayer: React.FC = () => {
       Math.round(window.innerWidth * 0.88),
       Math.round(window.scrollY + window.innerHeight * 0.62)
     );
-    // With reduced motion the lamp stays where it stands.
-    if (prefersReducedMotion()) return;
-
+    // The in-game setting remounts the lamp. The system setting can change between moves.
+    if (document.documentElement.classList.contains('reduce-motion')) return;
+    const systemMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     // A mouse stays still when the page scrolls under it. A finger moves with the page.
     let mouse: { x: number; y: number } | null = null;
     const isLampShown = () =>
-      Boolean(document.getElementById('case-select-title')) && !document.querySelector('dialog[open]');
+      Boolean(document.getElementById('case-select-title')) &&
+      !systemMotion?.matches && !prefersLowGraphics() && !document.querySelector('dialog[open]');
     const moveLamp = (e: PointerEvent) => {
       mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
       if (!isLampShown()) return;

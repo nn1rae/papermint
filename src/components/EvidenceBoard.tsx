@@ -158,7 +158,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   useEffect(() => {
     if (!linkFrom) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // A source sheet, client letter or the More menu gets the first Escape.
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open], .sheet-backdrop')) return;
       setLinkFrom(null);
       setAnnouncement('No string was tied.');
     };

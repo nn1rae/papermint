@@ -70,6 +70,25 @@ afterEach(() => {
 });
 
 describe('Finding page', () => {
+  it('returns from the strips to the filter with Up or Escape', () => {
+    open();
+    const search = page.querySelector<HTMLInputElement>('.tray input')!;
+    const first = page.querySelector<HTMLButtonElement>('.tray .strip')!;
+    const press = (key: string) => act(() => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+    search.focus();
+    press('ArrowDown');
+    expect(document.activeElement).toBe(first);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(search);
+    press('ArrowDown');
+    press('ArrowDown');
+    expect(document.activeElement).toBe(page.querySelectorAll('.tray .strip')[1]);
+    press('Escape');
+    expect(document.activeElement).toBe(search);
+  });
+
   it('lists pins by source and line, whatever order they were pinned in', () => {
     const ids = [...buildPinRegistry(DEMO_CASE).keys()].slice(0, 12);
     open({ pins: [...ids].reverse().map(pin) });

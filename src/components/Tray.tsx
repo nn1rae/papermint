@@ -2,12 +2,16 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 
-/** Up and down walk through a list of buttons. */
+/** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
   const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (!step) return;
+  if (!step && e.key !== 'Escape') return;
   const buttons = [...e.currentTarget.querySelectorAll('button')];
-  const next = buttons[buttons.indexOf(e.target as HTMLButtonElement) + step];
+  const current = buttons.indexOf(e.target as HTMLButtonElement);
+  if (current < 0) return;
+  const next = e.key === 'Escape' || (current === 0 && step === -1)
+    ? e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="search"]')
+    : buttons[current + step];
   if (!next) return;
   e.preventDefault();
   next.focus();
@@ -138,7 +142,7 @@ export const Tray: React.FC<{
             </li>
           ))}
         </ul>
-        {shown.length === 0 && <p className="tray__none">Nothing here has that word.</p>}
+        {shown.length === 0 && <p role="status" className="tray__none">Nothing here has that word.</p>}
       </div>
     </div>
   );

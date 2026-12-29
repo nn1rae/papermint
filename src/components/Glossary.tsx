@@ -103,7 +103,8 @@ export const GlossaryTip: React.FC = () => {
       if (!(e.target instanceof Element)) return;
       const direct = e.target.closest('[data-term]');
       if (direct) {
-        showFor(direct);
+        // A tap also fires click below. Opening on touch focus would toggle it straight back off.
+        if (lastPointerType !== 'touch' || lastInputWasKeyboard) showFor(direct);
         return;
       }
       // Keyboard focus on a pinnable line surfaces its first marked term without nesting a button.

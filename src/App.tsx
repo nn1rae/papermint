@@ -196,7 +196,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [showBrief, setShowBrief] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const headerUtilitiesRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   /** Moves focus out of the menu before it is hidden. On wide screens the button is hidden, so focus stays. */
   const closeMenu = useCallback(() => {
     moreButtonRef.current?.focus();
@@ -210,15 +210,17 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         closeMenu();
       }
     };
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && headerUtilitiesRef.current?.contains(e.target)) return;
+    const dismissOutside = (e: Event) => {
+      if (e.target instanceof Node && (menuRef.current?.contains(e.target) || moreButtonRef.current?.contains(e.target))) return;
       setMenuOpen(false);
     };
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('focusin', dismissOutside);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside);
     };
   }, [menuOpen, closeMenu]);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
@@ -895,10 +897,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             </nav>
           </div>
 
-          <div
-            ref={headerUtilitiesRef}
-            className="header-utilities"
-          >
+          <div className="header-utilities">
             <div
               className="slot-meter"
               role="group"
@@ -939,6 +938,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
             {/* On narrow screens these fold into the menu. Choosing one closes it. */}
             <div
+              ref={menuRef}
               id="header-menu"
               className={`header-menu${menuOpen ? ' header-menu--open' : ''}`}
               onClick={closeMenu}
