@@ -6,16 +6,16 @@
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Done | Verified from `e73c10f` with 4C.4 close-out |
-| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5B |
+| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5C |
 
 ## Live checkpoint
 
-- **Date / Task / Batch**: 2026-12-29 · Task 5 · 5A (Baseline)
-- **Last verified revision / Commit subject**: `2f16848` · Record Task 5 comfort and accessibility baseline (5A)
-- **Decisions**: Recorded the full 5A baseline matrix, opening bundle and input responsiveness metrics, and tracked failures (`B1`–`B8`) in `docs/roadmap/task-5.md` without modifying UI code.
-- **Results**: Ran Chrome and WebKit across `320 × 568`, `390 × 844` (`iPhone 13`), `1280 × 720`, landscape (`568 × 320`, `844 × 390`), 150%/200% zoom (`853 × 480`, `640 × 360`), simulated phone keyboard (`320 × 284`, `390 × 422`), touch, pointer, keyboard alone, `largeText`, `reduceMotion`, `lowGraphics`, `soundOn: false`, and `morning`/`evening` light (0 console/page errors; `accessibility.spec.ts` 9/9 Chrome & 18/18 WebKit; `hover.spec.ts` 1/1 Chrome & desktop WebKit). Reproduced 8 concrete issue groups (`B1`–`B8`); opening download `480,006` B gzip JS / `54,498` B gzip CSS; all phone/hardware checks were emulated.
+- **Date / Task / Batch**: 2026-12-29 · Task 5 · 5B (Investigation)
+- **Last verified revision / Commit subject**: `f2b3e7f` · Record Task 5 investigation audit across touch and keyboard (5B)
+- **Decisions**: Audited the full investigation flow (quick case by touch and keyboard alone, plus full-case wide tables, diagram, pins, requests, slot costs, interviews, board, two long-proof findings, drafts, conditions, filing, scroll and focus) and cataloged 8 non-overlapping issues (`I1`–`I8`) in `docs/roadmap/task-5.md` without modifying UI code ahead of 5D.
+- **Results**: Completed quick case `tidemark-tills-2027` end-to-end by touch (`320 × 568`, `390 × 844`) and keyboard alone (`1280 × 720`) and audited full case `varnwick-claimflow-2026` across `1280 × 720`, `390 × 844`, `320 × 568`, `844 × 390` (landscape touch) and `820 × 720` in Chrome and WebKit (`0` console/page errors); `findings.spec.ts` + `savedProgress.spec.ts` passed `9/9` Chrome and `16/16` (`2` expected bfcache skips) WebKit (`webkit-desktop`, emulated `iPhone 13`). Reproduced `I1`–`I8` (focus drops on board group/string delete, `Clear the page`, `replaceDraft` cancel; orphan `New group` in list view & no keyboard group move; touch landscape defaulting to canvas; interview `Source` jump losing scroll/highlight; narrow interview reply scrolling focus off-screen & missing `SourceJump`; edit-gap jump to `gap-pins` & `+118 px` `flyFrom` overflow; diagram scaling/`+3 px` sheet overflow/`844 px` 5-col squeeze; WebKit pointer-modal focus & `320 × 568` debrief focus off-screen); all phones were emulated.
 - **Blockers**: None.
-- **Next action**: Start 5B · Investigation (touch & keyboard quick case plus full-case wide table, diagram, pins, requests, interviews, board, two findings with long proof, conditions, filing, slot costs, drafts, scroll and focus).
+- **Next action**: Start 5C · Beyond the desk (committee feedback links, client email while working, dismiss/resume from register, cite/file/revisit reply, full inbox, returning clients, new investigation, replay version, case link, export, backup restore, without tools vs mature career).
 
 ## Historical handoffs
 
