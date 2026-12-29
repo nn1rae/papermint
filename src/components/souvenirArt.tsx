@@ -1238,6 +1238,49 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'brindlecombe-howdo-2028': {
+    name: 'Clive’s hat box from Mabberley’s',
+    sound: 'soft',
+    line: 'There is no hat, and there never was. There is only Clive, in wax, and he is wearing the lid.',
+    size: [78, 82],
+    art: (
+      <>
+        <ellipse cx="39" cy="35" rx="33" ry="8" fill="#2a1638" />
+        <Shown>
+          <path d="M29 20h20v20H29z" fill="#d9a184" />
+          <path d="M20 0c-5 0-5 11 1 12zM58 0c5 0 5 11-1 12z" fill="#e8b596" />
+          <path d="M20-6c0-19 38-19 38 0 1 21-5 36-19 36S19 15 20-6z" fill="#ffe3cc" />
+          <path d="M50-18c5 3 8 7 8 12 1 21-5 36-19 36 9-6 14-24 11-48z" fill="#e8b596" />
+          <path d="M19 2c-3-14 2-24 20-24S62-12 59 2c-2-5-3-9-6-13H25c-3 4-4 8-6 13z" fill="#3a2110" />
+          <circle cx="31" cy="4" r="4.6" fill="#fff" /><circle cx="47" cy="4" r="4.6" fill="#fff" />
+          <circle cx="32.5" cy="4" r="2.3" fill="#121615" /><circle cx="48.5" cy="4" r="2.3" fill="#121615" />
+          <path d="M42-3c3-3 7-3 10-1" stroke="#3a2110" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <path d="M24 17c0-3 2-6 5-7" stroke="#3a2110" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <path d="M39 5l-2 8h4" stroke="#c98a6a" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M39 15c4-2 9 0 12 5-5 1-9 1-12-1-3 2-7 2-12 1 3-5 8-7 12-5z" fill="#3a2110" />
+          <path d="M35 24c3 2 6 2 9 0" stroke="#a85a4a" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        </Shown>
+        <path d="M6 35c4 10 62 10 66 0v38c-4 11-62 11-66 0z" fill="#6b3fa0" />
+        <path d="M6 35c1 3 6 5 12 6v39c-6-1-11-4-12-7zM28 42.3h11v38.9c-4 0-8-.3-11-.9zM50 42c4 0 8-1 11-2v39c-3 1-7 2-11 2z" fill="#f0dcff" />
+        <path d="M61 40c6-1 10-3 11-5v38c-1 4-5 6-11 7z" fill="#432468" />
+        <path d="M14 50h50v23H14z" fill="#8a5a2b" /><path d="M13 49h50v23H13z" fill="#fbf8f1" />
+        <Gone>
+          <Lettering x={38} y={59} size={9}>1 HAT</Lettering><Lettering x={38} y={68.5} size={7.6}>FOR CLIVE</Lettering>
+        </Gone>
+        <Shown>
+          <Lettering x={38} y={59} size={9}>SORRY</Lettering><Lettering x={38} y={68.5} size={8}>LOVE, M.</Lettering>
+        </Shown>
+        <Part open="translateY(-47px) rotate(-9deg)" at="39px 30px">
+          <path d="M3 26v9c4 11 68 11 72 0v-9z" fill="#c98a1b" /><path d="M3 26v9c2 5 15 7.6 31 8.2v-9C18 33.6 6 31 3 26z" fill="#ffe08a" />
+          <ellipse cx="39" cy="26" rx="36" ry="8.5" fill="#ffc93c" /><path d="M8 24c6-7 32-8 46-5-16 0-34 2-46 5z" fill="#fff3c4" />
+          <path d="M33 18h11v24.5H33z" fill="#b52a45" /><path d="M33 18h4v24.5h-4z" fill="#f0708a" />
+          <path d="M38 19c-4-12-20-13-19-5 1 6 12 7 19 5zM39 19c4-12 20-13 19-5-1 6-12 7-19 5z" fill="#d63a58" />
+          <path d="M36 17c-4-6-12-8-13-4s7 5 13 4zM41 17c4-6 12-8 13-4s-7 5-13 4z" fill="#7a1a30" />
+          <circle cx="38.5" cy="18" r="4" fill="#f0708a" />
+        </Part>
+      </>
+    ),
+  },
   'bellstock-pullcord-2028': {
     name: 'A belfry handbell from Spindlebeck',
     sound: 'bell',

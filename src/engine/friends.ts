@@ -1,6 +1,9 @@
 export const FRIENDS_KEY = 'papermint:friends:v1';
 
-/** Every souvenir gets on with exactly one other. They react when the player brings them together. */
+/**
+ * Every souvenir gets on with exactly one other. They react when the player brings them together.
+ * Clive’s hat box waits here for its friend: brindlecombe-howdo-2028 gets a pair with the next new case.
+ */
 export const FRIENDS = [
   { id: 'savings', pair: ['varnwick-claimflow-2026', 'kevin-thrupling-it-2027'], text: 'The glass takes a good look at Kevin. It counts three of him, and asks Kevin to sign for all three.' },
   { id: 'watering', pair: ['keldmoor-weirpulse-2026', 'haverthwick-bellglass-2027'], text: 'The box takes the flower’s measurements. It says nothing about the blocks. It is learning tact.' },
