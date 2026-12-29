@@ -2260,6 +2260,14 @@ test('the case list needs no case files, and opening a case downloads only that 
   await page.waitForLoadState('networkidle');
   expect(files).toEqual(['case15']);
 
+  // The papers brought in by the letter can still be opened without a connection.
+  await page.context().setOffline(true);
+  await page.locator(`[data-case-id="${told[0].id}"]`).press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.brief__words')).toBeVisible();
+  await leaveCase(page);
+  await page.context().setOffline(false);
+
   await page.locator(`[data-case-id="${CASE_02_ID}"]`).click();
   await expect(page.locator('.brief__words')).toBeVisible();
   expect(files).toEqual(['case15', 'case02']);

@@ -14,6 +14,13 @@ import type { CaseDefinition, VerdictChoice } from '../engine/types';
 import { Remediation } from './Remediation';
 import { captureOpener, restoreOpener } from './useCardDialog';
 
+// Once a letter has fetched the papers, the same folder can be opened offline.
+// A missing room must never stop the player reading the letter itself.
+function loadLetterCase(caseId: string) {
+  void import('../CaseRoom').catch(() => undefined);
+  return loadCase(caseId);
+}
+
 const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
   approve: (supplier) => `You approved ${supplier}.`,
   approve_with_conditions: (supplier) => `You approved ${supplier} with conditions.`,
@@ -67,7 +74,7 @@ function HistoryComparisonFold({
 
   const loadFullCase = useCallback(() => {
     setLoadedCase(undefined);
-    loadCase(caseId).then(
+    loadLetterCase(caseId).then(
       (source) => setLoadedCase(source),
       () => setLoadedCase(null)
     );
@@ -196,7 +203,7 @@ function OriginalTerms({ caseDef, news }: Pick<AftermathEmailProps, 'caseDef' | 
   return (
     <details onToggle={event => {
       if (!event.currentTarget.open || !ids?.length || loaded) return;
-      loadCase(caseDef.id).then(
+      loadLetterCase(caseDef.id).then(
         source => setLoaded(ids.flatMap(id => source.clauses?.find(c => c.id === id)?.text ?? [])),
         () => setLoaded(null),
       );
@@ -225,7 +232,7 @@ export const AftermathEmail: React.FC<AftermathEmailProps> = ({
   const [full, setFull] = useState<AftermathNews | null>();
   const [loadedCase, setLoadedCase] = useState<CaseDefinition | undefined>(fullCase);
   const load = useCallback(() => {
-    loadCase(caseId).then(
+    loadLetterCase(caseId).then(
       (source) => {
         setLoadedCase(source);
         setFull(readAftermath(summariseCase(source), loadCaseResults()[caseId]));
