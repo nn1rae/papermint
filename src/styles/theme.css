@@ -1397,8 +1397,7 @@ h3 {
 
 /* The narrowest screens, and a laptop zoomed in to 400% */
 @media (max-width: 359px) {
-  .desk-clock,
-  .cozy-prop-btn {
+  .desk-clock {
     display: none;
   }
   .nav-tab,
@@ -6519,6 +6518,12 @@ body:has(.aftermath-bar) {
 }
 
 /* There is no room for it beside the tabs. */
+@media (max-width: 384px) {
+  .cozy-prop-btn {
+    display: none;
+  }
+}
+
 @media (max-width: 400px) {
   .large-text .cozy-prop-btn {
     display: none;

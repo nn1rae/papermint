@@ -145,11 +145,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       const entry = lastEntryRef.current;
       if (!entry) return;
       const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-      const selfScrolling =
-        pages && ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY) &&
-        pages.scrollHeight > pages.clientHeight;
-      if (selfScrolling) {
-        pages.scrollTo({ top: pages.scrollHeight, behavior });
+      const sideBySide =
+        pages && ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY);
+      if (sideBySide) {
+        entry.scrollIntoView({ block: 'nearest', behavior });
         return;
       }
       // On narrow stacked layouts, keep keyboard focus in view; for pointer/touch taps, move focus with the scroll.
