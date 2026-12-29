@@ -27,6 +27,7 @@ export const pinProps = (
     onKeyDown: (e: React.KeyboardEvent<Element>) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
+      if (e.repeat) return;
       const box = e.currentTarget.getBoundingClientRect();
       toggle(box.left + box.width / 2, box.top + box.height / 2);
     },

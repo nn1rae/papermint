@@ -608,7 +608,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const q = person?.questions.find((item) => item.id === questionId);
     if (!person || !q) return;
 
-    soundEngine.playNoteTaking();
     setState((prev) => {
       if (prev.askedQuestionIds.includes(questionId)) return prev;
       const existing = prev.transcripts[personId] ?? [];

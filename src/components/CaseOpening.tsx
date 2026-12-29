@@ -100,22 +100,18 @@ export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDar
     onDone();
   }, [cancelAudio, onDone]);
 
+  // Loading the brief changes onDone while the same stamp is still in flight.
+  useEffect(() => cancelAudio, [cancelAudio]);
   useEffect(() => {
-    if (!prefersReducedMotion()) {
-      liftHandleRef.current = soundEngine.schedule(0, () => soundEngine.playCaseLift(), {
-        label: 'CaseOpening:lift',
-      });
-    }
     // A held Enter key repeats after it picks the case, so repeats do not skip.
     const skip = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+      e.stopPropagation();
       if (!e.repeat) skipOpening();
     };
-    window.addEventListener('keydown', skip);
-    return () => {
-      window.removeEventListener('keydown', skip);
-      cancelAudio();
-    };
-  }, [cancelAudio, skipOpening]);
+    window.addEventListener('keydown', skip, true);
+    return () => window.removeEventListener('keydown', skip, true);
+  }, [skipOpening]);
 
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -140,8 +136,13 @@ export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDar
       aria-hidden="true"
       onClick={skipOpening}
       onAnimationStart={(e) => {
-        if (e.animationName !== 'case-opening-camera' || prefersReducedMotion()) return;
-        folderHandleRef.current?.cancel();
+        if (doneRef.current || prefersReducedMotion()) return;
+        if (e.animationName === 'case-opening-lift' && !liftHandleRef.current) {
+          liftHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+            e, 0, () => soundEngine.playCaseLift(), 'CaseOpening:lift'
+          );
+        }
+        if (e.animationName !== 'case-opening-camera' || folderHandleRef.current) return;
         folderHandleRef.current = soundEngine.scheduleFromAnimationEvent(
           e,
           0,

@@ -15,7 +15,8 @@ import { TypedText } from './TypedText';
 
 /** Everybody takes this long to read a paper. Must match the reading face in Portrait.tsx. */
 const READ_MS = 900;
-/** The line starts as the room comes back. Must match room-hush in theme.css. */
+/** The words count from render, but animationstart follows the 700ms room-hush delay. */
+const HUSH_DELAY_MS = 700;
 const HUSH_MS = 1500;
 
 const slotCount = (n: number) => `${n} slot${n === 1 ? '' : 's'}`;
@@ -89,7 +90,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const sips = sipsLeft(schedule, state, person.id);
 
   // Only what is said while this screen is open types out.
-  const [heardBefore] = useState(
+  const [heardBefore, setHeardBefore] = useState(
     () =>
       new Set([
         ...state.unlockedPersonIds,
@@ -161,20 +162,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
   const tableRef = useRef<HTMLDivElement>(null);
   const flight = useRef<DOMRect>(undefined);
-  const tableHandleRef = useRef<ScheduledCue | null>(null);
   const replyHandlesRef = useRef<ScheduledCue[]>([]);
   const cancelReplyAudio = () => {
     for (const h of replyHandlesRef.current) h.cancel();
     replyHandlesRef.current = [];
-    soundEngine.stopInterviewVoice();
   };
-  useEffect(() => {
-    return () => {
-      tableHandleRef.current?.cancel();
-      tableHandleRef.current = null;
-      cancelReplyAudio();
-    };
-  }, []);
   const present = (pinId: string, strip?: HTMLElement, byPointer = false) => {
     const pin = state.pins.find((p) => p.pinId === pinId);
     if (!pin || !isBooked || sips === 0 || state.submission) return;
@@ -197,24 +189,23 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       soundEngine.playTablePaperLand();
       return;
     }
-    tableHandleRef.current?.cancel();
-    tableHandleRef.current = soundEngine.scheduleOnAnimation(
+    const landing = soundEngine.scheduleOnAnimation(
       anim,
       flyContactMs(),
       () => soundEngine.playTablePaperLand(),
       'InterviewRoom:table-paper'
     );
-  }, [onTable?.id]);
+    return () => {
+      landing.cancel();
+      anim.cancel();
+    };
+  }, [person.id, onTable?.id]);
 
   // Reply & voice sounds (synced to openingLine, question reply, READ_MS, or HUSH_MS; cancelled on switch/leave).
-  const soundedSpeechId = useRef<string | undefined>(undefined);
+  const { id: replyId, response, presentedPinId, responsePinId } = lastEntry ?? {};
   useEffect(() => {
     if (!isBooked || !isFresh) return;
-    const speechId = lastEntry ? lastEntry.id : `open:${person.id}`;
-    if (soundedSpeechId.current === speechId) return;
-    soundedSpeechId.current = speechId;
-    cancelReplyAudio();
-
+    const reduced = prefersReducedMotion();
     const speak = (text: string) =>
       soundEngine.playInterviewVoice({
         profile: voiceProfile,
@@ -223,66 +214,56 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       });
 
     // Opening line when a meeting is first booked (TypedText delayMs = 400).
-    if (!lastEntry) {
-      if (prefersReducedMotion()) {
-        speak(person.openingLine);
-        return;
-      }
+    if (response === undefined) {
       replyHandlesRef.current.push(
-        soundEngine.schedule(400, () => speak(person.openingLine), {
+        soundEngine.schedule(reduced ? 0 : 400, () => speak(person.openingLine), {
           label: 'InterviewRoom:voice-opening',
         })
       );
-      return () => cancelReplyAudio();
-    }
-
-    // Question reply (TypedText delayMs = 0).
-    if (!lastEntry.presentedPinId) {
-      speak(lastEntry.response);
-      return () => cancelReplyAudio();
+      return cancelReplyAudio;
     }
 
     // Paper on table that brings out a new pinnable statement (room-hush -> HUSH_MS).
-    if (lastEntry.responsePinId) {
-      if (prefersReducedMotion()) {
-        soundEngine.playNewStatement();
-        speak(lastEntry.response);
+    if (presentedPinId && responsePinId) {
+      if (reduced) {
+        replyHandlesRef.current.push(
+          soundEngine.schedule(0, () => {
+            soundEngine.playNewStatement();
+            speak(response);
+          }, { label: 'InterviewRoom:statement' })
+        );
       }
-      return () => cancelReplyAudio();
+      return cancelReplyAudio;
     }
 
-    // Paper on table with normal reply (READ_MS reading pause).
-    if (prefersReducedMotion()) {
-      soundEngine.playNoteTaking();
-      speak(lastEntry.response);
-      return;
-    }
+    // A question gets an immediate reply. A paper takes a moment to read.
+    const reading = presentedPinId && !reduced;
     replyHandlesRef.current.push(
-      soundEngine.schedule(READ_MS, () => {
+      soundEngine.schedule(reading ? READ_MS : 0, () => {
         soundEngine.playNoteTaking();
-        speak(lastEntry.response);
+        speak(response);
       }, {
         label: 'InterviewRoom:note-taking',
       })
     );
-    if (state.hasTea) {
+    if (state.hasTea && reading) {
       replyHandlesRef.current.push(
         soundEngine.schedule(READ_MS, () => soundEngine.playTeaClink(), {
           label: 'InterviewRoom:tea-sip',
         })
       );
     }
-    return () => cancelReplyAudio();
+    return cancelReplyAudio;
   }, [
     isBooked,
     isFresh,
     person.id,
     person.openingLine,
     voiceProfile,
-    lastEntry?.id,
-    lastEntry?.presentedPinId,
-    lastEntry?.responsePinId,
-    lastEntry?.response,
+    replyId,
+    presentedPinId,
+    responsePinId,
+    response,
     state.hasTea,
   ]);
 
@@ -329,7 +310,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               ),
               soundEngine.scheduleFromAnimationEvent(
                 e,
-                HUSH_MS,
+                HUSH_MS - HUSH_DELAY_MS,
                 () =>
                   soundEngine.playInterviewVoice({
                     profile: voiceProfile,
@@ -362,7 +343,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     aria-pressed={p.id === person.id}
                     onClick={() => {
                       if (p.id !== person.id) {
-                        cancelReplyAudio();
+                        // Returning to the record should not type or voice old replies again.
+                        if (isBooked && isFresh) {
+                          setHeardBefore(new Set([...heardBefore, person.id, ...transcript.map((e) => e.id)]));
+                        }
                         soundEngine.playVisitorSelect();
                       }
                       onSelectPerson(p.id);
