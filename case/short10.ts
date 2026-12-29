@@ -216,7 +216,7 @@ export const SHORT_10: CaseDefinition = {
         {
           "pinId": "d02-v02",
           "contextLabel": "RULES-02 · History 2",
-          "text": "Version 8: dogs moved to their own rule. People had been asking for their money back on them."
+          "text": "Version 8: “Dogs travel free” added. People had been asking for their money back on them."
         }
       ]
     },
@@ -233,7 +233,7 @@ export const SHORT_10: CaseDefinition = {
       "attendeesPin": {
         "pinId": "d03-who",
         "contextLabel": "CHAT-03 · Present",
-        "text": "Clement, and seven visitors. Chosen by Kindlewick, because they made the office go quiet."
+        "text": "Clement and seven visitors. Selected by Fenella Strake, Kindlewick. Visitors’ names omitted."
       },
       "agendaItems": [
         {
@@ -351,7 +351,7 @@ export const SHORT_10: CaseDefinition = {
         {
           "pinId": "d03-a02",
           "contextLabel": "CHAT-03 · Action 2",
-          "text": "Colin was under a seat. He has gone home."
+          "text": "Colin found under a seat. His boy signed for him in green crayon."
         }
       ]
     },
@@ -367,7 +367,7 @@ export const SHORT_10: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d04-head",
         "contextLabel": "BOOK-04 · Heading",
-        "text": "Everybody who asked for money at the window. Paid out in four days: £513."
+        "text": "Claims at the window and by telephone. Paid out in four days: £513. O. Pobjoy."
       },
       "columns": [
         "Day",
@@ -387,7 +387,7 @@ export const SHORT_10: CaseDefinition = {
             {
               "pinId": "d04-w01-c2",
               "contextLabel": "BOOK-04 · Row 01 Who",
-              "text": "Gentleman who had seen a picture of the viaduct"
+              "text": "Gentleman for Sunday’s 10:00. Photograph of viaduct"
             },
             {
               "pinId": "d04-w01-c3",
@@ -487,7 +487,7 @@ export const SHORT_10: CaseDefinition = {
             {
               "pinId": "d04-w05-c2",
               "contextLabel": "BOOK-04 · Row 05 Who",
-              "text": "Lady who had gone off the idea"
+              "text": "Lady for Thursday’s 11:00"
             },
             {
               "pinId": "d04-w05-c3",
@@ -497,7 +497,7 @@ export const SHORT_10: CaseDefinition = {
             {
               "pinId": "d04-w05-c4",
               "contextLabel": "BOOK-04 · Row 05 What I did",
-              "text": "Paid. Rule 1.1. Her train was on Thursday, so she was in good time."
+              "text": "Paid. Rule 1.1. In good time. No reason required."
             }
           ]
         },
@@ -553,7 +553,7 @@ export const SHORT_10: CaseDefinition = {
             {
               "pinId": "d05-m01-p01",
               "contextLabel": "MAIL-05 · Email 1, Paragraph 1",
-              "text": "Clement gave a family half of their money back because of fog. We do not do fog. Is he meant to have a view on it?"
+              "text": "Clement promised a family half their money back for fog. We do not do fog. Is he meant to have a view on it?"
             }
           ],
           "signature": "O. Pobjoy, Ticket Window"
@@ -642,7 +642,7 @@ export const SHORT_10: CaseDefinition = {
       "documentId": "doc-04",
       "title": "Ticket window book",
       "providerName": "Brackenlow Steam Railway, ticket office",
-      "description": "Who asked for money at the window that week, and what happened next.",
+      "description": "Who asked the ticket office for money that week, and what happened next.",
       "slotCost": 1
     },
     {
@@ -650,7 +650,7 @@ export const SHORT_10: CaseDefinition = {
       "documentId": "doc-05",
       "title": "Emails with Kindlewick",
       "providerName": "Brackenlow Steam Railway, ticket office",
-      "description": "Mr Pobjoy wrote to ask about something, and Kindlewick replied.",
+      "description": "Four emails between Mr Pobjoy and Fenella Strake, Kindlewick’s character writer, 27 and 28 October.",
       "slotCost": 1
     }
   ],
@@ -670,7 +670,7 @@ export const SHORT_10: CaseDefinition = {
         {
           "id": "p01-q01",
           "prompt": "What do you do when somebody asks for a refund?",
-          "response": "I read the rules. Then I read the message again, slowly, and think about the person. Most of them have had a hard day.",
+          "response": "I read the rules. Then I read the message again, slowly. If they apologise for writing, I answer that bit first. Otherwise they might go away thinking they were a bother.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Clement on Refunds"
         },
@@ -696,7 +696,7 @@ export const SHORT_10: CaseDefinition = {
             "d04-w01-c3",
             "d04-w02-c3"
           ],
-          "reaction": "Rule 1.2. I know it well. When there are less than two days to go, they may change the day, but they do not get the money. It is a clear rule. But they had been so nice about it.",
+          "reaction": "Rule 1.2. With less than two days to go, you may change the day once, free of charge. You cannot have your money back. You see how easily I can say it to you.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Clement shown the Late Refunds",
           "early": {
@@ -739,7 +739,7 @@ export const SHORT_10: CaseDefinition = {
             "d05-m02-p01",
             "d05-m02-p02"
           ],
-          "reaction": "I have read them all, and I do try to keep to them. Some visitors make it difficult. They are so sad.",
+          "reaction": "I do know the rules. When I tell Fenella no, she says “Well done, Clement.” Visitors hardly ever say that.",
           "reactionPinId": "p01-r04-pin",
           "reactionContextLabel": "INT · Clement shown the Introduction"
         }

@@ -71,12 +71,12 @@ export const SHORT_12: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d01-dc3",
           "contextLabel": "TERMS-01 · Review",
-          "text": "Every May. Rule 2.2 is not part of the review, and we do not change it for any customer"
+          "text": "Each May, except for rule 2.2, which is fixed for all customers"
         },
         "classificationPin": {
           "pinId": "d01-dc4",
           "contextLabel": "TERMS-01 · Who It Is For",
-          "text": "All 74 customers. The terms are the same for everybody"
+          "text": "All 74 customers, on the same terms"
         }
       },
       "sections": [
@@ -153,7 +153,7 @@ export const SHORT_12: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d02-head",
         "contextLabel": "COPY-02 · Heading",
-        "text": "Made on Monday 15 November 2027, to show what you would take with you. 1,140 gnomes went in, and 1,140 came out."
+        "text": "Fernditch Gnome Sanctuary, Monday 15 November 2027, 11:04. Gnome files received: 1,140. Rows written: 1,140."
       },
       "columns": [
         "Gnome",
@@ -253,7 +253,7 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d02-w04-c3",
               "contextLabel": "COPY-02 · Row 04 Home",
-              "text": "Kept in the safe"
+              "text": "See card in safe"
             },
             {
               "pinId": "d02-w04-c4",
@@ -328,7 +328,7 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d02-w07-c3",
               "contextLabel": "COPY-02 · Row 07 Home",
-              "text": "Kept in the safe"
+              "text": "See card in safe"
             },
             {
               "pinId": "d02-w07-c4",
@@ -604,7 +604,7 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d05-n04",
               "contextLabel": "CALL-05 · What she explained, Line 2",
-              "text": "She had already asked her directors to make us the holder. They said no. She asked them again on Tuesday, and they said that the answer was final and that it was the same for everybody. They will not send a copy with the letters in it either."
+              "text": "She put it to the directors twice. Could we be the holder? No. On Tuesday they said that was final, same for everybody. A copy with the letters in it? No."
             }
           ]
         },
@@ -614,7 +614,7 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d05-n05",
               "contextLabel": "CALL-05 · What we agreed, Line 1",
-              "text": "Nothing, really. She was sorry about it and I could hear that she was. She asked after Bernard."
+              "text": "Nothing, really. She asked after Bernard. I held the telephone up to him. I don’t know why."
             }
           ]
         }
@@ -676,7 +676,7 @@ export const SHORT_12: CaseDefinition = {
         {
           "id": "p01-q01",
           "prompt": "Who do you think a letter belongs to?",
-          "response": "Whoever it was sent to. People tell a donkey things that they would not tell their sister. If I handed those over because somebody else was paying the bill, I could not sleep.",
+          "response": "Whoever it was sent to. People tell a donkey things they wouldn’t tell their sister. I’ve had the sister on the telephone. She was paying the bill. She still didn’t get the letter.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Hilary Dunmoor on Letters"
         },
@@ -707,7 +707,7 @@ export const SHORT_12: CaseDefinition = {
           "reactionContextLabel": "INT · Hilary Dunmoor shown the Letters Column",
           "early": {
             "questionId": "p01-q01",
-            "reaction": "Letters are a private matter, and I am careful about what I say. I can tell you that they are quite safe with us. I am sorry not to be more help.",
+            "reaction": "I can tell you the letters are quite safe with us. I’m sorry about the silence. People generally wait for me to go on.",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Hilary Dunmoor shown the Letters"
           }

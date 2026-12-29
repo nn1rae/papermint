@@ -334,7 +334,7 @@ export const SHORT_11: CaseDefinition = {
             {
               "pinId": "d02-w04-c4",
               "contextLabel": "NOTES-02 · Row 04 What we tested",
-              "text": "Church. Looks very well there."
+              "text": "Church. Spire clear of the village name."
             }
           ]
         }
@@ -420,7 +420,7 @@ export const SHORT_11: CaseDefinition = {
             {
               "pinId": "d03-m03-p02",
               "contextLabel": "MAIL-03 · Email 3, Paragraph 2",
-              "text": "This afternoon a small giant, aged about four, was on the path when the train arrived. The gate was only half way down. It used to be shut in good time. Her grandmother was very quick."
+              "text": "This afternoon a small giant, aged about four, was on the path when the train arrived. The gate was only halfway down. It used to be shut in good time. Her grandmother was very quick."
             },
             {
               "pinId": "d03-m03-p03",
@@ -560,7 +560,7 @@ export const SHORT_11: CaseDefinition = {
             {
               "pinId": "d05-n01",
               "contextLabel": "BOOK-05 · Monday 4 October, Line 1",
-              "text": "Moved the church sixteen inches towards the station. Told Fettlemere, so that its map would match."
+              "text": "Moved the church sixteen inches towards the station. Wheelchair round the green in one go, no reversing. Told Fettlemere to bring the map up to date."
             }
           ]
         },
@@ -605,7 +605,7 @@ export const SHORT_11: CaseDefinition = {
             {
               "pinId": "d05-n06",
               "contextLabel": "BOOK-05 · Saturday 9 October, Line 1",
-              "text": "No trains. The Vicar says that it is very quiet."
+              "text": "No trains. Edmund got all the way round the churchyard with his brush before lunch. The Vicar says that it is very quiet."
             }
           ]
         }
@@ -614,7 +614,7 @@ export const SHORT_11: CaseDefinition = {
         {
           "pinId": "d05-a01",
           "contextLabel": "BOOK-05 · Action 1",
-          "text": "Ask Fettlemere to come and look at the village, and not at the map."
+          "text": "Ask Fettlemere to come down. Leave a pass at the kiosk."
         }
       ]
     }
@@ -655,13 +655,13 @@ export const SHORT_11: CaseDefinition = {
           "d03-m02-p01",
           "d03-m02-p02"
         ],
-        "reaction": "I wrote that. I have nothing to add to it."
+        "reaction": "Yes, that’s mine. I keep my replies with his letters."
       },
       "questions": [
         {
           "id": "p01-q01",
           "prompt": "What did you change on 4 October?",
-          "response": "We only moved the church. It was one number, and I changed it in under a minute. I thought that it was the neatest update we had ever done.",
+          "response": "We only moved the church. One number, under a minute. It took me most of a morning to draw it in the first place. I even put the hands on the clock.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Kit Ormesher on the Update"
         },
@@ -695,12 +695,12 @@ export const SHORT_11: CaseDefinition = {
             "d05-n01",
             "d05-n04"
           ],
-          "reaction": "Sixteen inches. Sixteen feet. Nought is the church door, and I moved the door. Oh dear. Please tell the Vicar that he was right.",
+          "reaction": "Sixteen inches. His sixteen feet. Let me go back to the church. That’s my nought on the church door. Oh. I moved it. I owe the Vicar a letter.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Kit Ormesher shown the Sixteen Feet",
           "early": {
             "questionId": "p01-q01",
-            "reaction": "Small railways have their little ways, and the Vicar writes to us about most of them. It is a lovely map. I could show you the duck pond.",
+            "reaction": "Would you like to see the pond? I had three ducks on it to start with. The Vicar wrote to say that one of them was a visitor.",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Kit Ormesher shown the Railway"
           }
@@ -724,7 +724,7 @@ export const SHORT_11: CaseDefinition = {
             "d02-head",
             "d02-w01-c4"
           ],
-          "reaction": "We did that for the new train. It takes two hours, so I keep it for the big jobs. I had not thought of the church as one.",
+          "reaction": "I did the full two hours for the new train. I keep that for the big jobs. If you’d asked me to list the working parts of a church, I’d have put the clock.",
           "reactionPinId": "p01-r03-pin",
           "reactionContextLabel": "INT · Kit Ormesher shown the Promise about Testing"
         }
