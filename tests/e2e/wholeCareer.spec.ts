@@ -87,11 +87,11 @@ for (const phone of [true, false]) {
       await page.reload();
 
       const skipPass = await page.locator('.pass').innerText();
-      const skipSouvenirs = await page.locator('[data-souvenir]').count();
       const skipFolders = await page.locator('[data-case-id]').count();
       expect(skipPass).toContain('Managing Partner');
       expect(skipFolders).toBe(CASE_POOL.length);
-      expect(skipSouvenirs).toBeGreaterThan(0);
+      // The shelf is a separate download, so wait for it.
+      await expect(page.locator('[data-souvenir]')).toHaveCount(CASE_POOL.length);
       await expect(page.locator('.inbox-list button')).toHaveCount(CASE_POOL.length);
 
       // 2. Compare with the mixed career (drafts, answered letters, unread mail and follow-ons).
@@ -102,7 +102,7 @@ for (const phone of [true, false]) {
       await page.reload();
 
       expect(await page.locator('.pass').innerText()).toBe(skipPass);
-      expect(await page.locator('[data-souvenir]').count()).toBe(skipSouvenirs);
+      await expect(page.locator('[data-souvenir]')).toHaveCount(CASE_POOL.length);
       expect(await page.locator('[data-case-id]').count()).toBe(skipFolders);
 
       const register = page.getByRole('region', { name: 'Emails from past clients' });
