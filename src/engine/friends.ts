@@ -5,7 +5,6 @@ export const MAX_LEDGE = 4;
 
 /**
  * Every souvenir gets on with exactly one other. They react when the player brings them together.
- * The box from Quince Row waits here for its friend: glimhurst-peeper-2029 gets a pair with the next new case.
  */
 export const FRIENDS = [
   { id: 'switchboard', pair: ['kevin-thrupling-it-2027', 'hollerby-bookings-2027'], text: 'The telephone rings, and Kevin picks it up. Neither of them is quite who it says on the label. They get on immediately.' },
@@ -30,6 +29,7 @@ export const FRIENDS = [
   { id: 'warmth', pair: ['cisternwick-weirtally-2028', 'brimwick-pouchtally-2028'], text: 'The thermometer checks the yellow pouch and declares it thirty-four and a half degrees. Inside is a peppermint, slightly soft, and nobody’s home address.' },
   { id: 'ledger', pair: ['whinshaw-spokeward-2028', 'oatshaw-cofferwick-2028'], text: 'The failover router checks Mr Marmot’s passbook at 03:18. It refuses the four thousand Class B votes at the door, and leaves the boiler loan encrypted.' },
   { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
+  { id: 'glass', pair: ['glimhurst-peeper-2029', 'wragthorpe-thrice-2029'], text: 'The lid goes up, and the box looks at the bear. The bear looks back. His are Gimlett’s as well. It is going to be a long evening, and neither of them is going to blink.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

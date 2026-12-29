@@ -1580,4 +1580,30 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'wragthorpe-thrice-2029': {
+    name: 'A small brown bear from Chipping Thrawl',
+    sound: 'wood',
+    line: 'You clear your throat, and the paddle goes up. Say nothing else, or he will have the shelf.',
+    size: [80, 86],
+    art: (
+      <>
+        <Part open="translateY(-5px)" shut="translateY(8px)" at="60px 40px">
+          <path d="M57 26h5v34h-5z" fill="#c47a48" /><path d="M60 26h2v34h-2z" fill="#8a4a26" />
+          <circle cx="60" cy="16" r="14" fill="#c5cfcb" /><circle cx="59.4" cy="15.4" r="13" fill="#fffaf0" />
+          <Lettering x={59.4} y={22} size={18} fill="#a3123f">9</Lettering>
+          <path d="M44 62c2-10 8-16 14-16 7 0 8 7 5 13l-7 15H44z" fill="#8a4a26" /><path d="M58 46c7 0 8 7 5 13l-7 15h-5c6-9 10-20 7-28z" fill="#6b3518" />
+        </Part>
+        <path d="M10 80c-2-20 6-34 21-34s24 14 22 34z" fill="#8a4a26" /><path d="M38 48c11 5 17 17 15 32H42c4-12 2-24-4-32z" fill="#6b3518" />
+        <circle cx="17" cy="16" r="8" fill="#8a4a26" /><circle cx="45" cy="16" r="8" fill="#6b3518" /><circle cx="17.5" cy="17" r="4" fill="#ffc4a3" /><circle cx="44.5" cy="17" r="4" fill="#d99a78" />
+        <circle cx="31" cy="30" r="20" fill="#a85f34" /><path d="M42 13.3a20 20 0 0 1-9 36.6c12-8 15-24 9-36.6z" fill="#8a4a26" />
+        <ellipse cx="31" cy="38" rx="10" ry="8" fill="#ffe3c2" /><path d="M26 33.5c2-2 8-2 10 0 0 3-3 5-5 5s-5-2-5-5z" fill="#121615" />
+        <path d="M31 38v3M31 41c-1.5 2-4 2-5 .5M31 41c1.5 2 4 2 5 .5" stroke="#121615" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+        <circle cx="22.5" cy="27" r="2.8" fill="#121615" /><circle cx="39.5" cy="27" r="2.8" fill="#121615" /><circle cx="21.7" cy="26" r="1" fill="#fff" /><circle cx="38.7" cy="26" r="1" fill="#fff" />
+        <path d="M17 56h28v13H17z" fill="#fffaf0" stroke="#c98a1b" strokeWidth="1.2" />
+        <Gone><Lettering x={31} y={65.2} size={7} fill="#3a2606">LOT 61</Lettering></Gone>
+        <Shown><Lettering x={31} y={65.2} size={7} fill="#a3123f">SOLD?</Lettering></Shown>
+        <path d="M4 78h72v8H4z" fill="#c98a1b" /><path d="M4 78h72v2.5H4z" fill="#ffd95a" />
+      </>
+    ),
+  },
 };
