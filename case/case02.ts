@@ -4,13 +4,13 @@ export const CASE_02: CaseDefinition = {
   "id": "keldmoor-weirpulse-2026",
   "title": "One Hundred and Forty-Two Boxes",
   "clientOrganisation": "Fenmere Water plc",
-  "clientSector": "UK Regulated Water Utility & Critical National Infrastructure (NIS OES)",
+  "clientSector": "UK water utility and critical national infrastructure",
   "supplierName": "Keldmoor Telemetry Ltd",
-  "proposedService": "Cloud smart-meter telemetry, leakage analytics & Priority Services outage-dispatch SaaS (WeirPulse v3.6) with 142 ruggedised KM-G42 cellular/LoRaWAN field concentrators",
-  "dataHeldSummary": "641,200 East Anglia household meter records (UPRN, postal address, consumption) including 98,400 Priority Services Register (PSR) UK GDPR Art. 9 Special Category medical-dependency profiles, plus live reservoir & pumping-station telemetry",
-  "contractValueSummary": "£610,000 / year (5-year AMP8 framework · £3.05m total)",
-  "decisionDeadlineSummary": "Friday 13 Nov 2026, 17:00 GMT (5 working days · 15 slots)",
-  "briefLeadText": "Water Operations wants Keldmoor Telemetry signed by Friday 17:00 so we can hit Ofwat’s January 2027 AMP8 leakage target and avoid a £310,000 regulatory penalty. Their tender pack, ISO 27001 certificate, and Q3 vulnerability summary look spotless—yet we are putting 142 of their concentrator boxes onto our pumping stations and entrusting them with 98,400 vulnerable Priority Services households. Spend your fifteen slots wisely and give the Risk Committee a decision that holds up under DWI and ICO scrutiny.",
+  "proposedService": "WeirPulse v3.6 collects meter readings via KM-G42 field units, tracks leaks and helps us dispatch support during outages.",
+  "dataHeldSummary": "Meter readings and addresses for 641,200 East Anglian households, including medical needs for 98,400 on Priority Services, plus live pump and reservoir readings",
+  "contractValueSummary": "£610,000 a year for five years (£3.05m)",
+  "decisionDeadlineSummary": "Friday 13 November 2026, 17:00 GMT (5 working days · 15 slots)",
+  "briefLeadText": "When a main goes, we need to know which streets will lose their water and who on those streets is on home dialysis. Keldmoor’s proposal starts with 142 boxes on our sites. Water Operations wants them in by January. There’s £310,000 riding on the leakage target, and the Committee sits on Friday.",
   "managerName": "Briony Pendergast",
   "managerRole": "Head of Cyber Resilience & Third-Party Assurance",
   "schedule": {
@@ -79,10 +79,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "brief",
       "id": "doc-01",
       "code": "MEMO-01",
-      "title": "Third-Party Risk Assessment Instruction: Keldmoor Telemetry Ltd",
-      "subtitle": "Pre-Contract Assurance Brief — AMP8 Smart Metering, Leakage & Priority Services Dispatch",
+      "title": "Keldmoor Telemetry Ltd — proposed installation",
+      "subtitle": "For the Risk Committee · Metering, leakage and Priority Services",
       "categoryLabel": "INTERNAL BRIEF",
-      "date": "09 Nov 2026",
+      "date": "9 Nov 2026",
       "author": "Briony Pendergast",
       "fromRole": "Head of Cyber Resilience & Third-Party Assurance, Fenmere Water plc",
       "toRole": "Senior Third-Party Risk Analyst (Norwich Risk Desk)",
@@ -92,7 +92,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p01",
             "contextLabel": "Brief · Client Entity",
-            "text": "Fenmere Water plc (Company No. 02418903) — statutory UK water & sewerage undertaker, Whiffler House, Norwich, NR3 9ZZ."
+            "text": "Fenmere Water plc (02418903), statutory water and sewerage undertaker. Whiffler House, Norwich NR3 9ZZ."
           }
         },
         {
@@ -100,7 +100,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p02",
             "contextLabel": "Brief · Regulatory Regime",
-            "text": "Designated Operator of Essential Services (OES) under UK NIS Regulations 2018 (DWI / Defra & NCSC CAF); Ofwat AMP8 leakage framework; UK GDPR & Data Protection Act 2018 (ICO)."
+            "text": "Operator of essential services under the NIS Regulations 2018. Drinking Water Inspectorate, Defra and NCSC Cyber Assessment Framework. Ofwat leakage targets (AMP8). Information Commissioner’s Office (ICO) for UK GDPR and Data Protection Act 2018."
           }
         },
         {
@@ -108,7 +108,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p03",
             "contextLabel": "Brief · Supplier",
-            "text": "Keldmoor Telemetry Ltd (Company No. 19418295), Kelham Wharf House, Sheffield, S3 9ZZ (57 FTE across Sheffield HQ and York engineering lab)."
+            "text": "Keldmoor Telemetry Ltd (19418295), Kelham Wharf House, Sheffield S3 9ZZ. 57 staff across Sheffield and York."
           }
         },
         {
@@ -116,7 +116,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p04",
             "contextLabel": "Brief · Service Scope",
-            "text": "WeirPulse v3.6 cloud telemetry, leakage analytics & Priority Services outage-dispatch SaaS, paired with 142 ruggedised KM-G42 cellular/LoRaWAN field concentrators at Fenmere pumping stations, booster sites, and treated-water service reservoirs."
+            "text": "142 ruggedised KM-G42 concentrators collect meter readings by radio (LoRaWAN) and relay them over the mobile network. Sites include pumping stations, booster sites and treated-water reservoirs. WeirPulse v3.6 tracks leaks in the cloud and coordinates Priority Services dispatch during outages."
           }
         },
         {
@@ -124,7 +124,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p05",
             "contextLabel": "Brief · Data in Scope",
-            "text": "641,200 East Anglia household meter records (UPRN, postal address, consumption) including 98,400 Priority Services Register (PSR) vulnerable-customer profiles carrying UK GDPR Art. 9 Special Category medical-dependency flags (home dialysis, oxygen concentrators, mobility impairment), plus real-time reservoir pressure & pump telemetry."
+            "text": "641,200 East Anglian households. Property reference (UPRN), address and consumption, plus live reservoir pressure and pump readings. For 98,400 households on the Priority Services Register (PSR), medical needs include home dialysis, oxygen and help with mobility (UK GDPR Article 9)."
           }
         },
         {
@@ -132,7 +132,7 @@ export const CASE_02: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-p06",
             "contextLabel": "Brief · Value & Deadline",
-            "text": "£610,000 / year (5-year AMP8 framework · £3.05m total). Risk Committee decision required by Friday 13 November 2026 at 17:00 GMT."
+            "text": "£610,000 a year under the five-year AMP8 framework (£3.05m). Risk Committee decision due by 17:00 GMT on Friday 13 November 2026."
           }
         }
       ],
@@ -140,22 +140,22 @@ export const CASE_02: CaseDefinition = {
         {
           "pinId": "d01-p07",
           "contextLabel": "Brief · Commercial Pressure",
-          "text": "Water Operations wants Keldmoor Telemetry signed before close of business on Friday so field installation can start across Norfolk and Suffolk next month. Missing Ofwat’s January 2027 AMP8 leakage milestone carries a £310,000 Outcome Delivery Incentive penalty. The Board discussed that in October, set the money aside and minuted that it would sooner pay than be hurried. Malcolm Bickerdyke was at that meeting and does not always mention it."
+          "text": "Water Operations wants a signature on Friday to start fitting units in Norfolk and Suffolk next month. Missing Ofwat’s January 2027 leakage milestone carries a £310,000 penalty under AMP8. In October the Board set the money aside and minuted that it would sooner pay than be hurried. Malcolm Bickerdyke was at that meeting and does not always mention it."
         },
         {
           "pinId": "d01-p08",
           "contextLabel": "Brief · Assurance Objective",
-          "text": "Keldmoor’s tender pack arrived looking polished: clean ISO/IEC 27001:2022 certification, a tidy SAQ signed by their CEO, UK sovereign cloud hosting in Slough and Newport, and zero overdue high or critical vulnerabilities on their Q3 summary. Still, we are putting 142 of their concentrator units onto our operational estate and entrusting them with our entire Priority Services Register."
+          "text": "The chief executive has signed the questionnaire. The pack includes Keldmoor’s ISO 27001 certificate, details of the Slough and Newport hosting sites and a quarterly summary showing no overdue high or critical items. The proposal covers our entire Priority Services Register."
         },
         {
           "pinId": "d01-p09",
           "contextLabel": "Brief · Working Method",
-          "text": "You have five working days (fifteen slots). Reading the initial tender pack on your desk is free; pulling deeper artefacts from the Data Room or booking interviews costs slots, and you will not be able to pull everything. Test the vendor’s claims against independent operational, legal, and technical evidence before recommending Approve, Approve with Conditions, or Reject."
+          "text": "The papers on your desk cost no time. You have fifteen slots over five working days for interviews and further files. There’s more on offer than you can fit in. Give the Committee your recommendation and the independent evidence for it."
         },
         {
           "pinId": "d01-p10",
           "contextLabel": "Brief · Pilot Context",
-          "text": "Rowan Kettlewell’s notes from the Bungay Pumping Station pilot are already in your initial bundle. He was pleased with the telemetry accuracy and the cabinet build quality, though a couple of remarks in his write-up caught my eye. Follow the trail wherever the facts lead."
+          "text": "Rowan Kettlewell went to Bungay on Thursday. I’ve put his site notes in with the tender papers. He was pleased with the readings and the cabinet. I’d like a second pair of eyes on the visit."
         }
       ]
     },
@@ -163,10 +163,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-02",
       "code": "SAQ-02",
-      "title": "Keldmoor Telemetry Supplier Security & Governance Questionnaire",
-      "subtitle": "Fenmere Water Tier-1 CNI Onboarding SAQ (WeirPulse v3.6 & KM-G42 Gateway)",
+      "title": "Keldmoor Telemetry — supplier questionnaire",
+      "subtitle": "Fenmere Water · Tier 1 suppliers · WeirPulse v3.6 and KM-G42",
       "categoryLabel": "VENDOR SAQ",
-      "date": "02 Nov 2026",
+      "date": "2 Nov 2026",
       "author": "Verity Fothergill & Samira Benkaddour",
       "respondentOrg": "Keldmoor Telemetry Ltd",
       "attestationPin": {
@@ -182,12 +182,12 @@ export const CASE_02: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p02",
             "contextLabel": "SAQ · GOV-02 Question",
-            "text": "Disclose any parent company, controlling shareholder (>25% voting rights), foreign state affiliation, or third-party investor veto rights affecting UK critical-infrastructure contracts or data governance."
+            "text": "List any parent, shareholder controlling over 25% of votes, foreign state affiliation or investor veto over UK critical infrastructure contracts or data governance."
           },
           "answerPin": {
             "pinId": "d02-p03",
             "contextLabel": "SAQ · GOV-02 Response",
-            "text": "None. Keldmoor Telemetry Ltd is 100% independently UK-owned and founder-controlled (Alistair Pargeter holds 74% of ordinary shares). No foreign parent, state-linked entity, or external investor holds voting control or veto rights over governance, CISO appointments, or UK utility contracts."
+            "text": "None. Keldmoor is wholly UK-owned and founder-controlled. Alistair Pargeter holds 74% of ordinary shares. No foreign parent, state-linked entity or external investor has voting control or a veto over governance, CISO appointments or UK utility contracts."
           },
           "commentaryPin": {
             "pinId": "d02-p04",
@@ -222,17 +222,17 @@ export const CASE_02: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p08",
             "contextLabel": "SAQ · DPR-01 Question",
-            "text": "Will all Fenmere customer records—including UK GDPR Art. 9 Priority Services Register health flags—remain strictly within the UK, and are all sub-processors disclosed with Art. 28 DPAs?"
+            "text": "Will all records, including Article 9 health flags on the Priority Services Register, stay in the UK? Have you listed all sub-processors and signed Article 28 agreements?"
           },
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · DPR-01 Response",
-            "text": "Yes. 100% of customer, metering, and Priority Services Register data is stored and processed exclusively within the United Kingdom. Only two sub-processors are used (Lydgate Cloud Infrastructure Ltd and FarrowRelay Communications Ltd), both UK-based with executed UK GDPR Art. 28 DPAs. No restricted international transfers occur."
+            "text": "Yes. We store and process all customer, metering and Priority Services data in the UK. Both our sub-processors, Lydgate Cloud Infrastructure Ltd and FarrowRelay Communications Ltd, are UK companies with signed Article 28 agreements. There are no restricted international transfers."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · DPR-01 Notes",
-            "text": "See Schedule of Authorised Sub-Processors (REG-07). Analytics and leakage forecasting execute strictly within our Slough tenant."
+            "text": "See REG-07. All analytics and leakage forecasts run in our Slough tenant."
           }
         },
         {
@@ -242,12 +242,12 @@ export const CASE_02: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p11",
             "contextLabel": "SAQ · DEV-03 Question",
-            "text": "Describe how KM-G42 field gateway firmware is built, verified for third-party components (SBOM), and cryptographically authenticated before over-the-air (OTA) deployment."
+            "text": "How do you build KM-G42 firmware, check third-party components and authenticate each image before over-the-air (OTA) deployment?"
           },
           "answerPin": {
             "pinId": "d02-p12",
             "contextLabel": "SAQ · DEV-03 Response",
-            "text": "All KM-G42 firmware images are compiled in-house at our UK engineering facility, accompanied by a complete CycloneDX SBOM, and cryptographically signed via our offline HSM key (KM-FW-ROOT-2025). Field gateways enforce strict signature verification prior to installation and reject unsigned binaries."
+            "text": "We compile every image in-house in the UK, supply a complete CycloneDX software bill of materials (SBOM) and sign with our offline hardware security module key (KM-FW-ROOT-2025). Gateways verify signatures before installation and reject unsigned files."
           },
           "commentaryPin": {
             "pinId": "d02-p13",
@@ -267,12 +267,12 @@ export const CASE_02: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p15",
             "contextLabel": "SAQ · IAM-01 Response",
-            "text": "All WeirPulse administrative and tenant operator accounts enforce phishing-resistant FIDO2/WebAuthn hardware-key MFA integrated with corporate Entra ID SSO and role-based access control. Password-only authentication is blocked."
+            "text": "All administrators and tenant operators use Entra ID single sign-on with phishing-resistant FIDO2/WebAuthn hardware keys. Access is role-based. A password alone cannot grant access."
           },
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · IAM-01 Notes",
-            "text": "Verified annually via CREST grey-box testing (current engagement commencing 02–06 November 2026 with Loxley Security Testing Ltd)."
+            "text": "Annual CREST grey-box test by Loxley Security Testing Ltd, 2–6 November 2026."
           }
         },
         {
@@ -287,7 +287,7 @@ export const CASE_02: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p18",
             "contextLabel": "SAQ · IAM-05 Response",
-            "text": "Every KM-G42 concentrator uses unique per-device credentials with MFA-gated ephemeral SSH certificates tied to corporate SSO so leavers lose access immediately. Cellular APN policies enforce strict hub-and-spoke isolation; gateway-to-gateway lateral communication is blocked."
+            "text": "Each KM-G42 has unique credentials. Short-lived SSH certificates require multi-factor authentication through corporate single sign-on. Leavers lose access immediately. The private mobile network (APN) uses a hub and spoke layout and blocks direct traffic between gateways."
           },
           "commentaryPin": {
             "pinId": "d02-p19",
@@ -322,12 +322,12 @@ export const CASE_02: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p23",
             "contextLabel": "SAQ · BCP-02 Question",
-            "text": "State your contractual RTO/RPO for WeirPulse, secondary UK region architecture, and frequency of live failover testing."
+            "text": "Give your recovery time and data loss limits, describe the second UK region and state how often you test a live switch."
           },
           "answerPin": {
             "pinId": "d02-p24",
             "contextLabel": "SAQ · BCP-02 Response",
-            "text": "We guarantee a 2-hour RTO and 15-minute RPO via active-standby failover from Lydgate Slough (uk-slh-1) to Lydgate Newport (uk-npt-2), with independent regional key management and semi-annual live failover exercises."
+            "text": "We guarantee recovery within two hours and at most 15 minutes’ data loss. Lydgate Newport (uk-npt-2) stands by for Lydgate Slough (uk-slh-1) with independent key management. We test live failover every six months."
           },
           "commentaryPin": {
             "pinId": "d02-p25",
@@ -342,7 +342,7 @@ export const CASE_02: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p26",
             "contextLabel": "SAQ · LOG-04 Question",
-            "text": "Confirm central SIEM log retention duration and whether both cloud workloads and deployed KM-G42 gateways forward security telemetry."
+            "text": "How long do you retain central security logs? Do both cloud services and KM-G42 units send events to the central monitoring system (SIEM)?"
           },
           "answerPin": {
             "pinId": "d02-p27",
@@ -518,10 +518,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "orgchart",
       "id": "doc-05",
       "code": "ORG-05",
-      "title": "Keldmoor Telemetry Ltd — Corporate Governance & Site Organisation Chart",
+      "title": "Keldmoor Telemetry — organisation chart",
       "subtitle": "Executive Reporting Lines, Engineering Sites & Headcount (57 FTE)",
       "categoryLabel": "ORG CHART",
-      "date": "01 Oct 2026",
+      "date": "1 Oct 2026",
       "author": "People Operations & Corporate Secretariat (Sheffield)",
       "entityHeaderPin": {
         "pinId": "d05-p01",
@@ -612,8 +612,8 @@ export const CASE_02: CaseDefinition = {
       "kind": "diagram",
       "id": "doc-06",
       "code": "ARCH-06",
-      "title": "WeirPulse v3.6 & KM-G42 Production Architecture & Data Flow Schematic",
-      "subtitle": "Network Zones, Cloud Regions, OT APN & External Integration Endpoints",
+      "title": "WeirPulse v3.6 and KM-G42 data flows",
+      "subtitle": "Cloud regions, field network and external connections",
       "categoryLabel": "NETWORK DIAGRAM",
       "date": "22 Oct 2026",
       "author": "Piotr Stasiakiewicz",
@@ -896,8 +896,8 @@ export const CASE_02: CaseDefinition = {
       "kind": "register",
       "id": "doc-07",
       "code": "REG-07",
-      "title": "Schedule of Authorised Fourth-Party Sub-Processors",
-      "subtitle": "UK GDPR Article 28 Sub-Processor Disclosure Attached to Fenmere Draft MSA",
+      "title": "Authorised sub-processors",
+      "subtitle": "UK GDPR Article 28 · Schedule to the draft Fenmere agreement",
       "categoryLabel": "SUB-PROCESSORS",
       "date": "30 Sep 2026",
       "author": "Verity Fothergill (Commercial Bids)",
@@ -980,10 +980,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "policy",
       "id": "doc-08",
       "code": "POL-08",
-      "title": "Business Continuity, Disaster Recovery & Field OT Access Policy",
-      "subtitle": "Controlled Policy KM-BCP-009 (WeirPulse Cloud & KM-G42 Field Operations)",
+      "title": "Service recovery and field access policy",
+      "subtitle": "KM-BCP-009 · WeirPulse and KM-G42",
       "categoryLabel": "BC/DR & OT POLICY",
-      "date": "04 Apr 2026",
+      "date": "4 Apr 2026",
       "author": "Samira Benkaddour",
       "docControl": {
         "versionPin": {
@@ -1063,15 +1063,15 @@ export const CASE_02: CaseDefinition = {
       "kind": "register",
       "id": "doc-09",
       "code": "REG-09",
-      "title": "Q3 2026 Executive Vulnerability & Patching Summary",
-      "subtitle": "Customer-Shareable Vulnerability Posture Snapshot — WeirPulse SaaS",
+      "title": "Q3 2026 vulnerability and patching summary",
+      "subtitle": "WeirPulse · Customer report",
       "categoryLabel": "VULNERABILITY SUMMARY",
-      "date": "02 Nov 2026",
+      "date": "2 Nov 2026",
       "author": "Verity Fothergill (prepared from Security Ops summary)",
       "headerNotePin": {
         "pinId": "d09-p01",
         "contextLabel": "Exec Vuln Summary · Scope Footnote",
-        "text": "Reporting Period: 01 Aug – 31 Oct 2026. Scope: customer-facing WeirPulse web and API container tiers (wp-web-app, wp-api-core). Dedicated OT telemetry brokers and legacy CMDB assets are tracked in the separate raw infrastructure scan ledger. Annual Loxley Security Testing Ltd CREST grey-box web/API assessment scheduled for 02–06 Nov 2026."
+        "text": "1 August to 31 October 2026 · WeirPulse web and API containers (wp-web-app, wp-api-core). The separate infrastructure ledger covers telemetry brokers and older asset records. Loxley Security Testing Ltd will assess the web service and API on 2–6 November (annual CREST grey-box test)."
       },
       "columns": [
         "Severity Band",
@@ -1177,10 +1177,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "notes",
       "id": "doc-10",
       "code": "NOTE-10",
-      "title": "Bungay Pumping Station Pilot — OT Site Visit & UAT Field Notes",
-      "subtitle": "Fenmere Water Internal Engineering Observations (Suffolk Pilot Site)",
+      "title": "Bungay pumping station · Pilot visit",
+      "subtitle": "Field notes and Norwich acceptance tests",
       "categoryLabel": "SITE VISIT NOTES",
-      "date": "05 Nov 2026",
+      "date": "5 Nov 2026",
       "author": "Rowan Kettlewell",
       "meetingLocation": "Bungay Pumping Station (Suffolk) & Norwich UAT Desk",
       "attendeesPin": {
@@ -1190,42 +1190,42 @@ export const CASE_02: CaseDefinition = {
       },
       "agendaItems": [
         {
-          "heading": "1. Hardware Cabinet, Metering Accuracy & Transport Security",
+          "heading": "1. Cabinet and readings",
           "entries": [
             {
               "pinId": "d10-p02",
               "contextLabel": "Pilot Notes · Hardware Quality",
-              "text": "IP66 weatherproof DIN-rail enclosure on the KM-G42 pilot unit (172.24.12.14) is solid. Flow-rate and reservoir pressure readings matched our existing SCADA transducers within 0.2% across a 72-hour soak test. Malcolm was very pleased with the leakage-drop visualisations."
+              "text": "Solid IP66 cabinet. The KM-G42 sits on a DIN rail. Over 72 hours the flow and reservoir pressure readings from 172.24.12.14 stayed within 0.2% of our own SCADA instruments. Malcolm asked to see the pressure drop on the graph again."
             },
             {
               "pinId": "d10-p03",
               "contextLabel": "Pilot Notes · mTLS Verification",
-              "text": "Packet capture on the cellular uplink confirmed outbound telemetry to mqtt-ingest-01 (192.0.2.28:8883) negotiates TLS 1.3 with mutual client certificates cleanly—no cleartext Modbus or unencrypted MQTT frames observed on the wire."
+              "text": "Captured the mobile traffic to mqtt-ingest-01 (192.0.2.28:8883). TLS 1.3, certificates at both ends. No Modbus or MQTT in clear text."
             }
           ]
         },
         {
-          "heading": "2. Field Diagnostics & Access Observation",
+          "heading": "2. Antenna warning",
           "entries": [
             {
               "pinId": "d10-p04",
               "contextLabel": "Pilot Notes · Fast Root SSH",
-              "text": "When checking an antenna-gain warning on 172.24.12.14, Fergus opened a root SSH shell straight from his laptop via ot-jump-yk01 in roughly four seconds without touching a YubiKey or entering an MFA code. When I asked about ephemeral certs he shrugged and said \"the fleet key is already loaded in our York laptop profile.\" Worth verifying against IAM-05."
+              "text": "Antenna gain warning on 172.24.12.14. From his laptop Fergus had a root SSH prompt via ot-jump-yk01 in about four seconds. I saw no YubiKey or code. Asked how long the certificate lasted. His words were “the fleet key is already loaded in our York laptop profile”. Check against IAM-05."
             },
             {
               "pinId": "d10-p05",
               "contextLabel": "Pilot Notes · Firmware Versioning",
-              "text": "The pilot unit showed running firmware build km-g42-fw-3.6.4.bin. Fergus mentioned casually over tea that the baseband/Linux image came straight off their upstream vendor drop rather than York’s own compiler, before Malcolm steered the conversation back to AMP8 delivery dates."
+              "text": "Build on the unit was km-g42-fw-3.6.4.bin. Over tea Fergus said the baseband and Linux image came straight from the supplier. Malcolm wanted to know when the rest could go in."
             }
           ]
         },
         {
-          "heading": "3. Norwich UAT Staging Load Observation",
+          "heading": "3. Back in Norwich",
           "entries": [
             {
               "pinId": "d10-p06",
               "contextLabel": "Pilot Notes · UAT Load File",
-              "text": "Back at Norwich UAT desk, I saw a staging job on wp-uat-02 (10.42.30.14) ingesting a file named uat_fenmere_load_50k.parquet containing columns labelled uprn, postcode, and psr_code. Please double-check with Keldmoor Cloud Ops that no live Fenmere household rows slipped into UAT."
+              "text": "On the Norwich test desk I watched wp-uat-02 (10.42.30.14) load uat_fenmere_load_50k.parquet. Column headings included uprn, postcode and psr_code. Ask Sheffield to confirm where the household rows came from."
             }
           ]
         }
@@ -1234,12 +1234,12 @@ export const CASE_02: CaseDefinition = {
         {
           "pinId": "d10-p07",
           "contextLabel": "Pilot Notes · Action 1",
-          "text": "Action (TPRM Desk): Request SIEM/gateway access logs and York field-provisioning runbook before Friday Committee."
+          "text": "Risk desk to request the central and gateway access logs and York’s field guide before the Committee on 13 November."
         },
         {
           "pinId": "d10-p08",
           "contextLabel": "Pilot Notes · Action 2",
-          "text": "Action (Fenmere OT): Confirm cable-gland sealing kit pricing for the remaining 141 pumping stations if contract is approved."
+          "text": "Site team to get a price for cable gland sealing kits for the other 141 units if the contract goes ahead."
         }
       ]
     },
@@ -1247,10 +1247,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "log",
       "id": "doc-11",
       "code": "LOG-11",
-      "title": "WeirPulse SIEM, Gateway Access & Egress Telemetry Export",
-      "subtitle": "Raw Security Event & Egress Log Extract (Two Weeks Requested)",
+      "title": "WeirPulse security event log",
+      "subtitle": "Gateway access and outbound traffic · Two weeks requested",
       "categoryLabel": "SIEM TELEMETRY LOG",
-      "date": "09 Nov 2026",
+      "date": "9 Nov 2026",
       "author": "Piotr Stasiakiewicz (Cloud Platform Export)",
       "systemName": "Keldmoor Central SIEM (siem-slh-01.keldmoor-telemetry.example)",
       "queryWindowPin": {
@@ -1386,10 +1386,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "certificate",
       "id": "doc-12",
       "code": "FILING-12",
-      "title": "Corporate Registry & Beneficial Ownership Dossier (SH01, PSC08 & ACRA)",
-      "subtitle": "Companies House Statutory Records & Overseas PSC Cross-Check — Keldmoor Telemetry Ltd",
+      "title": "Keldmoor Telemetry — ownership and voting rights",
+      "subtitle": "Companies House filings (SH01, PSC08) and Singapore registry extract (ACRA)",
       "categoryLabel": "STATUTORY FILING",
-      "date": "04 Nov 2026",
+      "date": "4 Nov 2026",
       "author": "Fenmere Legal & Corporate Registry Desk",
       "issuerName": "Companies House Public Register (Cardiff) & Singapore ACRA Extract",
       "standardTitle": "Companies Act 2006 (SH01 / PSC08 / CS01) & Overseas Beneficial Ownership Verification",
@@ -1406,7 +1406,7 @@ export const CASE_02: CaseDefinition = {
       "scopeStatementPin": {
         "pinId": "d12-p03",
         "contextLabel": "Companies House · Share Rights & Voting Control",
-        "text": "Issued Share Capital: 1,000,000 Ordinary Shares (Alistair Pargeter holds 740,000 = 74% of Ordinary class, carrying 1 vote per share) AND 1,057,613 Class B Convertible Preference Shares allotted to Kalmor Industrial Holdings Pte. Ltd. (carrying enhanced Series B voting parity representing 51.4% of aggregate general-meeting voting rights)."
+        "text": "Issued capital. Ordinary shares carry one vote each. Alistair Pargeter holds 740,000 of 1,000,000 (74%). Kalmor Industrial Holdings Pte. Ltd. holds 1,057,613 Class B convertible preference shares with equal voting rights (51.4% of all votes)."
       },
       "coveredLocationsPin": {
         "pinId": "d12-p04",
@@ -1429,8 +1429,8 @@ export const CASE_02: CaseDefinition = {
       "kind": "notes",
       "id": "doc-13",
       "code": "NOTE-13",
-      "title": "Slough→Newport DR Failover Exercise Post-Mortem Minutes",
-      "subtitle": "Internal Resilience Review — October 2025 Live Test & 2026 Exercises",
+      "title": "Slough to Newport recovery tests",
+      "subtitle": "Minutes · October 2025 exercise and 2026 results",
       "categoryLabel": "POST-MORTEM MINUTES",
       "date": "22 Sep 2026",
       "author": "Piotr Stasiakiewicz",
@@ -1447,12 +1447,12 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d13-p02",
               "contextLabel": "DR Post-Mortem · 6h 40m Abort",
-              "text": "The October 2025 live regional failover drill from Lydgate Slough (uk-slh-1) to Newport (uk-npt-2) was aborted at 06:40 elapsed time without achieving service restoration."
+              "text": "14 October 2025. Stopped the live switch from Slough (uk-slh-1) to Newport (uk-npt-2) after six hours and forty minutes. Service had still not resumed."
             },
             {
               "pinId": "d13-p03",
               "contextLabel": "DR Post-Mortem · Root Cause KMS & DNS",
-              "text": "Root Cause 1: Newport snapshots could not decrypt with Slough cut off, because the only key store was in Slough. Root Cause 2: Slough DNS records were hard-coded in the telemetry ingestion pipeline. Both were closed in February 2026. Newport now has its own KMS HSM (INFRA-418, £34,000), and the DNS records switch over by themselves."
+              "text": "Newport needed Slough’s keys to read its snapshots. The telemetry service also had Slough’s DNS records hard-coded. Both items closed in February 2026. Newport now has its own hardware key store (INFRA-418, £34,000) and the DNS records switch automatically."
             }
           ]
         },
@@ -1489,8 +1489,8 @@ export const CASE_02: CaseDefinition = {
       "kind": "email",
       "id": "doc-14",
       "code": "MAIL-14",
-      "title": "York Lab Firmware Release, SBOM Refusal & Broker Compatibility Thread",
-      "subtitle": "Internal & Upstream ODM Engineering Correspondence (Aug–Oct 2026)",
+      "title": "KM-G42 firmware release and broker compatibility",
+      "subtitle": "York and Brno · August to October 2026",
       "categoryLabel": "EMAIL THREAD",
       "date": "14 Oct 2026",
       "author": "Fergus MacQuillan",
@@ -1499,23 +1499,23 @@ export const CASE_02: CaseDefinition = {
           "messageId": "m14-1",
           "from": "Vojtech Kralik <v.kralik@drevor-micro.example>",
           "to": "Fergus MacQuillan <f.macquillan@keldmoor-telemetry.example>",
-          "sentAt": "18 Aug 2026 14:22 BST",
-          "subject": "RE: KM-G42 v3.6.4 binary drop — CycloneDX SBOM & signing request",
+          "sentAt": "18 Aug 2026, 14:22 BST",
+          "subject": "RE: KM-G42 v3.6.4 · component list and signing",
           "headerPin": {
             "pinId": "d14-p01",
             "contextLabel": "Firmware Mail · Drevor Header",
-            "text": "From: Vojtech Kralik (Drevor Microelectronics s.r.o., Brno) -> Fergus MacQuillan (York Lab) · 18 Aug 2026"
+            "text": "From: Vojtech Kralik (Drevor Microelectronics s.r.o., Brno) to Fergus MacQuillan (York Lab) · 18 Aug 2026"
           },
           "bodyParagraphs": [
             {
               "pinId": "d14-p02",
               "contextLabel": "Firmware Mail · Drevor Refuses SBOM",
-              "text": "Hi Fergus, the compiled firmware image km-g42-fw-3.6.4.bin is uploaded to drops.drevor-micro.example as usual. As discussed on last quarter’s call, Drevor Microelectronics does not supply source code or CycloneDX SBOM manifests for our proprietary cellular baseband and embedded Linux board-support stack—our legal team treats the package list as trade secret."
+              "text": "Hi Fergus, km-g42-fw-3.6.4.bin is up on drops.drevor-micro.example. I checked again with Legal after our call last quarter. They regard the package list as a trade secret. We can’t supply source or a CycloneDX bill of materials for the cellular baseband and embedded Linux board support package."
             },
             {
               "pinId": "d14-p03",
               "contextLabel": "Firmware Mail · Unsigned Binaries",
-              "text": "Also, we still ship the .bin artefact unsigned, and that will not change unless Keldmoor funds the custom bootloader NRE for Q2 2027. Note that this build remains pinned to MQTT v3.1.1 handshakes compatible with MoorMQ 2.4.1—do not upgrade your cloud broker to MoorMQ 3.x until next year’s modem refresh or the field fleet will drop offline."
+              "text": "The image still ships unsigned. A custom bootloader for Q2 2027 depends on Keldmoor paying the one-off engineering costs. Please keep MoorMQ at 2.4.1 until the modem refresh next year. This build expects its MQTT 3.1.1 handshake and the units will drop offline on MoorMQ 3.x."
             }
           ],
           "signature": "Vojtech Kralik | Firmware Delivery Manager, Drevor Microelectronics s.r.o."
@@ -1525,23 +1525,23 @@ export const CASE_02: CaseDefinition = {
           "from": "Fergus MacQuillan <f.macquillan@keldmoor-telemetry.example>",
           "to": "Piotr Stasiakiewicz <p.stasiakiewicz@keldmoor-telemetry.example>",
           "cc": "Samira Benkaddour <s.benkaddour@keldmoor-telemetry.example>",
-          "sentAt": "14 Oct 2026 09:47 BST",
-          "subject": "FWD: KM-G42 v3.6.4 binary drop — Fenmere pilot rollout",
+          "sentAt": "14 Oct 2026, 09:47 BST",
+          "subject": "FW: KM-G42 v3.6.4 · Bungay pilot",
           "headerPin": {
             "pinId": "d14-p04",
             "contextLabel": "Firmware Mail · Fergus Forward Header",
-            "text": "From: Fergus MacQuillan -> Piotr Stasiakiewicz (Cc: Samira Benkaddour) · 14 Oct 2026"
+            "text": "From: Fergus MacQuillan to Piotr Stasiakiewicz (Cc: Samira Benkaddour) · 14 Oct 2026"
           },
           "bodyParagraphs": [
             {
               "pinId": "d14-p05",
               "contextLabel": "Firmware Mail · VERIFY_SIG=0 Admitted",
-              "text": "Piotr, flagging again ahead of Fenmere’s Bungay pilot: York only writes the thin Python telemetry wrapper, and the York HSM still isn’t commissioned."
+              "text": "Piotr, for Bungay you’ll need the image in Vojtech’s note. All we write in York is the Python wrapper for the telemetry. We’re still waiting for the signing module (HSM) to be commissioned."
             },
             {
               "pinId": "d14-p06",
               "contextLabel": "Firmware Mail · MoorMQ Freeze",
-              "text": "Same story on mqtt-ingest-01: because Drevor’s modem stack breaks on MoorMQ 3.x, we are stuck leaving MoorMQ Broker 2.4.1 frozen on the ingestion node until next year’s Q2 2027 modem refresh."
+              "text": "Can you keep mqtt-ingest-01 on MoorMQ 2.4.1? Drevor’s modems won’t talk to 3.x. We’re due the new ones in Q2 2027."
             }
           ],
           "signature": "Fergus MacQuillan | Principal Firmware & Embedded Systems Engineer, Fossgate Works, York"
@@ -1580,7 +1580,7 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d15-p03",
               "contextLabel": "Board Minutes · Clause 7.3 Export",
-              "text": "Siew-Heng Low formally invoked Kalmor Industrial Holdings’ Reserved-Matter Clause 7.3 (51.4% Class B voting authority) to require that, for any UK Tier-1 water utility contract exceeding £500k/year, Keldmoor must upload quarterly network topology packs, telemetry schema specifications, and pumping-site asset inventories to Kalmor’s Singapore portfolio governance portal for parent-group technical benchmarking."
+              "text": "Mr Low invoked clause 7.3 on behalf of Kalmor Industrial Holdings (51.4% of votes through Class B). For each UK Tier 1 water contract above £500,000 a year, the company must lodge quarterly returns on Kalmor’s Singapore portal. The parent group requires network topology plans, telemetry schemas and pumping site asset lists for technical benchmarking."
             },
             {
               "pinId": "d15-p04",
@@ -1617,10 +1617,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "notes",
       "id": "doc-16",
       "code": "NOTE-16",
-      "title": "Draft Data Protection Impact Assessment (DPIA) & Sub-Processor Legal Review",
-      "subtitle": "Internal Legal Work-in-Progress — NOT FOR EXTERNAL DISTRIBUTION",
+      "title": "Data protection impact assessment · Draft",
+      "subtitle": "Sub-processor review · Internal circulation only",
       "categoryLabel": "LEGAL MEMO (DRAFT)",
-      "date": "03 Nov 2026",
+      "date": "3 Nov 2026",
       "author": "Morag Finlayson",
       "meetingLocation": "Legal & Privacy Desk, Kelham Wharf House, Sheffield",
       "attendeesPin": {
@@ -1630,17 +1630,17 @@ export const CASE_02: CaseDefinition = {
       },
       "agendaItems": [
         {
-          "heading": "1. Authorised UK Sub-Processors (Compliant)",
+          "heading": "1. UK sub-processors",
           "entries": [
             {
               "pinId": "d16-p02",
               "contextLabel": "DPIA Draft · FarrowRelay Compliant",
-              "text": "FarrowRelay Communications Ltd (Edinburgh): Fully compliant. Executed UK GDPR Art. 28 DPA (14 Jan 2025), verified ISO 27001, UK-only processing, strictly limited to mobile number + generic outage template ID with automated 72-hour message purge. No Art. 9 medical flags leave WeirPulse."
+              "text": "FarrowRelay Communications Ltd, Edinburgh. Article 28 agreement signed 14 January 2025. ISO 27001 verified. UK processing only. Mobile number and generic outage template ID deleted after 72 hours. No medical flags sent to FarrowRelay."
             },
             {
               "pinId": "d16-p03",
               "contextLabel": "DPIA Draft · Lydgate Compliant",
-              "text": "Lydgate Cloud Infrastructure Ltd (Slough / Newport): Fully compliant UK sovereign hosting under executed Art. 28 DPA."
+              "text": "Lydgate Cloud Infrastructure Ltd, Slough and Newport. Article 28 agreement signed. Hosting confined to the UK."
             }
           ]
         },
@@ -1655,7 +1655,7 @@ export const CASE_02: CaseDefinition = {
             {
               "pinId": "d16-p05",
               "contextLabel": "DPIA Draft · Missing Art 28 & IDTA",
-              "text": "India is not covered by a UK adequacy regulation. As of 03 Nov 2026, Legal has not yet executed a UK GDPR Article 28 Data Processing Agreement, Transfer Risk Assessment (TRA), or UK International Data Transfer Agreement (IDTA) with Veldor, while nightly ETL exports remain active on our production tenant."
+              "text": "No UK adequacy regulation covers India. At 3 November we have no signed Article 28 data processing agreement or UK International Data Transfer Agreement (IDTA) for Veldor. The transfer risk assessment is outstanding. The nightly job is still running in production."
             }
           ]
         },
@@ -1674,7 +1674,7 @@ export const CASE_02: CaseDefinition = {
         {
           "pinId": "d16-p07",
           "contextLabel": "DPIA Draft · Legal Action",
-          "text": "Action (Legal & Cloud): Halt the Bengaluru export immediately or execute UK IDTA + TRA + client disclosure before Fenmere production data loads. (Escalated twice to Commercial; awaiting response.)"
+          "text": "Legal and Cloud to stop the Bengaluru feed now or complete the IDTA, risk assessment and client disclosure before loading Fenmere records. Raised twice with Commercial. No reply to date."
         }
       ]
     },
@@ -1682,8 +1682,8 @@ export const CASE_02: CaseDefinition = {
       "kind": "email",
       "id": "doc-17",
       "code": "MAIL-17",
-      "title": "Cloud Infrastructure, Newport KMS & Log Retention Email Thread",
-      "subtitle": "Sheffield SRE & Finance Operations Correspondence (Apr–Oct 2026)",
+      "title": "Newport key store and log retention",
+      "subtitle": "Cloud operations and Finance · April to October 2026",
       "categoryLabel": "EMAIL THREAD",
       "date": "21 Oct 2026",
       "author": "Piotr Stasiakiewicz",
@@ -1693,12 +1693,12 @@ export const CASE_02: CaseDefinition = {
           "from": "Piotr Stasiakiewicz <p.stasiakiewicz@keldmoor-telemetry.example>",
           "to": "Alistair Pargeter <a.pargeter@keldmoor-telemetry.example>",
           "cc": "Samira Benkaddour <s.benkaddour@keldmoor-telemetry.example>",
-          "sentAt": "02 Apr 2026 16:08 BST",
+          "sentAt": "2 Apr 2026, 16:08 BST",
           "subject": "SIEM S3 cold archive & OT gateway logging",
           "headerPin": {
             "pinId": "d17-p01",
             "contextLabel": "Cloud Mail · Archive Header",
-            "text": "From: Piotr Stasiakiewicz -> Alistair Pargeter (Cc: Samira Benkaddour) · 02 Apr 2026"
+            "text": "From: Piotr Stasiakiewicz to Alistair Pargeter (Cc: Samira Benkaddour) · 2 Apr 2026"
           },
           "bodyParagraphs": [
             {
@@ -1719,12 +1719,12 @@ export const CASE_02: CaseDefinition = {
           "from": "Piotr Stasiakiewicz <p.stasiakiewicz@keldmoor-telemetry.example>",
           "to": "Alistair Pargeter <a.pargeter@keldmoor-telemetry.example>",
           "cc": "Samira Benkaddour <s.benkaddour@keldmoor-telemetry.example>",
-          "sentAt": "21 Oct 2026 11:32 BST",
+          "sentAt": "21 Oct 2026, 11:32 BST",
           "subject": "Q4 Infrastructure Risk Update — INFRA-418 Newport KMS",
           "headerPin": {
             "pinId": "d17-p04",
             "contextLabel": "Cloud Mail · KMS Header",
-            "text": "From: Piotr Stasiakiewicz -> Alistair Pargeter (Cc: Samira Benkaddour) · 21 Oct 2026"
+            "text": "From: Piotr Stasiakiewicz to Alistair Pargeter (Cc: Samira Benkaddour) · 21 Oct 2026"
           },
           "bodyParagraphs": [
             {
@@ -1829,12 +1829,12 @@ export const CASE_02: CaseDefinition = {
           "from": "Clive Thwaites <c.thwaites@linton-conformity.example>",
           "to": "Samira Benkaddour <s.benkaddour@keldmoor-telemetry.example>",
           "cc": "Morag Finlayson <m.finlayson@keldmoor-telemetry.example>",
-          "sentAt": "19 Mar 2026 10:15 GMT",
+          "sentAt": "19 Mar 2026, 10:15 GMT",
           "subject": "Certificate LCA-27001-88412 Re-issue & Scope",
           "headerPin": {
             "pinId": "d19-p01",
             "contextLabel": "Certifier Mail · Header",
-            "text": "From: Clive Thwaites (Linton Conformity Assessment Ltd) -> Samira Benkaddour (Cc: Morag Finlayson) · 19 Mar 2026"
+            "text": "From: Clive Thwaites (Linton Conformity Assessment Ltd) to Samira Benkaddour (Cc: Morag Finlayson) · 19 Mar 2026"
           },
           "bodyParagraphs": [
             {
@@ -1854,12 +1854,12 @@ export const CASE_02: CaseDefinition = {
           "messageId": "m19-2",
           "from": "Morag Finlayson <m.finlayson@keldmoor-telemetry.example>",
           "to": "Samira Benkaddour <s.benkaddour@keldmoor-telemetry.example>",
-          "sentAt": "19 Mar 2026 11:02 GMT",
+          "sentAt": "19 Mar 2026, 11:02 GMT",
           "subject": "RE: Certificate LCA-27001-88412 Re-issue & Scope",
           "headerPin": {
             "pinId": "d19-p04",
             "contextLabel": "Certifier Mail · Morag Reply Header",
-            "text": "From: Morag Finlayson -> Samira Benkaddour · 19 Mar 2026"
+            "text": "From: Morag Finlayson to Samira Benkaddour · 19 Mar 2026"
           },
           "bodyParagraphs": [
             {
@@ -1876,10 +1876,10 @@ export const CASE_02: CaseDefinition = {
       "kind": "register",
       "id": "doc-20",
       "code": "REG-20",
-      "title": "Full Infrastructure Asset & Vulnerability Scan Ledger (Raw Export)",
-      "subtitle": "Unfiltered Automated Scanner & CMDB Export — Slough Cloud & Edge Brokers",
+      "title": "Infrastructure scan and asset ledger",
+      "subtitle": "Raw export · Slough cloud and telemetry brokers",
       "categoryLabel": "ASSET & SCAN LEDGER",
-      "date": "07 Nov 2026",
+      "date": "7 Nov 2026",
       "author": "Security Operations Scanner Export",
       "headerNotePin": {
         "pinId": "d20-p01",
@@ -2023,7 +2023,7 @@ export const CASE_02: CaseDefinition = {
       "title": "Loxley Security Testing Ltd — CREST Penetration Test Attestation",
       "subtitle": "Independent Grey-Box Web Application & API Assessment Summary (02–06 Nov 2026)",
       "categoryLabel": "PEN-TEST REPORT",
-      "date": "08 Nov 2026",
+      "date": "8 Nov 2026",
       "author": "Kirsty Alderson",
       "issuerName": "Loxley Security Testing Ltd (Harrogate, UK — CREST Member)",
       "standardTitle": "CREST-Approved Grey-Box Web & REST API Penetration Test Attestation",
@@ -2040,12 +2040,12 @@ export const CASE_02: CaseDefinition = {
       "scopeStatementPin": {
         "pinId": "d21-p03",
         "contextLabel": "Pen-Test · Scoped Targets & Exclusions",
-        "text": "In Scope: WeirPulse Customer Web Portal (admin.weirpulse.keldmoor-telemetry.example) and REST API (api.weirpulse.keldmoor-telemetry.example, 192.0.2.24). Explicitly OUT OF SCOPE per client instruction: OT MQTT broker (mqtt-ingest-01 / 192.0.2.28), KM-G42 field hardware/firmware, and York engineering enclave."
+        "text": "Tested the WeirPulse portal (admin.weirpulse.keldmoor-telemetry.example) and REST API (api.weirpulse.keldmoor-telemetry.example, 192.0.2.24). Client exclusions were the MQTT broker (mqtt-ingest-01, 192.0.2.28), KM-G42 hardware and firmware, and York engineering systems."
       },
       "coveredLocationsPin": {
         "pinId": "d21-p04",
         "contextLabel": "Pen-Test · Verified Controls",
-        "text": "Key Verified Strengths: (1) FIDO2/WebAuthn hardware MFA and Entra ID SSO enforced cleanly across all admin routes with zero auth bypasses; (2) Strict TLS 1.3 mTLS enforced at ingress (TLS 1.0/1.1/1.2 downgrade probes rejected); (3) Edge WAF blocked 100% of automated SQLi payloads and cross-tenant IDOR attempts; (4) Slough PostgreSQL AES-256-GCM encryption at rest verified."
+        "text": "All admin routes required Entra ID and FIDO2/WebAuthn hardware keys. No bypass found. Mutual TLS 1.3 enforced, versions 1.0–1.2 refused. The firewall blocked all SQL injection and cross-tenant object access attempts. Verified AES-256-GCM encryption at rest on PostgreSQL in Slough."
       },
       "validityDatesPin": {
         "pinId": "d21-p05",
@@ -2063,33 +2063,33 @@ export const CASE_02: CaseDefinition = {
       "kind": "email",
       "id": "doc-22",
       "code": "MAIL-22",
-      "title": "UAT Synthetic Load Fixture & Data Masking Sign-Off Thread",
-      "subtitle": "Norwich & Sheffield Pre-Production Testing Confirmation (Oct–Nov 2026)",
+      "title": "Norwich load test · Data sign-off",
+      "subtitle": "Norwich and Sheffield · October to November 2026",
       "categoryLabel": "EMAIL THREAD",
-      "date": "04 Nov 2026",
+      "date": "4 Nov 2026",
       "author": "Piotr Stasiakiewicz",
       "messages": [
         {
           "messageId": "m22-1",
           "from": "Eileen Brambleby <e.brambleby@fenmere-water.example>",
           "to": "Piotr Stasiakiewicz <p.stasiakiewicz@keldmoor-telemetry.example>",
-          "sentAt": "29 Oct 2026 15:14 GMT",
-          "subject": "Sign-off: Synthetic 50k UAT dataset fixture (uat_fenmere_load_50k.parquet)",
+          "sentAt": "29 Oct 2026, 15:14 GMT",
+          "subject": "Norwich load test · uat_fenmere_load_50k.parquet",
           "headerPin": {
             "pinId": "d22-p01",
             "contextLabel": "UAT Mail · Eileen Header",
-            "text": "From: Eileen Brambleby (Fenmere Water Data QA Lead) -> Piotr Stasiakiewicz (Keldmoor) · 29 Oct 2026"
+            "text": "From: Eileen Brambleby (Fenmere Water Data QA Lead) to Piotr Stasiakiewicz (Keldmoor) · 29 Oct 2026"
           },
           "bodyParagraphs": [
             {
               "pinId": "d22-p02",
               "contextLabel": "UAT Mail · Synthetic Verification",
-              "text": "Hi Piotr, confirming I ran our verification script against uat_fenmere_load_50k.parquet (SHA-256: 9f4e2b71c0a3d91e...c81a) before uploading it to your staging bucket. All 50,000 rows are 100% synthetic records generated via Faker with deterministic seed SYNTHETIC_SEED_4491 and dummy NR99 postcodes—zero real Fenmere households or genuine PSR medical records are present."
+              "text": "Hi Piotr, I ran the checks here before uploading uat_fenmere_load_50k.parquet to staging. SHA-256 9f4e2b71c0a3d91e...c81a. All 50,000 rows came from Faker, seed SYNTHETIC_SEED_4491. The postcodes are all NR99. No Fenmere addresses or real Priority Services records."
             },
             {
               "pinId": "d22-p03",
               "contextLabel": "UAT Mail · Routine UI Defect",
-              "text": "Unrelated minor UAT note: the printable PDF leakage chart still clips the right-hand legend slightly when exported at A4 portrait scale. Fine to leave in the post-go-live UI backlog."
+              "text": "One for after launch. Print the leakage chart on A4 portrait and you lose the end of the key on the right. It’s the PDF that does it."
             }
           ],
           "signature": "Eileen Brambleby | Lead QA & Data Engineering Analyst, Fenmere Water plc (Norwich)"
@@ -2098,18 +2098,18 @@ export const CASE_02: CaseDefinition = {
           "messageId": "m22-2",
           "from": "Piotr Stasiakiewicz <p.stasiakiewicz@keldmoor-telemetry.example>",
           "to": "Eileen Brambleby <e.brambleby@fenmere-water.example>",
-          "sentAt": "04 Nov 2026 11:28 GMT",
-          "subject": "RE: Sign-off: Synthetic 50k UAT dataset fixture (uat_fenmere_load_50k.parquet)",
+          "sentAt": "4 Nov 2026, 11:28 GMT",
+          "subject": "RE: Norwich load test · uat_fenmere_load_50k.parquet",
           "headerPin": {
             "pinId": "d22-p04",
             "contextLabel": "UAT Mail · Piotr Header",
-            "text": "From: Piotr Stasiakiewicz -> Eileen Brambleby · 04 Nov 2026"
+            "text": "From: Piotr Stasiakiewicz to Eileen Brambleby · 4 Nov 2026"
           },
           "bodyParagraphs": [
             {
               "pinId": "d22-p05",
               "contextLabel": "UAT Mail · Staging Run Confirmed",
-              "text": "Thanks Eileen—svc-qa-runner-04 just finished the 50k synthetic ingestion benchmark on wp-uat-02 (10.42.30.14) using that exact SHA-256 fixture. Peak latency held steady at 140 ms. I have logged the PDF legend clipping bug with front-end."
+              "text": "Thanks Eileen. Same digest here. I’ve just had the figures back from svc-qa-runner-04 on wp-uat-02 (10.42.30.14). All 50,000 rows, peak latency 140 ms. I’ve put the PDF on the list for the front-end team."
             }
           ],
           "signature": "Piotr Stasiakiewicz | Cloud Platform & SRE Lead, Sheffield"
@@ -2123,7 +2123,7 @@ export const CASE_02: CaseDefinition = {
       "title": "Public Search: Company register",
       "subtitle": "Results for “Keldmoor”",
       "categoryLabel": "PUBLIC SEARCH",
-      "date": "09 Nov 2026",
+      "date": "9 Nov 2026",
       "author": "Public sources",
       "headerNotePin": {
         "pinId": "d23-p01",
@@ -2271,7 +2271,7 @@ export const CASE_02: CaseDefinition = {
       "title": "Public Search: News and notices",
       "subtitle": "Results for “Keldmoor”",
       "categoryLabel": "PUBLIC SEARCH",
-      "date": "09 Nov 2026",
+      "date": "9 Nov 2026",
       "author": "Public sources",
       "headerNotePin": {
         "pinId": "d24-p01",
@@ -2444,7 +2444,7 @@ export const CASE_02: CaseDefinition = {
       "title": "Public Search: Job adverts",
       "subtitle": "Results for “Keldmoor”",
       "categoryLabel": "PUBLIC SEARCH",
-      "date": "09 Nov 2026",
+      "date": "9 Nov 2026",
       "author": "Public sources",
       "headerNotePin": {
         "pinId": "d25-p01",
@@ -2615,97 +2615,97 @@ export const CASE_02: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-11",
-      "title": "SIEM, Gateway Access & Egress Telemetry Export",
+      "title": "WeirPulse security event log",
       "providerName": "Keldmoor Cloud Ops (Sheffield)",
-      "description": "Raw central SIEM query covering recent authentication, OTA firmware push, SFTP egress, and gateway SSH events.",
+      "description": "Recent logins, field access, over-the-air updates and outbound file transfers from the central log (SIEM).",
       "slotCost": 2
     },
     {
       "id": "req-02",
       "documentId": "doc-12",
-      "title": "Companies House SH01/PSC08 & Overseas Registry Dossier",
+      "title": "UK and Singapore company filings",
       "providerName": "UK Public Registry & ACRA Cross-Check",
-      "description": "Official share allotment, voting-rights schedule, and Persons with Significant Control filing for Keldmoor Telemetry Ltd.",
+      "description": "Share allotments, votes and control statements from Companies House (SH01, PSC08) and the Singapore registry (ACRA).",
       "slotCost": 2
     },
     {
       "id": "req-03",
       "documentId": "doc-13",
-      "title": "Slough-to-Newport DR Failover Post-Mortem Minutes",
+      "title": "Slough to Newport recovery tests",
       "providerName": "Keldmoor Resilience Desk (Sheffield)",
-      "description": "Internal exercise review documenting live regional failover outcomes and 2026 test decisions.",
+      "description": "Minutes of the review, including live exercise timings and decisions for 2026.",
       "slotCost": 2
     },
     {
       "id": "req-04",
       "documentId": "doc-14",
-      "title": "York Firmware Release & ODM Compatibility Emails",
+      "title": "York firmware correspondence",
       "providerName": "Keldmoor Engineering Archive (York)",
-      "description": "Correspondence between York embedded engineers and upstream firmware suppliers covering build manifests and broker compatibility.",
+      "description": "Engineers and suppliers discuss build manifests and compatibility with the telemetry broker.",
       "slotCost": 2
     },
     {
       "id": "req-05",
       "documentId": "doc-15",
-      "title": "Q3 2026 Board Risk & Strategy Committee Minutes",
+      "title": "Q3 2026 Risk and Strategy Committee minutes",
       "providerName": "Keldmoor Corporate Secretariat",
-      "description": "Confidential board minutes covering investor governance matters, security budgets, and cloud cost decisions.",
+      "description": "Board discussions on investor rights, security budgets and cloud costs.",
       "slotCost": 2
     },
     {
       "id": "req-06",
       "documentId": "doc-16",
-      "title": "Draft DPIA & Sub-Processor Legal Review Memo",
+      "title": "Draft data protection impact assessment",
       "providerName": "Keldmoor Legal & Privacy Desk",
-      "description": "Work-in-progress internal Data Protection Impact Assessment reviewing fourth-party processors and international transfer mechanisms.",
+      "description": "Legal’s review of sub-processors and the arrangements for transferring data abroad.",
       "slotCost": 1
     },
     {
       "id": "req-07",
       "documentId": "doc-17",
-      "title": "Cloud Infrastructure, KMS & Log Retention Emails",
+      "title": "Cloud operations correspondence",
       "providerName": "Keldmoor SRE Mail Archive",
-      "description": "Internal correspondence between Cloud SRE, InfoSec, and Executive leadership on logging retention and regional recovery.",
+      "description": "Internal emails about log retention, key management and regional recovery.",
       "slotCost": 1
     },
     {
       "id": "req-08",
       "documentId": "doc-18",
-      "title": "York Field Gateway Provisioning Runbook (KM-OT-OPS-04)",
+      "title": "York field guide (KM-OT-OPS-04)",
       "providerName": "Keldmoor OT Lab (Fossgate Works, York)",
-      "description": "Working field-commissioning guide covering KM-G42 factory imaging, SSH credentials, cellular APN profiles, and hardware disposal.",
+      "description": "How York sets up the KM-G42, manages access and mobile connections, and disposes of old kit.",
       "slotCost": 1
     },
     {
       "id": "req-09",
       "documentId": "doc-19",
-      "title": "Linton Conformity ISO 27001 Audit Scope Letters",
+      "title": "Linton ISO 27001 audit letters",
       "providerName": "Keldmoor Compliance Archive",
-      "description": "Correspondence from the UKAS certification body following the Q1 2026 surveillance audit.",
+      "description": "Correspondence with the certification body after its March visit.",
       "slotCost": 1
     },
     {
       "id": "req-10",
       "documentId": "doc-20",
-      "title": "Unfiltered Infrastructure Asset & Vulnerability Scan Ledger",
+      "title": "Infrastructure scan and asset ledger",
       "providerName": "Keldmoor Security Operations",
-      "description": "Raw scanner and CMDB export covering all internet-facing brokers, cloud hosts, and archived legacy assets.",
+      "description": "Unfiltered results for internet-facing brokers and cloud hosts, with archived asset records.",
       "slotCost": 2
     },
     {
       "id": "req-11",
       "documentId": "doc-21",
-      "title": "Loxley CREST Penetration Test Attestation (Nov 2026)",
+      "title": "Loxley penetration test report",
       "providerName": "Loxley Security Testing Ltd / InfoSec",
-      "description": "Independent CREST grey-box assessment summary including authorised egress IPs, scope boundaries, and verified controls.",
+      "description": "The November 2026 CREST test, including authorised addresses, scope and results.",
       "slotCost": 1
     },
     {
       "id": "req-12",
       "documentId": "doc-22",
-      "title": "UAT Synthetic Load Fixture & Masking Sign-Off Emails",
+      "title": "Norwich load test emails",
       "providerName": "Fenmere OT & Keldmoor QA Archive",
-      "description": "Email confirmation covering generation and SHA-256 verification of the 50,000-row staging load test file.",
+      "description": "How the teams prepared and checked the 50,000-row staging file, including its SHA-256 digest.",
       "slotCost": 1
     },
     {
@@ -2745,9 +2745,9 @@ export const CASE_02: CaseDefinition = {
       "location": "Sheffield, UK",
       "look": { "skin": 3, "hair": "waves", "tone": "black", "top": "blazer", "colour": "green", "extra": "earrings" },
       "slotCost": 2,
-      "bio": "Joined Keldmoor fourteen months ago from a Midlands NHS Trust to professionalise Sheffield SaaS security. Proud of the controls she shipped, though still fighting for budget and visibility over the York OT lab.",
-      "openingLine": "Good morning. Happy to walk through anything in our SAQ or ISO pack—we’ve worked hard over the last year to get WeirPulse’s cloud security in good shape for AMP8.",
-      "defaultPinReaction": "I’ve nothing to add to that as it stands—let me know if there is a specific control discrepancy you want me to check.",
+      "bio": "Joined fourteen months ago from a Midlands NHS trust. Responsible for cloud security in Sheffield and still negotiating a budget and access to the York lab.",
+      "openingLine": "Have you got the questionnaire we sent in? Verity and I put it together. I’ve got my copy here with the dates of the tests in the margin.",
+      "defaultPinReaction": "Which control would you like me to check? I’d need to go back to the team for anything beyond what’s there.",
       "ownWork": {
         "sourceOrPinIds": [
           "doc-02",
@@ -2759,8 +2759,8 @@ export const CASE_02: CaseDefinition = {
       "questions": [
         {
           "id": "p01-q01",
-          "prompt": "How confident are you in the web portal authentication and encryption controls?",
-          "response": "Very confident on the WeirPulse web and API tier. FIDO2 hardware MFA via Entra ID SSO is mandatory for all administrators, password-only logins are blocked, and our ingress enforces TLS 1.3 mTLS—Loxley’s CREST pen-testers hammered it all last week and found zero critical or high issues.",
+          "prompt": "How do you protect the web portal and its connections?",
+          "response": "Try signing in as an administrator with just a password. Entra ID will ask for your FIDO2 hardware key. We insist on certificates at both ends of the connection and TLS 1.3. Loxley spent last week testing the web portal and API. Nothing high or critical.",
           "responsePinId": "p01-qp01",
           "responseContextLabel": "Interview (Samira) · Web MFA & TLS"
         },
@@ -2773,8 +2773,8 @@ export const CASE_02: CaseDefinition = {
         },
         {
           "id": "p01-q03",
-          "prompt": "Did the Q3 Executive Vulnerability Summary include every internet-facing production server?",
-          "response": "It covered the customer-facing WeirPulse web and API containers—wp-web-app and wp-api-core. Our OT telemetry broker mqtt-ingest-01 sits in a separate scan queue because patching it has a hardware firmware dependency. I wasn’t thrilled when Bids omitted that table from the executive PDF.",
+          "prompt": "Did the Q3 summary cover every production server open to the internet?",
+          "response": "It covered the web and API containers, wp-web-app and wp-api-core. We scan the telemetry broker, mqtt-ingest-01, separately because a patch there depends on the firmware in the field. I wanted both tables in the PDF. Bids took the second one out.",
           "responsePinId": "p01-qp03",
           "responseContextLabel": "Interview (Samira) · Filtered Vuln Scope"
         }
@@ -2787,7 +2787,7 @@ export const CASE_02: CaseDefinition = {
             "d11-p04",
             "d21-p02"
           ],
-          "reaction": "Don’t panic over 198.51.100.91—that’s Loxley Security Testing’s Harrogate lab IP from our scheduled 2–6 November CREST grey-box test! Our WAF blocked every SQLi probe and rejected their TLS downgrade attempts cleanly.",
+          "reaction": "That address, 198.51.100.91, belongs to Loxley’s Harrogate lab. I booked them for 2 to 6 November. The firewall stopped every SQL injection attempt and they couldn’t get us to accept an older version of TLS.",
           "reactionPinId": "p01-rp01",
           "reactionContextLabel": "Interview (Samira) · Loxley IP Confirmed"
         },
@@ -2799,7 +2799,7 @@ export const CASE_02: CaseDefinition = {
             "d18-p05",
             "d18-p06"
           ],
-          "reaction": "Wait—let me think this through. ext-p.kett left at the end of July and we revoked his Entra ID account that afternoon! If York’s shared root SSH key is still baked into field gateways without ephemeral certificates, our corporate offboarding has zero effect on deployed utility boxes. That is a serious gap.",
+          "reaction": "I signed off the leaver’s record for ext-p.kett at the end of July. We closed his Entra account that afternoon. Hang on. If York still uses a shared root key instead of short-lived certificates, what I signed off makes no difference at all to his access in the field.",
           "reactionPinId": "p01-rp02",
           "reactionContextLabel": "Interview (Samira) · Offboarding Bypass Admitted"
         },
@@ -2812,7 +2812,7 @@ export const CASE_02: CaseDefinition = {
             "d20-p06",
             "d09-p01"
           ],
-          "reaction": "Yes, that’s ADV-MMQ-2026-09 on mqtt-ingest-01—CVSS 9.6, open since June. I logged it as an overdue Critical on the raw infrastructure ledger, and Commercial stripped the broker table out of REG-09 arguing it was \"OT middleware, not the SaaS web tier.\" I pushed back in writing, clearly not hard enough.",
+          "reaction": "I recorded ADV-MMQ-2026-09 against mqtt-ingest-01 in June. A score of 9.6. It’s in the infrastructure ledger as overdue critical. Commercial took the table out of REG-09 on the grounds that the broker belonged to field operations. I have my objection in writing, for what it’s worth.",
           "reactionPinId": "p01-rp03",
           "reactionContextLabel": "Interview (Samira) · Critical Broker RCE Stripped"
         },
@@ -2837,9 +2837,9 @@ export const CASE_02: CaseDefinition = {
       "location": "York, UK",
       "look": { "skin": 1, "hair": "short", "tone": "auburn", "top": "overalls", "colour": "navy", "beard": "full", "lines": true },
       "slotCost": 2,
-      "bio": "Leads the 19-person hardware and embedded lab at Fossgate Works, York. Blunt, pragmatic, and visibly tired of Sheffield commercial decks promising controls nobody funded.",
-      "openingLine": "Look, I’ve got twelve concentrators on the burn-in bench before noon, so let’s skip the brochure talk. Ask me what you actually want to know about the KM-G42.",
-      "defaultPinReaction": "I’ve nothing to add on that one. Ask me about firmware or field kit and I’ll talk all day.",
+      "bio": "Runs the 19-person hardware and firmware lab at Fossgate Works, York. Splits his time between the test bench and site visits.",
+      "openingLine": "I’ve got twelve units on the burn-in bench. We’ve a bit of time before I need to check them again. What do you want to know about the KM-G42?",
+      "defaultPinReaction": "You’d have to ask Sheffield. If it was on this bench I could tell you.",
       "ownWork": {
         "sourceOrPinIds": [
           "d14-p04",
@@ -2852,22 +2852,22 @@ export const CASE_02: CaseDefinition = {
       "questions": [
         {
           "id": "p02-q01",
-          "prompt": "Who actually compiles the KM-G42 firmware image and how do you verify its signature?",
-          "response": "We write the thin Python telemetry wrapper here in York, but Drevor Microelectronics in Brno builds the mainboard Linux and cellular baseband binary—km-g42-fw-3.6.4.bin. They refuse to give us an SBOM because of \"trade secrets\", and Sheffield never funded our HSM.",
+          "prompt": "Who builds the KM-G42 image? How do you check the signature?",
+          "response": "The Python wrapper’s ours. The file you’re looking at, km-g42-fw-3.6.4.bin, comes from Drevor Microelectronics in Brno. They build the Linux and cellular baseband image. Won’t give us a bill of materials, say it’s a trade secret. Sheffield never put the money up for our signing module.",
           "responsePinId": "p02-qp01",
           "responseContextLabel": "Interview (Fergus) · Unsigned Drevor Firmware"
         },
         {
           "id": "p02-q02",
           "prompt": "How do your field engineers log into deployed KM-G42 gateways during maintenance?",
-          "response": "Realistically? With km_fleet_master_ed25519, the same as every time. If an OTA key push hiccups, someone has to drive round every pumping station with a serial cable, so nobody pushes one. And yes, client-to-client routing is left open on the APN so techs can hop box to box.",
+          "response": "With km_fleet_master_ed25519. Same key every time. Get a remote key change wrong and somebody’s driving round every pumping station with a serial cable. So it stays put. We leave routing open between boxes on the private mobile network as well. Saves going back through York each time.",
           "responsePinId": "p02-qp02",
           "responseContextLabel": "Interview (Fergus) · Shared Root Key & Flat APN"
         },
         {
           "id": "p02-q03",
           "prompt": "Why hasn’t the MoorMQ telemetry broker on mqtt-ingest-01 been upgraded?",
-          "response": "Because Drevor’s modem stack is pinned to MQTT v3.1.1 behaviour in MoorMQ 2.4.1. When Piotr tested MoorMQ 3.x in staging, half the bench units dropped off the network. Until Drevor delivers the Q2 2027 modem firmware refresh, mqtt-ingest-01 is effectively frozen.",
+          "response": "Piotr tried MoorMQ 3.x in staging. I lost half the bench. Drevor’s modems expect the MQTT 3.1.1 handshake they get from MoorMQ 2.4.1, so that’s what stays on mqtt-ingest-01 until the new firmware comes in. Q2 2027, they tell me.",
           "responsePinId": "p02-qp03",
           "responseContextLabel": "Interview (Fergus) · MoorMQ Frozen on Drevor"
         }
@@ -2886,7 +2886,7 @@ export const CASE_02: CaseDefinition = {
             "d14-p03",
             "d10-p05"
           ],
-          "reaction": "Yep, drops.drevor-micro.example is Vojtech’s release server in Brno. No CycloneDX SBOM, no offline HSM signature, VERIFY_SIG=0 on the OTA script. If Sheffield told your tender board we compile and sign everything in-house in the UK, they didn’t ask York first.",
+          "reaction": "We fetch the image from Vojtech’s server in Brno, drops.drevor-micro.example. No CycloneDX list with it, no signature from our offline module. Our update script runs with VERIFY_SIG=0. Nobody asked York what to put in the bid.",
           "reactionPinId": "p02-rp01",
           "reactionContextLabel": "Interview (Fergus) · Drevor Provenance Confirmed"
         },
@@ -2900,7 +2900,7 @@ export const CASE_02: CaseDefinition = {
             "d18-p07",
             "d18-p06"
           ],
-          "reaction": "Rowan spotted that at Bungay, didn’t he? Four-second root shell, no MFA, same ed25519 key across the whole fleet. And ext-p.kett is still jumping across eighteen gateways in the logs—honestly, I warned management two years ago that a shared unrotated NAS key was going to bite us.",
+          "reaction": "Took me four seconds to get root at Bungay, no second factor. Same ed25519 key on every box. I’ve seen the logs for ext-p.kett on eighteen of them. I raised that key on the shared drive two years ago. We’ve still got the same one.",
           "reactionPinId": "p02-rp02",
           "reactionContextLabel": "Interview (Fergus) · Fleet Key Exposure Confirmed"
         },
@@ -2912,7 +2912,7 @@ export const CASE_02: CaseDefinition = {
             "d18-p08",
             "d06-p26"
           ],
-          "reaction": "Ha—scada-relay-old01! Relax on that one. I personally pulled the drives, null-routed 10.42.99.12, and wheeled the chassis into the WEEE recycling cage back in February 2025. Finance just keeps the dead CMDB line on file for fixed-asset depreciation.",
+          "reaction": "I wheeled scada-relay-old01 into the recycling cage myself in February 2025. Took the drives out and null-routed 10.42.99.12. Finance are still writing it down, so it has to stay on the asset list.",
           "reactionPinId": "p02-rp03",
           "reactionContextLabel": "Interview (Fergus) · Legacy Relay Decommissioned"
         }
@@ -2926,9 +2926,9 @@ export const CASE_02: CaseDefinition = {
       "location": "Sheffield, UK",
       "look": { "skin": 1, "hair": "long", "tone": "blond", "top": "blazer", "colour": "red", "extra": "pearls" },
       "slotCost": 1,
-      "bio": "Leads UK water and local-authority tenders from Kelham Wharf House. Smooth, articulate, and fiercely protective of the £3.05m Fenmere AMP8 signature deadline.",
-      "openingLine": "Lovely to meet you—Malcolm tells me the Bungay pilot went swimmingly. We’ve turned around every assurance form promptly so you have everything needed to clear Friday’s Committee.",
-      "defaultPinReaction": "I’d need to check with Engineering on the minutiae there, though I’m certain it sits comfortably within our standard AMP8 contractual warranties.",
+      "bio": "Handles water and local authority bids from Kelham Wharf House. Fenmere’s five-year contract is worth £3.05m.",
+      "openingLine": "Malcolm tells me the visit to Bungay went well. If you let me know what your Committee needs in the pack, I’ll see you have it in time for Friday.",
+      "defaultPinReaction": "I could ask Engineering for the detail. Would a copy of the warranty do for the Committee?",
       "ownWork": {
         "sourceOrPinIds": [
           "doc-02",
@@ -2948,14 +2948,14 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p03-q02",
           "prompt": "Are there any analytics or engineering partners outside the two sub-processors listed in REG-07?",
-          "response": "Lydgate Cloud and FarrowRelay are our only production sub-processors. Product briefly experimented with an external machine-learning consultancy for leakage modelling, purely on a short-term R&D basis—nothing that affects our UK residency commitment.",
+          "response": "Our only production sub-processors are Lydgate Cloud and FarrowRelay. Product did have a machine-learning consultancy in briefly to work on a leakage model. A research commission. Our commitment to keep your data in the UK stands.",
           "responsePinId": "p03-qp02",
           "responseContextLabel": "Interview (Verity) · Veldor Framed as R&D"
         },
         {
           "id": "p03-q03",
           "prompt": "Why did the Q3 Executive Vulnerability Summary exclude mqtt-ingest-01?",
-          "response": "Fenmere’s tender asked for a SaaS application vulnerability posture snapshot, so we scoped REG-09 to the WeirPulse web and API containers. OT middleware has its own roadmap alongside next year’s firmware release.",
+          "response": "Fenmere asked us for a snapshot of the application. We supplied the web and API figures in REG-09. The broker sits with the field equipment and next year’s firmware programme.",
           "responsePinId": "p03-qp03",
           "responseContextLabel": "Interview (Verity) · Vuln Exclusion Defended"
         }
@@ -2968,7 +2968,7 @@ export const CASE_02: CaseDefinition = {
             "d12-p04",
             "d15-p03"
           ],
-          "reaction": "Well—look, Class B preference voting parity and Clause 7.3 portfolio reporting are completely standard Series B investor protections in infrastructure tech. Alistair still owns 74% of the ordinary equity, which is what our SAQ summary reflected.",
+          "reaction": "Equal votes for preference shares and portfolio reporting under clause 7.3 are quite usual in a Series B round. The figure we gave you was Alistair’s share of the ordinary capital. That’s still 74%.",
           "reactionPinId": "p03-rp01",
           "reactionContextLabel": "Interview (Verity) · Concedes Class B & Clause 7.3",
           "early": {
@@ -2989,7 +2989,7 @@ export const CASE_02: CaseDefinition = {
             "d16-p04",
             "d24-p14"
           ],
-          "reaction": "Oh—I was told Product was only sending anonymised consumption curves to Bengaluru. If the ETL pipeline is still exporting full Priority Services addresses and dialysis flags to Veldor before Legal signs the IDTA, that clearly needs tidying up before go-live.",
+          "reaction": "I was told Bengaluru got anonymised consumption curves. If the nightly job is still sending Veldor full addresses and dialysis flags before Legal has signed the transfer agreement, I’ll need that dealt with before we go live.",
           "reactionPinId": "p03-rp02",
           "reactionContextLabel": "Interview (Verity) · Caught Out on Veldor PSR",
           "early": {
@@ -3008,7 +3008,7 @@ export const CASE_02: CaseDefinition = {
             "d20-p07",
             "d09-p01"
           ],
-          "reaction": "We put the scope note right at the top of REG-09—we didn’t hide anything! Anyone wanting the raw OT broker table could ask for the full ledger, just as you have.",
+          "reaction": "We put the scope at the top of page one. If your Committee wants the broker table, the full ledger is available on request.",
           "reactionPinId": "p03-rp03",
           "reactionContextLabel": "Interview (Verity) · Defends Filtered REG-09"
         }
@@ -3022,9 +3022,9 @@ export const CASE_02: CaseDefinition = {
       "location": "Sheffield, UK",
       "look": { "skin": 1, "hair": "crop", "tone": "blond", "top": "jumper", "colour": "grey", "specs": "square" },
       "slotCost": 2,
-      "bio": "Runs WeirPulse infrastructure across Lydgate Slough and Newport plus the ETL data pipelines. Calm, methodical, and refuses to sugar-coat technical debt when asked directly.",
-      "openingLine": "Hi. I drew ARCH-06 and run the Slough and Newport clusters. Ask me straight technical questions and I’ll give you straight answers.",
-      "defaultPinReaction": "I have nothing to add beyond what it says. The cloud clusters, ETL jobs, and SIEM pipeline are what I can speak to.",
+      "bio": "Runs the Slough and Newport sites and the jobs that move records between WeirPulse and its partners.",
+      "openingLine": "I drew ARCH-06. If you have a particular transfer in mind, give me the time as well as the date. My logs are in UTC.",
+      "defaultPinReaction": "I can speak for the two sites, the export jobs and the logs. I can’t add anything to that one.",
       "ownWork": {
         "sourceOrPinIds": [
           "doc-06",
@@ -3044,7 +3044,7 @@ export const CASE_02: CaseDefinition = {
       "questions": [
         {
           "id": "p04-q01",
-          "prompt": "If Lydgate Slough suffers a full outage tomorrow, can you actually hit your 2-hour RTO in Newport?",
+          "prompt": "If Slough went down tomorrow, could Newport take over within two hours?",
           "response": "Yes. We failed at it badly in October 2025, six hours forty and then we gave up. The keys were only in Slough. So we bought Newport its own key store, and I’ve cut Slough off twice this year to be sure. September took an hour and thirty-one minutes. It’s the part of this I sleep well about.",
           "responsePinId": "p04-qp01",
           "responseContextLabel": "Interview (Piotr) · Newport Recovery"
@@ -3059,7 +3059,7 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p04-q03",
           "prompt": "What data leaves Slough for external analytics or alerting partners?",
-          "response": "Two outbound paths. FarrowRelay in Edinburgh only gets a mobile number and a generic outage template ID over TLS 1.3—very clean. The second path is our nightly 01:30 SFTP export to Veldor Analytics in Bengaluru, which feeds their leakage-priority model.",
+          "response": "Two routes. FarrowRelay in Edinburgh gets a mobile number and a message template ID over TLS 1.3. At 01:30 we send a file by SFTP to Veldor Analytics in Bengaluru for their leakage priority model. That one runs every night.",
           "responsePinId": "p04-qp03",
           "responseContextLabel": "Interview (Piotr) · Veldor Unmasked PSR vs FarrowRelay"
         }
@@ -3076,7 +3076,7 @@ export const CASE_02: CaseDefinition = {
             "d17-p05",
             "d06-p25"
           ],
-          "reaction": "That arrow used to run the wrong way. Newport had to ask Slough for its keys, which is no help when Slough is the thing that is down. Newport has its own copy now. The failed exercise is still in the minutes because I think people should be able to read it.",
+          "reaction": "I used to draw the arrow the other way. Newport had to ask Slough for its keys, which is no help when Slough is the thing that is down. Newport has its own copy now. The failed exercise is still in the minutes because I think people should be able to read it.",
           "reactionPinId": "p04-rp01",
           "reactionContextLabel": "Interview (Piotr) · Key Stores"
         },
@@ -3088,7 +3088,7 @@ export const CASE_02: CaseDefinition = {
             "d17-p02",
             "d17-p03"
           ],
-          "reaction": "That header is the window that somebody asked for. The archive behind it goes back a year. If you want a longer extract I can run you one, but it takes about a day.",
+          "reaction": "Your desk asked me for a fortnight. The archive goes back a year. If you want a longer extract I can run you one, but it takes about a day.",
           "reactionPinId": "p04-rp02",
           "reactionContextLabel": "Interview (Piotr) · Log Window"
         },
@@ -3103,7 +3103,7 @@ export const CASE_02: CaseDefinition = {
             "d24-p15",
             "d16-p05"
           ],
-          "reaction": "Yes, that’s svc-etl-export pushing psr_uk_tenant_households_full to Bengaluru every night at 01:30 UTC. Nobody gave me a masking spec—Product told me the model needed real NHS dialysis and oxygen flags to weight burst-main dispatch priority.",
+          "reaction": "At 01:30 UTC, yes. The job is svc-etl-export. It sends psr_uk_tenant_households_full to Bengaluru every night. Product wanted the actual NHS dialysis and oxygen flags to set dispatch priorities after a burst. I was never given a masking specification.",
           "reactionPinId": "p04-rp03",
           "reactionContextLabel": "Interview (Piotr) · Bengaluru Export Confirmed"
         },
@@ -3114,7 +3114,7 @@ export const CASE_02: CaseDefinition = {
             "d11-p05",
             "d22-p02"
           ],
-          "reaction": "No worries on uat_fenmere_load_50k.parquet—your own QA lead Eileen Brambleby verified the SHA-256 hash on 29 October. It’s 100% Faker synthetic dummy rows with fake NR99 postcodes and SYNTHETIC_SEED_4491. Zero real Fenmere data ever touched wp-uat-02.",
+          "reaction": "I matched the SHA-256 digest of uat_fenmere_load_50k.parquet to the one Eileen Brambleby checked on 29 October. The seed is SYNTHETIC_SEED_4491. Faker put every address in NR99. No real Fenmere data on wp-uat-02.",
           "reactionPinId": "p04-rp04",
           "reactionContextLabel": "Interview (Piotr) · UAT Synthetic Confirmed"
         }
@@ -3128,9 +3128,9 @@ export const CASE_02: CaseDefinition = {
       "location": "Norwich, UK",
       "look": { "skin": 2, "hair": "bald", "tone": "grey", "top": "suit", "colour": "brown", "beard": "moustache", "lines": true, "face": "square" },
       "slotCost": 1,
-      "bio": "Internal business sponsor for the Keldmoor telemetry contract. Under relentless pressure from the Fenmere Board and Ofwat to hit AMP8 leakage reduction targets across Norfolk and Suffolk.",
+      "bio": "Responsible for reducing leakage in Norfolk and Suffolk. Sponsored the Bungay pilot and wants the rollout under way by January.",
       "openingLine": "Look, I respect what your risk desk does, truly—but if we miss our January AMP8 telemetry rollout, Ofwat docks us £310,000 and re-tendering puts us back a full year. The Board says it can live with that. I’m the one who has to explain it.",
-      "defaultPinReaction": "That looks like technical or legal detail for your team to weigh up—just tell me whether we can fix it via contract conditions without blowing our AMP8 deadline.",
+      "defaultPinReaction": "I need to know if we can put it in the contract and still have the kit in by January.",
       "questions": [
         {
           "id": "p05-q01",
@@ -3142,7 +3142,7 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p05-q02",
           "prompt": "Who did you meet during the executive bid dinner in Sheffield last month?",
-          "response": "Alistair, Verity, and their Singapore investor chap—Siew-Heng Low. Funny enough, Low wasn’t just talking balance sheets; he asked surprisingly detailed questions about our Norfolk treated-water reservoir interconnectors and telemetry schemas, and Alistair deferred to him before signing off our volume discount.",
+          "response": "Alistair and Verity, and Siew-Heng Low, their investor from Singapore. Low wanted to know how the treated-water reservoirs in Norfolk link up and exactly how we record the readings. When we got to the volume discount, Alistair waited for Low to give him the nod.",
           "responsePinId": "p05-qp02",
           "responseContextLabel": "Interview (Malcolm) · Siew-Heng Low Oversight"
         }
@@ -3162,7 +3162,7 @@ export const CASE_02: CaseDefinition = {
             "d16-p05",
             "d11-p12"
           ],
-          "reaction": "They’re sending our Priority Services dialysis and oxygen list to India without an IDTA? That’s a front-page ICO fine waiting to happen. I still want to know if they can kill that feed tomorrow, or if this whole vendor is too leaky to touch.",
+          "reaction": "Dialysis and oxygen details going to India without a transfer agreement? Can they stop that feed tomorrow? If I have to explain this to the people on our register, I’d like to be able to tell them when it stopped.",
           "reactionPinId": "p05-rp02",
           "reactionContextLabel": "Interview (Malcolm) · Alarmed by PSR Transfer"
         }
@@ -3176,8 +3176,8 @@ export const CASE_02: CaseDefinition = {
       "location": "Sheffield, UK",
       "look": { "skin": 1, "hair": "bun", "tone": "grey", "top": "cardigan", "colour": "navy", "specs": "half", "lines": true },
       "slotCost": 2,
-      "bio": "Qualified Scottish and English solicitor managing Keldmoor’s statutory filings, contracts, and privacy governance. Careful, formal, and unwilling to contradict official records under direct questioning.",
-      "openingLine": "Good afternoon. I oversee statutory governance, data protection agreements, and board secretariat matters for Keldmoor. Please cite any specific filing or clause you wish to discuss.",
+      "bio": "Solicitor qualified in Scotland and England. Keeps the statutory registers and advises the board on contracts and data protection.",
+      "openingLine": "I have the filings in date order. If we’re discussing a clause, would you give me the number so I can read the wording back to you?",
       "defaultPinReaction": "I have nothing to add to that on the record.",
       "ownWork": {
         "sourceOrPinIds": [
@@ -3192,14 +3192,14 @@ export const CASE_02: CaseDefinition = {
         {
           "id": "p06-q01",
           "prompt": "Does any overseas shareholder hold controlling voting rights or veto powers over Keldmoor?",
-          "response": "As recorded on our public Companies House SH01 filing, Kalmor Industrial Holdings Pte. Ltd. of Singapore holds Class B Convertible Preference Shares carrying 51.4% aggregate voting rights and Reserved-Matter veto rights under Clause 7.3. Our ordinary share register still shows Alistair at 74%, which is a narrower figure than total voting rights.",
+          "response": "The ordinary share register gives Mr Pargeter 74% of that class. For voting rights you need the SH01 allotment. Kalmor Industrial Holdings Pte. Ltd. of Singapore holds Class B convertible preference shares carrying 51.4% of all votes. Clause 7.3 gives it a veto over reserved matters.",
           "responsePinId": "p06-qp01",
           "responseContextLabel": "Interview (Morag) · Kalmor 51.4% Voting Confirmed"
         },
         {
           "id": "p06-q02",
-          "prompt": "Are UK GDPR Article 28 DPAs and transfer safeguards in place for all vendors handling customer data?",
-          "response": "Lydgate Cloud and FarrowRelay have fully executed UK GDPR Art. 28 DPAs and UK-only processing—FarrowRelay’s Edinburgh SMS workflow is spotless. However, Product engaged Veldor Analytics Pvt Ltd in Bengaluru under a generic MSA; we have not yet executed an Art. 28 DPA, Transfer Risk Assessment, or UK IDTA for them.",
+          "prompt": "Do all suppliers handling customer records have Article 28 agreements and the necessary transfer safeguards?",
+          "response": "Lydgate Cloud and FarrowRelay have signed Article 28 agreements. Both process in the UK. For Veldor Analytics in Bengaluru I have only the commercial agreement Product signed. No Article 28 agreement, no transfer risk assessment and no UK International Data Transfer Agreement.",
           "responsePinId": "p06-qp02",
           "responseContextLabel": "Interview (Morag) · Missing Veldor DPA & IDTA"
         }
@@ -3230,7 +3230,7 @@ export const CASE_02: CaseDefinition = {
             "d11-p12",
             "d16-p07"
           ],
-          "reaction": "Yes, that is my draft DPIA. Sending unmasked UK GDPR Art. 9 Priority Services health flags to Bengaluru without an Art. 28 DPA, TRA, or UK IDTA—and omitting Veldor from REG-07—is an active compliance breach I have instructed Commercial to halt before Fenmere live onboarding.",
+          "reaction": "I put this in my draft assessment. Veldor is missing from REG-07. Sending identifiable Priority Services health data to Bengaluru without the Article 28 agreement, risk assessment or transfer agreement is already a breach. I have asked Commercial to stop the transfers before Fenmere comes on board.",
           "reactionPinId": "p06-rp02",
           "reactionContextLabel": "Interview (Morag) · Active UK GDPR Breach Confirmed"
         },
