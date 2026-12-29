@@ -142,6 +142,13 @@ export class AudioGraph {
     }
   }
 
+  public silence(): void {
+    this.setVolume(0);
+    this.pool.silence(this.ctx.currentTime);
+    this.ducks = [];
+    this.applyDucks(this.ctx.currentTime);
+  }
+
   public duck(atTime: number, holdSeconds = 0.08, depthDb = 9): () => void {
     const now = this.ctx.currentTime;
     const id = this.duckSeq++;

@@ -72,6 +72,8 @@ export interface CueOptions {
 
 export interface ScheduledCue {
   cancel: () => void;
+  /** The audio clock may have passed contact before a skip reaches the UI. */
+  hasStarted: () => boolean;
 }
 
 export interface ScheduledTimingRecord {
@@ -486,6 +488,7 @@ class ProceduralSoundEngine {
   private readonly picker = new VariantPicker();
   private readonly bank = new BufferBank(this.picker);
   private enabled = false;
+  private muteVersion = 0;
   private volume = 1;
   private lastHoverAt = -Infinity;
   private unlockBound = false;
@@ -563,8 +566,16 @@ class ProceduralSoundEngine {
   }
 
   public setEnabled(enabled: boolean): void {
+    if (this.enabled === enabled) return;
     this.enabled = enabled;
-    if (enabled) this.bindGestureUnlock();
+    if (enabled) {
+      this.bindGestureUnlock();
+      this.graph?.setVolume(this.volume);
+    } else {
+      this.muteVersion++;
+      this.graph?.silence();
+      this.activeInterviewVoice = null;
+    }
     this.updateRoom();
   }
 
@@ -1171,7 +1182,7 @@ class ProceduralSoundEngine {
 
   public setVolume(volume: number): void {
     this.volume = volume;
-    if (this.graph) this.graph.setVolume(volume);
+    if (this.enabled) this.graph?.setVolume(volume);
   }
 
   public isEnabled(): boolean {
@@ -1296,7 +1307,7 @@ class ProceduralSoundEngine {
       }
     });
 
-    return { cancel };
+    return { cancel, hasStarted: () => voices.some((v) => v.ctx.currentTime >= v.startTime) };
   }
 
   /** Schedules a landing sound against a WAAPI Animation once its startTime is live. */
@@ -1307,10 +1318,11 @@ class ProceduralSoundEngine {
     label?: string
   ): ScheduledCue {
     if (!anim) return this.schedule(contactMs, fn, { label });
+    const version = this.muteVersion;
     let cancelled = false;
     let inner: ScheduledCue | null = null;
     const trigger = () => {
-      if (cancelled) return;
+      if (cancelled || version !== this.muteVersion) return;
       const now = performance.now();
       const started = typeof anim.startTime === 'number' ? anim.startTime : now;
       const elapsed = Math.max(0, now - started);
@@ -1322,6 +1334,7 @@ class ProceduralSoundEngine {
     else if (anim.ready) void anim.ready.then(trigger, () => {});
     else trigger();
     return {
+      hasStarted: () => inner?.hasStarted() ?? false,
       cancel: () => {
         cancelled = true;
         inner?.cancel();
@@ -1361,10 +1374,13 @@ class ProceduralSoundEngine {
     if (ctx.state === 'running') {
       fn(graph, ctx.currentTime + 0.004);
     } else {
+      const version = this.muteVersion;
       void ctx
         .resume()
         .then(() => {
-          if (this.enabled && ctx.state === 'running') fn(graph, ctx.currentTime + 0.012);
+          if (this.enabled && version === this.muteVersion && ctx.state === 'running') {
+            fn(graph, ctx.currentTime + 0.012);
+          }
         })
         .catch(() => {});
     }

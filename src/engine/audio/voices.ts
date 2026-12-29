@@ -106,6 +106,11 @@ export class VoicePool {
     if (i >= 0) this.list.splice(i, 1);
   }
 
+  /** Muting also retires future starts, even if sound comes straight back on. */
+  public silence(now: number): void {
+    for (const voice of this.list.splice(0)) voice.fadeOut(now, this.stealFadeSeconds);
+  }
+
   public addNodes(delta: number): void {
     this.curN = Math.max(0, this.curN + delta);
     if (this.curN > this.peakN) this.peakN = this.curN;

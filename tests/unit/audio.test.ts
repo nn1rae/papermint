@@ -439,6 +439,7 @@ describe('Step 6 scheduling, latency compensation, and cancellation', () => {
       expect(timingLog[0].outputLatency).toBeCloseTo(0.05, 5);
       expect(timingLog[0].latencyComp).toBeCloseTo(0.03, 5);
       expect(timingLog[0].scheduledCtxTime).toBeCloseTo(10.139, 2);
+      expect(handle.hasStarted()).toBe(false);
       expect(started.length).toBeGreaterThan(0);
 
       // Cancelling before startTime disconnects & stops all pending sources and cancels the scheduled duck
@@ -457,7 +458,21 @@ describe('Step 6 scheduling, latency compensation, and cancellation', () => {
       expect(timingLog[1].outputLatency).toBe(0);
       expect(timingLog[1].latencyComp).toBe(0);
       expect(timingLog[1].scheduledCtxTime).toBeCloseTo(10.198, 2);
+      (eng.ctx as { currentTime: number }).currentTime = 10.2;
+      expect(h2.hasStarted()).toBe(true);
       h2.cancel();
+
+      // Muting must retire a pending sound even if the player unmutes before contact.
+      soundEngine.schedule(400, () => soundEngine.playDayTear());
+      const stops = stopped.length;
+      soundEngine.setEnabled(false);
+      expect(stopped.length).toBeGreaterThan(stops);
+      expect(soundEngine.getGraphStats()?.activeVoices).toBe(0);
+      const silent = vi.fn();
+      soundEngine.schedule(0, silent);
+      soundEngine.setEnabled(true);
+      expect(silent).not.toHaveBeenCalled();
+      expect(soundEngine.getGraphStats()?.activeVoices).toBe(0);
     } finally {
       delete (window as unknown as { __soundTiming?: unknown }).__soundTiming;
       eng.ctx = prevCtx;
