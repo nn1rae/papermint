@@ -263,6 +263,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                 </ul>
               </div>
             )}
+            <SouvenirDisplay caseIds={completedIds} />
           </div>
         </section>
       )}
@@ -300,7 +301,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      {record && <SouvenirDisplay caseIds={completedIds} />}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />

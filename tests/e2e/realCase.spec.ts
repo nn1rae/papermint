@@ -2213,6 +2213,17 @@ for (const width of [360, 1280]) {
 
     await page.reload();
     await expect(shelf).toContainText(`Friends found: 1 of ${FRIENDS.length}`);
+
+    // Opening the Curio cabinet reveals the Friends notes record and lets players curate the shelf.
+    await shelf.getByRole('button', { name: /Curio cabinet/ }).click();
+    const cabinet = page.getByRole('dialog', { name: 'Curio cabinet' });
+    await expect(cabinet).toBeVisible();
+    await cabinet.getByRole('tab', { name: /Friends notes/ }).click();
+    await expect(cabinet).toContainText('He is stuffed, thank you.');
+    await cabinet.getByRole('tab', { name: /Cabinet & ledge/ }).click();
+    await cabinet.getByRole('button', { name: /Remove .*Gerald, the big goat.* from your shelf/i }).click();
+    await cabinet.getByRole('button', { name: 'Close' }).click();
+    await expect(shelf.getByRole('list', { name: 'Souvenirs from your clients' }).getByRole('listitem')).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -2247,7 +2258,14 @@ test('the case list needs no case files, and opening a case downloads only that 
   await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
-  await expect(page.locator('.souvenir-shelf').getByRole('listitem')).toHaveCount(CASE_POOL.length);
+  await expect(
+    page.getByRole('list', { name: 'Souvenirs from your clients' }).getByRole('listitem')
+  ).toHaveCount(4);
+  await page.locator('.souvenir-shelf').getByRole('button', { name: /Curio cabinet/ }).click();
+  await expect(
+    page.getByRole('list', { name: 'All collected souvenirs' }).getByRole('listitem')
+  ).toHaveCount(CASE_POOL.length);
+  await page.keyboard.press('Escape');
   await expect(page.locator('.inbox-list').getByRole('listitem')).toHaveCount(told.length);
   await page.waitForLoadState('networkidle');
   expect(files).toEqual([]);

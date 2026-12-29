@@ -1,4 +1,7 @@
 export const FRIENDS_KEY = 'papermint:friends:v1';
+export const SHELF_DISPLAY_KEY = 'papermint:shelf-display:v1';
+/** How many keepsakes sit out on the home desk ledge before the rest wait in the cabinet. */
+export const MAX_LEDGE = 4;
 
 /**
  * Every souvenir gets on with exactly one other. They react when the player brings them together.
@@ -27,6 +30,12 @@ export type FriendsId = Friends['id'];
 export const findFriends = (a: string, b: string): Friends | undefined =>
   FRIENDS.find(({ pair }) => (pair[0] === a && pair[1] === b) || (pair[0] === b && pair[1] === a));
 
+export const friendOf = (id: string): { friends: Friends; other: string } | undefined => {
+  const friends = FRIENDS.find(({ pair }) => pair[0] === id || pair[1] === id);
+  if (!friends) return undefined;
+  return { friends, other: friends.pair[0] === id ? friends.pair[1] : friends.pair[0] };
+};
+
 export function loadMet(): FriendsId[] {
   try {
     const saved: unknown = JSON.parse(window.localStorage.getItem(FRIENDS_KEY) ?? '[]');
@@ -39,6 +48,48 @@ export function loadMet(): FriendsId[] {
 export function saveMet(met: readonly FriendsId[]): void {
   try {
     window.localStorage.setItem(FRIENDS_KEY, JSON.stringify(met));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** Picks up to MAX_LEDGE souvenirs for the home ledge: saved favourites, or the latest arrivals. */
+export function resolveLedge(owned: readonly string[], saved: readonly string[] | null): string[] {
+  if (owned.length === 0) return [];
+  if (saved) {
+    const kept = [...new Set(saved)].filter((id) => owned.includes(id)).slice(0, MAX_LEDGE);
+    if (kept.length > 0) return kept;
+  }
+  return owned.slice(-MAX_LEDGE);
+}
+
+/** Adds or removes one souvenir from the home ledge, keeping at least one on display. */
+export function toggleShelfPin(
+  owned: readonly string[],
+  current: readonly string[],
+  id: string
+): string[] {
+  if (!owned.includes(id)) return [...current];
+  if (current.includes(id)) {
+    return current.length > 1 ? current.filter((other) => other !== id) : [...current];
+  }
+  return [...current, id].slice(-MAX_LEDGE);
+}
+
+export function loadShelfDisplay(): string[] | null {
+  try {
+    const raw = window.localStorage.getItem(SHELF_DISPLAY_KEY);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every((id) => typeof id === 'string') ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveShelfDisplay(ids: readonly string[]): void {
+  try {
+    window.localStorage.setItem(SHELF_DISPLAY_KEY, JSON.stringify(ids.slice(0, MAX_LEDGE)));
   } catch {
     // Ignore storage errors
   }

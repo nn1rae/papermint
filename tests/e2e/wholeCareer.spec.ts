@@ -89,7 +89,8 @@ for (const phone of [true, false]) {
       expect(skipPass).toContain('Managing Partner');
       expect(skipFolders).toBe(CASE_POOL.length);
       // The shelf is a separate download, so wait for it.
-      await expect(page.locator('[data-souvenir]')).toHaveCount(CASE_POOL.length);
+      await expect(page.locator('[data-souvenir]')).toHaveCount(4);
+      await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
       await expect(page.locator('.inbox-list button')).toHaveCount(CASE_POOL.length);
 
       // 2. Compare with the mixed career (drafts, answered letters, unread mail and follow-ons).
@@ -100,7 +101,8 @@ for (const phone of [true, false]) {
       await page.reload();
 
       expect(await page.locator('.pass').innerText()).toBe(skipPass);
-      await expect(page.locator('[data-souvenir]')).toHaveCount(CASE_POOL.length);
+      await expect(page.locator('[data-souvenir]')).toHaveCount(4);
+      await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
       expect(await page.locator('[data-case-id]').count()).toBe(skipFolders);
 
       const register = page.getByRole('region', { name: 'Emails from past clients' });
@@ -217,6 +219,7 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
   }, { rKey: CASE_RESULTS_STORAGE_KEY, cKey: COMPLETED_CASES_STORAGE_KEY, results: mixedResults, ids: allIds });
   await page.reload();
   const careerBefore = await page.locator('.pass').innerText();
+  await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
   const souvenirsBefore = await page.locator('[data-souvenir]').count();
 
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -237,7 +240,8 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
 
   await expect(rows).toHaveCount(CASE_POOL.length);
   expect(await page.locator('.pass').innerText()).toBe(careerBefore);
-  expect(await page.locator('[data-souvenir]').count()).toBe(souvenirsBefore);
+  await expect(page.locator('[data-souvenir]')).toHaveCount(souvenirsBefore);
+  await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
   await page.getByRole('combobox', { name: 'Filter risk register' }).selectOption('Follow-ups');
   await expect(rows).toHaveCount(2);
 });
