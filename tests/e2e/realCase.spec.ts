@@ -129,7 +129,8 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
 
   const perFindingPairs: [PinAcquisition, PinAcquisition][][] = solution.findings.map((sf) => {
     const groupBest: PinAcquisition[] = [];
-    for (const grp of sf.evidenceGroups) {
+    // One line is enough from a source without pairs.
+    for (const grp of sf.evidenceGroups.filter((g) => !g.pairs)) {
       for (const pid of grp.pinIds) {
         const acq = resolvePin(pid);
         if (acq) {

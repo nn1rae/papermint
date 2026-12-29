@@ -1,9 +1,10 @@
-import type { DebriefEvaluation } from './evaluator';
+import { acceptedFunctions, type DebriefEvaluation } from './evaluator';
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from './frameworks';
 import type { NistCsfFunction, RiskLevel } from './types';
 
 /** How the player did on one real problem. Without `rated`, they missed it. */
 export interface Judgement {
+  /** The best fit, or the function that the player picked if the committee accepts it too. */
   csf: NistCsfFunction;
   /** Steps above (+) or below (−) the reference rating, and the function the player picked. */
   rated?: { likelihood: number; impact: number; csf: NistCsfFunction };
@@ -17,7 +18,9 @@ export function listJudgements(evaluation: DebriefEvaluation): Judgement[] {
   return [
     ...[...evaluation.caught, ...evaluation.misjudged].map(
       ({ solutionFinding: sf, playerFinding: pf }) => ({
-        csf: sf.csfFunction,
+        csf: acceptedFunctions(sf, evaluation.scoring.version).includes(pf.csfFunction)
+          ? pf.csfFunction
+          : sf.csfFunction,
         rated: {
           likelihood: STEP[pf.likelihood] - STEP[sf.likelihood],
           impact: STEP[pf.impact] - STEP[sf.impact],

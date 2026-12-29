@@ -8,8 +8,10 @@ import type {
   Confidence,
   GameState,
   PlayerFinding,
+  NistCsfFunction,
   PlayerSubmission,
   RiskLevel,
+  SolutionEvidenceGroup,
   SolutionFinding,
   StatementOption,
   VerdictChoice,
@@ -79,7 +81,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -173,6 +175,20 @@ function riskDistance(a: RiskLevel, b: RiskLevel): number {
   return Math.abs(RISK_ORDER[a] - RISK_ORDER[b]);
 }
 
+/** The functions that earn full marks, the best fit first. */
+export const acceptedFunctions = (sf: SolutionFinding, version: number): NistCsfFunction[] => [
+  sf.csfFunction,
+  ...(version >= 6 ? (sf.acceptedCsf ?? []).map((a) => a.csfFunction) : []),
+];
+
+/** Whether the pins make a source count. Lines that touch a source with pairs can still fall short. */
+function sourceCounts(grp: SolutionEvidenceGroup, pinIds: readonly string[], version: number): boolean {
+  const has = (ids: readonly string[]) => pinIds.some((id) => ids.includes(id));
+  return version >= 6 && grp.pairs
+    ? grp.pairs.some(([first, second]) => has(first) && has(second))
+    : has(grp.pinIds);
+}
+
 export function evaluateCaseSubmission(
   caseDef: CaseDefinition,
   solution: CaseSolution,
@@ -199,6 +215,8 @@ export function evaluateCaseSubmission(
     matchedGroupCount: number;
     /** The last source that counted. With one match, it is the only one. */
     matchedSource?: string;
+    /** Sources that the pins touch without proving anything. */
+    leads: SolutionEvidenceGroup[];
   }
 
   const pinRegistry = buildPinRegistry(caseDef);
@@ -213,6 +231,7 @@ export function evaluateCaseSubmission(
     `“${label}” does not fit this problem. The right choice was: “${parts.find((p) => p.id === rightId)?.text}”`;
 
   playerFindings.forEach((pf, pIdx) => {
+    const pinIds = pinIdsOf(pf);
     solution.findings.forEach((sf, sIdx) => {
       const claimMatch =
         pf.claimPartId === sf.claimPartId ||
@@ -226,10 +245,13 @@ export function evaluateCaseSubmission(
 
       let matchedGroupCount = 0;
       let matchedSource: string | undefined;
+      const leads: SolutionEvidenceGroup[] = [];
       for (const grp of sf.evidenceGroups) {
-        if (pinIdsOf(pf).some((pid) => grp.pinIds.includes(pid))) {
+        if (sourceCounts(grp, pinIds, version)) {
           matchedGroupCount++;
           matchedSource = pinRegistry.get(grp.pinIds[0])?.sourceTitle;
+        } else if (pinIds.some((pid) => grp.pinIds.includes(pid))) {
+          leads.push(grp);
         }
       }
 
@@ -239,8 +261,8 @@ export function evaluateCaseSubmission(
         (impactPartMatch ? 2 : 0) +
         matchedGroupCount * 3;
 
-      // Require substantive connection (either statement match or >=2 matching evidence groups)
-      if (claimMatch || evidencePartMatch || matchedGroupCount >= 2) {
+      // Require substantive connection (either statement match or >=2 evidence groups, leads included)
+      if (claimMatch || evidencePartMatch || matchedGroupCount + leads.length >= 2) {
         candidates.push({
           pIdx,
           sIdx,
@@ -250,6 +272,7 @@ export function evaluateCaseSubmission(
           impactPartMatch,
           matchedGroupCount,
           matchedSource,
+          leads,
         });
       }
     });
@@ -278,9 +301,12 @@ export function evaluateCaseSubmission(
     if (cand.matchedGroupCount < 2) {
       issues.push(
         cand.matchedGroupCount === 0
-          ? 'Nothing you pinned supports this problem. You need two separate sources that do.'
+          ? `Nothing you pinned ${cand.leads.length ? 'proves this problem yet' : 'supports this problem'}. You need two separate sources that do.`
           : `Only one source among your pins supports this problem: “${cand.matchedSource}”. Your other pins do not add a second one, and you need two.`
       );
+      for (const { pinIds: [line], lead } of cand.leads) {
+        issues.push(`“${pinRegistry.get(line)?.sourceTitle}” gave you a lead, not proof. ${lead}`);
+      }
     }
 
     const lDist = riskDistance(pf.likelihood, sf.likelihood);
@@ -298,7 +324,9 @@ export function evaluateCaseSubmission(
     const ratingCost = version >= 4 ? (lDist + iDist) * RATING_STEP_COST : 0;
     const ratingNote = `−${ratingCost}: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}, and each step off costs ${RATING_STEP_COST}.`;
 
-    const csfExact = pf.csfFunction === sf.csfFunction;
+    const accepted = acceptedFunctions(sf, version);
+    const csfExact = accepted.includes(pf.csfFunction);
+    const bestCsf = accepted.map((code) => CSF_FUNCTION_NAMES[code]).join(' or ');
 
     const isCaught =
       cand.claimMatch &&
@@ -327,7 +355,7 @@ export function evaluateCaseSubmission(
       if (!csfExact) {
         pts -= 2;
         csfFunctionDeduction = 2;
-        notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`);
+        notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${bestCsf} fits better.`);
       }
       if (ratingCost > 0) {
         pts -= ratingCost;
@@ -362,9 +390,7 @@ export function evaluateCaseSubmission(
       });
     } else {
       if (!csfExact) {
-        issues.push(
-          `You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`
-        );
+        issues.push(`You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${bestCsf} fits better.`);
       }
       // Charged here too, or a rating two steps off could pay more than one that is one step off.
       if (ratingCost > 0) issues.push(ratingNote);
@@ -527,7 +553,7 @@ export function evaluateCaseSubmission(
     wronglyAccused,
     duplicates,
     scoring: {
-      version: version as 1 | 2 | 3 | 4 | 5,
+      version,
       isClean,
       rawPoints,
       flooredAtZero: rawPoints < 0,

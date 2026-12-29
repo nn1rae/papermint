@@ -446,6 +446,13 @@ export interface SolutionEvidenceGroup {
   sourceId: string;
   pinIds: string[];
   explanation: string;
+  /**
+   * From scoring version 6 on, a source with pairs counts only when the pins include a line from
+   * each side of one of them. The first side is from this source. The second may be from another.
+   */
+  pairs?: [string[], string[]][];
+  /** Why these lines are only a lead without the rest of a pair. */
+  lead?: string;
 }
 
 export interface SolutionFinding {
@@ -463,6 +470,10 @@ export interface SolutionFinding {
   csfFunction: NistCsfFunction;
   csfSubcategoryId: string;
   csfSubcategoryText: string;
+  /** Why `csfFunction` fits this case. Needed when `acceptedCsf` offers another view. */
+  csfReason?: string;
+  /** Other functions that a careful analyst could defend. They earn full marks from scoring version 6 on. */
+  acceptedCsf?: { csfFunction: NistCsfFunction; reason: string }[];
   /** One sentence each on why the reference rating is what it is. */
   likelihoodReason: string;
   impactReason: string;
@@ -658,9 +669,11 @@ export interface PlayerSubmission {
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
-   * that a rating is off. Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
+   * that a rating is off. 5 never lets confidence wipe out partial credit. 6 accepts a second NIST
+   * function where a case lists one, and asks some sources for a pair of lines.
+   * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6;
 }
 
 export interface GameState {

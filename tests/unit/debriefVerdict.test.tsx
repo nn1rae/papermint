@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../../src/engine/frameworks';
 import { createInitialGameState } from '../../src/engine/storage';
 import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
@@ -46,13 +47,14 @@ const debrief = (
   verdict: VerdictChoice,
   clauseIds?: string[],
   findings = [caught],
-  tied: string[] = []
+  tied: string[] = [],
+  scoringVersion: 5 | 6 = 5
 ) => {
   const connections = tied.length > 0 ? [{ id: 's', fromPinId: tied[0], toPinId: tied[1], label: '' }] : [];
   const page = document.createElement('div');
   const root = createRoot(page);
   const submission: PlayerSubmission = {
-    verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
+    verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
   };
   act(() =>
     root.render(
@@ -150,6 +152,26 @@ describe('Verdict line in the debrief', () => {
     expect(debrief(caseWith('reject'), 'reject', undefined, [close]).cover).toContain(
       `You caught 0 of ${demo.findings.length} problems, and were close on 1 more.`
     );
+  });
+
+  it('gives the reason for the function that the player chose, then the other view, from version 6 on', () => {
+    const accepts = caseWith('reject');
+    const other: PlayerFinding['csfFunction'] = problem.csfFunction === 'DE' ? 'PR' : 'DE';
+    accepts.encodedSolution = encodeCaseSolution({
+      ...decodeCaseSolution(accepts.encodedSolution),
+      findings: [{ ...problem, csfReason: 'FIRST.', acceptedCsf: [{ csfFunction: other, reason: 'SECOND.' }] }],
+    });
+    const shown = (csfFunction: PlayerFinding['csfFunction'], version: 5 | 6) =>
+      debrief(accepts, 'reject', undefined, [{ ...caught, csfFunction }], [], version).text!;
+    const [main, second] = [problem.csfFunction, other].map((code) => CSF_FUNCTION_NAMES[code]);
+
+    expect(shown(other, 6)).toMatch(new RegExp(`Why ${second}SECOND\\..*Also accepted: ${main}FIRST\\.`));
+    expect(shown(problem.csfFunction, 6)).toMatch(new RegExp(`Why ${main}FIRST\\..*Also accepted: ${second}SECOND\\.`));
+    expect(shown('RC', 6)).toContain(`${main} or ${second} fits better.`);
+    const old = shown(other, 5);
+    expect(old).toContain(`${main} fits better.`);
+    expect(old).toContain(`Why ${main}${CSF_GUIDE[problem.csfSubcategoryId].why}`);
+    expect(old).not.toMatch(/FIRST|SECOND|Also accepted/);
   });
 
   it('explains the money for string only when there is some', () => {

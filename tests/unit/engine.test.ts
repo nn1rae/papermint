@@ -24,12 +24,16 @@ import { createInitialGameState } from '../../src/engine/storage';
 import type {
   CaseDefinition,
   Confidence,
+  NistCsfFunction,
   PlayerFinding,
   RiskLevel,
+  SolutionEvidenceGroup,
+  SolutionFinding,
   TranscriptEntry,
   VerdictChoice,
 } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
+import { listJudgements } from '../../src/engine/weakSpots';
 
 /** A flawless finding for every real problem in a case. */
 const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
@@ -46,11 +50,11 @@ const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
   }));
 
 describe('Case codec, validator, evaluator, and exporter', () => {
-  it('keeps the published full marks and classification deductions across the pool and all five versions', () => {
+  it('keeps the published full marks and classification deductions across the pool and all six versions', () => {
     for (const caseDef of CASE_POOL) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const complete = perfectFindings(caseDef);
-      for (const scoringVersion of [undefined, 2, 3, 4, 5] as const) {
+      for (const scoringVersion of [undefined, 2, 3, 4, 5, 6] as const) {
         const submission = {
           verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
         };
@@ -58,7 +62,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         expect(full.normalizedScore, caseDef.id).toBe(100);
         if (!complete.length) continue;
         const findings = complete.map((f, i): PlayerFinding => i ? f : {
-          ...f, csfFunction: f.csfFunction === 'PR' ? 'DE' : 'PR',
+          ...f, csfFunction: f.csfFunction === 'RC' ? 'PR' : 'RC',
         });
         const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
         const maximum = 20 * complete.length + 15;
@@ -69,6 +73,93 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         expect(note.jumps[0].openDetails).toBe(true);
       }
     }
+  });
+
+  it('accepts a second NIST function from version 6 on, with a reason, and never calls it a slip', () => {
+    const accepted = CASE_POOL.flatMap((caseDef) => {
+      const solution = decodeCaseSolution(caseDef.encodedSolution);
+      return solution.findings.flatMap((sf) => (sf.acceptedCsf ?? []).map((a) => ({ caseDef, solution, sf, a })));
+    });
+    expect(accepted).toHaveLength(3);
+    for (const { caseDef, solution, sf, a } of accepted) {
+      const finding = perfectFindings(caseDef).find((f) => f.id === `pf-${sf.id}`)!;
+      const mark = (csfFunction: NistCsfFunction, scoringVersion: 5 | 6) => {
+        const evaluation = evaluateCaseSubmission(caseDef, solution, [{ ...finding, csfFunction }], {
+          verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
+        });
+        return { points: evaluation.caught[0].pointsAwarded, judged: listJudgements(evaluation)[0] };
+      };
+      expect(mark(sf.csfFunction, 6).points).toBe(20);
+      expect(mark(a.csfFunction, 6)).toMatchObject({ points: 20, judged: { csf: a.csfFunction, rated: { csf: a.csfFunction } } });
+      expect(mark('RC', 6)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction, rated: { csf: 'RC' } } });
+      expect(mark(a.csfFunction, 5)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction } });
+    }
+  });
+
+  it('asks some sources for a pair of lines from version 6 on, and calls one line a lead', () => {
+    const caseDef = CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!;
+    const solution = decodeCaseSolution(caseDef.encodedSolution);
+    const [finding] = perfectFindings(caseDef);
+    const run = (pinIds: string[], scoringVersion: 5 | 6 = 6, patch: Partial<PlayerFinding> = {}) =>
+      evaluateCaseSubmission(caseDef, solution, [{ ...finding, pinIds, ...patch }], {
+        verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
+      });
+    const [note, boat, casual, kiss] = ['d01-f01', 'd02-m02-p01', 'd02-m06-p01', 'd02-m08-p02'];
+    const row = (n: number) => `d03-e0${n}`;
+
+    const proof = [
+      ...[4, 5, 7].flatMap((a) => [6, 8].map((b) => [note, row(a), row(b)])),
+      ...[3, 4, 5, 6, 7, 8].flatMap((n) => [[note, boat, row(n)], [boat, row(n)]]),
+      ...['d02-m03-h', 'd02-m03-p01', 'd02-m06-h', casual, 'd02-m08-h', 'd02-m08-p01', kiss].map((id) => [note, boat, id]),
+      ...['d02-m03-p01', 'd02-m08-p01', kiss].map((id) => [note, casual, id]),
+      ['d04-s01', 'p01-r01-pin'],
+      [note, 'd04-s01'],
+      [note, 'p01-r01-pin'],
+    ];
+    for (const pins of proof) expect(run(pins).normalizedScore, pins.join()).toBe(100);
+
+    const leads = [
+      ...[3, 4, 5, 6, 7, 8].map((n) => [note, row(n)]),
+      [note, row(4), row(5)],
+      [note, row(6), row(8)],
+      [note, row(3), row(4)],
+      [note, row(3), row(6)],
+      ...[boat, casual, kiss, 'd02-m02-h', 'd02-m03-p01', 'd02-m08-p01'].map((id) => [note, id]),
+      [note, 'd02-m03-p01', 'd02-m08-p01', kiss],
+      // Two sources, and still only leads.
+      [note, casual, row(4)],
+    ];
+    for (const pins of leads) {
+      const { normalizedScore, misjudged } = run(pins);
+      expect(normalizedScore, pins.join()).toBe(51);
+      expect(misjudged[0].issues.join(' ')).toContain('a lead, not proof');
+      expect(run(pins, 5).normalizedScore, pins.join()).toBe(100);
+    }
+    expect(run([row(4), casual]).misjudged[0].issues[0]).toContain('proves this problem yet');
+
+    // Leads still tie a badly worded finding to the problem, so it is not a false accusation.
+    const vague = run([note, row(4)], 6, { claimPartId: 'c-02', evidencePartId: 'e-03' });
+    expect([vague.misjudged.length, vague.wronglyAccused.length]).toEqual([1, 0]);
+  });
+
+  it('rejects an accepted function or a pair of lines that is not set up properly', () => {
+    const caseDef = structuredClone(CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!);
+    const errorsAfter = (change: (sf: SolutionFinding, mail: SolutionEvidenceGroup) => void) => {
+      const solution = decodeCaseSolution(CASE_POOL.find((c) => c.id === caseDef.id)!.encodedSolution);
+      const [sf] = solution.findings;
+      change(sf, sf.evidenceGroups.find((g) => g.pairs)!);
+      return validateCase({ ...caseDef, encodedSolution: encodeCaseSolution(solution) }).errors.join();
+    };
+    expect(errorsAfter(() => {})).toBe('');
+    expect(errorsAfter((sf) => { sf.acceptedCsf![0].csfFunction = 'XX' as NistCsfFunction; })).toContain('UNKNOWN_ACCEPTED_CSF');
+    expect(errorsAfter((sf) => { sf.acceptedCsf![0].csfFunction = sf.csfFunction; })).toContain('REPEATED_ACCEPTED_CSF');
+    expect(errorsAfter((sf) => { sf.acceptedCsf![0].reason = ' '; })).toContain('MISSING_CSF_REASON');
+    expect(errorsAfter((sf) => { delete sf.csfReason; })).toContain('MISSING_CSF_REASON');
+    expect(errorsAfter((_, mail) => { mail.pairs![0][0] = ['d03-e04']; })).toContain('MISMATCHED_EVIDENCE_PAIR');
+    expect(errorsAfter((_, mail) => { mail.pairs![0][1] = ['d99']; })).toContain('MISSING_PAIR_PIN');
+    expect(errorsAfter((_, mail) => { mail.pairs![0][1] = mail.pairs![0][0]; })).toContain('OVERLAPPING_EVIDENCE_PAIR');
+    expect(errorsAfter((_, mail) => { mail.pairs![0][1] = []; })).toContain('EMPTY_EVIDENCE_PAIR');
+    expect(errorsAfter((_, mail) => { delete mail.lead; })).toContain('MISSING_LEAD_TEXT');
   });
 
   it('encodes solution data so raw finding text does not appear in encodedSolution', () => {

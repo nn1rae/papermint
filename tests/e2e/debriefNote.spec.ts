@@ -37,7 +37,8 @@ async function pinTwoSourcesForFinding(page: Page, caseDef: CaseDefinition, find
   const initialDocs = new Set(caseDef.initialDocumentIds);
   const pinRegistry = buildPinRegistry(caseDef);
 
-  for (const grp of sf.evidenceGroups.slice(0, 2)) {
+  // One line is enough from a source without pairs.
+  for (const grp of sf.evidenceGroups.filter((g) => !g.pairs).slice(0, 2)) {
     const rawPinId = grp.pinIds[0];
     const pinId = pinRegistry.get(rawPinId)?.pinId ?? rawPinId;
     if (grp.sourceId.startsWith('interview:')) {
@@ -285,7 +286,7 @@ test.describe('Opening report on a small touch screen', () => {
   test('a different control classification explains the same 94 and opens its evidence', async ({ page }) => {
     const opening = CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!;
     const [issue] = decodeCaseSolution(opening.encodedSolution).findings;
-    const chosen = issue.csfFunction === 'PR' ? 'DE' : 'PR';
+    const chosen = issue.csfFunction === 'RC' ? 'PR' : 'RC';
     await pinCaseInStorage(page, opening.id);
     await page.goto('/');
     await startWork(page);

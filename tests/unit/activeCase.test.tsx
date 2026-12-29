@@ -135,7 +135,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           conditions: '',
           rationale: '',
           submittedAtSlot: 0,
-          scoringVersion: 5,
+          scoringVersion: 6,
         });
         // Every case shares the exact same four lines so neither finding count nor absence spoils it.
         const lines = buildShareText(caseDef.title, evaluation).split('\n');

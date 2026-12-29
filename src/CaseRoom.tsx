@@ -644,7 +644,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 5,
+      scoringVersion: 6,
     };
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.

@@ -1,4 +1,4 @@
-import { CSF_GUIDE } from './frameworks';
+import { CSF_FUNCTION_NAMES, CSF_GUIDE } from './frameworks';
 import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
@@ -361,6 +361,13 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       if (!impactSet.has(alt)) fErrors.push('MISSING_ALT_IMPACT_PART');
     }
 
+    if (f.acceptedCsf) {
+      const functions = [f.csfFunction, ...f.acceptedCsf.map((a) => a.csfFunction)];
+      if (functions.some((code) => !Object.hasOwn(CSF_FUNCTION_NAMES, code))) fErrors.push('UNKNOWN_ACCEPTED_CSF');
+      if (new Set(functions).size !== functions.length) fErrors.push('REPEATED_ACCEPTED_CSF');
+      if (!filled(f.csfReason) || !f.acceptedCsf.every((a) => filled(a.reason))) fErrors.push('MISSING_CSF_REASON');
+    }
+
     if (f.evidenceGroups.length < 2) {
       fErrors.push('FEWER_THAN_TWO_EVIDENCE_GROUPS');
     }
@@ -381,7 +388,24 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         } else if (meta.sourceId !== grp.sourceId) {
           fErrors.push('MISMATCHED_EVIDENCE_SOURCE');
         } else {
-          groupPinOptions.push(...actionsForPin(pid));
+          if (!grp.pairs) groupPinOptions.push(...actionsForPin(pid));
+        }
+      }
+      if (grp.pairs) {
+        if (!filled(grp.lead)) fErrors.push('MISSING_LEAD_TEXT');
+        if (grp.pairs.length === 0) fErrors.push('EMPTY_EVIDENCE_PAIR');
+        const allLines = f.evidenceGroups.flatMap((g) => g.pinIds);
+        for (const [first, second] of grp.pairs) {
+          if (!first.length || !second.length) fErrors.push('EMPTY_EVIDENCE_PAIR');
+          if (first.some((id) => !grp.pinIds.includes(id))) fErrors.push('MISMATCHED_EVIDENCE_PAIR');
+          if (second.some((id) => !allLines.includes(id))) fErrors.push('MISSING_PAIR_PIN');
+          // One line on both sides would be a pair by itself.
+          if (first.some((id) => second.includes(id))) fErrors.push('OVERLAPPING_EVIDENCE_PAIR');
+          for (const a of first.flatMap((id) => actionsForPin(id))) {
+            for (const b of second.flatMap((id) => actionsForPin(id))) {
+              groupPinOptions.push(Array.from(new Set([...a, ...b])));
+            }
+          }
         }
       }
       if (groupPinOptions.length > 0) {

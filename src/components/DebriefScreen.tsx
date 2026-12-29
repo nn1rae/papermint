@@ -506,6 +506,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   finding={solutionFinding}
                   playerFinding={playerFinding}
                   verdict={submission.verdict}
+                  version={evaluation.scoring.version}
                   sourceNames={sourceNames}
                 />
               </Marked>
@@ -535,6 +536,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   finding={solutionFinding}
                   playerFinding={playerFinding}
                   verdict={submission.verdict}
+                  version={evaluation.scoring.version}
                   sourceNames={sourceNames}
                 />
               </Marked>
@@ -566,7 +568,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   </>
                 }
               >
-                <Explained finding={finding} verdict={submission.verdict} sourceNames={sourceNames} />
+                <Explained finding={finding} verdict={submission.verdict} version={evaluation.scoring.version} sourceNames={sourceNames} />
               </Marked>
             );
           })}
@@ -886,10 +888,23 @@ const Explained: React.FC<{
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
   playerFinding?: PlayerFinding;
   verdict: VerdictChoice;
+  version: number;
   sourceNames: ReadonlyMap<string, string>;
-}> = ({ finding, playerFinding, verdict, sourceNames }) => {
+}> = ({ finding, playerFinding, verdict, version, sourceNames }) => {
   const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
   const guide = CSF_GUIDE[finding.csfSubcategoryId];
+  const accepted = version >= 6 ? (finding.acceptedCsf ?? []) : [];
+  const views = [
+    {
+      csfFunction: finding.csfFunction,
+      reason: `${(accepted.length && finding.csfReason) || guide.why} (${finding.csfSubcategoryId}: ${finding.csfSubcategoryText})`,
+    },
+    ...accepted,
+  ];
+  // The player's own answer comes first, if it is one of them.
+  views.sort((a, b) =>
+    Number(b.csfFunction === playerFinding?.csfFunction) - Number(a.csfFunction === playerFinding?.csfFunction)
+  );
   return (
     <>
       <p>
@@ -922,12 +937,14 @@ const Explained: React.FC<{
               <Glossed text={finding.impactReason} />
             </dd>
           </div>
-          <div>
-            <dt>Why {CSF_FUNCTION_NAMES[finding.csfFunction]}</dt>
-            <dd>
-              {guide.why} ({finding.csfSubcategoryId}: {finding.csfSubcategoryText})
-            </dd>
-          </div>
+          {views.map(({ csfFunction, reason }, i) => (
+            <div key={csfFunction}>
+              <dt>
+                {i ? 'Also accepted:' : 'Why'} {CSF_FUNCTION_NAMES[csfFunction]}
+              </dt>
+              <dd>{reason}</dd>
+            </div>
+          ))}
           <div>
             <dt>
               Closest <Term name="ISO 27001">ISO 27001:2022</Term> controls
