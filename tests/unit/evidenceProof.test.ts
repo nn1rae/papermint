@@ -769,10 +769,11 @@ describe('The second-priority problems from version 7 on', () => {
 });
 
 describe('Proof in every case', () => {
-  it('shows a set of pins that proves the problem when it is filed again', () => {
-    let seed = 11;
-    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-    for (const caseDef of CASE_POOL) {
+  // Give each case its own timeout and reproducible samples, independent of the pool order.
+  for (const caseDef of CASE_POOL) {
+    it(`${caseDef.id} shows pins that prove the problem when filed again`, () => {
+      let seed = 11;
+      const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const { solution, registry, file } = desk(caseDef);
       for (const sf of solution.findings) {
         const lines = [...new Set([
@@ -795,8 +796,8 @@ describe('Proof in every case', () => {
           }
         }
       }
-    }
-  });
+    });
+  }
 
   it('can be found in full, with four slots to spare, or one of the two in a quick case', () => {
     for (const caseDef of CASE_POOL) {
