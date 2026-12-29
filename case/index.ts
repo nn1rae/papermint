@@ -6,7 +6,7 @@ import type { CaseDefinition } from '../src/engine/types';
  * the build makes their summaries, and unit tests automatically validate every entry.
  * The titles that most make people want to click come first. A new player starts with the first short case,
  * and Welcome.tsx says in one line what it is about.
- * The share picture shows case03, case02 and realCase, because they show best what the game is about.
+ * The share picture shows short18, short06 and case15. If one leaves this list, make the picture again.
  */
 export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case15').then((m) => m.CASE_15),

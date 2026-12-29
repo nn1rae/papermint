@@ -1,6 +1,6 @@
 # PaperMint
 
-[![“Fully compliant. On paper. Prove it.” beside three cases, for an NHS trust, a water company and a pension fund, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
+[![“Fully compliant. On paper. Prove it.” beside three cases, a museum with a cat on its payroll, a crazy golf course and a haunted house, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
 
 **The certificate is valid. The questionnaire is perfect. Does it hold up?**
 
@@ -10,7 +10,7 @@ PaperMint is a single-player browser game about third-party cyber risk. You are 
 
 **[Play it in your browser](https://nn1rae.github.io/papermint/)**. There is nothing to install and no account.
 
-![The opening brief for a case about an NHS trust and its patients’ test results, with its first files stacked beside it](docs/opening.png)
+![The opening brief for a case about a haunted house with one ghost too many, with its first files stacked beside it](docs/opening.png)
 
 ## How it plays
 
@@ -29,7 +29,7 @@ The office starts each day in daylight and ends it by lamplight. **Settings** ca
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
-![The desk with a planner for the week and ten unread files](docs/desk.png)
+![The desk with a planner for the week and nine unread files](docs/desk.png)
 
 In a full case you can read two files side by side. Promotions bring more for your desk: a file search, then the side-by-side view in five-minute cases, then a timeline of every date. These tools only cover files you have already opened, so they save effort without giving hints.
 
