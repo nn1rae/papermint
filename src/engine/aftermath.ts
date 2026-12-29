@@ -1,3 +1,4 @@
+import { readCareer } from './career';
 import { loadCaseResults, loadCompletedCaseIds, saveCaseResult, saveCaseResults, type CaseResult } from './caseSelector';
 import { decodeCaseSolution } from './codec';
 import type { CaseSummary } from './caseSummary';
@@ -146,12 +147,15 @@ export function claimAftermath(
   return undefined;
 }
 
-/** Once the drawer has no fresh cases, deliver any stranded letters or due follow-ups in one write. */
+/**
+ * Once the main game or every case is finished, no other case has to follow. Then this delivers any
+ * stranded letters or due follow-ups in one write.
+ */
 export function deliverOutstandingMail(cases: readonly CaseSummary[]): boolean {
   const completed = loadCompletedCaseIds();
-  if (!cases.every((c) => completed.includes(c.id))) return false;
-
   const results = loadCaseResults();
+  if (!readCareer(cases, results, completed).archiveOpen && !cases.every((c) => completed.includes(c.id))) return false;
+
   let changed = false;
   for (const c of cases) {
     const result = results[c.id];

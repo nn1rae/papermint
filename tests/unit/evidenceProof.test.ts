@@ -391,7 +391,39 @@ describe('Sentences that name an item, a witness or another problem, from versio
 });
 
 /** The rest of the audit’s first-priority list. Each weak pair earned 20 in version 6. */
-const byTitle = (n: number) => desk(CASE_POOL[n - 1]);
+/** The audit numbered the cases in this order, whichever list each is in now. */
+const AUDITED = [
+  'dapplemere-beckon-2028',
+  'whoseley-gorilla-2028',
+  'tithewright-rowkeeper-2028',
+  'tansy-row-limebox-2027',
+  'weathervane-alight-2027',
+  'skarrow-nightfold-2026',
+  'whimbrel-eiderdown-2027',
+  'wrackholm-ebbward-2028',
+  'kilnavrach-gauger-2027',
+  'haverthwick-bellglass-2027',
+  'clatterfield-thrum-2026',
+  'long-patience-leadsman-2028',
+  'ropewalk-headword-2027',
+  'featherfrank-2028',
+  'wickersedge-2028',
+  'brindlecombe-howdo-2028',
+  'heftmoor-clearance-2027',
+  'hollerby-bookings-2027',
+  'whiskerlight-suites-2027',
+  'tuftally-2028',
+  'kindlewick-2027',
+  'kevin-thrupling-it-2027',
+  'duskwarden-2027',
+  'hoppertide-feeders-2027',
+  'tetherby-2027',
+  'latchmoor-gates-2027',
+  'fettlemere-2027',
+  'osierworks-paperfleet-2028',
+  'sawdust-ledger-2027',
+];
+const byTitle = (n: number) => desk(CASE_POOL.find((c) => c.id === AUDITED[n - 1])!);
 const pool = Object.fromEntries(
   [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 18, 19, 21, 24, 25, 26, 27, 28].map((n) => [n, byTitle(n)])
 );

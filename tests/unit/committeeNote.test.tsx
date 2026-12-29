@@ -661,6 +661,7 @@ describe('DebriefScreen committee note and jump-return interaction', () => {
           onShowTerms={() => {}}
           onRestartCase={() => {}}
           onShowCases={() => {}}
+          onOpenArchive={() => {}}
           onChooseCase={() => {}}
           onOpenIntake={() => {}}
         />

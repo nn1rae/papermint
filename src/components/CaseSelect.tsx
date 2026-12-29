@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { REPLAY_LOADERS } from '../../case/index';
 import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
-import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
+import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
   caseNumber,
   folderColour,
@@ -18,6 +18,7 @@ import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
+import { Archive } from './Archive';
 import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -37,6 +38,8 @@ interface CaseSelectProps {
   badLink: boolean;
   /** The case last opened during this session, so “Pick one for me” avoids handing it straight back. */
   lastCaseId?: string | null;
+  /** The player comes in through the archive door, with the new key. */
+  enteringArchive: boolean;
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
@@ -46,6 +49,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
   badLink,
   lastCaseId,
+  enteringArchive,
   onShowSettings,
   onChooseCase,
   onOpenIntake,
@@ -83,8 +87,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       tiles: caseTiles,
       completedIds: completed,
       lastScore: latestScore,
-      career: readCareer(cases, results),
-      note: latestNote(cases, results),
+      career: readCareer(cases, results, completed),
+      note: latestNote(cases, results, completed),
       record:
         played.length > 0
           ? {
@@ -114,7 +118,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   // Beside an open case there is room for them anyway.
   const inboxFirst = hasNews || onDesk.length > 0;
   // Finished folders go to the back of the drawer.
-  const drawer = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
+  const waiting = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
+  const drawer = waiting.filter((t) => !t.caseDef.archived);
+  // A link lends one case from the archive, and that one stays with the player.
+  const boxes = waiting.filter((t) => t.caseDef.archived && (career.archiveOpen || t.done));
 
   const inboxSection = inbox.length > 0 && (
     <ClientRegister
@@ -125,6 +132,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     />
   );
 
+  const archive = (
+    <Archive
+      open={career.archiveOpen}
+      entering={enteringArchive}
+      mainLeft={career.mainLeft}
+      tiles={boxes}
+      onChooseCase={onChooseCase}
+    />
+  );
+
   const pickOne = (
     <div className="home__actions">
       <button
@@ -132,7 +149,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         className="btn-slate"
         onClick={() =>
           onChooseCase(
-            pickRandomCase(cases, {
+            pickRandomCase(dealtCases(cases, career), {
               completedIds,
               excludeCaseId: lastCaseId,
               lastScore,
@@ -228,6 +245,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                   {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
                   {career.next.title}
                   {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
+                  {career.next.opensArchive && ', with the key to the Company Archive'}
                   .
                 </>
               )}
@@ -272,6 +290,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
+      {career.archiveOpen && archive}
+
       <CaseDrawer
         id="quick"
         heading="Five-minute cases"
@@ -301,6 +321,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
+      {!isNew && !career.archiveOpen && cases.some((c) => c.archived) && archive}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />
@@ -308,7 +329,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   );
 };
 
-interface CaseTile {
+export interface CaseTile {
   caseDef: CaseSummary;
   /** Its place in its drawer, from 1. */
   number: number;

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
-import { DESK_TOOLS, formatPounds, readCareerStep, STRING_PAY } from '../engine/career';
+import { DESK_TOOLS, dealtCases, formatPounds, readCareer, readCareerStep, STRING_PAY } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
@@ -29,6 +29,7 @@ import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
+import { KeyDeed } from './Archive';
 import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, FreshVersionButton, readFreshTile, readTile } from './CaseSelect';
 import { Claim } from './Claim';
@@ -49,6 +50,7 @@ interface DebriefScreenProps {
   onShowTerms: () => void;
   onRestartCase: () => void;
   onShowCases: () => void;
+  onOpenArchive: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
 }
@@ -83,6 +85,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   onShowTerms,
   onRestartCase,
   onShowCases,
+  onOpenArchive,
   onChooseCase,
   onOpenIntake,
 }) => {
@@ -101,10 +104,11 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const isClean = solution.findings.length === 0;
   const results = loadCaseResults();
   const completedIds = loadCompletedCaseIds();
-  const nextCase = pickNextCase(cases, caseDef, completedIds, normalizedScore);
+  const career = readCareer(cases, results, completedIds);
+  const nextCase = pickNextCase(dealtCases(cases, career), caseDef, completedIds, normalizedScore);
   const firstResult = results[caseDef.id];
   const fresh = Boolean(caseDef.replayVersion);
-  const step = !fresh && readCareerStep(cases, results, caseDef.id);
+  const step = !fresh && readCareerStep(cases, results, caseDef.id, completedIds);
   const summary = cases.find((c) => c.id === caseDef.id);
   const otherVersion = summary && !fresh && readFreshTile(cases, summary, completedIds, results);
   const news = summary && firstResult?.aftermathTold ? readAftermath(summary, firstResult) : null;
@@ -326,6 +330,34 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     };
   }, [caught.length, normalizedScore]);
 
+  const pay = step && (
+    <>
+      <p>
+        Salary {formatPounds(step.career.salary)}
+        {step.raise > 0 && (
+          <strong> (+{formatPounds(step.raise)} for this case)</strong>
+        )}
+      </p>
+      {firstResult.strings! > 0 && (
+        <p>
+          {formatPounds(STRING_PAY * firstResult.strings!)} of that is for string. Selwyn reads
+          the last {STRINGS_READ} you tied, and pays {formatPounds(STRING_PAY)} for each loose
+          end they reached that the report did not tie up. Noor puts it through as stationery.
+        </p>
+      )}
+      {step.newTool && (
+        <p>
+          <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
+          {DESK_TOOLS[step.newTool].text}
+        </p>
+      )}
+      {summary?.archived && !step.career.archiveOpen && (
+        <p>This one is on loan from the Archive. It pays, but promotions come from the main cases.</p>
+      )}
+      <SouvenirDisplay caseId={caseDef.id} />
+    </>
+  );
+
   return (
     <main className="home debrief" aria-labelledby="debrief-hero-title" data-testid="debrief-screen">
       <RiskReport caseDef={caseDef} state={state} submission={submission} />
@@ -492,31 +524,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       {step && (
         <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
           <ColleagueQuote note={step.note} firstReport={Boolean(committeeNote.replayNote)} />
-          <div className="payslip paper-surface">
-            <h2 id="career-heading">
-              {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
-            </h2>
-            <p>
-              Salary {formatPounds(step.career.salary)}
-              {step.raise > 0 && (
-                <strong> (+{formatPounds(step.raise)} for this case)</strong>
-              )}
-            </p>
-            {firstResult.strings! > 0 && (
-              <p>
-                {formatPounds(STRING_PAY * firstResult.strings!)} of that is for string. Selwyn reads
-                the last {STRINGS_READ} you tied, and pays {formatPounds(STRING_PAY)} for each loose
-                end they reached that the report did not tie up. Noor puts it through as stationery.
-              </p>
-            )}
-            {step.newTool && (
-              <p>
-                <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
-                {DESK_TOOLS[step.newTool].text}
-              </p>
-            )}
-            <SouvenirDisplay caseId={caseDef.id} />
-          </div>
+          {step.opensArchive ? (
+            <KeyDeed title={step.career.title} onOpenArchive={onOpenArchive}>
+              {pay}
+            </KeyDeed>
+          ) : (
+            <div className="payslip paper-surface">
+              <h2 id="career-heading">
+                {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
+              </h2>
+              {pay}
+            </div>
+          )}
         </section>
       )}
 
@@ -835,10 +854,22 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       </section>
 
       <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
-        {nextCase ? (
+        {step && step.opensArchive ? (
           <>
             <h2 id="next-case-heading" className="section-title">
-              Next on your desk
+              Your desk is clear
+            </h2>
+            <p className="section-subtitle">
+              That was the last of the main cases. What you do with the Archive is up to you.
+            </p>
+            <button type="button" className="btn-mint" onClick={onOpenArchive}>
+              Go to the Archive
+            </button>
+          </>
+        ) : nextCase ? (
+          <>
+            <h2 id="next-case-heading" className="section-title">
+              {nextCase.archived ? 'From the Archive, if you fancy another' : 'Next on your desk'}
             </h2>
             <div className="next-case__pair">
               <ul className="case-drawer case-drawer--desk">

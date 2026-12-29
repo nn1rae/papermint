@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { MAIN_GAME } from '../../case/index';
 import { chooseVerdict, deskHeading as desk, fileReport, hearCommittee, startWork } from './play';
 
 const [mine, linked] = CASE_POOL;
@@ -92,7 +93,7 @@ for (const width of [360, 1280]) {
       const message = page.getByText('That link does not match any case.');
       await page.goto('/#case=no-such-case');
       await expect(message).toBeInViewport();
-      await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
+      await expect(page.locator('[data-case-id]')).toHaveCount(MAIN_GAME.length);
       await fits(page);
       await shoot(page, `bad-link-${width}`);
       await tile(page, linked.id).click();

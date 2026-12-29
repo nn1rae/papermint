@@ -13,7 +13,7 @@ import { useScreenFocus } from './components/useScreenFocus';
 import { ReactiveWorldLayer } from './components/ReactiveWorldLayer';
 import { soundEngine } from './engine/audio';
 import { takeLinkedCaseId } from './engine/caseLink';
-import { clearActiveCaseId, loadActiveCase, saveActiveCaseId } from './engine/caseSelector';
+import { clearActiveCaseId, keepRank, loadActiveCase, saveActiveCaseId } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
 import { prefersReducedMotion } from './engine/motion';
 import {
@@ -60,7 +60,10 @@ async function loadRoom(id: string, replayVersion?: number) {
 
 /** The case list and everything around the open case, which downloads when it is chosen. */
 export const App: React.FC = () => {
-  const [active, setActive] = useState<CaseSummary | null>(() => loadActiveCase(PLAYABLE_CASES));
+  const [active, setActive] = useState<CaseSummary | null>(() => {
+    keepRank(PLAYABLE_CASES);
+    return loadActiveCase(PLAYABLE_CASES);
+  });
   const [lastCaseId, setLastCaseId] = useState<string | null>(active?.id ?? null);
   const [room, setRoom] = useState<Awaited<ReturnType<typeof loadRoom>> | null>(null);
   const [loadFailed, setLoadFailed] = useState<boolean>(false);
@@ -69,6 +72,7 @@ export const App: React.FC = () => {
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [sortingIntake, setSortingIntake] = useState<boolean>(false);
+  const [enteringArchive, setEnteringArchive] = useState<boolean>(false);
   const [badLink, setBadLink] = useState<boolean>(false);
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
   /** The page behind the opening folder is already the new case. */
@@ -184,9 +188,15 @@ export const App: React.FC = () => {
     setOpeningFolder(null);
     soundEngine.playControlTap();
     clearActiveCaseId();
+    setEnteringArchive(false);
     setBadLink(false);
     setActive(null);
     window.scrollTo({ top: 0 });
+  };
+
+  const handleOpenArchive = () => {
+    handleShowCases();
+    setEnteringArchive(true);
   };
 
   const handleOpenIntake = () => {
@@ -316,6 +326,7 @@ export const App: React.FC = () => {
           cases={PLAYABLE_CASES}
           badLink={badLink}
           lastCaseId={lastCaseId}
+          enteringArchive={enteringArchive}
           onShowSettings={() => setShowSettings(true)}
           onChooseCase={handleChooseCase}
           onOpenIntake={handleOpenIntake}
@@ -350,6 +361,7 @@ export const App: React.FC = () => {
         onSaveFailed={setSaveFailed}
         onShowSettings={() => setShowSettings(true)}
         onShowCases={handleShowCases}
+        onOpenArchive={handleOpenArchive}
         onChooseCase={handleChooseCase}
         onRestartCase={() => {
           saveGameState(createInitialGameState(caseDef));

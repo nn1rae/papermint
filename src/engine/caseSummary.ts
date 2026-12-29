@@ -18,6 +18,8 @@ const SUMMARY_FIELDS = [
 export type CaseSummary = Pick<CaseDefinition, (typeof SUMMARY_FIELDS)[number]> & {
   /** The part of the solution that emails about finished cases need. */
   encodedAftermath?: string;
+  /** It is in the company archive, and not in the main game. */
+  archived?: boolean;
 };
 
 export function summariseCase(caseDef: CaseDefinition): CaseSummary {

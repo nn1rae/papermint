@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { MAIN_GAME } from '../../case/index';
 import { createBackup } from '../../src/engine/backup';
 import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
@@ -366,10 +367,10 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: every case can be chosen, left and resumed`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
+    await expect(page.locator('[data-case-id]')).toHaveCount(MAIN_GAME.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of CASE_POOL.slice(0, MAIN_GAME.length)) {
       await page.locator(`[data-case-id="${caseDef.id}"]`).click();
       await expect(page.locator('.case-opening')).toBeVisible();
       await pauseAnimations(page);

@@ -26,9 +26,10 @@ const ShareMenu: React.FC<ShareCaseProps & { onClose: () => void }> = ({ cases, 
   const ref = useCardDialog();
   const { copied, copy } = useCopyText();
   const drawers = [
-    { heading: 'Five-minute cases', tab: 'Quick', cases: cases.filter((c) => c.isShort) },
-    { heading: 'Full cases', tab: 'Case', cases: cases.filter((c) => !c.isShort) },
-  ];
+    { heading: 'Five-minute cases', cases: cases.filter((c) => c.isShort && !c.archived) },
+    { heading: 'Full cases', cases: cases.filter((c) => !c.isShort && !c.archived) },
+    { heading: 'Company Archive', cases: cases.filter((c) => c.archived) },
+  ].filter((drawer) => drawer.cases.length > 0);
 
   return (
     <dialog
@@ -41,7 +42,7 @@ const ShareMenu: React.FC<ShareCaseProps & { onClose: () => void }> = ({ cases, 
         <h2 id="share-title" className="section-title">
           Share a case
         </h2>
-        <p>Choose a case to copy its link.</p>
+        <p>Choose a case to copy its link. It opens for anybody, even from a locked archive.</p>
       </header>
       <div className="share-menu__list">
         {drawers.map((drawer) => (
@@ -57,7 +58,7 @@ const ShareMenu: React.FC<ShareCaseProps & { onClose: () => void }> = ({ cases, 
                       <span className={`share-menu__tab mono-timestamp color-tile--${folderColour(cases, c)}`}>
                         {done
                           ? 'Copied'
-                          : `${drawer.tab} ${String(caseNumber(cases, c) + 1).padStart(2, '0')}`}
+                          : `${c.isShort ? 'Quick' : 'Case'} ${String(caseNumber(cases, c) + 1).padStart(2, '0')}`}
                       </span>
                       <span>{c.title}</span>
                     </button>

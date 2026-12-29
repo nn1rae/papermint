@@ -19,16 +19,17 @@ export interface OpeningFolder {
 /** Takes a stamp off the page: copies it, and leaves its place empty. */
 export function liftFolder(next: CaseSummary): OpeningFolder | null {
   const stamp = document.querySelector<HTMLElement>(`[data-case-id="${caseSlot(next.id, next.replayVersion)}"]`);
-  const body = stamp?.querySelector('.case-folder__body');
+  // In the archive, the case is the label on a deed box.
+  const body = stamp?.querySelector('.case-folder__body, .deed-box__label');
   if (!stamp || !body) return null;
   const { left, top, width, height } = body.getBoundingClientRect();
   // Not hidden, because it still has the focus.
   stamp.style.opacity = '0';
   return {
     next,
-    client: body.querySelector('.case-folder__client')?.textContent ?? '',
-    value: [...body.querySelectorAll('.case-folder__value > span')].map((part) => part.textContent ?? ''),
-    paper: body.className,
+    client: next.clientOrganisation,
+    value: [...body.querySelectorAll('.case-folder__value > span, .deed-box__value > span')].map((part) => part.textContent ?? ''),
+    paper: body.className.replace('deed-box__label', 'case-folder__body'),
     rect: { left, top, width, height },
   };
 }

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { MAIN_GAME } from '../../case/index';
 import { REPLAY_LOADERS } from '../../case/index';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
 import { CaseSelect } from '../../src/components/CaseSelect';
@@ -84,7 +85,10 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
   });
 
   it('lists every case by a summary that finds the full one, and keeps full cases out of the main script', async () => {
-    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map((c) => withoutReviewText(summariseCase(c))))));
+    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map((c, i) => ({
+      ...withoutReviewText(summariseCase(c)),
+      archived: i >= MAIN_GAME.length || undefined,
+    })))));
     for (const caseDef of CASE_POOL) {
       expect(await loadCase(caseDef.id)).toBe(caseDef);
       // The id goes into the case's link as it is.
@@ -162,6 +166,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       <CaseSelect
         cases={PLAYABLE_CASES}
         badLink={false}
+        enteringArchive={false}
         onShowSettings={() => {}}
         onChooseCase={() => {}}
         onOpenIntake={() => {}}

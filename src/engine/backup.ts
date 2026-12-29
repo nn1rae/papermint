@@ -167,6 +167,7 @@ const caseResult = shape(
     judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
     strings: num,
     linkedIssueMissed: flag,
+    rank: num,
   }
 );
 

@@ -70,6 +70,7 @@ const debrief = (
         onShowTerms={() => {}}
         onRestartCase={() => {}}
         onShowCases={() => {}}
+        onOpenArchive={() => {}}
         onChooseCase={() => {}}
         onOpenIntake={() => {}}
       />

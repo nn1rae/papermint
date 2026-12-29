@@ -1,4 +1,5 @@
 import { MAX_CLAUSES, tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
+import { readRank } from './career';
 import type { CaseSummary } from './caseSummary';
 import { caseSlot, parseCaseSlot } from './storage';
 import type { Confidence, PlayerSubmission, ReviewProgress, VerdictChoice } from './types';
@@ -52,6 +53,8 @@ export interface CaseResult {
   strings?: number;
   /** Absent when no string linked evidence for a real issue, or on older reports. */
   linkedIssueMissed?: boolean;
+  /** The job after this report, so that a later change of cases never demotes anyone. Missing on older results. */
+  rank?: number;
 }
 
 export function loadCompletedCaseIds(): string[] {
@@ -188,7 +191,20 @@ export function recordFirstResult(
     strings,
     linkedIssueMissed,
   };
-  return saveCaseResult(caseId, result);
+  const results = { ...loadCaseResults(), [caseId]: result };
+  if (cases) result.rank = readRank(cases, results, completed);
+  return saveCaseResults(results);
+}
+
+/** Notes the job on the last report, for saves from before jobs were kept and for a main game that got shorter. */
+export function keepRank(cases: readonly CaseSummary[]): void {
+  const results = loadCaseResults();
+  const last = Object.keys(results).at(-1);
+  if (!last) return;
+  const rank = readRank(cases, results, loadCompletedCaseIds());
+  if (Object.values(results).some((r) => r.rank === rank)) return;
+  results[last] = { ...results[last], rank };
+  saveCaseResults(results);
 }
 
 const FOLDER_COLOURS = ['mint', 'ultraviolet', 'amber', 'coral', 'white', 'slate'] as const;

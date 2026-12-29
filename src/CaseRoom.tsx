@@ -25,7 +25,7 @@ import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from
 import { soundEngine, type Paper } from './engine/audio';
 import { freePlace } from './engine/board';
 import { readCareer } from './engine/career';
-import { folderColour, loadCaseResults, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
+import { folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
@@ -111,6 +111,7 @@ interface CaseRoomProps {
   onSaveFailed: (failed: boolean) => void;
   onShowSettings: () => void;
   onShowCases: () => void;
+  onOpenArchive: () => void;
   onChooseCase: (next: CaseSummary) => void;
   onRestartCase: () => void;
   onOpenIntake: () => void;
@@ -124,6 +125,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   onSaveFailed,
   onShowSettings,
   onShowCases,
+  onOpenArchive,
   onChooseCase,
   onRestartCase,
   onOpenIntake,
@@ -191,7 +193,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
   // Finishing a case can bring a promotion, and with it a tool.
   const tools = useMemo(
-    () => readCareer(PLAYABLE_CASES, loadCaseResults()).tools,
+    () => readCareer(PLAYABLE_CASES, loadCaseResults(), loadCompletedCaseIds()).tools,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.submission]
   );
@@ -771,6 +773,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             })
           }
           onShowCases={onShowCases}
+          onOpenArchive={onOpenArchive}
           onChooseCase={onChooseCase}
           onOpenIntake={onOpenIntake}
         />

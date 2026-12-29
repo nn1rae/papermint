@@ -17,16 +17,20 @@ export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
   timeline: { name: 'Timeline', text: 'See every date in your opened files, in order.' },
 };
 
-/** Players already hold these jobs, so add new ones at the end: a higher `cases` would demote someone. */
-const JOBS: readonly { cases: number; title: string; raise: number; tool?: DeskTool }[] = [
-  { cases: 0, title: 'Trainee Analyst', raise: 0 },
-  { cases: 2, title: 'Junior Analyst', raise: 2_000, tool: 'search' },
-  { cases: 5, title: 'Risk Analyst', raise: 2_500, tool: 'compare' },
-  { cases: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
-  { cases: 16, title: 'Principal Analyst', raise: 4_000 },
-  { cases: 24, title: 'Partner', raise: 5_000 },
-  { cases: 26, title: 'Senior Partner', raise: 6_500 },
-  { cases: 29, title: 'Managing Partner', raise: 8_000 },
+/**
+ * `cases` counts finished cases of the main game. `before` counts the cases of an older save, when every case
+ * was in one drawer. Players already hold these jobs, so add new ones at the end and never raise `before`.
+ */
+const JOBS: readonly { cases?: number | 'all'; before: number; title: string; raise: number; tool?: DeskTool }[] = [
+  { cases: 0, before: 0, title: 'Trainee Analyst', raise: 0 },
+  { cases: 2, before: 2, title: 'Junior Analyst', raise: 2_000, tool: 'search' },
+  { cases: 4, before: 5, title: 'Risk Analyst', raise: 2_500, tool: 'compare' },
+  { cases: 6, before: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
+  { cases: 8, before: 16, title: 'Principal Analyst', raise: 4_000 },
+  { cases: 10, before: 24, title: 'Partner', raise: 5_000 },
+  // Nobody new stops here, so the last promotion brings two raises.
+  { before: 26, title: 'Senior Partner', raise: 6_500 },
+  { cases: 'all', before: 29, title: 'Managing Partner', raise: 8_000 },
 ];
 
 const STARTING_SALARY = 26_000;
@@ -45,17 +49,49 @@ export interface Career {
   salary: number;
   solved: number;
   tools: DeskTool[];
-  next?: { title: string; casesLeft: number; tool?: DeskTool };
+  /** How many cases of the main game are left. */
+  mainLeft: number;
+  /** The player has the key to the archive. */
+  archiveOpen: boolean;
+  next?: { title: string; casesLeft: number; tool?: DeskTool; opensArchive: boolean };
+}
+
+type Results = Record<string, CaseResult>;
+
+/** Some very old saves list a finished case without its result. */
+function countMain(cases: readonly CaseSummary[], results: Results, completedIds: readonly string[]) {
+  const main = cases.filter((c) => !c.archived);
+  return { total: main.length, done: main.filter((c) => results[c.id] || completedIds.includes(c.id)).length };
+}
+
+/** The player's place in JOBS: the best that the main game, an older save or an earlier report gives. */
+export function readRank(
+  cases: readonly CaseSummary[],
+  results: Results,
+  completedIds: readonly string[] = []
+): number {
+  const { total, done } = countMain(cases, results, completedIds);
+  const before = cases.filter((c) => results[c.id] && results[c.id].rank === undefined).length;
+  const kept = Math.max(0, ...Object.values(results).map((r) => r.rank ?? 0));
+  // The last job comes after the one before it, however few cases there are.
+  const needed = (job: (typeof JOBS)[number]) => (job.cases === 'all' ? Math.max(total, 11) : job.cases ?? Infinity);
+  return JOBS.reduce(
+    (rank, job, i) => (i <= kept || before >= job.before || done >= needed(job) ? i : rank),
+    0
+  );
 }
 
 /** The player's job after the first runs in `results`. Replays never change it. */
 export function readCareer(
   cases: readonly CaseSummary[],
-  results: Record<string, CaseResult>
+  results: Results,
+  completedIds: readonly string[] = []
 ): Career {
   const solved = cases.filter((c) => results[c.id]);
-  const level = JOBS.filter((job) => job.cases <= solved.length).length - 1;
-  const next = JOBS[level + 1];
+  const { total, done } = countMain(cases, results, completedIds);
+  const level = readRank(cases, results, completedIds);
+  const next = JOBS.find((job, i) => i > level && job.cases !== undefined);
+  const hasArchive = cases.some((c) => c.archived);
   return {
     title: JOBS[level].title,
     salary:
@@ -64,30 +100,47 @@ export function readCareer(
       solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
     solved: solved.length,
     tools: JOBS.slice(0, level + 1).flatMap((job) => job.tool ?? []),
+    mainLeft: total - done,
+    archiveOpen: hasArchive && level === JOBS.length - 1,
     next: next && {
       title: next.title,
-      casesLeft: next.cases - solved.length,
+      casesLeft: (next.cases === 'all' ? total : next.cases!) - done,
       tool: next.tool,
+      opensArchive: hasArchive && next.cases === 'all',
     },
   };
 }
 
+/** The cases that “Pick one for me” and “Next case” deal from. The main game comes first in `cases`. */
+export const dealtCases = (cases: readonly CaseSummary[], { archiveOpen }: Career) =>
+  archiveOpen ? cases : cases.filter((c) => !c.archived);
+
 /** What one finished case did for the player's job, or null when it has no first result. */
 export function readCareerStep(
   cases: readonly CaseSummary[],
-  results: Record<string, CaseResult>,
-  caseId: string
-): { raise: number; promotedTo?: string; newTool?: DeskTool; career: Career; note: ColleagueNote } | null {
+  results: Results,
+  caseId: string,
+  completedIds: readonly string[] = []
+): {
+  raise: number;
+  promotedTo?: string;
+  newTool?: DeskTool;
+  opensArchive: boolean;
+  career: Career;
+  note: ColleagueNote;
+} | null {
   // Results are stored in the order in which the cases were finished.
   const entries = Object.entries(results);
   const idx = entries.findIndex(([id]) => id === caseId);
   if (idx < 0) return null;
-  const before = readCareer(cases, Object.fromEntries(entries.slice(0, idx)));
-  const career = readCareer(cases, Object.fromEntries(entries.slice(0, idx + 1)));
+  const unscored = completedIds.filter((id) => !results[id]);
+  const before = readCareer(cases, Object.fromEntries(entries.slice(0, idx)), unscored);
+  const career = readCareer(cases, Object.fromEntries(entries.slice(0, idx + 1)), unscored);
   return {
     raise: career.salary - before.salary,
     promotedTo: career.title === before.title ? undefined : career.title,
     newTool: career.tools[before.tools.length],
+    opensArchive: career.archiveOpen && !before.archiveOpen,
     career,
     note: noteAbout(entries.slice(0, idx + 1).map(([, result]) => result)),
   };
@@ -204,12 +257,21 @@ export function noteAbout(
 /** The latest word from a colleague, or null before the first report. */
 export function latestNote(
   cases: readonly CaseSummary[],
-  results: Record<string, CaseResult>
+  results: Results,
+  completedIds: readonly string[] = []
 ): ColleagueNote | null {
   const finished = Object.values(results);
   if (finished.length === 0) return null;
   if (cases.every((c) => results[c.id])) {
     return { from: NOOR, text: 'That was the last folder in the cabinet. I have checked behind it.', kind: 'note' };
+  }
+  const lastId = Object.keys(results).at(-1);
+  if (readCareer(cases, results, completedIds).archiveOpen && !cases.find((c) => c.id === lastId)?.archived) {
+    return {
+      from: SELWYN,
+      text: 'The key sticks, so lift the door as you turn it. Bring the lamp back, and do not feel that you have to read everything. I never have.',
+      kind: 'note',
+    };
   }
   const played = cases.flatMap((c) => (results[c.id] ? [results[c.id]] : []));
   const weakTopics = listWeakSpotTopics(played.flatMap((r) => r.judgements ?? []));

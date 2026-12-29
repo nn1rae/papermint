@@ -20,6 +20,7 @@ const result = (score: number, patch: Partial<CaseResult> = {}): CaseResult => (
 });
 const full = PLAYABLE_CASES.filter((c) => !c.isShort);
 const short = PLAYABLE_CASES.filter((c) => c.isShort);
+const main = PLAYABLE_CASES.filter((c) => !c.archived);
 
 describe('Career', () => {
   it('gives every case its own souvenir', () => {
@@ -58,17 +59,7 @@ describe('Career', () => {
       next: undefined,
     });
 
-    // Managing Partner arrives at 29 finished cases so completing the active pool reaches the top title,
-    // and nobody who was a Partner at 24 loses the title.
-    const twentyNinth = PLAYABLE_CASES[28];
-    expect(readCareerStep(PLAYABLE_CASES, all, twentyNinth.id)?.promotedTo).toBe('Managing Partner');
-    const first29 = Object.fromEntries(Object.entries(all).slice(0, 29));
-    expect(readCareer(PLAYABLE_CASES, first29)).toMatchObject({
-      title: 'Managing Partner',
-      salary: expectedAllSalary,
-    });
-    const first24 = Object.fromEntries(Object.entries(all).slice(0, 24));
-    expect(readCareer(PLAYABLE_CASES, first24).title).toBe('Partner');
+    expect(readCareerStep(PLAYABLE_CASES, all, main.at(-1)!.id)?.promotedTo).toBe('Managing Partner');
   });
 
   it('matches a colleague’s note to the report, and uses every note of a kind before one comes back', () => {

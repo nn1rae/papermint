@@ -264,6 +264,7 @@ describe('Clean supplier', () => {
             onShowTerms={() => {}}
             onRestartCase={() => {}}
             onShowCases={() => {}}
+            onOpenArchive={() => {}}
             onChooseCase={() => {}}
             onOpenIntake={() => {}}
           />
