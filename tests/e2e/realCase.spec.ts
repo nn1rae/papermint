@@ -1356,9 +1356,10 @@ CASE_POOL.forEach((caseDef, caseIndex) => {
     }
   });
 
-  test(`${label}: careful run scores clearly higher than lazy and accuse-everything runs`, async ({
-    browser,
-  }) => {
+  const tag = caseDef.isShort ? '@playthrough-short' : '@playthrough-full';
+  test(`${label}: careful run scores clearly higher than lazy and accuse-everything runs`, { tag }, async ({ browser }) => {
+    // The full case plays three times and can exceed two minutes on a shared runner.
+    if (!caseDef.isShort) test.slow();
     const plan = planCarefulPlaythrough(caseDef);
     const pinRegistry = buildPinRegistry(caseDef);
     // Hundreds of clicks, and each would wait for an animation to end. Other tests play with motion.
