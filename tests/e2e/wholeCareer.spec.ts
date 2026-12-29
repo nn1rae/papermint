@@ -4,10 +4,8 @@ import { CASE_04 } from '../../case/case04';
 import { CASE_11 } from '../../case/case11';
 import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
-import { SHORT_01 } from '../../case/short01';
 import { SHORT_03 } from '../../case/short03';
-import { SHORT_14 } from '../../case/short14';
-import { SHORT_15 } from '../../case/short15';
+import { SHORT_13 } from '../../case/short13';
 import { SHORT_18 } from '../../case/short18';
 import { readAftermath } from '../../src/engine/aftermath';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
@@ -25,7 +23,7 @@ const baseResult: CaseResult = {
 };
 
 // Longest evidence records across the entire 34-case pool (512, 424, and 405 chars).
-const LONG_EVIDENCE_CASES = [SHORT_03, SHORT_14, CASE_11];
+const LONG_EVIDENCE_CASES = [SHORT_03, SHORT_13, CASE_11];
 
 function buildCareerResults(mode: 'skip-all' | 'mixed'): Record<string, CaseResult> {
   return Object.fromEntries(
@@ -174,24 +172,24 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
     app: 'papermint',
     version: 1,
     data: {
-      [COMPLETED_CASES_STORAGE_KEY]: JSON.stringify([SHORT_18.id, SHORT_01.id]),
+      [COMPLETED_CASES_STORAGE_KEY]: JSON.stringify([SHORT_18.id, SHORT_03.id]),
       [CASE_RESULTS_STORAGE_KEY]: JSON.stringify({
         [SHORT_18.id]: { ...baseResult, aftermathRead: true },
-        [SHORT_01.id]: { ...baseResult, aftermathRead: false },
+        [SHORT_03.id]: { ...baseResult, aftermathRead: false },
       }),
     },
   });
   const rows = page.locator('.inbox-list button');
   await expect(rows).toHaveCount(2);
   await expect(rows.filter({ hasText: SHORT_18.title })).toContainText('Opened');
-  await expect(rows.filter({ hasText: SHORT_01.title })).toContainText('Unread');
+  await expect(rows.filter({ hasText: SHORT_03.title })).toContainText('Unread');
 
-  // 2. Pilot-era save (SHORT_18 filed, CASE_13 draft, SHORT_15 pre-review).
+  // 2. Pilot-era save (SHORT_18 filed, CASE_13 draft, SHORT_03 pre-review).
   await restoreJson('pilot-era.json', {
     app: 'papermint',
     version: 1,
     data: {
-      [COMPLETED_CASES_STORAGE_KEY]: JSON.stringify([SHORT_18.id, CASE_13.id, SHORT_15.id]),
+      [COMPLETED_CASES_STORAGE_KEY]: JSON.stringify([SHORT_18.id, CASE_13.id, SHORT_03.id]),
       [CASE_RESULTS_STORAGE_KEY]: JSON.stringify({
         [SHORT_18.id]: {
           ...baseResult, aftermathRead: true,
@@ -201,14 +199,14 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
           ...baseResult, aftermathRead: true,
           review: { citation: 'A' },
         },
-        [SHORT_15.id]: { ...baseResult, aftermathRead: true },
+        [SHORT_03.id]: { ...baseResult, aftermathRead: true },
       }),
     },
   });
   await expect(rows).toHaveCount(3);
   await expect(rows.filter({ hasText: SHORT_18.title })).toContainText('You closed the issue');
   await expect(rows.filter({ hasText: CASE_13.title })).toContainText('Resume draft');
-  await expect(rows.filter({ hasText: SHORT_15.title })).toContainText('Awaiting judgement');
+  await expect(rows.filter({ hasText: SHORT_03.title })).toContainText('Awaiting judgement');
 
   // 3. Current 34-case mixed backup downloaded from the app and restored after clearing storage.
   const allIds = CASE_POOL.map((c) => c.id);

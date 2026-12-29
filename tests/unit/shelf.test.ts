@@ -7,7 +7,7 @@ const thing = (id: string, x = 0, y = 0, w = 40, h = 40): Thing => ({ id, x, y, 
 
 describe('Souvenir shelf', () => {
   it('gives every souvenir exactly one friend, except the one that waits for the next case', () => {
-    const waiting = 'brindlecombe-howdo-2028';
+    const waiting = 'featherfrank-2028';
     const paired = [...FRIENDS.flatMap((f): string[] => [...f.pair]), waiting].sort();
     expect(paired).toEqual(PLAYABLE_CASES.map((c) => c.id).sort());
     const [a, b] = FRIENDS[0].pair;

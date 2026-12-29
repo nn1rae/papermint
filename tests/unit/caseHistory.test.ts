@@ -13,7 +13,8 @@ import {
   type CaseResult,
 } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
-import { decodeCaseSolution } from '../../src/engine/codec';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import type { PlayerFinding, PlayerSubmission } from '../../src/engine/types';
@@ -23,9 +24,25 @@ const aftermathCase = CASE_POOL.find((c) => {
   return sol.aftermath?.review?.later && sol.clauses?.length;
 })!;
 
-const cleanCase = CASE_POOL.find(
-  (c) => decodeCaseSolution(c.encodedSolution).findings.length === 0
-)!;
+const cleanCase =
+  CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).findings.length === 0) ??
+  (() => {
+    const demoSol = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const clauses = Array.from({ length: 6 }, (_, i) => ({ id: `k-0${i + 1}`, text: `Clause ${i + 1}` }));
+    const letter = { subject: 'Quiet quarter', body: ['Everything ran smoothly.'] };
+    return {
+      ...DEMO_CASE,
+      clauses,
+      encodedSolution: encodeCaseSolution({
+        ...demoSol,
+        findings: [],
+        aftermath: undefined,
+        verdict: { ...demoSol.verdict, recommended: 'approve', arguableAlternative: 'approve_with_conditions', expectedConditions: [] },
+        clauses: clauses.map((c) => ({ clauseId: c.id, explanation: `Not needed: ${c.text}` })),
+        enquiry: { approve: letter, approve_with_conditions: letter, reject: letter },
+      }),
+    };
+  })();
 
 function stubStorage() {
   const map = new Map<string, string>();

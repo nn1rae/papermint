@@ -20,10 +20,7 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case08').then((m) => m.CASE_08),
   () => import('./case10').then((m) => m.CASE_10),
   () => import('./case04').then((m) => m.CASE_04),
-  () => import('./case03').then((m) => m.CASE_03),
   () => import('./case12').then((m) => m.CASE_12),
-  () => import('./realCase').then((m) => m.REAL_CASE),
-  () => import('./case02').then((m) => m.CASE_02),
   () => import('./case11').then((m) => m.CASE_11),
   () => import('./short13').then((m) => m.SHORT_13),
   () => import('./short18').then((m) => m.SHORT_18),
@@ -38,11 +35,8 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./short04').then((m) => m.SHORT_04),
   () => import('./short12').then((m) => m.SHORT_12),
   () => import('./short08').then((m) => m.SHORT_08),
-  () => import('./short15').then((m) => m.SHORT_15),
   () => import('./short11').then((m) => m.SHORT_11),
   () => import('./short17').then((m) => m.SHORT_17),
-  () => import('./short14').then((m) => m.SHORT_14),
-  () => import('./short01').then((m) => m.SHORT_01),
   () => import('./short03').then((m) => m.SHORT_03),
 ];
 

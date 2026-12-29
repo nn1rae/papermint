@@ -4,7 +4,7 @@ import { REPLAY_LOADERS } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openMenu, openTab, startWork } from './play';
 
-const FULL_CASE = CASE_POOL.find((c) => c.id === 'varnwick-claimflow-2026')!;
+const FULL_CASE = CASE_POOL.find((c) => c.id === 'clatterfield-thrum-2026')!;
 const QUICK_CASE = CASE_POOL[0];
 const REPLAY_CASE = REPLAY_LOADERS[0]
   ? CASE_POOL.find((c) => c.id === REPLAY_LOADERS[0].caseId)
@@ -165,14 +165,15 @@ test('narrow and zoomed layouts stay free of horizontal overflow, keep sticky ac
   // DocumentSheet overflow across brief, diagram, register, compare, and 200% zoom (640x360).
   await page.setViewportSize({ width: 320, height: 568 });
   await openCase(page, FULL_CASE.id);
-  for (const docId of ['doc-01', 'doc-03', 'doc-04', 'doc-07']) {
+  const diagramId = FULL_CASE.documents.find((d) => d.kind === 'diagram')!.id;
+  for (const docId of [...new Set(['doc-01', 'doc-02', diagramId, 'doc-07'])]) {
     const tile = page.locator(`[data-doc-id="${docId}"]`);
     if (!(await tile.isVisible())) continue;
     await tile.click();
     const sheet = page.locator('.white-sheet').first();
     await expect(sheet).toBeVisible();
     expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    if (docId === 'doc-04') {
+    if (docId === diagramId) {
       expect(await page.locator('.plan').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
     }
     await page.keyboard.press('Escape');
@@ -314,7 +315,7 @@ test('board groups, interview jumps, finding edits, inline glossary, and pointer
   const nextCode = (await nextBtn.textContent())!.replace('Next unread file: ', '').trim();
   await nextBtn.click();
   await page.locator('.white-sheet [data-pin-id]').first().click();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.locator('.white-sheet__toolbar').getByRole('button', { name: /^Close/ }).click();
   await expect(page.locator('[data-doc-id]', { hasText: nextCode })).toBeFocused();
 
   // Nested SettingsDialog -> Clear data -> Keep it returns focus to Clear data even after pointer click.

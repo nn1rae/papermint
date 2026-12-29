@@ -21,8 +21,8 @@ const JOBS: readonly { cases: number; title: string; raise: number; tool?: DeskT
   { cases: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
   { cases: 16, title: 'Principal Analyst', raise: 4_000 },
   { cases: 24, title: 'Partner', raise: 5_000 },
-  { cases: 29, title: 'Senior Partner', raise: 6_500 },
-  { cases: 34, title: 'Managing Partner', raise: 8_000 },
+  { cases: 26, title: 'Senior Partner', raise: 6_500 },
+  { cases: 29, title: 'Managing Partner', raise: 8_000 },
 ];
 
 const STARTING_SALARY = 26_000;

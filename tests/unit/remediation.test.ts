@@ -3,11 +3,9 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_04 } from '../../case/case04';
 import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
-import { REAL_CASE } from '../../case/realCase';
-import { SHORT_01 } from '../../case/short01';
 import { SHORT_06 } from '../../case/short06';
-import { SHORT_15 } from '../../case/short15';
 import { SHORT_18 } from '../../case/short18';
+import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { claimAftermath, deliverOutstandingMail, markAftermathRead, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
 import { createBackup, parseBackup, restoreBackup } from '../../src/engine/backup';
 import { readCareer, readCareerStep } from '../../src/engine/career';
@@ -55,7 +53,7 @@ describe('Client email routes', () => {
 
   it('keeps every original ending reachable through the drawer summaries', () => {
     expect(new Set(cases.map((c) => c.id)).size).toBe(CASE_POOL.length);
-    expect(cases.length).toBeGreaterThanOrEqual(34);
+    expect(cases.length).toBeGreaterThanOrEqual(29);
     expect(cases.filter((c) => c.encodedAftermath).length).toBe(CASE_POOL.length);
     for (const source of CASE_POOL) {
       const summary = cases.find((c) => c.id === source.id)!;
@@ -309,9 +307,9 @@ describe('Supplier reviews', () => {
 });
 
 describe('Follow-on client threads', () => {
-  const followUpCases = [CASE_13, SHORT_18, REAL_CASE, SHORT_15, CASE_04, CASE_12, SHORT_01, SHORT_06];
+  const followUpCases = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06];
 
-  it('covers at least eight original cases across both lengths with unique follow-on subjects', () => {
+  it('covers at least five original cases across both lengths with unique follow-on subjects', () => {
     const withLater = CASE_POOL.filter((c) => {
       const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
       return Boolean(
@@ -320,8 +318,8 @@ describe('Follow-on client threads', () => {
       );
     });
     expect(withLater.map((c) => c.id).sort()).toEqual(followUpCases.map((c) => c.id).sort());
-    expect(withLater.length).toBeGreaterThanOrEqual(8);
-    expect(withLater.filter((c) => c.isShort).length).toBeGreaterThanOrEqual(3);
+    expect(withLater.length).toBeGreaterThanOrEqual(5);
+    expect(withLater.filter((c) => c.isShort).length).toBeGreaterThanOrEqual(2);
     expect(withLater.filter((c) => !c.isShort).length).toBeGreaterThanOrEqual(3);
     const subjects = withLater.flatMap((c) => {
       const { aftermath, enquiry } = decodeCaseSolution(c.encodedSolution);
@@ -346,10 +344,35 @@ describe('Follow-on client threads', () => {
       (r: RemediationReview) => { r.later!.more = { ...r.later!.close }; },
     ]) expect(checkReview(change)).toContain('AFTERMATH_REVIEW_INVALID');
 
-    const solution = decodeCaseSolution(SHORT_15.encodedSolution);
-    solution.enquiry!.approve.question!.later!.close.body = [' '];
-    expect(validateCase({ ...SHORT_15, encodedSolution: encodeCaseSolution(solution) }).errors)
-      .toContain('CLIENT_ENQUIRY_INVALID');
+    const demoSol = decodeCaseSolution(DEMO_CASE.encodedSolution);
+    const rec = (id: string) => ({ source: id, text: id, feedback: id });
+    const enquiryCase = {
+      ...DEMO_CASE,
+      encodedSolution: encodeCaseSolution({
+        ...demoSol,
+        aftermath: undefined,
+        enquiry: {
+          approve: {
+            subject: 'Approved',
+            body: ['Paragraph'],
+            question: {
+              request: 'Check',
+              claim: 'Claim',
+              evidence: { A: rec('A'), B: rec('B'), C: rec('C') },
+              actions: { close: 'Close', more: 'More' },
+              replies: { close: 'Closed', more: 'Asked' },
+              later: {
+                close: { subject: 'Later close', body: [' '] },
+                more: { subject: 'Later more', body: ['More body'] },
+              },
+            },
+          },
+          approve_with_conditions: { subject: 'Cond', body: ['Body'] },
+          reject: { subject: 'Rej', body: ['Body'] },
+        },
+      }),
+    };
+    expect(validateCase(enquiryCase).errors).toContain('CLIENT_ENQUIRY_INVALID');
   });
 
   it('keeps follow-on body text out of the drawer summary while keeping subjects for inbox and bar', () => {
@@ -451,9 +474,9 @@ describe('Follow-on client threads', () => {
 
 describe('Whole-career audit and equivalence', () => {
   it('requires every case in the full registry to pass validation with a unique, reachable interactive review', () => {
-    expect(CASE_POOL.length).toBeGreaterThanOrEqual(34);
-    expect(CASE_POOL.filter((c) => c.isShort).length).toBeGreaterThanOrEqual(18);
-    expect(CASE_POOL.filter((c) => !c.isShort).length).toBeGreaterThanOrEqual(16);
+    expect(CASE_POOL.length).toBeGreaterThanOrEqual(29);
+    expect(CASE_POOL.filter((c) => c.isShort).length).toBeGreaterThanOrEqual(16);
+    expect(CASE_POOL.filter((c) => !c.isShort).length).toBeGreaterThanOrEqual(13);
 
     const seenSubjects = new Map<string, string>();
     const seenClaims = new Map<string, string>();
@@ -542,7 +565,7 @@ describe('Whole-career audit and equivalence', () => {
 
     const runCareer = (mode: 'skip-all' | 'mixed') => {
       window.localStorage.clear();
-      const followOnIds = new Set([CASE_13, SHORT_18, REAL_CASE, SHORT_15, CASE_04, CASE_12, SHORT_01, SHORT_06].map((c) => c.id));
+      const followOnIds = new Set([CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06].map((c) => c.id));
       const steps: ReturnType<typeof readCareerStep>[] = [];
 
       for (const [i, source] of CASE_POOL.entries()) {
@@ -666,7 +689,7 @@ describe('Whole-career audit and equivalence', () => {
     expect(mixed.inbox.some((m) => !m.read)).toBe(true);
     expect(mixed.inbox.some((m) => m.news.review?.progress && !m.news.review.progress.filed)).toBe(true);
     expect(mixed.inbox.some((m) => m.news.review?.progress?.filed)).toBe(true);
-    expect(mixed.inbox.filter((m) => m.news.later).length).toBeGreaterThanOrEqual(5);
+    expect(mixed.inbox.filter((m) => m.news.later).length).toBeGreaterThanOrEqual(4);
     expect(skipAll.inbox.every((m) => !m.news.review?.progress && !m.news.later)).toBe(true);
   });
 
@@ -698,7 +721,7 @@ describe('Whole-career audit and equivalence', () => {
         verdict: 'approve_with_conditions', clauseIds: [CASE_12.clauses![0].id],
         aftermathTold: true, aftermathRead: false,
       },
-      [SHORT_01.id]: {
+      [SHORT_06.id]: {
         score: 90, caught: 1, totalFindings: 1, wronglyAccused: 0,
         confidence: { hunch: tally, likely: tally, certain: tally },
         verdict: 'approve',
@@ -712,7 +735,7 @@ describe('Whole-career audit and equivalence', () => {
     expect(preInbox.find((m) => m.caseDef.id === SHORT_18.id)?.news.review?.progress).toBeUndefined();
     expect(preInbox.find((m) => m.caseDef.id === CASE_12.id)?.read).toBe(false);
     // Untold legacy entry still delivers once during another case.
-    expect(claimAftermath(pool, 'another')).toBe(SHORT_01.id);
+    expect(claimAftermath(pool, 'another')).toBe(SHORT_06.id);
     expect(claimAftermath(pool, 'another')).toBeUndefined();
 
     // 2. Pilot-era save: SHORT_18 filed, CASE_13 draft, other cases pre-review without review/later fields.
@@ -725,7 +748,7 @@ describe('Whole-career audit and equivalence', () => {
         ...result, verdict: 'approve', aftermathTold: true, aftermathRead: true,
         review: { citation: 'A' },
       },
-      [SHORT_15.id]: {
+      [SHORT_06.id]: {
         ...result, verdict: 'approve', aftermathTold: true, aftermathRead: true,
       },
     };
@@ -736,7 +759,7 @@ describe('Whole-career audit and equivalence', () => {
       citation: 'B', decision: 'close', filed: true,
     });
     expect(pilotInbox.find((m) => m.caseDef.id === CASE_13.id)?.news.review?.progress).toEqual({ citation: 'A' });
-    expect(pilotInbox.find((m) => m.caseDef.id === SHORT_15.id)?.news.review).toBeDefined();
+    expect(pilotInbox.find((m) => m.caseDef.id === SHORT_06.id)?.news.review).toBeDefined();
     // Newly-added follow-on for filed pilot SHORT_18 delivers once, and draft CASE_13 does not.
     expect(claimAftermath(pool, 'another')).toBe(SHORT_18.id);
     expect(claimAftermath(pool, 'another')).toBeUndefined();
@@ -752,6 +775,7 @@ describe('Whole-career audit and equivalence', () => {
         aftermathTold: true,
         aftermathRead: idx % 3 !== 0,
         ...(c.id === SHORT_18.id && {
+          aftermathRead: true,
           review: { citation: 'B', decision: 'close', filed: true },
           laterTold: true,
           laterRead: true,

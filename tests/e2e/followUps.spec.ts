@@ -3,10 +3,7 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_04 } from '../../case/case04';
 import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
-import { REAL_CASE } from '../../case/realCase';
-import { SHORT_01 } from '../../case/short01';
 import { SHORT_06 } from '../../case/short06';
-import { SHORT_15 } from '../../case/short15';
 import { SHORT_18 } from '../../case/short18';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
@@ -15,7 +12,7 @@ import { getMidweekSlot } from '../../src/engine/midweek';
 import { readAftermath } from '../../src/engine/aftermath';
 import { chooseVerdict, fileReport, leaveCase, readScore, requestFile, startWork } from './play';
 
-const THREADS = [CASE_13, SHORT_18, REAL_CASE, SHORT_15, CASE_04, CASE_12, SHORT_01, SHORT_06];
+const THREADS = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06];
 const [laterCase, secondLaterCase] = CASE_POOL.filter((c) =>
   !THREADS.some((t) => t.id === c.id) && !c.isShort &&
   c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
@@ -35,7 +32,7 @@ for (const phone of [true, false]) {
     test.use({ reducedMotion: 'reduce', viewport: { width, height }, hasTouch: phone });
     const activate = (item: Locator) => (phone ? item.tap() : item.press('Space'));
 
-    test('each of the eight threads shows a distinct later letter for close vs more', async ({ page }) => {
+    test('each of the five threads shows a distinct later letter for close vs more', async ({ page }) => {
       const dialog = page.getByRole('dialog');
       const filter = page.getByRole('combobox', { name: 'Filter risk register' });
       await page.goto('/');
@@ -160,7 +157,7 @@ for (const phone of [true, false]) {
     });
 
     test('delivers a due follow-on at the end of a career right after filing in the inbox', async ({ page }) => {
-      const source = phone ? SHORT_15 : CASE_04;
+      const source = phone ? SHORT_06 : CASE_04;
       const verdict = phone ? 'approve' : 'reject';
       const routeBase: CaseResult = { ...base, verdict };
       const expected = readAftermath(summariseCase(source), {

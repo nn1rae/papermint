@@ -58,14 +58,14 @@ describe('Career', () => {
       next: undefined,
     });
 
-    // Managing Partner still arrives at 34 finished cases so existing careers are never demoted,
+    // Managing Partner arrives at 29 finished cases so completing the active pool reaches the top title,
     // and nobody who was a Partner at 24 loses the title.
-    const thirtyFourth = PLAYABLE_CASES[33];
-    expect(readCareerStep(PLAYABLE_CASES, all, thirtyFourth.id)?.promotedTo).toBe('Managing Partner');
-    const first34 = Object.fromEntries(Object.entries(all).slice(0, 34));
-    expect(readCareer(PLAYABLE_CASES, first34)).toMatchObject({
+    const twentyNinth = PLAYABLE_CASES[28];
+    expect(readCareerStep(PLAYABLE_CASES, all, twentyNinth.id)?.promotedTo).toBe('Managing Partner');
+    const first29 = Object.fromEntries(Object.entries(all).slice(0, 29));
+    expect(readCareer(PLAYABLE_CASES, first29)).toMatchObject({
       title: 'Managing Partner',
-      salary: 90_000,
+      salary: expectedAllSalary,
     });
     const first24 = Object.fromEntries(Object.entries(all).slice(0, 24));
     expect(readCareer(PLAYABLE_CASES, first24).title).toBe('Partner');

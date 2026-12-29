@@ -2173,7 +2173,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: souvenirs can be clicked, thrown and introduced to each other`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [
-      'varnwick-claimflow-2026',
+      'clatterfield-thrum-2026',
       'fettlemere-2027',
       'tansy-row-limebox-2027',
       'whiskerlight-suites-2027',
@@ -2187,11 +2187,11 @@ for (const width of [360, 1280]) {
     };
     await expect(shelf).toContainText(`Friends found: 0 of ${FRIENDS.length}`);
 
-    await souvenir(/reading glass/).click();
-    await expect(shelf.getByRole('status')).toContainText('pay her');
-    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'true');
-    await souvenir(/reading glass/).click();
-    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'false');
+    await souvenir(/Gerald, the big goat/).click();
+    await expect(shelf.getByRole('status')).toContainText('eaten your ticket');
+    await expect(souvenir(/Gerald, the big goat/)).toHaveAttribute('aria-pressed', 'true');
+    await souvenir(/Gerald, the big goat/).click();
+    await expect(souvenir(/Gerald, the big goat/)).toHaveAttribute('aria-pressed', 'false');
     await souvenir(/Vicar/).focus();
     const before = await middle(/Vicar/);
     await page.keyboard.press('ArrowUp');
@@ -2227,8 +2227,8 @@ function watchCaseFiles(page: Page): string[] {
   return files;
 }
 
-/** The case in `case/case02.ts` */
-const CASE_02_ID = 'keldmoor-weirpulse-2026';
+/** The case in `case/case04.ts` */
+const CASE_04_ID = 'clatterfield-thrum-2026';
 
 test('the case list needs no case files, and opening a case downloads only that one', async ({ page }) => {
   const files = watchCaseFiles(page);
@@ -2268,15 +2268,15 @@ test('the case list needs no case files, and opening a case downloads only that 
   await leaveCase(page);
   await page.context().setOffline(false);
 
-  await page.locator(`[data-case-id="${CASE_02_ID}"]`).click();
+  await page.locator(`[data-case-id="${CASE_04_ID}"]`).click();
   await expect(page.locator('.brief__words')).toBeVisible();
-  expect(files).toEqual(['case15', 'case02']);
+  expect(files).toEqual(['case15', 'case04']);
 });
 
 test('a case that does not load can be left or tried again, and a reload resumes it', async ({ page }) => {
-  const caseDef = CASE_POOL.find((c) => c.id === CASE_02_ID)!;
+  const caseDef = CASE_POOL.find((c) => c.id === CASE_04_ID)!;
   const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
-  const caseFile = '**/assets/case02-*.js';
+  const caseFile = '**/assets/case04-*.js';
   const failed = page.getByRole('alert').filter({ hasText: 'This case did not load.' });
   await page.route(caseFile, (route) => route.abort());
   await page.goto('/');
