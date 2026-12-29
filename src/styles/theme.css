@@ -39,6 +39,22 @@
   --foil-deep: #a37d3e;
   --foil-paper: linear-gradient(100deg, #dcc58b, #efe2b6 45%, #d5b977);
 
+  /* Pin hardware: machined antique-brass collar framing a deep violet enamel cabochon */
+  --pin-head:
+    radial-gradient(circle at 37% 32%, rgba(235, 230, 255, 0.95) 0%, rgba(164, 150, 255, 0.42) 13%, transparent 27%),
+    radial-gradient(
+      circle at 50% 50%,
+      #5646d4 0%,
+      #35269c 39%,
+      #1d135e 53%,
+      #5a3d0e 55%,
+      #f6e3a6 66%,
+      #c99c42 81%,
+      #755013 94%,
+      #3f2907 100%
+    );
+  --pin-shadow: 0 0 0 0.8px rgba(32, 20, 4, 0.85), 0 3px 4px rgba(5, 8, 25, 0.74);
+
   /* Buttons */
   --btn-bg: #4a3ac0;
   --btn-bg-hover: #5848d2;
@@ -4564,8 +4580,8 @@ body:has(.aftermath-bar) {
 .pinnable-unit.is-pinned > .pin-badge-affordance::before {
   animation: pin-lands 220ms cubic-bezier(0.3, 1.5, 0.6, 1);
   border: 0;
-  background: radial-gradient(circle at 35% 30%, #cfc7ff, #4a3ac0 45%, #2c2090);
-  box-shadow: 0 0 0 1px rgba(20, 16, 70, 0.5), 1px 3px 3px rgba(12, 14, 40, 0.5);
+  background: var(--pin-head);
+  box-shadow: 0 0 0 0.8px rgba(32, 20, 4, 0.85), 1px 3px 3px rgba(12, 14, 40, 0.55);
 }
 
 @media (hover: hover) {
@@ -5992,6 +6008,22 @@ body:has(.aftermath-bar) {
   rotate: 1.2deg;
 }
 
+.pin-head__shadow {
+  fill: rgba(5, 8, 25, 0.6);
+}
+
+.pin-head__rim {
+  fill: url(#pin-rim);
+  stroke: #3b2506;
+  stroke-width: 0.85;
+}
+
+.pin-head__core {
+  fill: url(#pin-core);
+  stroke: #4c3309;
+  stroke-width: 0.7;
+}
+
 @media (max-width: 720px) {
   .board__empty {
     padding: 34px 20px 30px;
@@ -6006,8 +6038,18 @@ body:has(.aftermath-bar) {
     stroke-dasharray: 9 9;
   }
 
-  .board__gaps circle {
+  .board__gaps .pin-head__shadow {
+    r: 19.5px;
+  }
+
+  .board__gaps .pin-head__rim {
     r: 19px;
+    stroke-width: 1.6;
+  }
+
+  .board__gaps .pin-head__core {
+    r: 11px;
+    stroke-width: 1.3;
   }
 }
 
@@ -6103,8 +6145,8 @@ body:has(.aftermath-bar) {
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #cfc7ff, var(--violet) 45%, #2c2090);
-  box-shadow: 0 3px 3px rgba(5, 8, 25, 0.6);
+  background: var(--pin-head);
+  box-shadow: var(--pin-shadow);
 }
 
 .note .strip__source {
@@ -7039,8 +7081,8 @@ body:has(dialog[open]) .uv-lamp {
   height: 15px;
   margin-left: -7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #cfc7ff, var(--violet) 45%, #2c2090);
-  box-shadow: 0 2px 2px rgba(5, 8, 25, 0.6);
+  background: var(--pin-head);
+  box-shadow: 0 0 0 0.75px rgba(32, 20, 4, 0.82), 0 2px 3px rgba(5, 8, 25, 0.65);
 }
 
 .clip:has(.clip__remove) {

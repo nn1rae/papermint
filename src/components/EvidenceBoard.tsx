@@ -63,13 +63,30 @@ const hang = (a: Point, b: Point) => {
   return { d: `M${a.x} ${a.y}Q${mid.x} ${mid.y + sag * 2} ${b.x} ${b.y}`, x: mid.x, y: mid.y + sag };
 };
 
-/** The head of a pin, seen from above */
-const PIN_HEAD = (
-  <radialGradient id="pin-head" cx=".35" cy=".3" r=".78">
-    <stop offset="0" stopColor="#cfc7ff" />
-    <stop offset=".45" stopColor="#4a3ac0" />
-    <stop offset="1" stopColor="#2c2090" />
-  </radialGradient>
+/** The head of a pin, seen from above: turned antique-brass collar around a violet enamel jewel */
+const PIN_HEAD_DEFS = (
+  <defs>
+    <radialGradient id="pin-rim" cx=".32" cy=".28" r=".75">
+      <stop offset="0" stopColor="#fff5ce" />
+      <stop offset=".35" stopColor="#ebd084" />
+      <stop offset=".75" stopColor="#b48530" />
+      <stop offset="1" stopColor="#5a3c0c" />
+    </radialGradient>
+    <radialGradient id="pin-core" cx=".36" cy=".32" r=".72">
+      <stop offset="0" stopColor="#b9afff" />
+      <stop offset=".26" stopColor="#5646d4" />
+      <stop offset=".68" stopColor="#312296" />
+      <stop offset="1" stopColor="#191054" />
+    </radialGradient>
+  </defs>
+);
+
+const PinHead: React.FC<Point> = ({ x, y }) => (
+  <g className="pin-head">
+    <circle className="pin-head__shadow" cx={x} cy={y + 2.5} r="10.2" />
+    <circle className="pin-head__rim" cx={x} cy={y} r="10" />
+    <circle className="pin-head__core" cx={x} cy={y} r="5.8" />
+  </g>
 );
 
 /** The thread between two cards, over its own shadow */
@@ -437,10 +454,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             <span className="hole" />
             <span className="hole" />
             <svg viewBox="0 0 740 330">
-              {PIN_HEAD}
+              {PIN_HEAD_DEFS}
               <Thread d="M158 28C190 150 262 258 356 236C430 218 404 128 346 150C286 174 380 286 470 262C536 244 560 200 584 150" />
-              <circle cx="158" cy="28" r="10" fill="url(#pin-head)" />
-              <circle cx="584" cy="150" r="10" fill="url(#pin-head)" />
+              <PinHead x={158} y={28} />
+              <PinHead x={584} y={150} />
             </svg>
           </div>
           <h3>Nothing is pinned yet</h3>
@@ -667,12 +684,12 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   })}
                   {pulledFrom && stringEnd && <Thread d={hang(pinHead(pulledFrom), stringEnd).d} />}
                   {/* The strings end under the heads of the pins. */}
-                  {PIN_HEAD}
+                  {PIN_HEAD_DEFS}
                   {[...new Set(connections.flatMap((c) => [c.fromPinId, c.toPinId]))].map((id) => {
                     const pin = pinMap.get(id);
                     if (!pin) return null;
                     const { x, y } = pinHead(pin);
-                    return <circle key={id} cx={x} cy={y} r="10" fill="url(#pin-head)" />;
+                    return <PinHead key={id} x={x} y={y} />;
                   })}
                 </svg>
 
