@@ -52,7 +52,8 @@ for (const quick of [true, false]) {
         await page.goto('/');
         await expect(page.locator('#case-select-title')).toBeVisible();
         await expect(fresh).toHaveCount(0);
-        await page.locator(`[data-case-id="${id}"]`).click();
+        // A shared link also opens an original in a still-locked archive.
+        await page.goto(`/#case=${id}`);
         await page.keyboard.press('Escape');
         await expect(page.locator('.brief__words')).toContainText(original.briefLeadText);
         await startWork(page);

@@ -374,6 +374,7 @@ export const REPLAY: CaseDefinition = {
     },
     {
       "kind": "log",
+      "sourceHeading": "From",
       "id": "doc-04",
       "code": "LOG-04",
       "title": "Laneslip Outbound & Device Log",

@@ -1,7 +1,6 @@
 import type { CaseDefinition } from '../src/engine/types';
 
-export const REPLAY: CaseDefinition = {
-  "replayVersion": 1,
+export const CASE_18: CaseDefinition = {
   "id": "woldshire-mootfolio-2028",
   "title": "Two Sides of the Table",
   "clientOrganisation": "Woldshire Mediation & Advice Partnership",
@@ -11,7 +10,7 @@ export const REPLAY: CaseDefinition = {
   "dataHeldSummary": "18,400 active and archived household case files: neighbour disputes, private caucus notes, mental-health and safeguarding referrals, debt statements and landlord correspondence",
   "contractValueSummary": "£148,000 capital migration grant (plus £34,000/year hosting and support for three years)",
   "decisionDeadlineSummary": "Friday 17 November 2028, 17:00 (5 working days · 15 slots)",
-  "briefLeadText": "Malcolm has brought his green pen and a list of fourteen centres he will have to ring if we lose the grant. Through the wall, the amber light on our vestry server has been on for nine days. We can sign the standard Mootfolio contract on Friday and lodge it by 24 November. Special conditions would take us into January, past the £148,000 grant deadline. Can two neighbours safely sit down with our mediators? And if one comes back in six months with a letter and no case number, can we still find the file? You have the week.",
+  "briefLeadText": "Fourteen rural advice and mediation centres across Woldshire still depend on a single 2013 server humming in a damp vestry cupboard in Briggstowe, with one RAID drive already amber. Our £148,000 capital migration grant lapses on 14 December unless a contract is lodged by next Friday. Stileward Civic Ltd built Mootfolio specifically for two-party mediation, keeping neighbour-dispute notes behind strict walls—yet a terse resignation note, an odd two-party export entry in the log and a late-night scan have rattled our committee. Under our grant standing orders, adding bespoke pre-signature conditions sends the contract to a quarterly sub-committee in January, after the money expires. Tell us whether Stileward’s platform holds up well enough to sign now under our standard variation schedule, whether the gaps justify risking the grant for formal conditions, or whether we should walk away.",
   "managerName": "Philippa Bickersteth",
   "managerRole": "Director, Woldshire Mediation & Advice Partnership",
   "schedule": {
@@ -27,7 +26,8 @@ export const REPLAY: CaseDefinition = {
       "09:00 MORNING",
       "13:00 AFTERNOON",
       "17:00 EVENING"
-    ]
+    ],
+    "finalDayLabels": ["09:00 MORNING", "13:00 AFTERNOON", "16:30 EVENING"]
   },
   "places": [
     {
@@ -134,12 +134,12 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d01-p07",
           "contextLabel": "Memo · Committee concerns",
-          "text": "Malcolm brought the trial printout for Dispute #412. Both neighbours got a copy from the same export job. He wants to know what went into each envelope. Joanne has circled a night-time probe in the audit preview and a curious entry in the recovery ledger."
+          "text": "Our mediation committee spotted several worries during pre-tender checks: a curt resignation note from Stileward’s former compliance officer Arthur Mellis in July, a job named EXPORT_PAIR_BUNDLE in the trial log on Dispute #412 (a bitter leylandii hedge row where neither neighbour must ever see the other’s private notes), and an 02:14 external probe in October."
         },
         {
           "pinId": "d01-p08",
           "contextLabel": "Memo · Instruction",
-          "text": "Tell me what we can rely on in the event of a failure or a change of hands. Which promises could we enforce in time under the ordinary contract? The grant will buy us one move."
+          "text": "Check whether Stileward’s core privacy walls, encryption and access controls genuinely hold up, and uncover any hidden third-party, ownership or recovery gaps. Weigh whatever you find honestly against the cost of losing our £148,000 migration grant."
         }
       ]
     },
@@ -231,12 +231,12 @@ export const REPLAY: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p12",
             "contextLabel": "SAQ Q4.4 · Answer",
-            "text": "Sedgeindex Ltd hosts the search service in its UK-West tenancy. We hold source in escrow for both searching existing files and indexing new material if they cease trading."
+            "text": "All core search and indexing is self-contained within Stileward’s UK platform with zero single-firm exit dependency."
           },
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ Q4.4 · Commentary",
-            "text": "180 days’ ordinary notice. On release we can rebuild either service independently from the deposited software."
+            "text": "No external fourth-party SaaS search provider can disrupt case retrieval on short notice."
           }
         },
         {
@@ -251,12 +251,12 @@ export const REPLAY: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p15",
             "contextLabel": "SAQ Q5.2 · Answer",
-            "text": "19 August 2028, UK-West Zone B. From an empty host to opening the last attachment in 3 hours 16 minutes, against a four-hour target."
+            "text": "Full-volume production restore verified cleanly well under the 4-hour RTO during our August 2028 quarterly drill."
           },
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ Q5.2 · Commentary",
-            "text": "Run B used a production-sized replica. Run A, recorded against the same job number, took 28 minutes."
+            "text": "Bare-metal PostgreSQL and attachment restore completed in 28 minutes on 19 August 2028."
           }
         },
         {
@@ -550,7 +550,7 @@ export const REPLAY: CaseDefinition = {
             {
               "pinId": "d07-p02",
               "contextLabel": "Email · Curt wording",
-              "text": "Emrys, the Cairnstone certificate is in the top drawer and Salim has the handover binder. I am shutting my laptop at five sharp and will not be answering compliance emails after today. I have had quite enough of spreadsheets, auditors and policy registers for one lifetime. Do not ring me in August. Arthur."
+              "text": "Emrys—the Cairnstone certificate arrived this week and Salim has the full handover binder. I am shutting my laptop at five sharp and will not be answering compliance emails after today. I have had quite enough of spreadsheets, auditors and policy registers for one lifetime. Do not ring me in August. — Arthur."
             }
           ]
         }
@@ -592,8 +592,8 @@ export const REPLAY: CaseDefinition = {
             },
             {
               "pinId": "d08-p04",
-              "contextLabel": "Minutes · Probe and search trial",
-              "text": "Joanne asked about the October staging probe from 203.0.113.42 at 02:14. Malcolm tried the search with “trout rod”, found the right file and asked what happens when the Sheffield office is closed. He has tried the county helpline on a Saturday."
+              "contextLabel": "Minutes · 02:14 IP probe & search speed",
+              "text": "Joanne also noted an 02:14 external probe from 203.0.113.42 in Stileward’s October staging log and remarked that Mootfolio’s instant search queries showed an extra 180-millisecond hop to an external IP address—asking whether search really runs inside Stileward’s own UK-West platform."
             }
           ]
         }
@@ -602,7 +602,7 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d08-p05",
           "contextLabel": "Minutes · Action 1",
-          "text": "ACTION: Joanne to obtain both parts of the August job from Engineering. The copy in the committee folder ends at 06:28. Malcolm to return the rod."
+          "text": "ACTION: Joanne requested Stileward’s raw August bare-metal restore script and timing log from Nerys Bowcott; Nerys promised to send the file over once Engineering pulls it from archive."
         }
       ]
     },
@@ -633,7 +633,7 @@ export const REPLAY: CaseDefinition = {
           ]
         },
         {
-          "heading": "2. Quarterly investor reporting",
+          "heading": "2. Q3 Investor Reporting",
           "entries": [
             {
               "pinId": "d09-p03",
@@ -647,7 +647,7 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d09-p04",
           "contextLabel": "Board Summary · Escrow note",
-          "text": "ACTION: Ailsa to check the annual escrow renewal against the new search service list before the October payment."
+          "text": "ACTION: Ailsa to obtain a fresh annual escrow quote from Sedgeindex Ltd before Q4 renewal."
         }
       ]
     },
@@ -865,7 +865,7 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d11-p14",
           "contextLabel": "Diagram · Note 1",
-          "text": "Note 1: PostgreSQL Row-Level Security isolates caucus_private by party_token. The export role svc-export-ro can read only settlement_signed_view."
+          "text": "Note 1: PostgreSQL Row-Level Security isolates caucus_private by party_token; EXPORT_PAIR_BUNDLE connects with role export_ro which has SELECT exclusively on settlement_signed_view."
         },
         {
           "pinId": "d11-p15",
@@ -875,7 +875,7 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d11-p16",
           "contextLabel": "Diagram · Note 3",
-          "text": "Note 3: Sedgeindex operates two services on 198.51.100.31 in UK-West. R7 reads a finished index. W7 builds it and adds new entries. There is no local indexer. A direct case-number lookup uses PostgreSQL alone."
+          "text": "Note 3: Full-text search indexing depends externally on Sedgeindex Ltd (api.sedgeindex.example, 198.51.100.31, UK-West) under a signed Art. 28 DPA using tokenised case UUIDs; no local fallback search engine exists."
         }
       ]
     },
@@ -934,10 +934,10 @@ export const REPLAY: CaseDefinition = {
           "timestamp": "2028-11-10 11:40:02",
           "actor": "svc-search-bridge",
           "sourceIp": "10.64.10.20",
-          "action": "W7 ADD TO INDEX",
+          "action": "HTTPS_POST_TOKENS",
           "target": "198.51.100.31 (api.sedgeindex.example)",
           "outcome": "200 OK (184ms)",
-          "detail": "42 stemmed tokens and opaque case UUIDs, UK-West. Batch 611 accepted. R7 read-back matched 42/42."
+          "detail": "Dispatched 42 stemmed keyword tokens + opaque case UUIDs (payload_fields=tokens,case_uuid; region=uk-west)."
         },
         {
           "pinId": "d12-p06",
@@ -1025,12 +1025,12 @@ export const REPLAY: CaseDefinition = {
             {
               "pinId": "d13-p10",
               "contextLabel": "Vendor · Sedgeindex notice",
-              "text": "180 days’ notice for convenience from 1 October 2028"
+              "text": "30 days termination for convenience (standard micro-SaaS terms)"
             },
             {
               "pinId": "d13-p11",
               "contextLabel": "Vendor · Sedgeindex escrow",
-              "text": "Deposit receipt 28 Sep · R7 source, build scripts and test index · £1,200 annual renewal paid 25 Oct"
+              "text": "Not currently in place (quote £4,200/yr pending)"
             }
           ]
         },
@@ -1159,7 +1159,7 @@ export const REPLAY: CaseDefinition = {
             {
               "pinId": "d14-p13",
               "contextLabel": "DR · Aug scope",
-              "text": "Bare metal, UK-West Zone B · DR-2028-Q3/A"
+              "text": "Bare-metal PostgreSQL restore (UK-West Zone B)"
             },
             {
               "pinId": "d14-p14",
@@ -1174,37 +1174,7 @@ export const REPLAY: CaseDefinition = {
             {
               "pinId": "d14-p16",
               "contextLabel": "DR · Aug notes",
-              "text": "Checksums passed. Reset host at 06:30 for second run under same job number."
-            }
-          ]
-        },
-        {
-          "rowId": "dr-4",
-          "cells": [
-            {
-              "pinId": "d14-p17",
-              "contextLabel": "DR · Second run · Drill Date",
-              "text": "19 Aug 2028"
-            },
-            {
-              "pinId": "d14-p18",
-              "contextLabel": "DR · Second run · Scope & Target",
-              "text": "Bare metal, Zone B · DR-2028-Q3/B"
-            },
-            {
-              "pinId": "d14-p19",
-              "contextLabel": "DR · Second run · Dataset Tested",
-              "text": "Replica including PDF store · 18,400 cases · 412 GB"
-            },
-            {
-              "pinId": "d14-p20",
-              "contextLabel": "DR · Second run · Measured Restore Time",
-              "text": "196 minutes"
-            },
-            {
-              "pinId": "d14-p21",
-              "contextLabel": "DR · Second run · Verification Notes",
-              "text": "Empty host to final PDF. Database and attachment totals reconciled."
+              "text": "Checksums passed; full-volume production-replica timing run scheduled for Q4 sprint"
             }
           ]
         }
@@ -1426,47 +1396,25 @@ export const REPLAY: CaseDefinition = {
       "entries": [
         {
           "pinId": "d17-p02",
-          "contextLabel": "Restore Log · A, input",
+          "contextLabel": "Restore Log · Dump selection",
           "timestamp": "2028-08-19 06:00:04",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
           "action": "SELECT_BACKUP_ARCHIVE",
           "target": "s3://ukw-dr-sandbox/seed_200_cases.dump",
           "outcome": "OK (1.8 GB)",
-          "detail": "DR-2028-Q3/A · synthetic seed · 200 cases. Reset before B."
+          "detail": "mode=synthetic_seed dataset=UAT-SEED-200 cases=200 size_gb=1.8; prod_snapshot_gb=390 skipped=true (flag=--synthetic-only)."
         },
         {
           "pinId": "d17-p03",
-          "contextLabel": "Restore Log · A, completion",
+          "contextLabel": "Restore Log · Completion",
           "timestamp": "2028-08-19 06:28:19",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
           "action": "PG_RESTORE_COMPLETE",
           "target": "ukw-zone-b-standby",
           "outcome": "PASS (28m 15s)",
-          "detail": "DR-2028-Q3/A · 1.8 GB verified. Database only. Host released for reset."
-        },
-        {
-          "pinId": "d17-p04",
-          "contextLabel": "Restore Log · B, input",
-          "timestamp": "2028-08-19 06:30:00",
-          "actor": "dr-cron-runner",
-          "sourceIp": "10.64.50.14",
-          "action": "START RESTORE",
-          "target": "ukw-zone-b-standby",
-          "outcome": "EMPTY HOST",
-          "detail": "DR-2028-Q3/B · production replica · 18,400 fictitious households · 32 GB PostgreSQL + 380 GB encrypted PDFs. Input manifests verified."
-        },
-        {
-          "pinId": "d17-p05",
-          "contextLabel": "Restore Log · B, completion",
-          "timestamp": "2028-08-19 09:46:00",
-          "actor": "dr-cron-runner",
-          "sourceIp": "10.64.50.14",
-          "action": "OPEN FINAL PDF",
-          "target": "ukw-zone-b-standby",
-          "outcome": "PASS",
-          "detail": "DR-2028-Q3/B · 18,400 cases · 412 GB · all attachment hashes matched. Final page rendered under mediator role."
+          "detail": "sha256_parity=OK restored_gb=1.8 elapsed=1695s; attachment_blob_restore=SKIPPED full_scale_benchmark=NOT_RUN."
         }
       ]
     },
@@ -1487,22 +1435,22 @@ export const REPLAY: CaseDefinition = {
       },
       "agendaItems": [
         {
-          "heading": "1. Saturday compute invoice",
+          "heading": "1. Staging IOPS Budget & Q4 Restore Drill",
           "entries": [
             {
               "pinId": "d18-p02",
-              "contextLabel": "Sprint Notes · August compute",
-              "text": "P. Haldane matched the £380 temporary storage charge to run B on 19 August. All 18,400 folders and their attachments opened by 09:46. Finance had only received the half-hour entry for the small rehearsal."
+              "contextLabel": "Sprint Notes · Synthetic restore gap",
+              "text": "P. Haldane reported that all three 2028 quarterly restore drills ran on the 200-case synthetic seed (1.8 GB) to stay inside staging IOPS budget. Nerys estimated a full-volume production-replica restore test (~400 GB) needs three weeks’ prep and £380 of temporary UK-West Zone B compute."
             }
           ]
         },
         {
-          "heading": "2. Sheffield renewal",
+          "heading": "2. External Search Continuity Quote",
           "entries": [
             {
               "pinId": "d18-p03",
-              "contextLabel": "Sprint Notes · Renewal test",
-              "text": "K. Mensah built the September deposit on a clean machine. R7 found every old test file. Adding the new bundle called W7 in Sheffield. The test passed once the network was switched back on. Ailsa asked which part of the test counted for the receipt."
+              "contextLabel": "Sprint Notes · Sedgeindex risk",
+              "text": "K. Mensah noted Mootfolio has no local fallback search engine if Sedgeindex Ltd cancels on its 30-day clause. Ailsa shared Martin Cloughside’s 23 October quote (£4,200/year for three-party source escrow plus 180-day notice, ~4 weeks to execute) for Q4 budget sign-off."
             }
           ]
         }
@@ -1511,7 +1459,7 @@ export const REPLAY: CaseDefinition = {
         {
           "pinId": "d18-p04",
           "contextLabel": "Sprint Notes · Action",
-          "text": "ACTION: Send Finance the second page of the runner log. Keep the extra search quotation open until the county tender closes."
+          "text": "ACTION: Schedule full-volume restore test and Sedgeindex escrow decision once November tender workload clears."
         }
       ]
     },
@@ -1519,7 +1467,7 @@ export const REPLAY: CaseDefinition = {
       "id": "doc-19",
       "kind": "email",
       "code": "MAIL-03",
-      "title": "Sedgeindex Renewal & Deposit Schedule",
+      "title": "Sedgeindex Commercial Terms & Escrow Quote",
       "subtitle": "Correspondence between Ailsa MacFadyen and Sedgeindex Ltd (Sheffield)",
       "categoryLabel": "EMAIL THREAD",
       "date": "24 Oct 2028",
@@ -1530,22 +1478,22 @@ export const REPLAY: CaseDefinition = {
           "from": "Martin Cloughside <m.cloughside@sedgeindex.example>",
           "to": "Ailsa MacFadyen <a.macfadyen@stileward.example>",
           "sentAt": "23 Oct 2028, 10:40",
-          "subject": "Re: October renewal and deposit receipt",
+          "subject": "Re: Annual renewal, 30-day termination clause & escrow quote",
           "headerPin": {
             "pinId": "d19-p01",
             "contextLabel": "Email · Sedgeindex Terms",
-            "text": "Martin Cloughside to Ailsa MacFadyen · October renewal and deposit receipt"
+            "text": "Martin Cloughside (Co-director, Sedgeindex Ltd) — confirming 30-day termination & escrow quote"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-p02",
-              "contextLabel": "Email · Renewal",
-              "text": "Ailsa, the six months you asked for went through as 180 days on 1 October. There are still just the two of us in Sheffield. Your September receipt covers R7 with its build instructions and a specimen index. We checked it by looking up all the old football results."
+              "contextLabel": "Email · Two-person firm & 30-day notice",
+              "text": "Ailsa—just to confirm ahead of your county tender: there are still just the two of us here in Sheffield running the hosted UK-West indexing cluster, so our standard subscription stays on 30-day termination for convenience on either side, and we do not currently hold a source-code escrow deposit for Stileward."
             },
             {
               "pinId": "d19-p03",
-              "contextLabel": "Email · Second quotation",
-              "text": "W7 is a separate deposit. For another £3,000 a year we’ll lodge its source, build scripts and the right to run it on release alongside R7. Allow four weeks from instruction including a witnessed build on your own kit. The existing Article 28 agreement stays as it is."
+              "contextLabel": "Email · Escrow & 180-day option",
+              "text": "Our UK GDPR Article 28 DPA remains signed and we only ever see stemmed tokens and case UUIDs. If you want a three-party source-code escrow agreement (including full index-builder source and build scripts) plus a 180-day termination notice addendum, our fee is £4,200/year and we can sign within four weeks."
             }
           ]
         },
@@ -1554,17 +1502,17 @@ export const REPLAY: CaseDefinition = {
           "from": "Ailsa MacFadyen <a.macfadyen@stileward.example>",
           "to": "Emrys Taggart <e.taggart@stileward.example>",
           "sentAt": "24 Oct 2028, 11:05",
-          "subject": "Fwd: October renewal and deposit receipt",
+          "subject": "Fwd: Annual renewal, 30-day termination clause & escrow quote",
           "headerPin": {
             "pinId": "d19-p04",
             "contextLabel": "Email · Ailsa Forward",
-            "text": "Ailsa MacFadyen to Emrys Taggart · October payment run"
+            "text": "Ailsa MacFadyen to Emrys Taggart — recommending holding escrow until post-award"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-p05",
               "contextLabel": "Email · Budget deferral",
-              "text": "Emrys, I’ve authorised tomorrow’s £1,200 payment against the September receipt. I have room for £4,200 a year in the hosting margin if the county wants both. Shall I keep the second quotation on file until we hear?"
+              "text": "Emrys—holding off the £4,200 escrow spend until Woldshire signs, unless they ask for it under the County Variation Schedule or special conditions. Easy to turn round inside 60 days once revenue lands."
             }
           ]
         }
@@ -1963,9 +1911,9 @@ export const REPLAY: CaseDefinition = {
     {
       "id": "req-10",
       "documentId": "doc-19",
-      "title": "Sedgeindex Renewal & Deposit Schedule",
+      "title": "Sedgeindex Commercial Terms & Escrow Quote",
       "providerName": "Stileward Civic Ltd",
-      "description": "October correspondence about the Sheffield renewal, deposit inventory and quotations.",
+      "description": "Correspondence with Sheffield search vendor Sedgeindex Ltd on termination notice and escrow.",
       "slotCost": 1
     },
     {
@@ -2016,7 +1964,7 @@ export const REPLAY: CaseDefinition = {
     "email": {
       "subject": "Engineering has pulled the August restore log from archive",
       "body": [
-        "Joanne has had a reply from Nerys. Engineering sent the entire runner transcript for 19 August this time. I have added it to the request list. Please put the job references in any note for Finance.",
+        "Joanne’s chase worked—Nerys Bowcott has just sent over the raw automated runner log from Stileward’s 19 August bare-metal restore drill. It is on the data room request list with the rest of the papers.",
         "It takes the usual slot for a file of its size. Whether it adds anything to what you already have is for you to judge."
       ]
     }
@@ -2061,7 +2009,7 @@ export const REPLAY: CaseDefinition = {
         {
           "id": "i01-q2",
           "prompt": "When would you risk the grant and insist on formal pre-signature conditions—or walk away?",
-          "response": "I won’t put a neighbour at risk for the sake of a grant. If there’s a hole in the wall between the two parties, the money goes back. For anything we can put right under the schedule I want a price, a date and the name of the person who will check it.",
+          "response": "If private caucus notes can leak between neighbours, or if an overseas shareholder can touch our residents’ files, we walk away or freeze everything regardless of the grant. If core privacy and security genuinely hold up, and the gaps are commercial continuity or restore-timing items we can enforce inside 60 days under the standard variation schedule, I need you to weigh whether those gaps truly justify forfeiting £148,000.",
           "responsePinId": "i01-p02",
           "responseContextLabel": "Interview · Philippa Bickersteth on risk threshold"
         }
@@ -2078,12 +2026,9 @@ export const REPLAY: CaseDefinition = {
             "d18-p03",
             "d19-p02",
             "d19-p03",
-            "d19-p05",
-            "d02-p12",
-            "d02-p13",
-            "d13-p09"
+            "d19-p05"
           ],
-          "reaction": "I know what happens when the card catalogue stops growing. The regulars find everything and the new arrivals might as well have gone straight in the bin. I can issue a notice on Friday. I need to know what test to ask for.",
+          "reaction": "An external two-person search firm on 30-day notice without escrow is a real continuity worry—though at least they only handle tokenised UUIDs under a signed DPA. Our 60-day variation schedule can compel Sedgeindex escrow after signature, or you may decide it justifies risking the grant for a formal pre-signature clause.",
           "reactionPinId": "i01-p03",
           "reactionContextLabel": "Interview · Philippa Bickersteth weighs Sedgeindex dependency"
         },
@@ -2096,10 +2041,7 @@ export const REPLAY: CaseDefinition = {
             "d15-p15",
             "d20-p02",
             "d20-p03",
-            "d24-p04",
-            "d24-p02",
-            "d24-p03",
-            "d15-p16"
+            "d24-p04"
           ],
           "reaction": "Emrys should have disclosed a 28% Singapore preference shareholder with an IP-sale veto on the questionnaire. Still, they have zero access to our case files or KMS keys, and we can require a written continuity deed either under the 60-day variation schedule or as a formal pre-signature condition.",
           "reactionPinId": "i01-p04",
@@ -2113,20 +2055,11 @@ export const REPLAY: CaseDefinition = {
             "d14-p16",
             "d17-p02",
             "d17-p03",
-            "d18-p02",
-            "d14-p12",
-            "d14-p13",
-            "d14-p17",
-            "d14-p18",
-            "d14-p19",
-            "d14-p20",
-            "d14-p21",
-            "d17-p04",
-            "d17-p05"
+            "d18-p02"
           ],
-          "reaction": "Finance had two entries against the same Saturday. One was for the ordinary little rehearsal. I want to know what the second charge bought us, down to the last attachment.",
+          "reaction": "Only restoring 1.8 GB when our live migration is 412 GB leaves the 4-hour RTO unproven—no wonder Joanne chased that log. A real 412 GB drill takes three weeks, so we have to weigh compelling it under our 60-day variation schedule against triggering the January sub-committee.",
           "reactionPinId": "i01-p05",
-          "reactionContextLabel": "Interview · Philippa Bickersteth on the August invoice"
+          "reactionContextLabel": "Interview · Philippa Bickersteth weighs synthetic restore drill"
         }
       ]
     },
@@ -2188,20 +2121,17 @@ export const REPLAY: CaseDefinition = {
             "d20-p01",
             "d20-p02",
             "d20-p03",
-            "d24-p04",
-            "d24-p02",
-            "d24-p03",
-            "d15-p16"
+            "d24-p04"
           ],
           "early": {
             "questionId": "i02-q1",
             "reaction": "Our 2025 growth round used a standard passive minority vehicle with zero involvement in day-to-day operations or client data.",
             "reactionPinId": "i02-p03",
-            "reactionContextLabel": "Interview · Emrys Taggart on the growth round"
+            "reactionContextLabel": "Interview · Emrys Taggart (early deflection on Class-B shares)"
           },
-          "reaction": "Fair point—I cut a corner on Q1.4 and I should have declared them outright. Straitswood Capital Pte Ltd in Singapore holds 28% Class-B preference shares through Corbiere Lantern Holdings in Jersey. They have a Clause 11 veto if we ever try to sell or exclusively license our core IP, and they get an anonymised financial KPI pack each quarter. They have zero access to UK-West servers, keys or client files, and we are happy to execute a written continuity deed confirming zero data access and 12 months’ continuity under the County Variation Schedule.",
+          "reaction": "Fair point—I cut a corner on Q1.4 and I should have declared them outright. Straitswood Capital Pte Ltd in Singapore holds 28% Class-B preference shares through Corbiere Lantern Holdings in Jersey. They have a Clause 11 veto if we ever try to sell or license our core IP, and they get an anonymised financial KPI pack each quarter. They have zero access to UK-West servers, keys or client files, and we are happy to execute a written continuity deed confirming zero data access and 12 months’ continuity under the County Variation Schedule.",
           "reactionPinId": "i02-p04",
-          "reactionContextLabel": "Interview · Emrys Taggart on Clause 11"
+          "reactionContextLabel": "Interview · Emrys Taggart admits Straitswood 28% IP veto"
         },
         {
           "id": "i02-r2",
@@ -2254,15 +2184,15 @@ export const REPLAY: CaseDefinition = {
           "doc-16",
           "doc-18"
         ],
-        "reaction": "I wrote the export spec, architecture drawing, recovery register, change calendar and October sprint minutes. Those are the copies I sent over."
+        "reaction": "I wrote the export spec, architecture diagram, DR register, October change calendar and Q3 sprint minutes. Everything technical in them is exact."
       },
       "questions": [
         {
           "id": "i03-q1",
-          "prompt": "What did you test before Emrys signed off the search and recovery answers in Q4.4 and Q5.2?",
-          "response": "I watched them build from the deposit and find every file on the list. I told Emrys I’d be happy to run it here. As for August, I sat watching the Zone B console until the last page opened at a quarter to ten, give or take a minute.",
+          "prompt": "In SAQ Q4.4 and Q5.2 Stileward claims search is self-contained with zero single-firm dependency and that full-volume recovery was verified under 4 hours in August. Is that strictly accurate?",
+          "response": "Our platform runs in UK-West with clean backups and fast search, and our August restore drill completed in twenty-eight minutes without a single checksum error.",
           "responsePinId": "i03-p01",
-          "responseContextLabel": "Interview · Nerys Bowcott on search and recovery"
+          "responseContextLabel": "Interview · Nerys Bowcott commits on search & August DR"
         },
         {
           "id": "i03-q2",
@@ -2288,20 +2218,17 @@ export const REPLAY: CaseDefinition = {
             "d18-p03",
             "d19-p02",
             "d19-p03",
-            "d19-p05",
-            "d02-p12",
-            "d02-p13",
-            "d13-p09"
+            "d19-p05"
           ],
           "early": {
             "questionId": "i03-q1",
             "reaction": "Search stays inside UK-West under a signed Article 28 DPA and only ever indexes stemmed tokens and case UUIDs—zero party names or caucus notes leave our database.",
             "reactionPinId": "i03-p03",
-            "reactionContextLabel": "Interview · Nerys Bowcott on search traffic"
+            "reactionContextLabel": "Interview · Nerys Bowcott (early deflection on Sedgeindex)"
           },
-          "reaction": "I’ve still got the test sheet. “Add a new case” is in pencil below my signature. That step went back to Sheffield. The deposit gives us R7 to read the old index. We’d need W7 as well to index the next morning’s letters or rebuild after a loss. I should have made that distinction to Emrys.",
+          "reaction": "Yes—on continuity rather than privacy, SAQ Q4.4 overstated it. Full-text search runs through Sedgeindex Ltd, a two-person specialist firm in Sheffield on 30-day termination terms with no source-code escrow yet, and we have no local fallback search engine. There is no privacy leak—they only see stemmed tokens under a signed DPA—but if they folded tomorrow, search would break until we rebuilt it. Paying their £4,200 escrow quote and signing a 180-day notice addendum takes four weeks.",
           "reactionPinId": "i03-p04",
-          "reactionContextLabel": "Interview · Nerys Bowcott on the build sheet"
+          "reactionContextLabel": "Interview · Nerys Bowcott admits Sedgeindex 30-day dependency"
         },
         {
           "id": "i03-r2",
@@ -2311,26 +2238,17 @@ export const REPLAY: CaseDefinition = {
             "d14-p16",
             "d17-p02",
             "d17-p03",
-            "d18-p02",
-            "d14-p12",
-            "d14-p13",
-            "d14-p17",
-            "d14-p18",
-            "d14-p19",
-            "d14-p20",
-            "d14-p21",
-            "d17-p04",
-            "d17-p05"
+            "d18-p02"
           ],
           "early": {
             "questionId": "i03-q1",
             "reaction": "Our automated quarterly restore pipeline verified SHA-256 database integrity in UK-West Zone B with zero errors.",
             "reactionPinId": "i03-p06",
-            "reactionContextLabel": "Interview · Nerys Bowcott on the runner"
+            "reactionContextLabel": "Interview · Nerys Bowcott (early deflection on restore size)"
           },
-          "reaction": "Same job, two tickets. We cleared the machine after the little rehearsal and started again at half six. Thirty-two gigabytes of database and three hundred and eighty of made-up letters. Somebody had given every fictional tenant the same complaint about a shed. We finished at 09:46.",
+          "reaction": "Caught us on the dataset size. The 28-minute August restore ran on our 200-case synthetic seed (1.8 GB) to save staging IOPS charges, not on a 412 GB / 18,400-case production replica. Our backup checksums and UK-West HSM key custody are solid, but we genuinely have not timed a full 412 GB bare-metal restore against the 4-hour RTO yet. We can run and document that full-scale drill inside 30 days for about £380 of cloud compute.",
           "reactionPinId": "i03-p05",
-          "reactionContextLabel": "Interview · Nerys Bowcott on Saturday’s timetable"
+          "reactionContextLabel": "Interview · Nerys Bowcott admits synthetic-only 1.8 GB DR drill"
         }
       ]
     },
@@ -2436,7 +2354,7 @@ export const REPLAY: CaseDefinition = {
         {
           "id": "i05-q1",
           "prompt": "What matters most to your volunteer mediators when choosing whether to move onto Mootfolio?",
-          "response": "I need the two neighbours to leave with exactly the same agreement and no idea what the other said to me in private. I also need to find a new letter by a word in it. You’d be surprised how often a person can remember “leylandii” and forget which year it was.",
+          "response": "First, absolute separation between Party A and Party B—if one neighbour ever read what the other confessed in private caucus, mediation across Woldshire would die overnight. Second, reliable search across eighteen thousand archived households so we spot repeat boundary or debt cases before people sit down together. If Mootfolio’s privacy walls are watertight, I will happily live with sorting out a search escrow inside sixty days rather than watching our 2013 box die in January.",
           "responsePinId": "i05-p01",
           "responseContextLabel": "Interview · Malcolm Birtwistle on privacy vs continuity priorities"
         }
@@ -2490,9 +2408,9 @@ export const REPLAY: CaseDefinition = {
         {
           "id": "i06-q2",
           "prompt": "Why did you chase Nerys for the raw August bare-metal restore log?",
-          "response": "Our printout ends after twenty-eight minutes. I’d like the page that accounts for the rest of the morning. A database without the scanned letters is a shelf full of envelopes.",
+          "response": "Because twenty-eight minutes sounded suspiciously fast for four hundred and twelve gigabytes of scanned landlord letters and mediation PDFs! I wanted to see whether they actually restored eighteen thousand files or just a tiny toy database.",
           "responsePinId": "i06-p02",
-          "responseContextLabel": "Interview · Joanne Skelhorn on the printout"
+          "responseContextLabel": "Interview · Joanne Skelhorn questions 28-minute restore timing"
         }
       ],
       "pinReactions": [
@@ -2504,20 +2422,11 @@ export const REPLAY: CaseDefinition = {
             "d14-p16",
             "d17-p02",
             "d17-p03",
-            "d18-p02",
-            "d14-p12",
-            "d14-p13",
-            "d14-p17",
-            "d14-p18",
-            "d14-p19",
-            "d14-p20",
-            "d14-p21",
-            "d17-p04",
-            "d17-p05"
+            "d18-p02"
           ],
-          "reaction": "Look at the suffix. A is the two hundred test cases. B started on an empty machine at half six and ran until 09:46 with the entire 412 GB. If we had a Saturday like that here I could still open the advice counter at ten.",
+          "reaction": "Ha! I knew it—1.8 gigabytes, two hundred synthetic cases! Mind you, their backups and UK-West KMS custody are sound, and a real 412 GB drill takes three weeks and £380 of cloud compute. We can easily compel that inside 30 days under the County Variation Schedule without throwing away £148,000—though I would not blame anyone for wanting it nailed down in writing.",
           "reactionPinId": "i06-p03",
-          "reactionContextLabel": "Interview · Joanne Skelhorn on the job references"
+          "reactionContextLabel": "Interview · Joanne Skelhorn reacts to 1.8 GB synthetic restore"
         },
         {
           "id": "i06-r2",
@@ -2542,9 +2451,9 @@ export const REPLAY: CaseDefinition = {
             "d13-p10",
             "d13-p11"
           ],
-          "reaction": "I can open a case by number with Sheffield out of the picture. I tried that myself. There’s no button at this end to put new letters into the search index, though.",
+          "reaction": "That explains the 184-millisecond hop I saw on trial search! Glad Sedgeindex only gets stemmed tokens under a signed DPA, though 30-day termination with no escrow on a two-person firm definitely needs sorting.",
           "reactionPinId": "i06-p05",
-          "reactionContextLabel": "Interview · Joanne Skelhorn on case retrieval"
+          "reactionContextLabel": "Interview · Joanne Skelhorn reacts to Sedgeindex hop"
         }
       ]
     },
@@ -2604,14 +2513,11 @@ export const REPLAY: CaseDefinition = {
             "d18-p03",
             "d19-p02",
             "d19-p03",
-            "d19-p05",
-            "d02-p12",
-            "d02-p13",
-            "d13-p09"
+            "d19-p05"
           ],
-          "reaction": "The receipt on my desk is for the reader alone. I left the writer out of the October payment. Martin will lodge W7 and prove it builds here within four weeks of my call. The extra £3,000 is in my margin. A county notice would be quite enough authority to spend it.",
+          "reaction": "Yes, I deferred Sedgeindex’s £4,200 escrow quote until after award to watch cashflow, which was penny-wise when Q4.4 claimed zero single-firm dependency. Whether Woldshire instructs us via the 60-day variation schedule after signing or insists on a formal condition, we can execute both the full source escrow and the 180-day notice extension inside four weeks and absorb the fee.",
           "reactionPinId": "i07-p03",
-          "reactionContextLabel": "Interview · Ailsa MacFadyen on the deposit receipt"
+          "reactionContextLabel": "Interview · Ailsa MacFadyen acknowledges deferred Sedgeindex escrow"
         },
         {
           "id": "i07-r2",
@@ -2622,10 +2528,7 @@ export const REPLAY: CaseDefinition = {
             "d15-p15",
             "d20-p02",
             "d20-p03",
-            "d24-p04",
-            "d24-p02",
-            "d24-p03",
-            "d15-p16"
+            "d24-p04"
           ],
           "reaction": "Corbiere Lantern and Straitswood Capital’s Jersey counsel confirmed in October they will countersign a standard UK public-sector continuity and zero-data-access deed inside three weeks—no operational rights or data access are involved.",
           "reactionPinId": "i07-p04",
@@ -2642,7 +2545,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "c-02",
-        "text": "Stileward failed to secure the promised 180 days’ notice from its search provider"
+        "text": "Mootfolio’s full-text search depends on an external two-person micro-vendor (Sedgeindex Ltd) on 30-day notice terms with no source-code escrow"
       },
       {
         "id": "c-03",
@@ -2694,7 +2597,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "c-15",
-        "text": "The search deposit covers reading an existing index but leaves Stileward dependent on Sheffield to add new files"
+        "text": "The legacy server WOLD-CASE-01 remains fully supported by its vendor until 2030"
       },
       {
         "id": "c-16",
@@ -2728,7 +2631,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "e-03",
-        "text": "Q4.4 promises independent indexing on release, but the deposit inventory lists only R7 and the architecture assigns new entries to W7"
+        "text": "SAQ Q4.4 claims self-contained search with zero single-firm dependency, while the architecture diagram, sub-processor register and October emails show external search on two-person Sedgeindex Ltd (198.51.100.31) with 30-day termination and no escrow"
       },
       {
         "id": "e-04",
@@ -2764,11 +2667,11 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "e-12",
-        "text": "The 28-minute entry in the August register covers a rehearsal with 200 cases and no attachments"
+        "text": "SAQ Q5.2 claims full-volume production restore was verified under 4 hours in August, while the DR register, October sprint minutes and raw August restore log prove only a 200-case 1.8 GB synthetic seed was restored rather than 412 GB / 18,400 cases"
       },
       {
         "id": "e-13",
-        "text": "The October build needed Sheffield for the new bundle and the renewal puts W7 on a separate quotation"
+        "text": "Engineering sprint minutes and Sedgeindex’s email confirm no local search fallback exists and £4,200 escrow plus 180-day notice can be completed within 4–8 weeks"
       },
       {
         "id": "e-14",
@@ -2776,7 +2679,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "e-15",
-        "text": "The runner records a second start at 06:30 and the final page of the 412 GB replica opening at 09:46"
+        "text": "The raw August restore log shows --synthetic-only skipped the live production dataset, leaving full-scale RTO unmeasured"
       },
       {
         "id": "e-16",
@@ -2800,7 +2703,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "e-21",
-        "text": "Nerys described a clean-machine build that could find the old files but needed the hosted writer to add another"
+        "text": "Nerys Bowcott confirmed a genuine 412 GB bare-metal restore drill takes three weeks and £380 of temporary UK-West compute"
       },
       {
         "id": "e-22",
@@ -2818,7 +2721,7 @@ export const REPLAY: CaseDefinition = {
       },
       {
         "id": "m-03",
-        "text": "New safeguarding letters could disappear from searches after a supplier failure even while older matches and direct lookups still work"
+        "text": "If the two-person search micro-vendor folds or serves 30-day termination notice, advisers across 14 centres lose full-text case search across 18,400 files with no local fallback or source escrow"
       },
       {
         "id": "m-04",
@@ -2897,11 +2800,11 @@ export const REPLAY: CaseDefinition = {
     },
     {
       "id": "cl-04",
-      "text": "Extend Sedgeindex’s standard notice period to 180 days and obtain the signed amendment within four weeks."
+      "text": "Encourage Stileward Civic Ltd to keep routine backups under review during the contract term."
     },
     {
       "id": "cl-05",
-      "text": "Have Sedgeindex lodge W7 source, scripts and run rights alongside R7 within 30 days and supply the signed deposit receipt."
+      "text": "Execute a three-party source-code escrow agreement with Sedgeindex Ltd and extend its termination notice from 30 to 180 days within 60 days."
     },
     {
       "id": "cl-06",
@@ -2909,12 +2812,12 @@ export const REPLAY: CaseDefinition = {
     },
     {
       "id": "cl-07",
-      "text": "Require a witnessed offline rebuild from escrow and a successful search for a newly added letter within 45 days, with the test log delivered to Joanne."
+      "text": "Require Stileward Civic Ltd to settle the 2026 ICO reprimand issued to Stileward Civil Recoveries Ltd before contract signature."
     },
     {
       "id": "cl-08",
-      "text": "Run a further timed bare-metal restore of 18,400 cases and 412 GB including attachments within 30 days and deliver both pages of the log."
+      "text": "Run and deliver a timed bare-metal restore drill on a full 412 GB production-scale copy (18,400 cases) meeting the 4-hour RTO within 30 days."
     }
   ],
-  "encodedSolution": "dd1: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"
+  "encodedSolution": "dd1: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"
 };

@@ -23,6 +23,13 @@ export const FRIENDS = [
   { id: 'soil', pair: ['tithewright-rowkeeper-2028', 'tuftally-2028'], text: 'The worm would like a word about the soil. The marrow is mostly newspaper. It has no comment.' },
   { id: 'lamp', pair: ['dapplemere-beckon-2028', 'osierworks-paperfleet-2028'], text: 'The House of Shades likes the dark. Boat nineteen has brought a light. The lady in the green anorak goes home by boat.' },
   { id: 'sweet', pair: ['featherfrank-2028', 'hawkerby-awning-2029'], text: 'Agatha wakes up and tries the end of the rock. Then she tries the middle. It says the same. She approves of that in a thing, and goes back to sleep.' },
+  { id: 'handwriting', pair: ['varnwick-claimflow-2026', 'merrowby-lanternpost-2026'], text: 'The reading glass offers to help with the doctor’s handwriting. The letter says it would sooner wait for the patient. The glass turns face down.' },
+  { id: 'spare', pair: ['keldmoor-weirpulse-2026', 'tidemark-tills-2027'], text: 'Wilf tries his old key in the field box. It fits. He puts the kettle on and writes another letter to Personnel.' },
+  { id: 'finale', pair: ['vesperline-skystave-2028', 'tuttiwell-standlight-2028'], text: 'The shell goes up in red. The bass finishes its note. By the time it takes another breath, everybody else is on the bus.' },
+  { id: 'errand', pair: ['bellstock-pullcord-2028', 'cobbletrack-laneslip-2028'], text: 'The bell rings six o’clock, and the book parcel waits by the vestry door. Nobody shares the greenhouse code, and nobody forgets their spectacles.' },
+  { id: 'warmth', pair: ['cisternwick-weirtally-2028', 'brimwick-pouchtally-2028'], text: 'The thermometer checks the yellow pouch and declares it thirty-four and a half degrees. Inside is a peppermint, slightly soft, and nobody’s home address.' },
+  { id: 'ledger', pair: ['whinshaw-spokeward-2028', 'oatshaw-cofferwick-2028'], text: 'The failover router checks Mr Marmot’s passbook at 03:18. It refuses the four thousand Class B votes at the door, and leaves the boiler loan encrypted.' },
+  { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

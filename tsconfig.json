@@ -16,6 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "case", "tests", "playwright.config.ts", "vite.config.ts"],
-  "exclude": ["case/garbage"]
+  "include": ["src", "case", "tests", "playwright.config.ts", "vite.config.ts"]
 }

@@ -953,6 +953,7 @@ export const SHORT_15: CaseDefinition = {
     },
     {
       "kind": "log",
+      "sourceHeading": "From",
       "id": "doc-05",
       "code": "RECORD-05",
       "title": "Standlight Record",

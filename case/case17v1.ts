@@ -27,7 +27,8 @@ export const REPLAY: CaseDefinition = {
       "09:00 MORNING",
       "13:00 AFTERNOON",
       "17:00 EVENING"
-    ]
+    ],
+    "finalDayLabels": ["09:00 MORNING", "13:00 AFTERNOON", "16:30 EVENING"]
   },
   "places": [
     {

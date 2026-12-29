@@ -3,6 +3,9 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_04 } from '../../case/case04';
 import { CASE_12 } from '../../case/case12';
 import { CASE_13 } from '../../case/case13';
+import { REAL_CASE } from '../../case/realCase';
+import { SHORT_01 } from '../../case/short01';
+import { SHORT_15 } from '../../case/short15';
 import { SHORT_06 } from '../../case/short06';
 import { SHORT_18 } from '../../case/short18';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
@@ -23,6 +26,7 @@ const result: CaseResult = {
   verdict: 'approve_with_conditions',
 };
 const cases = CASE_POOL.map(summariseCase);
+const followUpCases = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06, REAL_CASE, SHORT_01, SHORT_15];
 const reviews = CASE_POOL.filter((c) => decodeCaseSolution(c.encodedSolution).aftermath?.review);
 
 beforeEach(() => {
@@ -307,7 +311,6 @@ describe('Supplier reviews', () => {
 });
 
 describe('Follow-on client threads', () => {
-  const followUpCases = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06];
 
   it('covers at least five original cases across both lengths with unique follow-on subjects', () => {
     const withLater = CASE_POOL.filter((c) => {
@@ -565,7 +568,7 @@ describe('Whole-career audit and equivalence', () => {
 
     const runCareer = (mode: 'skip-all' | 'mixed') => {
       window.localStorage.clear();
-      const followOnIds = new Set([CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06].map((c) => c.id));
+      const followOnIds = new Set(followUpCases.map((c) => c.id));
       const steps: ReturnType<typeof readCareerStep>[] = [];
 
       for (const [i, source] of CASE_POOL.entries()) {
@@ -614,7 +617,7 @@ describe('Whole-career audit and equivalence', () => {
       deliverOutstandingMail(pool);
 
       if (mode === 'mixed') {
-        // File any remaining follow-on after the 34th case and ensure end-of-career delivery picks it up.
+        // File any remaining follow-on after the last case and ensure end-of-career delivery picks it up.
         const remainingFollowOn = readInbox(cases).filter(
           (m) => followOnIds.has(m.caseDef.id) && m.news.review && !m.news.review.progress?.filed
         );
