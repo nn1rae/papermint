@@ -6,16 +6,16 @@
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Done | Verified from `e73c10f` with 4C.4 close-out |
-| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5C |
+| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5D |
 
 ## Live checkpoint
 
-- **Date / Task / Batch**: 2026-12-29 · Task 5 · 5B (Investigation)
-- **Last verified revision / Commit subject**: `f2b3e7f` · Record Task 5 investigation audit across touch and keyboard (5B)
-- **Decisions**: Audited the full investigation flow (quick case by touch and keyboard alone, plus full-case wide tables, diagram, pins, requests, slot costs, interviews, board, two long-proof findings, drafts, conditions, filing, scroll and focus) and cataloged 8 non-overlapping issues (`I1`–`I8`) in `docs/roadmap/task-5.md` without modifying UI code ahead of 5D.
-- **Results**: Completed quick case `tidemark-tills-2027` end-to-end by touch (`320 × 568`, `390 × 844`) and keyboard alone (`1280 × 720`) and audited full case `varnwick-claimflow-2026` across `1280 × 720`, `390 × 844`, `320 × 568`, `844 × 390` (landscape touch) and `820 × 720` in Chrome and WebKit (`0` console/page errors); `findings.spec.ts` + `savedProgress.spec.ts` passed `9/9` Chrome and `16/16` (`2` expected bfcache skips) WebKit (`webkit-desktop`, emulated `iPhone 13`). Reproduced `I1`–`I8` (focus drops on board group/string delete, `Clear the page`, `replaceDraft` cancel; orphan `New group` in list view & no keyboard group move; touch landscape defaulting to canvas; interview `Source` jump losing scroll/highlight; narrow interview reply scrolling focus off-screen & missing `SourceJump`; edit-gap jump to `gap-pins` & `+118 px` `flyFrom` overflow; diagram scaling/`+3 px` sheet overflow/`844 px` 5-col squeeze; WebKit pointer-modal focus & `320 × 568` debrief focus off-screen); all phones were emulated.
+- **Date / Task / Batch**: 2026-12-29 · Task 5 · 5C (Beyond the desk)
+- **Last verified revision / Commit subject**: `8661c35` · Record Task 5 beyond-the-desk audit across touch and keyboard (5C)
+- **Decisions**: Audited all beyond-the-desk and branch-added player paths (committee feedback jumps, incoming client mail while working, dismissal, register resume/cite/file/revisit, 42-letter inbox, 8 returning-client threads, new Task 4 cases, replay versions, case links, export, backup restore, storage-failure/damaged-save/loading notices, fresh no-tools vs mature career) and cataloged 8 non-overlapping issues (`C1`–`C8`) in `docs/roadmap/task-5.md` without modifying UI code ahead of 5D.
+- **Results**: Ran Chrome and WebKit cross-viewport audits (`1280 × 720`, `390 × 844`, `320 × 568` default & `largeText`, `844 × 390`, `568 × 320`, `820 × 720`; morning & evening light; touch, pointer, keyboard; `0` console/page errors). Existing suites passed `42/42` Chrome (`debriefNote`, `colleagueMemory`, `remediation`, `clientRegister`, `caseLinks`, `replayVersions`, `followUps`) and `70/70` WebKit (`debriefNote`, `clientRegister`, `remediation`, `caseLinks`, `followUps` across `webkit-desktop` and emulated `iPhone 13`). Reproduced `C1`–`C8` (off-screen `#planner-heading` focus after `EmailBar` `Later`/close; `EmailDialog` initial off-screen focus & non-sticky plain footer; `268 px` full-inbox list showing `0.97–2.1` rows & `< 44 px` skip/summary targets; `1.23:1`–`1.38:1` `Fresh version` `.ink` stamp on dark canvas; off-screen `.save-warning` above sticky header; `42`-souvenir `touch-action: none` scroll trap; narrow compare-mode `171–180 px` panes/+`121 px` overflow/`19 px` WebKit select & `+1–3 px` `largeText` overflows; WebKit pointer-modal & nested `SettingsDialog` focus loss); all phones were emulated.
 - **Blockers**: None.
-- **Next action**: Start 5C · Beyond the desk (committee feedback links, client email while working, dismiss/resume from register, cite/file/revisit reply, full inbox, returning clients, new investigation, replay version, case link, export, backup restore, without tools vs mature career).
+- **Next action**: Start 5D · Fix and verify (resolve tracked `B1`–`B8`, `I1`–`I8`, and `C1`–`C8` failures, add short regression tests, and compare input responsiveness and opening download size against the 5A baseline).
 
 ## Historical handoffs
 
