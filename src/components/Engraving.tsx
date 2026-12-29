@@ -262,10 +262,11 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
     let gone = false;
     let printed = '';
     const update = () => {
+      if (!near || gone) return;
       const size = `${canvas.clientWidth} ${canvas.clientHeight} ${getSharpness()}`;
-      if (!near || size === printed) return;
+      if (size === printed) return;
       printed = size;
-      void print(canvas, { art, viewBox, turn, foil, grains }, () => gone).catch(() => {});
+      void print(canvas, { art, viewBox, turn, foil, grains }, () => gone || printed !== size).catch(() => {});
     };
     const approach = new IntersectionObserver(
       ([entry]) => {

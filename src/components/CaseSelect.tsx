@@ -28,7 +28,7 @@ import { MintLogo } from './MintIcons';
 import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
-import { Souvenirs } from './Souvenirs';
+import { SouvenirDisplay } from './SouvenirDisplay';
 import { Welcome, WelcomeLetter } from './Welcome';
 
 interface CaseSelectProps {
@@ -300,7 +300,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      {record && <Souvenirs caseIds={completedIds} />}
+      {record && <SouvenirDisplay caseIds={completedIds} />}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />

@@ -37,7 +37,7 @@ import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
-import { NewSouvenir } from './Souvenirs';
+import { SouvenirDisplay } from './SouvenirDisplay';
 
 interface DebriefScreenProps {
   cases: readonly CaseSummary[];
@@ -474,7 +474,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 {DESK_TOOLS[step.newTool].text}
               </p>
             )}
-            <NewSouvenir caseId={caseDef.id} />
+            <SouvenirDisplay caseId={caseDef.id} />
           </div>
         </section>
       )}
