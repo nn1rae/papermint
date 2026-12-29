@@ -6,11 +6,11 @@ export const REAL_CASE: CaseDefinition = {
   "clientOrganisation": "Wrenbrook Pension Master Trust",
   "clientSector": "UK Occupational Pensions & Financial Services",
   "supplierName": "Varnwick Digital Systems Ltd",
-  "proposedService": "Cloud bereavement & ill-health claim intake SaaS (ClaimFlow v4.8) with on-premise BACS payout sync daemon (vw-bacs-syncd)",
-  "dataHeldSummary": "312,000 UK scheme members: NI numbers, BACS payout bank details, ID scans, and UK GDPR Art. 9 Special Category GP/occupational medical reports",
-  "contractValueSummary": "£420,000 / year (4-year term · £1.68m total)",
-  "decisionDeadlineSummary": "Friday 16 Oct 2026, 17:00 BST (5 working days · 15 slots)",
-  "briefLeadText": "Transformation wants Varnwick Digital Systems signed by Friday 17:00 so we can clear our 19-day bereavement and ill-health claim backlog before The Pensions Regulator’s November review. Their SAQ, ISO 27001 certificate, and vulnerability summary look squeaky clean. Dig past the cover sheets, spend your fifteen slots carefully, and give the Risk Committee a call that survives scrutiny.",
+  "proposedService": "ClaimFlow v4.8 takes bereavement and ill-health claims online. A connector in Leeds collects approved payment instructions for Bacs.",
+  "dataHeldSummary": "312,000 UK scheme members’ National Insurance numbers, bank details, identity scans and medical reports",
+  "contractValueSummary": "£420,000 a year for four years (£1.68m)",
+  "decisionDeadlineSummary": "Friday 16 October 2026, 17:00 BST (5 working days · 15 slots)",
+  "briefLeadText": "We promise families a decision in five working days. We’re taking nineteen. By the time we pay out, some have already had to borrow for the funeral. Crispin Hathersage wants the new claims service signed off by Friday, before The Pensions Regulator’s November review. I need your advice before I go in to see the trustees.",
   "managerName": "Sorcha Duncombe",
   "managerRole": "Head of Operational Risk & Third-Party Assurance",
   "schedule": {
@@ -78,8 +78,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "brief",
       "id": "doc-01",
       "code": "MEMO-01",
-      "title": "TPRM Assessment Instruction — Varnwick Digital Systems Ltd",
-      "subtitle": "Pre-Contract Due Diligence Brief for Trustee Risk Committee",
+      "title": "Varnwick Digital Systems Ltd — claims service",
+      "subtitle": "For the Trustee Risk Committee · 16 October",
       "categoryLabel": "ENGAGEMENT BRIEF",
       "date": "12 Oct 2026",
       "author": "Sorcha Duncombe",
@@ -99,7 +99,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m02",
             "contextLabel": "MEMO-01 · In-Scope Service",
-            "text": "ClaimFlow SaaS v4.8 (member bereavement & ill-health intake portal + automated OCR triage) and vw-bacs-syncd on-premise BACS payout sync daemon"
+            "text": "ClaimFlow v4.8 reads uploaded claims by optical character recognition (OCR). The Bacs connector (vw-bacs-syncd) runs on our premises."
           }
         },
         {
@@ -107,7 +107,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m03",
             "contextLabel": "MEMO-01 · Data & Volume",
-            "text": "312,000 UK scheme members — NI numbers, BACS sort codes/account numbers, ID documents, and UK GDPR Art. 9 Special Category GP/occupational medical evidence"
+            "text": "312,000 UK scheme members. National Insurance numbers, sort codes, account numbers, identity documents and medical evidence (special category data under Article 9 of the UK GDPR)."
           }
         },
         {
@@ -115,7 +115,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m04",
             "contextLabel": "MEMO-01 · Resilience Target",
-            "text": "Tier-1 Important Business Service under TPR General Code: maximum 2-hour RTO / 15-minute RPO across dual UK regions"
+            "text": "Tier 1 important business service under the Pensions Regulator’s General Code. Two UK regions. Restore service within two hours (RTO) with at most 15 minutes of data loss (RPO)."
           }
         },
         {
@@ -123,7 +123,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m05",
             "contextLabel": "MEMO-01 · UAT Sandbox Note",
-            "text": "Wrenbrook Leeds UAT test harness (egress IP 192.0.2.88) has been running nightly 50,000-row synthetic BACS load batches (dummy NI prefix ZZ9999**) since 28 Sep 2026; zero live Wrenbrook member data transferred to date"
+            "text": "Since 28 September our Leeds acceptance test system (192.0.2.88) has run 50,000 dummy Bacs records each night. Test NI numbers start ZZ9999. We have sent no live member data."
           }
         },
         {
@@ -131,7 +131,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m06",
             "contextLabel": "MEMO-01 · Committee Deadline",
-            "text": "Friday 16 October 2026 at 17:00 BST: the Trustee Risk Committee can approve or reject on the day. A conditional approval is outside its powers and goes to the full Trustee Board, which next meets on 10 December 2026. Live cutover is booked for 23 November 2026, and the next free cutover date is 15 March 2027."
+            "text": "Friday 16 October 2026, 17:00 BST. The Committee may approve or reject. Only the full Trustee Board can attach conditions. It next sits on 10 December. We have a migration slot on 23 November. The next is 15 March 2027."
           }
         }
       ],
@@ -139,17 +139,17 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d01-p01",
           "contextLabel": "MEMO-01 · §1 Operational Driver",
-          "text": "Manual processing of bereavement lump-sum and ill-health early retirement claims is currently averaging 19 working days against our 5-day Trustee service pledge. About 40 bereaved families are waiting on any given day, and some have borrowed to pay for the funeral. Transformation Director Crispin Hathersage has selected Varnwick Digital Systems Ltd (£420,000/yr, four-year term) following a three-vendor commercial tender."
+          "text": "About forty bereaved families are waiting for a lump sum on any given day. Some have borrowed to cover the funeral. Across these claims and ill-health early retirements we average nineteen working days against a pledge of five. Crispin Hathersage, our Transformation Director, chose Varnwick from three bids at £420,000 a year for four years."
         },
         {
           "pinId": "d01-p02",
           "contextLabel": "MEMO-01 · §2 Technical Footprint",
-          "text": "Under the proposed architecture, claimants and GPs upload identity scans, death certificates, and medical reports into Varnwick’s hosted ClaimFlow portal. Once a claim is adjudicated, Varnwick’s compiled daemon (vw-bacs-syncd) running inside our Leeds BACS payout staging VLAN pulls approved disbursement batches and fetches signed agent updates from sync.claimflow.varnwick.example."
+          "text": "Claimants and GPs would send identity scans, death certificates and medical reports through Varnwick’s portal. The connector, vw-bacs-syncd, runs inside our Bacs staging network in Leeds. It collects approved payment batches and fetches signed updates from sync.claimflow.varnwick.example."
         },
         {
           "pinId": "d01-p03",
           "contextLabel": "MEMO-01 · §3 Initial Pack & Budget",
-          "text": "Varnwick’s bid team uploaded their signed SAQ-2026, production security standard, topology schematic, UKAS ISO/IEC 27001:2022 certificate, org chart, Article 28 sub-processor schedule, and September vulnerability scan summary. You have fifteen half-shift slots across Monday to Friday to pull underlying telemetry, governance filings, and stakeholder interviews before submitting your recommendation: Approve, Approve with Conditions, or Reject."
+          "text": "The bid file includes the signed questionnaire (SAQ-2026), production standard, network plan, ISO 27001 certificate, organisation chart, Article 28 schedule and September scan. You have fifteen slots this week for interviews and further records. Tell the Committee what you could verify and what you recommend."
         }
       ]
     },
@@ -157,10 +157,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-02",
       "code": "SAQ-2026",
-      "title": "Third-Party Security & Data Protection Self-Assessment",
-      "subtitle": "Completed for Wrenbrook Pension Master Trust Onboarding",
+      "title": "Security and data protection questionnaire",
+      "subtitle": "ClaimFlow v4.8 · Wrenbrook Pension Master Trust",
       "categoryLabel": "QUESTIONNAIRE",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Alistair Kelloway (VP Commercial & Enterprise Bids)",
       "respondentOrg": "Varnwick Digital Systems Ltd",
       "attestationPin": {
@@ -176,7 +176,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r01-q",
             "contextLabel": "SAQ-2026 [GV-01] Question",
-            "text": "Does a current UKAS-accredited ISO/IEC 27001:2022 certificate cover the software engineering, build pipelines, and live cloud production operations of the proposed ClaimFlow SaaS platform?"
+            "text": "Does current UKAS-accredited ISO/IEC 27001:2022 certification cover ClaimFlow software engineering, build pipelines and live cloud operations?"
           },
           "answerPin": {
             "pinId": "d02-r01-a",
@@ -186,7 +186,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r01-c",
             "contextLabel": "SAQ-2026 [GV-01] Commentary",
-            "text": "Varnwick Digital Systems Ltd holds active UKAS-accredited ISO/IEC 27001:2022 certification issued by Blythegate Certification Ltd (Cert No. BLY-27001-2025-4419, valid through November 2028) providing end-to-end ISMS assurance for our ClaimFlow enterprise SaaS service."
+            "text": "Blythegate Certification Ltd issued our UKAS-accredited ISO/IEC 27001:2022 certificate BLY-27001-2025-4419, valid through November 2028. It covers information security management across the entire ClaimFlow service."
           }
         },
         {
@@ -196,7 +196,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r02-q",
             "contextLabel": "SAQ-2026 [GV-02] Question",
-            "text": "Is the supplier wholly UK-controlled, free of foreign corporate control covenants, and restricted strictly to UK-resident vetted staff for all privileged cloud administration?"
+            "text": "Is the company wholly UK-controlled and free of foreign control covenants? Is privileged cloud access restricted to vetted UK residents?"
           },
           "answerPin": {
             "pinId": "d02-r02-a",
@@ -206,7 +206,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r02-c",
             "contextLabel": "SAQ-2026 [GV-02] Commentary",
-            "text": "100% of issued ordinary voting shares are held by UK-domiciled founders. No non-UK entity exercises operational control or budget veto rights, and 100% of privileged production administrators are UK-resident employees cleared to BS7858."
+            "text": "UK-domiciled founders hold all ordinary voting shares. No overseas entity has operational control or a budget veto. All privileged production administrators are UK-resident employees vetted to BS 7858."
           }
         },
         {
@@ -256,7 +256,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r05-q",
             "contextLabel": "SAQ-2026 [DP-03] Question",
-            "text": "Are 100% of claim documents—including handwritten Special Category medical reports—processed and OCR-extracted exclusively within the UK without non-UK sub-processors?"
+            "text": "Are all claim documents, including handwritten special category medical reports, processed and read by OCR entirely in the UK, without overseas sub-processors?"
           },
           "answerPin": {
             "pinId": "d02-r05-a",
@@ -266,7 +266,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r05-c",
             "contextLabel": "SAQ-2026 [DP-03] Commentary",
-            "text": "All OCR text extraction and claim classification execute locally on ocr-triage-prod inside Tarnbrook uk-lon-1. Zero personal or medical data ever leaves the United Kingdom, and all sub-processors are declared on Schedule REG-07."
+            "text": "The ocr-triage-prod service in Tarnbrook uk-lon-1 extracts text and classifies claims. No personal or medical data leaves the UK. REG-07 lists all sub-processors."
           }
         },
         {
@@ -276,7 +276,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r06-q",
             "contextLabel": "SAQ-2026 [SD-04] Question",
-            "text": "Are all on-premise vw-bacs-syncd connector binaries cryptographically signed in isolated CI pipelines and signature-verified by client agents prior to installation?"
+            "text": "Are all vw-bacs-syncd binaries cryptographically signed in isolated build pipelines? Do client agents check the signature before installation?"
           },
           "answerPin": {
             "pinId": "d02-r06-a",
@@ -286,7 +286,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r06-c",
             "contextLabel": "SAQ-2026 [SD-04] Commentary",
-            "text": "Every release built on ci-runner-brs01 is signed using HSM-backed Cosign keys before promotion, and vw-bacs-syncd agents enforce mandatory signature verification before applying any auto-update."
+            "text": "Every release on ci-runner-brs01 is signed with HSM-backed Cosign keys before promotion. The connector verifies the signature before applying any automatic update."
           }
         },
         {
@@ -296,7 +296,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r07-q",
             "contextLabel": "SAQ-2026 [VM-05] Question",
-            "text": "Does automated scanning cover all internet-facing gateways and document-parsing workloads, including third-party libraries, and are they free of unresolved Critical or High vulnerabilities (CVSS >= 7.0) older than 14 days?"
+            "text": "Do automated scans cover every internet-facing gateway and document worker, including third-party libraries? Are all free of unresolved Critical or High issues (CVSS ≥ 7.0) older than 14 days?"
           },
           "answerPin": {
             "pinId": "d02-r07-a",
@@ -316,7 +316,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r08-q",
             "contextLabel": "SAQ-2026 [BC-06] Question",
-            "text": "Do you maintain an independent warm-standby UK recovery site proven via full failover testing within the past 6 months to meet a 2-hour RTO and 15-minute RPO?"
+            "text": "Do you have an independent UK warm standby? Has a full failover in the past six months met both recovery targets (2 hours for service, 15 minutes for data loss)?"
           },
           "answerPin": {
             "pinId": "d02-r08-a",
@@ -346,7 +346,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r09-c",
             "contextLabel": "SAQ-2026 [AC-07] Commentary",
-            "text": "Shared accounts are technically disabled across all interfaces. All support staff authenticate via named FIDO2 SSO identities and view redacted NINO/BACS tokens only, with bulk CSV export disabled."
+            "text": "Shared logins are disabled on every interface. Support agents sign in individually with FIDO2 keys and single sign-on. National Insurance numbers and Bacs details are masked. Bulk CSV export is disabled."
           }
         },
         {
@@ -366,7 +366,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r10-c",
             "contextLabel": "SAQ-2026 [LG-08] Commentary",
-            "text": "100% of bastion, IAM, database, and support-console events stream continuously via siem-forwarder-lon01 into immutable WORM-locked UK log storage retained for 365 days."
+            "text": "All bastion, identity, database and support console events stream via siem-forwarder-lon01 to UK storage. Records are locked against alteration (WORM) for 365 days."
           }
         }
       ]
@@ -469,8 +469,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "diagram",
       "id": "doc-04",
       "code": "ARCH-04",
-      "title": "ClaimFlow v4.8 Production & Standby Network Topology (Rev 3.1)",
-      "subtitle": "Tarnbrook Sovereign Cloud Logical Schematic",
+      "title": "ClaimFlow v4.8 network plan",
+      "subtitle": "Tarnbrook Cloud · Production and standby sites · Rev 3.1",
       "categoryLabel": "NETWORK DIAGRAM",
       "date": "14 Sep 2026",
       "author": "R. Pendlebury (Principal Platform Architect)",
@@ -793,10 +793,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "orgchart",
       "id": "doc-06",
       "code": "ORG-06",
-      "title": "Varnwick Digital Systems — Governance & Site Operating Structure",
+      "title": "Varnwick Digital Systems — organisation chart",
       "subtitle": "Headcount, Site Split & Reporting Lines (Q4 2026)",
       "categoryLabel": "ORG CHART",
-      "date": "01 Oct 2026",
+      "date": "1 Oct 2026",
       "author": "Imogen Hatherley (Company Secretary)",
       "entityHeaderPin": {
         "pinId": "d06-hdr",
@@ -990,8 +990,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "brief",
       "id": "doc-08",
       "code": "MEMO-08",
-      "title": "DPIA Legal Thresholds & Trustee Procurement Checklist",
-      "subtitle": "Wrenbrook Legal & Data Protection Counsel Advisory Note",
+      "title": "Trustee procurement checks",
+      "subtitle": "Legal advice on the data protection impact assessment (DPIA)",
       "categoryLabel": "LEGAL & DPIA NOTE",
       "date": "12 Oct 2026",
       "author": "Devika Ellershaw (DPO & Senior Legal Counsel)",
@@ -1019,7 +1019,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d08-m03",
             "contextLabel": "MEMO-08 · Commercial Admin Status",
-            "text": "Routine checks PASSED: Modern Slavery Act statement, £10m Cyber & PI insurance certificates (valid to Sep 2027), and ICO fee registration verified by Procurement"
+            "text": "Procurement verified the Modern Slavery Act statement, ICO fee registration and £10m cyber and professional indemnity cover (valid to September 2027)."
           }
         }
       ],
@@ -1027,17 +1027,17 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d08-p01",
           "contextLabel": "MEMO-08 · §1 Special Category & International Transfer Red Line",
-          "text": "Because ill-health early retirement claims contain GP and occupational physician diagnostic reports (UK GDPR Article 9 Special Category data), our Trustee Trust Deed strictly prohibits onboarding any processor that transmits unredacted claim files outside the UK without prior written Trustee Board approval, an executed UK International Data Transfer Agreement (IDTA), and a Transfer Risk Assessment."
+          "text": "An ill-health file includes reports from GPs and occupational physicians. These are special category data under Article 9 of the UK GDPR. Under our trust deed we cannot appoint a processor that sends unredacted files abroad without written Board approval, a signed UK International Data Transfer Agreement (IDTA) and a transfer risk assessment."
         },
         {
           "pinId": "d08-p02",
           "contextLabel": "MEMO-08 · §2 Foreign Compulsion & Step-In Governance",
-          "text": "Following this summer’s regulatory guidance on third-party concentration and FOCI exposure, please verify not merely ordinary share ownership on paper, but also any venture-debt debentures, investor step-in covenants, or offshore shared-service root accounts that could subject UK member records to non-UK administrative control."
+          "text": "Please check who can exercise control over member records from abroad. The ordinary share register will only take you so far. I also need you to check the terms of any secured borrowing, investors’ rights to step in and any administrator accounts held by overseas service teams."
         },
         {
           "pinId": "d08-p03",
           "contextLabel": "MEMO-08 · §3 Routine Commercial Boilerplate Note",
-          "text": "No action is required from GRC on Varnwick’s employers’ liability insurance, ICO fee renewal, or Modern Slavery Act statement; my paralegal verified those filings this morning. Varnwick has also signed our standard contract schedules without changes. They bind every supplier: any recovery test more than six months old is repeated before go-live, any component that a scanner cannot read is reviewed by hand each quarter, and certificates are extended to every site we rely on within twelve months. If a schedule is missed, we may walk away without a fee."
+          "text": "My paralegal checked employers’ liability cover, the ICO renewal and the slavery statement. Varnwick signed our standard schedules unamended. All suppliers must repeat recovery tests over six months old before go-live. Components the scanner cannot read get a quarterly manual review. Certification must cover every site we rely on within twelve months. A missed schedule lets us leave without a fee."
         }
       ]
     },
@@ -1045,15 +1045,15 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-09",
       "code": "REG-09",
-      "title": "Monthly Automated Vulnerability & Perimeter Scan Summary",
-      "subtitle": "Varnwick SecOps Executive Compliance Extract — September / October 2026",
+      "title": "September vulnerability scan",
+      "subtitle": "Security Operations · Monthly summary for clients",
       "categoryLabel": "VULNERABILITY SUMMARY",
-      "date": "02 Oct 2026",
+      "date": "2 Oct 2026",
       "author": "Brynley Ashworth (SecOps & Compliance Analyst)",
       "headerNotePin": {
         "pinId": "d09-hdr",
         "contextLabel": "REG-09 · Scanner Profile Header",
-        "text": "Engine: OpenVAS / Trivy Enterprise v0.56 · Profile: vw-prod-nvd-v4 (Run: 30 Sep 2026 23:00 UTC). Tuning Note: Internal suffixed build packages (*-vw) are suppressed from automated NVD CPE matching pending manual quarterly SBOM review."
+        "text": "OpenVAS / Trivy Enterprise v0.56 · 30 Sep 2026, 23:00 UTC · Profile vw-prod-nvd-v4. Automatic matching against the National Vulnerability Database excludes packages ending in -vw. These go to quarterly manual review."
       },
       "columns": [
         "ASSET / TARGET",
@@ -1219,7 +1219,7 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-10",
       "code": "REG-10",
-      "title": "Companies House Mortgage, Charge & Governance Filing Extract",
+      "title": "Companies House — charges and filings",
       "subtitle": "Registry Search — Varnwick Digital Systems Ltd (Company No. 19294038)",
       "categoryLabel": "CORPORATE REGISTRY",
       "date": "12 Oct 2026",
@@ -1367,8 +1367,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "log",
       "id": "doc-11",
       "code": "LOG-11",
-      "title": "London uk-lon-1 Outbound NAT & Ingress Gateway Telemetry (7-Day Extract)",
-      "subtitle": "Flow & Proxy Event Export from egress-nat-lon01 & bacs-sync-gw01",
+      "title": "London gateway traffic · 7-day extract",
+      "subtitle": "uk-lon-1 · Flow and proxy events from egress-nat-lon01 and bacs-sync-gw01",
       "categoryLabel": "NETWORK & API LOGS",
       "date": "12 Oct 2026",
       "author": "Exported by R. Pendlebury (Tarnbrook Flow Collector)",
@@ -1451,8 +1451,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "log",
       "id": "doc-12",
       "code": "LOG-12",
-      "title": "Bastion, Cloud IAM & Support Console Audit Log Extract",
-      "subtitle": "Privileged Session, KMS Quorum & Log Daemon Events (uk-lon-1)",
+      "title": "Bastion, cloud access and helpdesk logs",
+      "subtitle": "uk-lon-1 · Privileged sessions, key rotation and log forwarding",
       "categoryLabel": "IAM & AUDIT LOGS",
       "date": "12 Oct 2026",
       "author": "Exported by B. Ashworth (Central Audit Index)",
@@ -1546,8 +1546,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "notes",
       "id": "doc-13",
       "code": "NOTES-13",
-      "title": "Regional Failover Exercise Review (uk-lon-1 → uk-man-2)",
-      "subtitle": "Internal Bristol SRE Engineering Review — Exercise Date 26 March 2026",
+      "title": "London to Manchester recovery exercise",
+      "subtitle": "Bristol engineering review · 26 March 2026 · uk-lon-1 to uk-man-2",
       "categoryLabel": "DR POST-MORTEM",
       "date": "27 Mar 2026",
       "author": "Rohan Pendlebury (Principal Platform Architect)",
@@ -1616,8 +1616,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "policy",
       "id": "doc-14",
       "code": "POL-14",
-      "title": "ISMS Statement of Applicability (v3.1) & Scope Boundary Annex",
-      "subtitle": "Controlled Governance Annex Referenced by Certificate BLY-27001-2025-4419",
+      "title": "Statement of Applicability v3.1 and scope annex",
+      "subtitle": "ISO 27001 · Certificate BLY-27001-2025-4419",
       "categoryLabel": "SOA & ISMS SCOPE",
       "date": "24 Oct 2025",
       "author": "Imogen Hatherley (Head of Governance, Legal & CoSec)",
@@ -1687,7 +1687,7 @@ export const REAL_CASE: CaseDefinition = {
       "title": "RE: Handwriting Trial TR-412 — Bractonparse",
       "subtitle": "Exported Internal Thread (Bristol Engineering / Legal / Commercial)",
       "categoryLabel": "EMAIL THREAD",
-      "date": "02 Oct 2026",
+      "date": "2 Oct 2026",
       "author": "Elowen Stannard / Imogen Hatherley / Alistair Kelloway",
       "messages": [
         {
@@ -1695,12 +1695,12 @@ export const REAL_CASE: CaseDefinition = {
           "from": "Elowen Stannard <e.stannard@varnwick.example>",
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "cc": "Alistair Kelloway <a.kelloway@varnwick.example>",
-          "sentAt": "01 Oct 2026, 16:12 BST",
+          "sentAt": "1 Oct 2026, 16:12 BST",
           "subject": "Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m01-h",
             "contextLabel": "MAIL-15 · Msg 01 Header",
-            "text": "From Elowen Stannard to Imogen Hatherley, Cc Alistair Kelloway (01 Oct 2026 16:12 BST)"
+            "text": "From Elowen Stannard to Imogen Hatherley, Cc Alistair Kelloway (1 Oct 2026 16:12 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1725,12 +1725,12 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m15-02",
           "from": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "to": "Elowen Stannard <e.stannard@varnwick.example>; Alistair Kelloway <a.kelloway@varnwick.example>",
-          "sentAt": "02 Oct 2026, 09:28 BST",
+          "sentAt": "2 Oct 2026, 09:28 BST",
           "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m02-h",
             "contextLabel": "MAIL-15 · Msg 02 Header",
-            "text": "From Imogen Hatherley to Elowen Stannard & Alistair Kelloway (02 Oct 2026 09:28 BST)"
+            "text": "From Imogen Hatherley to Elowen Stannard & Alistair Kelloway (2 Oct 2026 09:28 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1745,12 +1745,12 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m15-03",
           "from": "Alistair Kelloway <a.kelloway@varnwick.example>",
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>; Elowen Stannard <e.stannard@varnwick.example>",
-          "sentAt": "02 Oct 2026, 10:05 BST",
+          "sentAt": "2 Oct 2026, 10:05 BST",
           "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m03-h",
             "contextLabel": "MAIL-15 · Msg 03 Header",
-            "text": "From Alistair Kelloway to Imogen Hatherley & Elowen Stannard (02 Oct 2026 10:05 BST)"
+            "text": "From Alistair Kelloway to Imogen Hatherley & Elowen Stannard (2 Oct 2026 10:05 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1900,10 +1900,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-18",
       "code": "REG-18",
-      "title": "ClaimFlow v4.8 Software Bill of Materials (SBOM) & Provenance Register",
-      "subtitle": "CycloneDX Component & Release Integrity Inventory — October 2026",
+      "title": "ClaimFlow v4.8 software bill of materials (SBOM)",
+      "subtitle": "CycloneDX · Component origins and release checks · October 2026",
       "categoryLabel": "SBOM & PROVENANCE",
-      "date": "06 Oct 2026",
+      "date": "6 Oct 2026",
       "author": "Elowen Stannard (Release Engineering)",
       "headerNotePin": {
         "pinId": "d18-hdr",
@@ -1912,7 +1912,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       "columns": [
         "COMP ID",
-        "ARTIFACT / LIBRARY",
+        "ARTEFACT / LIBRARY",
         "DEPLOYED IN",
         "VERSION & LINEAGE",
         "PROVENANCE & CVE STATUS"
@@ -2104,38 +2104,38 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "email",
       "id": "doc-19",
       "code": "MAIL-19",
-      "title": "Cragmoor CREST Penetration Test Closeout & Internal CVE Triage",
-      "subtitle": "External Tester Sign-Off & SecOps Follow-Up Thread",
+      "title": "Cragmoor test report and follow-up",
+      "subtitle": "External gateway and tenant isolation tests · October 2026",
       "categoryLabel": "EMAIL THREAD",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Darius Oakhurst (Cragmoor) / Brynley Ashworth (Varnwick)",
       "messages": [
         {
           "messageId": "m19-01",
           "from": "Darius Oakhurst <d.oakhurst@cragmoor-sec.example>",
           "to": "Brynley Ashworth <b.ashworth@varnwick.example>; Rohan Pendlebury <r.pendlebury@varnwick.example>",
-          "sentAt": "09 Oct 2026, 11:20 BST",
-          "subject": "Closeout Summary — Varnwick External Ingress & Tenant RLS Test (ROE-CRG-2026-108)",
+          "sentAt": "9 Oct 2026, 11:20 BST",
+          "subject": "Gateway and tenant tests · ROE-CRG-2026-108",
           "headerPin": {
             "pinId": "d19-m01-h",
             "contextLabel": "MAIL-19 · Msg 01 Header",
-            "text": "From Darius Oakhurst (Cragmoor Security Testing Ltd) to B. Ashworth & R. Pendlebury (09 Oct 2026 11:20)"
+            "text": "From Darius Oakhurst (Cragmoor Security Testing Ltd) to B. Ashworth & R. Pendlebury (9 Oct 2026 11:20)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-m01-p01",
               "contextLabel": "MAIL-19 · Msg 01 ¶01",
-              "text": "Hi Brynley, Rohan — confirming completion of our two-day black-box ingress assessment from our dedicated Cheltenham scanner rig (203.0.113.44). All 340 malformed, expired, and replayed mTLS client-certificate attempts against bacs-sync-gw01 (198.51.100.18) were cleanly rejected at TLS handshake."
+              "text": "Hi Brynley and Rohan, we’ve finished the two days of black-box testing from Cheltenham (203.0.113.44). The Bacs gateway bacs-sync-gw01 (198.51.100.18) rejected all 340 attempts with malformed, expired or replayed client certificates at the TLS handshake."
             },
             {
               "pinId": "d19-m01-p02",
               "contextLabel": "MAIL-19 · Msg 01 ¶02",
-              "text": "Across our two seeded test pension tenants on claimflow-api-prod, all 140 horizontal privilege-escalation, JWT tampering, and SQL Row-Level Security bypass checks passed with zero cross-tenant bleed."
+              "text": "On claimflow-api-prod we ran 140 checks across the two test pension schemes. We tried switching users’ privileges, altering tokens (JWTs) and bypassing SQL row-level security. Neither scheme could read the other’s records."
             },
             {
               "pinId": "d19-m01-p03",
               "contextLabel": "MAIL-19 · Msg 01 ¶03",
-              "text": "Finally, we verified legacy hostname portal-v3-retired.varnwick.example returns NXDOMAIN across public resolvers with no reachable IP listener behind the expired May 2026 CT-log certificate. Scope note: per ROE-CRG-2026-108, white-box dependency review and parser fuzzing of back-end document workers were excluded from this two-day engagement."
+              "text": "Public DNS returns NXDOMAIN for portal-v3-retired.varnwick.example. We found no live endpoint for the certificate that expired in May. Under ROE-CRG-2026-108 the two days excluded white-box dependency review and parser fuzzing on the document workers."
             }
           ],
           "signature": "Darius Oakhurst · Principal CREST Consultant · Cragmoor Security Testing Ltd"
@@ -2144,23 +2144,23 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m19-02",
           "from": "Brynley Ashworth <b.ashworth@varnwick.example>",
           "to": "Elowen Stannard <e.stannard@varnwick.example>; Rohan Pendlebury <r.pendlebury@varnwick.example>",
-          "sentAt": "09 Oct 2026, 12:04 BST",
-          "subject": "FW: Closeout Summary — Varnwick External Ingress & Tenant RLS Test (ROE-CRG-2026-108)",
+          "sentAt": "9 Oct 2026, 12:04 BST",
+          "subject": "FW: Gateway and tenant tests · ROE-CRG-2026-108",
           "headerPin": {
             "pinId": "d19-m02-h",
             "contextLabel": "MAIL-19 · Msg 02 Header",
-            "text": "From Brynley Ashworth to Elowen Stannard & Rohan Pendlebury (09 Oct 2026 12:04)"
+            "text": "From Brynley Ashworth to Elowen Stannard & Rohan Pendlebury (9 Oct 2026 12:04)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-m02-p01",
               "contextLabel": "MAIL-19 · Msg 02 ¶01",
-              "text": "Good news on the mTLS edge and RLS checks—we can close off the 203.0.113.44 gateway alerts from Thursday’s test run. Note Darius’s final line on scoping, though."
+              "text": "Elowen, Rohan, I’ll close Thursday’s alerts for 203.0.113.44. The gateway and tenant checks passed."
             },
             {
               "pinId": "d19-m02-p02",
               "contextLabel": "MAIL-19 · Msg 02 ¶02",
-              "text": "With PDF parser fuzzing and white-box dependency review kept outside Cragmoor’s two-day scope, nobody outside has looked at our own C++ PDF library inside ocr-triage-prod (ticket SEC-419). We fixed the June flaw in it by hand. Our standard monthly scan profile skips internal branches, so I’ve put the next hand review of all three in the diary for 28 October."
+              "text": "I’m leaving SEC-419 in the diary for 28 October. Cragmoor haven’t examined the C++ PDF library in ocr-triage-prod. We put the June fix in ourselves. The monthly scan skips our own branches, so all three are due for a manual review."
             }
           ],
           "signature": "Brynley Ashworth · Security Operations & Compliance Analyst"
@@ -2171,8 +2171,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-20",
       "code": "REG-20",
-      "title": "Q3 2026 Internal IAM Entitlement & SIEM Log Health Inventory",
-      "subtitle": "Varnwick SecOps Quarterly Operations Reconciliation",
+      "title": "Access rights and audit logs · Q3 2026",
+      "subtitle": "Security Operations · Quarterly reconciliation",
       "categoryLabel": "IAM & SIEM AUDIT",
       "date": "29 Sep 2026",
       "author": "Brynley Ashworth (SecOps & Compliance Analyst)",
@@ -2315,33 +2315,33 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "email",
       "id": "doc-21",
       "code": "MAIL-21",
-      "title": "RE: Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
-      "subtitle": "Wrenbrook PMO & Varnwick Implementation Coordination Thread",
+      "title": "Leeds test run and steering group visit",
+      "subtitle": "Wrenbrook and Varnwick · Implementation correspondence",
       "categoryLabel": "EMAIL THREAD",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Yasmin Darvill / Crispin Hathersage",
       "messages": [
         {
           "messageId": "m21-01",
           "from": "Yasmin Darvill <y.darvill@varnwick.example>",
           "to": "Crispin Hathersage <c.hathersage@wrenbrook-pensions.example>",
-          "sentAt": "09 Oct 2026, 08:45 BST",
-          "subject": "Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
+          "sentAt": "9 Oct 2026, 08:45 BST",
+          "subject": "Leeds next week · overnight run",
           "headerPin": {
             "pinId": "d21-m01-h",
             "contextLabel": "MAIL-21 · Msg 01 Header",
-            "text": "From Yasmin Darvill (Varnwick Implementation Lead) to Crispin Hathersage (09 Oct 2026 08:45)"
+            "text": "From Yasmin Darvill (Varnwick Implementation Lead) to Crispin Hathersage (9 Oct 2026 08:45)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d21-m01-p01",
               "contextLabel": "MAIL-21 · Msg 01 ¶01",
-              "text": "Morning Crispin — quick operational check before next week’s steering meeting in Leeds. Please let reception know I’m gluten-free for the sandwich platter, and remind me if visitor parking at Aire Quay still needs a registration plate 24 hours ahead (mine is BD24 VNW)."
+              "text": "Morning Crispin, does Aire Quay still need a day’s notice for the car park? BD24 VNW if so. Could you put me down for gluten-free sandwiches at the steering group?"
             },
             {
               "pinId": "d21-m01-p02",
               "contextLabel": "MAIL-21 · Msg 01 ¶02",
-              "text": "On the technical side: your Leeds UAT test runner (192.0.2.88) completed its scheduled 02:14 UTC throughput pull of BATCH_BACS_DUMP_50K.csv (all 50,000 Faker-generated synthetic records with dummy ZZ9999 NI prefixes) from the isolated uat-sandbox tenant in 11.4 seconds, with zero schema errors."
+              "text": "Your Leeds test server (192.0.2.88) collected BATCH_BACS_DUMP_50K.csv from uat-sandbox at 02:14 UTC. All 50,000 rows in 11.4 seconds. No schema errors. Same Faker data as last night, NI numbers starting ZZ9999."
             }
           ],
           "signature": "Yasmin Darvill · Customer Implementation & Support Lead · Birmingham HQ"
@@ -2350,18 +2350,18 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m21-02",
           "from": "Crispin Hathersage <c.hathersage@wrenbrook-pensions.example>",
           "to": "Yasmin Darvill <y.darvill@varnwick.example>",
-          "sentAt": "09 Oct 2026, 09:12 BST",
-          "subject": "RE: Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
+          "sentAt": "9 Oct 2026, 09:12 BST",
+          "subject": "RE: Leeds next week · overnight run",
           "headerPin": {
             "pinId": "d21-m02-h",
             "contextLabel": "MAIL-21 · Msg 02 Header",
-            "text": "From Crispin Hathersage to Yasmin Darvill (09 Oct 2026 09:12)"
+            "text": "From Crispin Hathersage to Yasmin Darvill (9 Oct 2026 09:12)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d21-m02-p01",
               "contextLabel": "MAIL-21 · Msg 02 ¶01",
-              "text": "Brilliant news on the 50k synthetic nightly job—our ledger integration team confirmed 192.0.2.88 ingested the dummy ZZ9999 file cleanly into our isolated UAT staging harness. Bay 14 is booked for your car and gluten-free lunch is sorted. Now we just need Operational Risk sign-off by Friday afternoon so we can start real migration prep for 23 November!"
+              "text": "Ledger team have checked the other end. The ZZ9999 file landed cleanly in test on 192.0.2.88. If Risk signs off next Friday we can start getting the real files ready for 23 November. You’re in bay 14. Reception will put your name on the gluten-free lunch."
             }
           ],
           "signature": "Crispin Hathersage · Pension Operations Transformation Director · Wrenbrook"
@@ -2892,97 +2892,97 @@ export const REAL_CASE: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-10",
-      "title": "Companies House Charges & Governance Extract (Co. 19294038)",
+      "title": "Companies House filings (19294038)",
       "providerName": "Wrenbrook Legal Registry Desk",
-      "description": "Full mortgage, debenture charge, confirmation statement, and covenant filings for Varnwick Digital Systems Ltd.",
+      "description": "Charges, loan covenants and confirmation statements for Varnwick Digital Systems Ltd.",
       "slotCost": 1
     },
     {
       "id": "req-02",
       "documentId": "doc-11",
-      "title": "7-Day uk-lon-1 Outbound NAT & Ingress Gateway Telemetry",
+      "title": "London gateway traffic · 7 days",
       "providerName": "Varnwick Platform Ops",
-      "description": "NetFlow and HTTPS proxy logs for bacs-sync-gw01 (198.51.100.18) and egress-nat-lon01 (198.51.100.29).",
+      "description": "Flow and proxy logs for bacs-sync-gw01 (198.51.100.18) and egress-nat-lon01 (198.51.100.29).",
       "slotCost": 2
     },
     {
       "id": "req-03",
       "documentId": "doc-12",
-      "title": "Bastion, Cloud IAM & Support Console Audit Log Extract",
+      "title": "Bastion, cloud access and helpdesk logs",
       "providerName": "Varnwick SecOps",
-      "description": "Raw authentication, role, HSM rotation, and data-export events from uk-lon-1 production.",
+      "description": "Logins, roles, key rotations and data exports in the London production region (uk-lon-1).",
       "slotCost": 2
     },
     {
       "id": "req-04",
       "documentId": "doc-13",
-      "title": "Manchester (uk-man-2) DR Failover Exercise Review",
+      "title": "Manchester recovery exercise",
       "providerName": "Varnwick Platform Ops",
-      "description": "Engineering review minutes and timings from the latest London-to-Manchester regional failover test.",
+      "description": "Minutes and timings from the latest test of switching the service from London to Manchester (uk-man-2).",
       "slotCost": 1
     },
     {
       "id": "req-05",
       "documentId": "doc-14",
-      "title": "ISO 27001 Statement of Applicability (v3.1) & Scope Boundary Annex",
+      "title": "ISO 27001 scope and Statement of Applicability",
       "providerName": "Varnwick Governance & Legal",
-      "description": "Controlled SoA v3.1 document defining physical sites, cloud boundaries, and exclusions behind Cert BLY-27001-2025-4419.",
+      "description": "Sites, cloud services and exclusions in v3.1 of the annex to certificate BLY-27001-2025-4419.",
       "slotCost": 1
     },
     {
       "id": "req-06",
       "documentId": "doc-15",
-      "title": "Internal Legal & Engineering Correspondence on OCR Triage",
+      "title": "Handwriting recognition correspondence",
       "providerName": "Varnwick Acting DPO Disclosure",
-      "description": "Pre-bid correspondence regarding handwritten medical scan extraction accuracy, third-party APIs, and UK GDPR transfer terms.",
+      "description": "Legal and Engineering discuss reading medical scans, external services and terms for transferring data abroad.",
       "slotCost": 2
     },
     {
       "id": "req-07",
       "documentId": "doc-16",
-      "title": "September Infrastructure, Budget & Board Observer Minutes",
+      "title": "September committee minutes",
       "providerName": "Varnwick Company Secretary",
-      "description": "Governance committee minutes covering FY2026 cloud infrastructure spending, the exercise calendar and questions from the investor observer.",
+      "description": "Cloud spending, the exercise calendar and questions from the investor observer.",
       "slotCost": 2
     },
     {
       "id": "req-08",
       "documentId": "doc-17",
-      "title": "Bristol CI/CD Runner & vw-bacs-syncd Release Pipeline Logs",
+      "title": "Bristol release log for vw-bacs-syncd",
       "providerName": "Varnwick Release Engineering",
-      "description": "Buildkite and artifact promotion logs from ci-runner-brs01 (172.24.8.15) for recent vw-bacs-syncd production versions.",
+      "description": "Buildkite jobs and releases from ci-runner-brs01 (172.24.8.15).",
       "slotCost": 1
     },
     {
       "id": "req-09",
       "documentId": "doc-18",
-      "title": "ClaimFlow v4.8 CycloneDX SBOM & Binary Provenance Register",
+      "title": "ClaimFlow v4.8 software bill of materials",
       "providerName": "Varnwick Release Engineering",
-      "description": "Full component lineage, fork versions, CVE patch status, and signature verification table for ClaimFlow and vw-bacs-syncd.",
+      "description": "Component origins, local versions, patches and signature checks for ClaimFlow and vw-bacs-syncd (CycloneDX).",
       "slotCost": 2
     },
     {
       "id": "req-10",
       "documentId": "doc-19",
-      "title": "Cragmoor CREST Pen-Test Closeout & SecOps Triage Thread",
+      "title": "Cragmoor test report and follow-up",
       "providerName": "Varnwick SecOps",
-      "description": "Independent tester sign-off memo (ROE-CRG-2026-108) and internal SecOps follow-up on out-of-scope components.",
+      "description": "The testers’ sign-off (ROE-CRG-2026-108) and internal correspondence on the limits of the work.",
       "slotCost": 2
     },
     {
       "id": "req-11",
       "documentId": "doc-20",
-      "title": "Q3 2026 Internal IAM Entitlement & SIEM Health Audit Tracker",
+      "title": "Quarterly access and logging review",
       "providerName": "Varnwick SecOps",
-      "description": "Quarterly internal operations inventory covering production accounts, masking flags, and log forwarding status.",
+      "description": "Production accounts, masking settings and log forwarding in Q3 2026.",
       "slotCost": 1
     },
     {
       "id": "req-12",
       "documentId": "doc-21",
-      "title": "Wrenbrook PMO UAT Sandbox Seeding & Steering Logistics Thread",
+      "title": "Leeds test runs and steering group visit",
       "providerName": "Wrenbrook Programme PMO",
-      "description": "Implementation emails covering Leeds UAT nightly batch runs (192.0.2.88) and steering committee arrangements.",
+      "description": "Arrangements for the visit and the nightly acceptance tests at 192.0.2.88.",
       "slotCost": 1
     },
     {
@@ -3023,20 +3023,20 @@ export const REAL_CASE: CaseDefinition = {
       "look": { "skin": 1, "hair": "side", "tone": "grey", "top": "suit", "colour": "navy", "lines": true },
       "slotCost": 1,
       "bio": "Signed SAQ-2026 on Varnwick’s behalf. Leads commercial growth and enterprise pension bids from St Paul’s Square.",
-      "openingLine": "Delighted to get you anything you need before Friday’s committee. We built ClaimFlow around UK pension trustees—fire away.",
-      "defaultPinReaction": "That reflects our standard enterprise operating model. Happy to add clarifying wording in the contract schedules if Legal wants belt and braces.",
+      "openingLine": "I’ve kept Friday afternoon clear for your committee. If you need anything in writing before then, it can go out over my signature.",
+      "defaultPinReaction": "I’d have to take that away. If it’s a matter of wording I can get Legal to look at the schedule.",
       "questions": [
         {
           "id": "p01-q01",
-          "prompt": "Did Bristol engineering and Legal sign off every YES answer in SAQ-2026 before you attested it?",
+          "prompt": "Did Bristol and Legal check every answer before you signed SAQ-2026?",
           "response": "We run from an approved bid-response library so sales doesn’t bottleneck engineering every week. I had two answers read over by Bristol and ticked the rest from the library. If a date or a detail has moved on since, tell me and I will correct it in writing.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Alistair Kelloway on SAQ-2026 Sign-Off"
         },
         {
           "id": "p01-q02",
-          "prompt": "Does Certificate BLY-27001-2025-4419 actually audit the Bristol software team or the live ClaimFlow cloud?",
-          "response": "Blythegate certified Varnwick Digital Systems Ltd as a UK legal entity out of our Birmingham headquarters. Extending site sampling down to Bristol is purely a routine surveillance formality.",
+          "prompt": "Did Blythegate audit the Bristol team and the live service for BLY-27001-2025-4419?",
+          "response": "It’s Varnwick Digital Systems Ltd on the certificate. That’s the company you’d be contracting with. They came to us here in Birmingham. Taking in Bristol on a later visit is a formality.",
           "responsePinId": "p01-q02-pin",
           "responseContextLabel": "INT · Alistair Kelloway on ISO 27001 Scope"
         },
@@ -3089,7 +3089,7 @@ export const REAL_CASE: CaseDefinition = {
             "d14-rn01",
             "d14-s01-c01"
           ],
-          "reaction": "Every growing SaaS vendor certifies HQ governance first and rolls R&D hubs into later cycles. Our Bristol engineers still follow the same company policies.",
+          "reaction": "We started with head office. That gets you through the first round of tenders while the other sites wait their turn. Bristol works to exactly the same policies.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Alistair Kelloway shown ISO Scope",
           "early": {
@@ -3122,14 +3122,14 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Birmingham HQ, UK",
       "look": { "skin": 1, "hair": "bob", "tone": "auburn", "top": "blazer", "colour": "black", "specs": "square", "extra": "pearls" },
       "slotCost": 2,
-      "bio": "Solicitor serving simultaneously as Company Secretary, Head of Legal, and acting DPO since March 2026.",
-      "openingLine": "I’ll answer strictly from our executed filings and statutory registers—I have no interest in stretching representations that could come back on me personally as DPO.",
+      "bio": "Company Secretary and Head of Legal. Has also covered the data protection officer’s post since March 2026.",
+      "openingLine": "I keep the signed copies in here. The drafts live in a different cupboard. It saves quite a lot of correspondence.",
       "defaultPinReaction": "I have nothing to add on that item. The document will have to speak for itself.",
       "questions": [
         {
           "id": "p02-q01",
-          "prompt": "What exact activities and locations are covered by your ISO/IEC 27001:2022 certificate?",
-          "response": "Strictly corporate IT, HR, finance, and first-line telephone call-logging here at St Paul’s Square in Birmingham. Both the Bristol engineering hub and Tarnbrook live cloud tenants were explicitly excluded in Statement of Applicability v3.1 so we could obtain an initial certificate in time for winter tenders.",
+          "prompt": "What does your ISO 27001 certificate cover?",
+          "response": "Corporate IT, HR, finance and first-line call logging here at St Paul’s Square. We excluded the Bristol engineers and the live Tarnbrook service in version 3.1 of the Statement of Applicability. That gave us time to get the certificate for the winter tenders.",
           "responsePinId": "p02-q01-pin",
           "responseContextLabel": "INT · Imogen Hatherley on ISO 27001 Scope Boundary"
         },
@@ -3160,7 +3160,7 @@ export const REAL_CASE: CaseDefinition = {
             "d14-s02-c02",
             "d14-s01-c01"
           ],
-          "reaction": "Alistair did not show me SAQ-2026 [GV-01] before signing. Claiming BLY-27001-2025-4419 covers ClaimFlow software engineering or cloud hosting directly contradicts Section 2 of our own Statement of Applicability.",
+          "reaction": "I didn’t see GV-01 before Mr Kelloway signed it. Put it alongside section 2 of our Statement of Applicability. We expressly excluded both the engineers and the hosting he says are covered.",
           "reactionPinId": "p02-r01-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown ISO 27001 SAQ / Cert Pin"
         },
@@ -3181,7 +3181,7 @@ export const REAL_CASE: CaseDefinition = {
             "d15-m02-p01",
             "d02-r05-a"
           ],
-          "reaction": "I know those entries. The scope field says synthetic, and I checked the file myself. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
+          "reaction": "I checked the trial file myself. We marked the scope as synthetic. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
           "reactionPinId": "p02-r03-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Bractonparse Transfer Pin"
         }
@@ -3195,28 +3195,28 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Bristol Hub, UK",
       "look": { "skin": 4, "hair": "short", "tone": "black", "top": "jumper", "colour": "green", "specs": "round" },
       "slotCost": 2,
-      "bio": "Designed Varnwick’s Tarnbrook Cloud topology, HSM key hierarchy, and DR runbooks out of Bristol.",
-      "openingLine": "I’ve got half an hour before a kernel maintenance window. Ask me about the actual plumbing—I don’t do sales gloss.",
-      "defaultPinReaction": "I’ve nothing to add on that one. Ask me about the plumbing and I’ll give you a straight answer.",
+      "bio": "Designed the Tarnbrook network, its key stores and the procedures for recovering ClaimFlow in Manchester.",
+      "openingLine": "I’ve got half an hour before we patch the kernel. Have you got the network drawing handy? I can take you round it from here.",
+      "defaultPinReaction": "That’s outside my bit of the system. I’d be guessing.",
       "questions": [
         {
           "id": "p03-q01",
-          "prompt": "Can Manchester (uk-man-2) genuinely recover ClaimFlow within 2 hours if London (uk-lon-1) goes offline?",
+          "prompt": "If London goes down, can Manchester take over within two hours?",
           "response": "Yes. When we did it for real we were back in one hour 46. Manchester has its own warm nodes, and its own HSM partition, so it can open the keys without London. It was a cold morning and I had promised everyone bacon rolls. I’m itching to do it again, but Tarnbrook has the floor up in Manchester until November.",
           "responsePinId": "p03-q01-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on Manchester DR & HSM Quorum"
         },
         {
           "id": "p03-q02",
-          "prompt": "Who holds administrative privileges on adm-bastion-lon01 and the uk-lon-1 production cluster outside your Bristol team?",
+          "prompt": "Who outside Bristol can administer adm-bastion-lon01 or the London production cluster?",
           "response": "Nobody. Eleven of us in Bristol, each with a hardware key. The lender’s man can open the board papers folder, and that box can’t even see the production network.",
           "responsePinId": "p03-q02-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on Ostervik Access"
         },
         {
           "id": "p03-q03",
-          "prompt": "How are tenant encryption keys managed inside your primary London uk-lon-1 vault?",
-          "response": "That part I’m genuinely proud of. Primary storage uses dedicated per-tenant AES-256-GCM envelope keys anchored in a FIPS 140-3 Level 3 HSM cluster in Docklands (hsm-kms-lon01), rotating every 90 days under 2-of-3 UK custodian quorum.",
+          "prompt": "How do you look after each scheme’s keys in London?",
+          "response": "A separate set of envelope keys per scheme. AES-256-GCM, with the root in our Docklands hardware security modules, hsm-kms-lon01. They’re rated FIPS 140-3 Level 3. Every ninety days we rotate the wrapping keys. There are three UK custodians and it takes two of them to do it.",
           "responsePinId": "p03-q03-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on London FIPS 140-3 HSM"
         }
@@ -3256,13 +3256,13 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Bristol Hub, UK",
       "look": { "skin": 1, "hair": "plait", "tone": "auburn", "top": "jumper", "colour": "mustard" },
       "slotCost": 2,
-      "bio": "Maintains the Bristol CI/CD build enclave, SBOM manifests, OCR worker pipeline, and vw-bacs-syncd client binary.",
-      "openingLine": "Hi. If you’re asking about build pipelines, binaries, or OCR workers, I keep exact logs so nobody can rewrite history later.",
+      "bio": "Looks after the Bristol build system, component lists, document reader and the vw-bacs-syncd connector.",
+      "openingLine": "If it’s a release you’re after, give me the version number. I can tell you who built it and who was there when it went out.",
       "defaultPinReaction": "I’ve nothing to add on that one. If it was built or released here, it will be in my logs.",
       "questions": [
         {
           "id": "p04-q01",
-          "prompt": "Are live vw-bacs-syncd connector updates currently signed with Cosign and verified by client daemons?",
+          "prompt": "Do you sign each vw-bacs-syncd update with Cosign? What does the client check?",
           "response": "Yes, all of them. The signing certificate was due to run out on 23 August, so I renewed it the same night. The client refuses anything unsigned. I test that with a bad file before every release, because it is the only fun part.",
           "responsePinId": "p04-q01-pin",
           "responseContextLabel": "INT · Elowen Stannard on BACS Connector Signing"
@@ -3310,7 +3310,7 @@ export const REAL_CASE: CaseDefinition = {
             "d11-e06",
             "d02-r05-a"
           ],
-          "reaction": "That’s the trial set. Look at the scope: ocr-lab-synthetic. The one on the 11th is a job that I forgot to switch off. The firewall had already shut, so it sent nothing.",
+          "reaction": "I ran the trial under ocr-lab-synthetic. I forgot to switch off a job and it ran again on the 11th. The firewall had already shut, so it sent nothing.",
           "reactionPinId": "p04-r02-pin",
           "reactionContextLabel": "INT · Elowen Stannard shown OCR Egress / Bractonparse Pin"
         },
@@ -3338,21 +3338,21 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Leeds HQ, UK",
       "look": { "skin": 2, "hair": "fringe", "tone": "grey", "top": "blazer", "colour": "violet", "face": "long", "lines": true },
       "slotCost": 1,
-      "bio": "Internal executive sponsor at Wrenbrook pushing to replace manual bereavement and ill-health paper queues before November.",
-      "openingLine": "Thanks for squeezing me in—The Pensions Regulator is breathing down my neck on our 19-day bereavement turnaround, so tell me straight where we stand.",
-      "defaultPinReaction": "From an operational workflow perspective that matches what Varnwick pitched us, though cyber diligence is obviously your call.",
+      "bio": "Chose Varnwick in the commercial tender. Responsible for the claims backlog and the November changeover.",
+      "openingLine": "I get the age of the oldest claim on my desk every morning. The regulator will want the average in November. Nineteen days. I’d like to be able to tell them when that’s going to change.",
+      "defaultPinReaction": "I recognise that from the bid. I can tell you what it would mean for Payments, if that helps.",
       "questions": [
         {
           "id": "p05-q01",
-          "prompt": "If we uncover serious control gaps, how much time exists between Friday’s decision and live member data transfer?",
+          "prompt": "How long after Friday would we have before the first live records move?",
           "response": "Contract signature is slated for Friday 16 October, and live migration for 23 November. If it is safe, I need a yes. A yes with conditions has to go to the full Board on 10 December, and then we have lost the slot and it is March. Our Trustees won’t sign over something that can’t be fixed, and they would be right.",
           "responsePinId": "p05-q01-pin",
           "responseContextLabel": "INT · Crispin Hathersage on Migration Timeline & Appetite"
         },
         {
           "id": "p05-q02",
-          "prompt": "Do you recognise the 02:14 UTC bulk downloads of 50,000 BACS rows to IP 192.0.2.88?",
-          "response": "Oh, completely—192.0.2.88 is our own Leeds UAT integration server! My ledger team runs an automated 02:14 UTC nightly stress-pull of 50,000 synthetic Faker records (all dummy ZZ9999 NI numbers) from Varnwick’s isolated UAT sandbox. Not a single real member record is in there.",
+          "prompt": "Do you recognise the 50,000 Bacs records going to 192.0.2.88 at 02:14 UTC?",
+          "response": "That’s Leeds. The ledger team pull a night’s worth from Varnwick’s test system at 02:14 UTC. Fifty thousand rows made up with Faker. Look at the National Insurance numbers. They all start ZZ9999. There isn’t a member in that file.",
           "responsePinId": "p05-q02-pin",
           "responseContextLabel": "INT · Crispin Hathersage on 192.0.2.88 Synthetic UAT Job"
         }
@@ -3366,7 +3366,7 @@ export const REAL_CASE: CaseDefinition = {
             "d21-m01-p02",
             "d21-m02-p01"
           ],
-          "reaction": "Yes, that’s 100% our Leeds UAT harness on 192.0.2.88 pulling the dummy ZZ9999 test seed—false alarm, nothing live has left Wrenbrook.",
+          "reaction": "That’s our test server, 192.0.2.88. The test numbers all start ZZ9999. We haven’t sent them any live records.",
           "reactionPinId": "p05-r01-pin",
           "reactionContextLabel": "INT · Crispin Hathersage shown 192.0.2.88 Bulk Pull Log"
         }
@@ -3380,9 +3380,9 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Birmingham HQ, UK",
       "look": { "skin": 2, "hair": "crop", "tone": "brown", "top": "polo", "colour": "black", "extra": "lanyard", "face": "round" },
       "slotCost": 2,
-      "bio": "Runs Varnwick’s vulnerability scanner, internal IAM compliance tracker, and external pen-test coordination.",
-      "openingLine": "Look, I’ve only been here seven months, and I write everything down in REG-20 so nobody can say SecOps hid anything.",
-      "defaultPinReaction": "That log line or scan record is genuine—pulled straight from our tooling without edits.",
+      "bio": "Runs the vulnerability scans, keeps the access register and books the independent security tests.",
+      "openingLine": "I started seven months ago. I’ve kept the dates in REG-20 ever since. People tend to remember the day they asked for something to be done.",
+      "defaultPinReaction": "I’ve nothing against that in my notes. I’d have to go back to the team who supplied it.",
       "questions": [
         {
           "id": "p06-q01",
@@ -3393,7 +3393,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p06-q02",
-          "prompt": "Does your \"0 Critical / 0 High\" scan table in REG-09 cover custom-forked packages inside ocr-triage-prod?",
+          "prompt": "Does the zero in REG-09 include the libraries you’ve changed in ocr-triage-prod?",
           "response": "No, and I put that in the header because I didn’t want anybody to think so. The profile leaves out anything ending in -vw. That’s three packages, and one of them reads every PDF. We check those by hand each quarter. The fix for this year’s flaw is in, and I tried the bad file myself.",
           "responsePinId": "p06-q02-pin",
           "responseContextLabel": "INT · Brynley Ashworth on the Scan Filter"
@@ -3401,7 +3401,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p06-q03",
           "prompt": "What caused the 340 rejected mTLS connection attempts from 203.0.113.44 on 8 October?",
-          "response": "That was Cragmoor Security Testing’s Cheltenham rig running our scheduled CREST ingress assessment under ROE-CRG-2026-108. bacs-sync-gw01 blocked every forged and replayed cert cleanly, and their RLS tenant-isolation checks passed too.",
+          "response": "Cragmoor’s rig in Cheltenham. I booked it under ROE-CRG-2026-108. The gateway refused every forged or replayed certificate. They also tried getting from one test pension scheme into the other and got nowhere.",
           "responsePinId": "p06-q03-pin",
           "responseContextLabel": "INT · Brynley Ashworth on 203.0.113.44 Cragmoor Pen Test"
         }
@@ -3447,7 +3447,7 @@ export const REAL_CASE: CaseDefinition = {
             "d09-r05-c05",
             "d19-m02-p01"
           ],
-          "reaction": "203.0.113.44 is definitely Cragmoor’s authorised CREST scanner, and Darius also confirmed portal-v3-retired is completely sinkholed—neither of those is a real breach.",
+          "reaction": "I’ve got 203.0.113.44 down for Cragmoor. Darius checked the old portal as well. The name doesn’t resolve and there’s nothing listening at the other end.",
           "reactionPinId": "p06-r03-pin",
           "reactionContextLabel": "INT · Brynley Ashworth shown Cragmoor / Retired Domain Pin"
         }
