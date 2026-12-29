@@ -811,12 +811,18 @@ describe('Case 19', () => {
     ['F4', 'd06-p10 d06-p07'],
     ['F5', 'd07-p09 d21-p04'],
     ['F6', 'd02-p34 d07-p16'],
+    // An innocent explanation still fits each of these.
+    ['F1', 'd10-p09 i06-p05'],
+    ['F2', 'd15-p06 i06-p10 d06-p03'],
+    ['F4', 'd06-p10 d06-p07 d19-p12'],
+    ['F5', 'd07-p09 d20-p01'],
   ])('%s is not proved by %s', (id, pins) => expect(case19.points(id, pins)).toBeLessThan(20));
 
   it.each([
     ['F1', 'd12-p04 d10-p14'],
     ['F1', 'd10-p14 d12-p04 i06-p05'],
     ['F1', 'i02-p02 i01-p03 i01-p05'],
+    ['F1', 'd10-p09 i02-p02 i06-p05'],
     ['F2', 'd15-p06 d10-p52 d03-p21 d06-p03'],
     ['F2', 'i02-p05 d16-p10 d23-p08'],
     ['F3', 'd13-p03 d14-p03 d17-p03'],
