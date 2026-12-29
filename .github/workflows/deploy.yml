@@ -22,16 +22,53 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
-      # Runners have Google Chrome installed, which is the browser the tests use.
-      - run: npm run test:e2e -- --fully-parallel --workers=4
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    name: Chrome / ${{ matrix.suite }} / ${{ matrix.shard }}
+    strategy:
+      # A failed shard can be rerun without cancelling and repeating its siblings.
+      fail-fast: false
+      matrix:
+        include:
+          # Three complete runs per case. Keep full cases separate from the faster checks.
+          - { suite: full, shard: 1/4 }
+          - { suite: full, shard: 2/4 }
+          - { suite: full, shard: 3/4 }
+          - { suite: full, shard: 4/4 }
+          - { suite: short, shard: 1/1 }
+          - { suite: other, shard: 1/3 }
+          - { suite: other, shard: 2/3 }
+          - { suite: other, shard: 3/3 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Test the same archive that Pages will publish.
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}
+      - run: mkdir -p dist && tar -xf "$RUNNER_TEMP/artifact.tar" -C dist
+      - name: Run browser tests
+        run: |
+          case "${{ matrix.suite }}" in
+            full)  args=(--grep @playthrough-full --retries=1) ;;
+            short) args=(--grep @playthrough-short) ;;
+            other) args=(--grep-invert '@playthrough-(full|short)') ;;
+          esac
+          npm run test:e2e -- --fully-parallel --workers=4 --reporter=list --shard=${{ matrix.shard }} "${args[@]}"
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write
