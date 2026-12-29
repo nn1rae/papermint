@@ -32,6 +32,8 @@ import {
   startWork,
 } from './play';
 
+const mainCases = CASE_POOL.slice(0, MAIN_GAME.length);
+
 interface PlannedPlaythrough {
   docRequestIds: string[];
   personIds: string[];
@@ -370,7 +372,7 @@ for (const width of [360, 1280]) {
     await expect(page.locator('[data-case-id]')).toHaveCount(MAIN_GAME.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    for (const caseDef of CASE_POOL.slice(0, MAIN_GAME.length)) {
+    for (const caseDef of mainCases) {
       await page.locator(`[data-case-id="${caseDef.id}"]`).click();
       await expect(page.locator('.case-opening')).toBeVisible();
       await pauseAnimations(page);
@@ -827,10 +829,10 @@ test('the player is told when the browser refuses to save', async ({ page }) => 
 });
 
 test('a finished case comes back by email during a later one, once', async ({ page }) => {
-  const first = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
+  const first = mainCases.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
   const { approve } = decodeCaseSolution(first.encodedSolution).aftermath!;
   // Three files must not reach the midweek news, which comes before the email.
-  const later = CASE_POOL.filter(
+  const later = mainCases.filter(
     (c) =>
       c.id !== first.id &&
       !c.isShort &&
@@ -1787,7 +1789,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: findings are judged one at a time, then the next case is offered`, async ({
     page,
   }) => {
-    const [first, second] = CASE_POOL.filter((c) => c.isShort);
+    const [first, second] = mainCases.filter((c) => c.isShort);
     const [sf] = decodeCaseSolution(second.encodedSolution).findings;
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [first.id]);
@@ -1840,7 +1842,7 @@ for (const width of [360, 1280]) {
     await expect(page.getByTestId('debrief-career')).toContainText('New on your desk: File search.');
     const scoreText = (await page.getByTestId('debrief-score').textContent()) ?? '';
     const expectedScore = Number(/Score:\s*(\d+)/.exec(scoreText)![1]);
-    const expectedNext = pickNextCase(CASE_POOL, second, [first.id, second.id], expectedScore)!;
+    const expectedNext = pickNextCase(mainCases, second, [first.id, second.id], expectedScore)!;
     const next = page.locator('#next-case');
     await expect(next).toContainText(expectedNext.briefLeadText);
     await fits(page);
@@ -2389,6 +2391,8 @@ test('a case that does not load can be left or tried again, and a reload resumes
   const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
   const caseFile = '**/assets/case04-*.js';
   const failed = page.getByRole('alert').filter({ hasText: 'This case did not load.' });
+  // Open the archive so case04 is available from the case list.
+  await finishCases(page, mainCases.map((c) => c.id));
   await page.route(caseFile, (route) => route.abort());
   await page.goto('/');
   await tile.click();

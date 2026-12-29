@@ -22,13 +22,15 @@ const baseResult: CaseResult = {
   aftermathTold: true,
 };
 
-// Longest evidence records across the entire 34-case pool (512, 424, and 405 chars).
+// Long evidence records for testing the review layout.
 const LONG_EVIDENCE_CASES = [SHORT_03, SHORT_13, CASE_11];
 
 function buildCareerResults(mode: 'skip-all' | 'mixed'): Record<string, CaseResult> {
+  const verdicts = ['approve', 'approve_with_conditions', 'reject'] as const;
   return Object.fromEntries(
     CASE_POOL.map((c, idx) => {
-      const verdict = idx % 3 === 0 ? 'approve' : idx % 3 === 1 ? 'approve_with_conditions' : 'reject';
+      // Rejection can end a thread without a review. Keep these reviews available in any case order.
+      const verdict = LONG_EVIDENCE_CASES.includes(c) ? 'approve' : verdicts[idx % verdicts.length];
       const clauseIds = verdict === 'approve_with_conditions' ? c.clauses?.slice(0, 1).map((cl) => cl.id) ?? [] : [];
       const common: CaseResult = {
         ...baseResult,
@@ -113,9 +115,10 @@ for (const phone of [true, false]) {
       await expect(rows).toHaveCount(CASE_POOL.length);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-      // 3. Open the three longest evidence reviews in the full 34-client inbox and check layout + filing.
+      // 3. Open long evidence reviews in the full inbox and check layout.
       for (const source of LONG_EVIDENCE_CASES) {
         const expected = readAftermath(summariseCase(source), mixedResults[source.id])!;
+        expect(expected?.review, source.title).toBeDefined();
         await search.fill(source.title);
         await expect(rows).toHaveCount(1);
         await activate(rows);
@@ -210,7 +213,7 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
   await expect(rows.filter({ hasText: CASE_13.title })).toContainText('Resume draft');
   await expect(rows.filter({ hasText: SHORT_03.title })).toContainText('Awaiting judgement');
 
-  // 3. Current 34-case mixed backup downloaded from the app and restored after clearing storage.
+  // 3. Current mixed backup downloaded from the app and restored after clearing storage.
   const allIds = CASE_POOL.map((c) => c.id);
   const mixedResults = buildCareerResults('mixed');
   await page.evaluate(({ rKey, cKey, results, ids }) => {
