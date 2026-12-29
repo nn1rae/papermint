@@ -41,7 +41,10 @@ import { listJudgements } from '../../src/engine/weakSpots';
 const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
   decodeCaseSolution(caseDef.encodedSolution).findings.map((sf) => ({
     id: `pf-${sf.id}`,
-    pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
+    pinIds: [
+      ...sf.evidenceGroups.map((g) => g.pinIds[0]),
+      ...(sf.proof ?? []).flatMap((part) => part.routes[0].map((line) => line[0])),
+    ],
     claimPartId: sf.claimPartId,
     evidencePartId: sf.evidencePartId,
     impactPartId: sf.impactPartId,
@@ -52,11 +55,11 @@ const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
   }));
 
 describe('Case codec, validator, evaluator, and exporter', () => {
-  it('keeps the published full marks and classification deductions across the pool and all six versions', () => {
+  it('keeps the published full marks and classification deductions across the pool and every version', () => {
     for (const caseDef of CASE_POOL) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const complete = perfectFindings(caseDef);
-      for (const scoringVersion of [undefined, 2, 3, 4, 5, 6] as const) {
+      for (const scoringVersion of [undefined, 2, 3, 4, 5, 6, 7] as const) {
         const submission = {
           verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
         };
@@ -152,7 +155,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const proof = (...pinIds: string[]) => findProof(registry, kevin, pinIds, 6);
     const [note, boat, extra] = ['d01-f01', 'd02-m02-p01', 'd01-b01'];
 
-    expect(sort(note, 'd03-e04', 'd03-e06', extra)).toEqual({ support: [note, 'd03-e04', 'd03-e06'], leads: [], rest: [extra] });
+    expect(sort(note, 'd03-e04', 'd03-e06', extra)).toEqual({ support: [note, 'd03-e04', 'd03-e06'], leads: [], background: [], rest: [extra] });
     // Row 03 is from another day, so it adds nothing to the two sessions.
     expect(sort('d03-e03', 'd03-e04', 'd03-e06').rest).toEqual(['d03-e03']);
     const lead = sort(note, 'd03-e04', 'd03-e05');
@@ -162,7 +165,8 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(sort(boat, 'd03-e04').support).toEqual([boat, 'd03-e04']);
 
     expect(proof(note, 'd03-e04')).toBeUndefined();
-    expect(proof(note, 'd03-e04', 'd03-e06')).toEqual([note, 'd03-e04']);
+    // Both rows, because the note and row 04 alone do not prove it.
+    expect(proof(note, 'd03-e04', 'd03-e06')).toEqual([note, 'd03-e04', 'd03-e06']);
     expect(proof(boat, 'd03-e04')).toEqual([boat, 'd03-e04']);
   });
 
@@ -837,6 +841,8 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const reaction = person.pinReactions.find((r) =>
       solution.findings[0].evidenceGroups.some((g) => g.pinIds.includes(r.reactionPinId))
     )!;
+    // Both rules for what a finding needs must catch it.
+    delete solution.findings[0].proof;
     const early = {
       questionId: 'none',
       reaction: 'x',
@@ -862,6 +868,16 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     solution.findings[0].evidenceGroups[1].pinIds = [early.reactionPinId];
     caseDef.encodedSolution = encodeCaseSolution(solution);
     expect(validateCase(caseDef).errors.join()).toContain('EARLY_REPLY_USED_AS_EVIDENCE');
+
+    const errorsWithProof = (pinId: string) => {
+      solution.findings[0].evidenceGroups[1].pinIds = [reaction.reactionPinId];
+      solution.findings[0].proof = [{ shows: 'x', routes: [[[documentGroup.pinIds[0]], [pinId]]] }];
+      caseDef.encodedSolution = encodeCaseSolution(solution);
+      return validateCase(caseDef).errors.join();
+    };
+    expect(errorsWithProof(reaction.reactionPinId)).toContain('UNREACHABLE_FINDING_EVIDENCE');
+    expect(errorsWithProof(reaction.reactionPinId)).not.toContain('EARLY_REPLY_USED_AS_EVIDENCE');
+    expect(errorsWithProof(early.reactionPinId)).toContain('EARLY_REPLY_USED_AS_EVIDENCE');
   });
 
   it('delivers a midweek event once, on time, and never in saves from before events', () => {

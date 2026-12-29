@@ -350,13 +350,13 @@ function collectReasons({
   }
 
   // 5. Misjudged findings — grouped by primary demoting reason, plus confidence cut where applied
-  const incompleteProof = misjudged.filter((m) => m.breakdown.matchedGroupCount < 2);
+  const incompleteProof = misjudged.filter((m) => !m.breakdown.proven);
   const misstatedOnly = misjudged.filter(
-    (m) => m.breakdown.matchedGroupCount >= 2 && (!m.breakdown.claimMatch || !m.breakdown.evidencePartMatch)
+    (m) => m.breakdown.proven && (!m.breakdown.claimMatch || !m.breakdown.evidencePartMatch)
   );
   const demotedByRating = misjudged.filter(
     (m) =>
-      m.breakdown.matchedGroupCount >= 2 &&
+      m.breakdown.proven &&
       m.breakdown.claimMatch &&
       m.breakdown.evidencePartMatch &&
       (m.breakdown.likelihoodDistance > 1 || m.breakdown.impactDistance > 1)
@@ -368,16 +368,23 @@ function collectReasons({
     const hasAlsoWording = incompleteProof.some(
       (m) => !m.breakdown.claimMatch || !m.breakdown.evidencePartMatch
     );
+    // These say which fact is missing, so counting sources would contradict them.
+    const listsFacts = evaluation.scoring.version >= 7 && incompleteProof.some((m) => m.solutionFinding.proof);
     let summary: string;
     if (incompleteProof.length === 1) {
       const [only] = incompleteProof;
-      const proofPart =
-        only.breakdown.matchedGroupCount === 0
+      const proofPart = listsFacts
+        ? only.breakdown.factsShown > 0
+          ? 'the pinned records proved only part of it'
+          : 'the pinned records did not prove it'
+        : only.breakdown.matchedGroupCount === 0
           ? 'the pinned records did not support it'
           : 'it relied on one supporting source instead of two';
       summary = `“${only.solutionFinding.title}” fell short because ${proofPart}${hasAlsoWording ? ' and the wording did not match' : ''}`;
     } else {
-      summary = hasZeroSources
+      summary = listsFacts
+        ? `${incompleteProof.length} findings said more than their pins proved`
+        : hasZeroSources
         ? `${incompleteProof.length} findings lacked supporting records`
         : `${incompleteProof.length} findings each relied on a single supporting source`;
     }
@@ -386,7 +393,9 @@ function collectReasons({
       weight,
       shortLabel: 'incomplete proof',
       summary,
-      lesson: 'Pin supporting evidence from two separate sources on every finding before filing.',
+      lesson: listsFacts
+        ? 'Before filing, match every fact in your sentence to a line that shows it.'
+        : 'Pin supporting evidence from two separate sources on every finding before filing.',
       targets: incompleteProof.slice(0, 2).map((m) => ({
         targetId: markId.misjudged(m.playerFinding.id),
         kind: 'misjudged' as const,

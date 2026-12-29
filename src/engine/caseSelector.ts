@@ -129,7 +129,7 @@ export function recordFirstResult(
   // No later investigation can deliver the last client's email. File it unread with the report.
   const deliverNow = cases?.find((c) => c.id === caseId)?.encodedAftermath &&
     cases.every((c) => c.id === caseId || completed.includes(c.id));
-  const incompleteProof = evaluation.misjudged.filter((m) => m.breakdown.matchedGroupCount < 2).length;
+  const incompleteProof = evaluation.misjudged.filter((m) => !m.breakdown.proven).length;
   const clauseGaps =
     evaluation.scoring.strongClausesPicked !== undefined
       ? Math.max(0, MAX_CLAUSES - evaluation.scoring.strongClausesPicked)

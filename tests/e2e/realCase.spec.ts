@@ -19,6 +19,7 @@ import {
   hearCommittee,
   leaveCase,
   openMenu,
+  linesToPin,
   openTab,
   pauseAnimations,
   rateFinding,
@@ -37,7 +38,7 @@ interface PlannedPlaythrough {
   reactionsToTrigger: { personId: string; triggerPinId: string }[];
   pinsToCollect: { sourceId: string; pinId: string }[];
   findingsToSubmit: {
-    pinIds: [string, string];
+    pinIds: string[];
     claimPartId: string;
     evidencePartId: string;
     impactPartId: string;
@@ -127,7 +128,27 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     return null;
   };
 
-  const perFindingPairs: [PinAcquisition, PinAcquisition][][] = solution.findings.map((sf) => {
+  /** One acquisition from each list, once for each set of actions that it takes. */
+  const combine = (lists: PinAcquisition[][][]) =>
+    lists.reduce<PinAcquisition[][]>((sets, options) => {
+      const byActions = new Map<string, PinAcquisition[]>();
+      for (const set of sets.flatMap((a) => options.map((b) => [...a, ...b]))) {
+        const key = [...new Set(set.flatMap((acq) => acq.actions))].sort().join();
+        if (!byActions.has(key)) byActions.set(key, set);
+      }
+      return [...byActions.values()];
+    }, [[]]);
+
+  const perFindingPairs: PinAcquisition[][][] = solution.findings.map((sf) => {
+    if (sf.proof) {
+      return combine(
+        sf.proof.filter((part) => !part.optional).map((part) =>
+          part.routes.flatMap((route) =>
+            combine(route.map((line) => line.flatMap((id) => { const acq = resolvePin(id); return acq ? [[acq]] : []; })))
+          )
+        )
+      );
+    }
     const groupBest: PinAcquisition[] = [];
     // One line is enough from a source without pairs.
     for (const grp of sf.evidenceGroups.filter((g) => !g.pairs)) {
@@ -139,7 +160,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
         }
       }
     }
-    const pairs: [PinAcquisition, PinAcquisition][] = [];
+    const pairs: PinAcquisition[][] = [];
     for (let i = 0; i < groupBest.length; i++) {
       for (let j = i + 1; j < groupBest.length; j++) {
         if (groupBest[i].sourceId !== groupBest[j].sourceId) {
@@ -151,7 +172,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   });
 
   let bestCost = Number.POSITIVE_INFINITY;
-  let bestChoice: [PinAcquisition, PinAcquisition][] = [];
+  let bestChoice: PinAcquisition[][] = [];
 
   const costOf = (acts: Set<string>) => {
     let total = 0;
@@ -162,7 +183,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const search = (
     idx: number,
     chosenActions: Set<string>,
-    chosenPairs: [PinAcquisition, PinAcquisition][]
+    chosenPairs: PinAcquisition[][]
   ) => {
     const c = costOf(chosenActions);
     if (c >= bestCost) return;
@@ -173,8 +194,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     }
     for (const pair of perFindingPairs[idx]) {
       const nextActs = new Set(chosenActions);
-      for (const a of pair[0].actions) nextActs.add(a);
-      for (const a of pair[1].actions) nextActs.add(a);
+      for (const a of pair.flatMap((acq) => acq.actions)) nextActs.add(a);
       chosenPairs.push(pair);
       search(idx + 1, nextActs, chosenPairs);
       chosenPairs.pop();
@@ -190,8 +210,8 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const reactionsMap = new Map<string, { personId: string; triggerPinId: string }>();
   const pinsMap = new Map<string, { sourceId: string; pinId: string }>();
 
-  for (const [a, b] of bestChoice) {
-    for (const acq of [a, b]) {
+  for (const chosen of bestChoice) {
+    for (const acq of chosen) {
       for (const act of acq.actions) allActions.add(act);
       if (acq.reaction) {
         const { personId } = acq.reaction;
@@ -231,7 +251,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   }
 
   const findingsToSubmit = solution.findings.map((sf, idx) => ({
-    pinIds: [bestChoice[idx][0].pinId, bestChoice[idx][1].pinId] as [string, string],
+    pinIds: [...new Set(bestChoice[idx].map((acq) => pinRegistry.get(acq.pinId)!.pinId))],
     claimPartId: sf.claimPartId,
     evidencePartId: sf.evidencePartId,
     impactPartId: sf.impactPartId,
@@ -1239,11 +1259,11 @@ test('on a phone, a string that reached a problem nobody wrote down is shown and
   const { caseDef, ends } = CASE_POOL.filter((c) => c.isShort)
     .flatMap((caseDef) => {
       const registry = buildPinRegistry(caseDef);
-      return decodeCaseSolution(caseDef.encodedSolution).findings.map(({ evidenceGroups }) => ({
+      return decodeCaseSolution(caseDef.encodedSolution).findings.map((sf) => ({
         caseDef,
-        ends: evidenceGroups
-          .filter((g) => caseDef.initialDocumentIds.includes(g.sourceId))
-          .map((g) => registry.get(g.pinIds[0])!),
+        // One line from each source, because a string within one file joins nothing.
+        ends: [...new Map(linesToPin(caseDef, sf).map((l) => [l.sourceId, registry.get(l.rawPinId)!])).values()]
+          .filter((meta) => caseDef.initialDocumentIds.includes(meta.sourceId)),
       }));
     })
     .find(({ ends }) => ends.length > 1)!;

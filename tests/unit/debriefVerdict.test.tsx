@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CASE_10 } from '../../case/case10';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
@@ -48,7 +49,7 @@ const debrief = (
   clauseIds?: string[],
   findings = [caught],
   tied: string[] = [],
-  scoringVersion: 5 | 6 = 5,
+  scoringVersion: 5 | 6 | 7 = 5,
   pinned: string[] = []
 ) => {
   const registry = buildPinRegistry(caseDef);
@@ -194,6 +195,25 @@ describe('Verdict line in the debrief', () => {
     const old = debrief(reject, 'reject', undefined, [finding], [], 5);
     expect(old.text).not.toContain('What held up');
     expect(old.others).toEqual([]);
+  });
+
+  it('says which facts the pins showed and which were inferred, and names a whole proof, from version 7 on', () => {
+    const cooling = decodeCaseSolution(CASE_10.encodedSolution).findings.find((f) => f.id === 'F5')!;
+    const filed: PlayerFinding = {
+      ...caught, ...cooling, id: 'pf-5', csfFunction: cooling.csfFunction,
+      pinIds: ['d12-p10', 'd22-p05', 'd08-p11', 'd04-p14'],
+    };
+    const gate = ['d18-p10', 'd07-p05'];
+    const shown = debrief(CASE_10, 'reject', undefined, [filed], [], 7, ['d11-p20', 'd11-p23', 'd16-p08', ...gate]);
+    expect(shown.text).toContain('Your pins show that the supplier’s owner chose to cool the house.');
+    expect(shown.text).toContain('They do not yet show that the supplier was paid for it');
+    expect(shown.text).toContain('5 of 20');
+    expect(shown.others[0]).toEqual([false, expect.stringMatching(
+      /^Your other pins \(2\)These fit the problem but proved no part of it: WHO-08, .*They cost you nothing: RULE-04, /
+    )]);
+    const registry = buildPinRegistry(CASE_10);
+    const [a, b, c] = ['d11-p20', 'd11-p23', 'd16-p08'].map((id) => pinLabel(registry.get(id)!));
+    expect(shown.text).toContain(`You pinned enough to prove this, including ${a}, ${b} and ${c}, but`);
   });
 
   it('says when a missed problem was proved on the board, unless a string already did', () => {

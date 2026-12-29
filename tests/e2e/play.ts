@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { CSF_FUNCTION_NAMES } from '../../src/engine/frameworks';
-import type { Confidence, NistCsfFunction, RiskLevel } from '../../src/engine/types';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import type { CaseDefinition, Confidence, NistCsfFunction, RiskLevel, SolutionFinding } from '../../src/engine/types';
 
 /** The moves that most tests make. */
 
@@ -122,4 +123,20 @@ export async function readScore(page: Page): Promise<number> {
   const match = /Score: (\d+) \/ 100/.exec(text);
   if (!match) throw new Error(`Unexpected score format: ${text}`);
   return Number(match[1]);
+}
+
+/** One line from each source or fact that a report needs, from the opening papers where they are enough. */
+export function linesToPin(caseDef: CaseDefinition, sf: SolutionFinding): { sourceId: string; rawPinId: string }[] {
+  const registry = buildPinRegistry(caseDef);
+  const isFree = (id: string) => caseDef.initialDocumentIds.includes(registry.get(id)!.sourceId);
+  const ids = sf.proof
+    ? sf.proof.filter((part) => !part.optional).flatMap(({ routes }) =>
+        (routes.find((route) => route.every((line) => line.some(isFree))) ?? routes[0]).map(
+          (line) => line.find(isFree) ?? line[0]
+        )
+      )
+    : // One line is enough from a source without pairs.
+      sf.evidenceGroups.filter((g) => !g.pairs).slice(0, 2).map((g) => g.pinIds[0]);
+  // A second click would take the pin off again.
+  return [...new Set(ids)].map((rawPinId) => ({ sourceId: registry.get(rawPinId)!.sourceId, rawPinId }));
 }

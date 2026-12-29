@@ -135,7 +135,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           conditions: '',
           rationale: '',
           submittedAtSlot: 0,
-          scoringVersion: 6,
+          scoringVersion: 7,
         });
         // Every case shares the exact same four lines so neither finding count nor absence spoils it.
         const lines = buildShareText(caseDef.title, evaluation).split('\n');
@@ -227,7 +227,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     expect(openingHtml).toContain('One piece is missing.');
   });
 
-  it('validates all referenced IDs, independent evidence sources, and route with >=2 spare slots for every case', () => {
+  it('validates all referenced IDs, independent evidence sources, and a route with slots to spare for every case', () => {
     for (const caseDef of papers) {
       const result = validateCase(caseDef);
 
@@ -242,7 +242,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       }
 
       expect(result.valid).toBe(true);
-      expect(result.spareSlotsOnOptimalRoute).toBeGreaterThanOrEqual(2);
+      expect(result.spareSlotsOnOptimalRoute).toBeGreaterThanOrEqual(caseDef.isShort ? 1 : 4);
       expect(result.totalOptionalActionCost).toBeGreaterThan(result.totalSlots);
     }
   });

@@ -1,0 +1,857 @@
+import { describe, expect, it } from 'vitest';
+import { CASE_POOL } from '../../case/all';
+import { CASE_05 } from '../../case/case05';
+import { CASE_10 } from '../../case/case10';
+import { CASE_11 } from '../../case/case11';
+import { CASE_13 } from '../../case/case13';
+import { CASE_15 } from '../../case/case15';
+import { SHORT_06 } from '../../case/short06';
+import { SHORT_03 } from '../../case/short03';
+import { SHORT_05 } from '../../case/short05';
+import { SHORT_09 } from '../../case/short09';
+import { SHORT_13 } from '../../case/short13';
+import { SHORT_16 } from '../../case/short16';
+import { SHORT_25 } from '../../case/short25';
+import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { buildCommitteeNote } from '../../src/engine/committeeNote';
+import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import type { CaseDefinition, Confidence, PlayerFinding, SolutionFinding } from '../../src/engine/types';
+import { validateCase } from '../../src/engine/validator';
+
+const keyed = (sf: SolutionFinding, pinIds: string[], confidence: Confidence = 'certain'): PlayerFinding => ({
+  id: `pf-${sf.id}`,
+  pinIds,
+  claimPartId: sf.claimPartId,
+  evidencePartId: sf.evidencePartId,
+  impactPartId: sf.impactPartId,
+  likelihood: sf.likelihood,
+  impact: sf.impact,
+  csfFunction: sf.csfFunction,
+  confidence,
+});
+
+/** Files keyed findings, so that only the pins can cost anything. */
+const desk = (caseDef: CaseDefinition) => {
+  const solution = decodeCaseSolution(caseDef.encodedSolution);
+  const registry = buildPinRegistry(caseDef);
+  const problem = (id: string) => solution.findings.find((f) => f.id === id)!;
+  const file = (findings: PlayerFinding[], scoringVersion: 6 | 7 = 7) => {
+    const submission = {
+      verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
+    };
+    const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
+    return { evaluation, note: buildCommitteeNote({ solution, findings, submission, evaluation }) };
+  };
+  const points = (id: string, pins: string, scoringVersion: 6 | 7 = 7, confidence: Confidence = 'certain') => {
+    const { evaluation } = file([keyed(problem(id), pins.split(' '), confidence)], scoringVersion);
+    expect(evaluation.wronglyAccused).toEqual([]);
+    return [...evaluation.caught, ...evaluation.misjudged].find((f) => f.solutionFinding.id === id)!.pointsAwarded;
+  };
+  return { caseDef, solution, registry, problem, file, points };
+};
+
+const quick09 = desk(SHORT_06);
+const case10 = desk(CASE_10);
+
+describe('Quick 09 from version 7 on', () => {
+  const score = (pins: string, version: 6 | 7) =>
+    quick09.file([keyed(quick09.problem('F1'), pins.split(' '))], version).evaluation.normalizedScore;
+
+  it.each([
+    'd01-f01 d04-dc3',
+    'd01-f01 d04-s02',
+    'd01-f01 p01-q01-pin',
+    'd01-f01 p01-q02-pin',
+    'd01-f01 d03-e07 d03-e08',
+    'd01-f01 d03-e04 d03-e08',
+  ])('no longer takes %s as proof', (pins) => {
+    expect([score(pins, 6), score(pins, 7)]).toEqual([100, 51]);
+  });
+
+  it.each(['d01-f01 d03-e04', 'd01-f01 d03-e04 d03-e05', 'd01-f01 d02-m02-p01', 'd03-e04 d03-e06'])(
+    'keeps %s a lead', (pins) => expect(score(pins, 7)).toBe(51)
+  );
+
+  it.each([
+    'd01-f01 d03-e04 d03-e06',
+    'd01-f01 d03-e06 d03-e07',
+    'd02-m02-p01 d03-e04',
+    'd04-s01 p01-r01-pin',
+    'd01-f01 p01-r01-pin',
+    'd02-m02-p01 p01-r01-pin',
+    'd01-f01 d02-m06-p01 d02-m08-p02',
+    'd01-f01 d02-m02-p01 d02-m03-h',
+    'd04-s07 d01-f01',
+  ])('pays in full for %s', (pins) => expect(score(pins, 7)).toBe(100));
+});
+
+describe('Case 10 from version 7 on', () => {
+  // The pairs that the evidence audit challenged. Each earned 20 in version 6.
+  it.each([
+    ['F1', 'd11-p01 d09-p01'],
+    ['F2', 'd10-p07 d11-p23'],
+    ['F3', 'd06-p08 d03-p09'],
+    ['F4', 'd12-p07 d21-p02'],
+    ['F5', 'd08-p11 d04-p05'],
+    ['F6', 'd12-p08 d03-p30'],
+    ['F7', 'd04-p06 d02-p27'],
+    ['F8', 'd22-p11 d23-p05'],
+    ['F9', 'd18-p01 d07-p05'],
+  ])('%s is no longer proved by %s', (id, pins) => {
+    expect([case10.points(id, pins, 6), case10.points(id, pins)]).toEqual([20, 3]);
+  });
+
+  it.each([
+    // The chart, the camera less the blocks, or a grower, and somebody who knows how long a titan waits
+    ['F1', 'd11-p20 d11-p23 d16-p08'],
+    ['F1', 'd11-p14 d11-p17 d11-p20 d11-p23 i06-p03'],
+    ['F1', 'd09-p30 d14-p10 d16-p08'],
+    ['F1', 'i01-p01 d11-p23 d16-p08'],
+    ['F2', 'd12-p03 d13-p02'],
+    ['F2', 'd10-p08 d13-p02'],
+    ['F2', 'd12-p03 d12-p06 i03-p03'],
+    ['F3', 'd12-p17 d03-p09 d13-p09 d13-p13'],
+    ['F3', 'd12-p22 i02-p05 i03-p05'],
+    ['F3', 'd12-p18 d03-p09 d06-p07 d13-p12'],
+    ['F4', 'd12-p05 d12-p01 d03-p16'],
+    ['F4', 'i02-p04 d03-p11'],
+    ['F4', 'd12-p05 d14-p07 d03-p10'],
+    ['F5', 'd08-p11 d19-p01 d19-p08 d19-p14 d19-p26 d19-p38'],
+    ['F5', 'd12-p10 d12-p12 d12-p13 d12-p15 d22-p05 d19-p01 d19-p08'],
+    ['F5', 'i07-p01 i03-p04'],
+    ['F6', 'd13-p03 d05-p05 d14-p05'],
+    ['F6', 'i07-p04 d21-p04 d21-p06'],
+    ['F6', 'i03-p02 i04-p04 d14-p04'],
+    ['F7', 'd06-p03 d10-p11'],
+    ['F7', 'i05-p01 d02-p28'],
+    ['F8', 'd15-p14 d15-p17 d15-p01 d07-p03'],
+    ['F8', 'i01-p05 d07-p03'],
+    ['F8', 'i04-p05 d22-p11 d23-p02'],
+    ['F9', 'd18-p10 d07-p05'],
+    ['F9', 'i05-p04 d07-p05'],
+  ])('%s is proved by %s', (id, pins) => {
+    expect(case10.points(id, pins)).toBe(20);
+    // Any cell stands for its row, and other pins never cost anything.
+    expect(case10.points(id, `${pins} d04-p14 d20-p04 d07-p05`)).toBe(20);
+  });
+
+  it('pays for a discovery when the rest of the sentence is an inference', () => {
+    const override = 'd12-p10 d12-p12 d12-p13 d12-p15 d22-p05';
+    expect((['hunch', 'likely', 'certain'] as const).map((c) => case10.points('F5', override, 7, c))).toEqual([11, 9, 5]);
+    // More than a guess earns, less than proof, and at even odds Certain is still not the best answer.
+    expect((['hunch', 'likely', 'certain'] as const).map((c) => case10.points('F5', 'd08-p11 d04-p05', 7, c))).toEqual([11, 7, 3]);
+    for (const [id, pins] of [
+      ['F1', 'd11-p20 d11-p23 d09-p30'],
+      ['F1', 'd09-p30 i05-p03'],
+      ['F3', 'd12-p17 d03-p09'],
+      ['F6', 'd05-p05 d03-p30'],
+      ['F7', 'd06-p03 d04-p06'],
+      ['F9', 'd18-p10 d08-p11'],
+    ]) {
+      expect(case10.points(id, pins), id).toBe(5);
+    }
+  });
+
+  it('names what was shown and what was not, the same way in the marks, the pins and the note', () => {
+    const sf = case10.problem('F5');
+    const pins = ['d12-p10', 'd22-p05', 'd08-p11', 'd04-p05', 'd04-p14'];
+    const { evaluation, note } = case10.file([keyed(sf, pins)]);
+    const text = evaluation.misjudged[0].issues.join(' ');
+    expect(text).toContain('Your pins show that the supplier’s owner chose to cool the house.');
+    expect(text).toContain('They do not yet show that the supplier was paid for it, or that it happened on all four evenings.');
+    expect(text).not.toContain('two separate sources');
+    expect(sortPins(case10.registry, sf, pins, 7)).toMatchObject({
+      support: ['d12-p10', 'd22-p05'], leads: [], background: ['d08-p11', 'd04-p05'], rest: ['d04-p14'],
+    });
+    expect(note.reasonCodes).toContain('incomplete_proof');
+    // One finding leaves eight missed, which weigh more, so the note about proof needs a report with nothing missed.
+    const rest = case10.solution.findings.filter((f) => f.id !== 'F5').map((f) =>
+      keyed(f, f.proof!.flatMap((part) => part.routes[0].map((line) => line[0]))));
+    const nearly = case10.file([keyed(sf, pins), ...rest]).note.sentences.join(' ');
+    expect(nearly).toContain('proved only part of it');
+    expect(nearly).toContain('match every fact in your sentence to a line that shows it');
+    expect(nearly).not.toContain('two separate sources');
+    // Owner links fit the cat’s letter without replacing where the name came from.
+    expect(sortPins(case10.registry, case10.problem('F9'), ['d18-p10', 'd07-p05', 'd08-p11', 'd02-p36'], 7))
+      .toEqual({ support: ['d18-p10', 'd07-p05'], leads: [], background: ['d08-p11', 'd02-p36'], rest: [] });
+  });
+});
+
+const quick = {
+  Q01: desk(SHORT_13), Q03: desk(SHORT_25), Q04: desk(SHORT_05),
+  Q07: desk(SHORT_16), Q10: desk(SHORT_09), Q16: desk(SHORT_03),
+};
+
+describe('Six more quick cases from version 7 on', () => {
+  // Pairs that the audit challenged, and others of the same kind. Each earned 20 in version 6.
+  it.each([
+    ['Q01', 'd01-r06-a d02-m03-p02'],
+    ['Q01', 'd04-e03 d02-m05-p01'],
+    ['Q03', 'd01-r01-a d03-w05-c1'],
+    ['Q03', 'd02-e10 d06-mon-2'],
+    ['Q03', 'd01-r01-a d02-e06'],
+    ['Q04', 'd01-s01 d03-head'],
+    ['Q07', 'd03-head d01-n03'],
+    ['Q07', 'd02-e19 d03-w01-c1'],
+    ['Q10', 'd01-p06 d03-n07'],
+    ['Q10', 'd01-p06 d02-qw'],
+    ['Q16', 'd01-r02-a d03-qw'],
+    ['Q16', 'd02-w01-c1 d03-e02'],
+  ] as const)('%s is no longer proved by %s', (id, pins) => {
+    expect([quick[id].points('F1', pins, 6), quick[id].points('F1', pins)]).toEqual([20, 3]);
+  });
+
+  it.each([
+    // A repeated pattern, or an odd record, with the rest of the sentence still open
+    ['Q01', 'd01-r06-a d03-w02-c1'],
+    ['Q03', 'd01-r01-a d02-e12'],
+    ['Q03', 'd05-w03-c1 d03-w05-c1'],
+    ['Q04', 'd01-s01 d03-w03-c1'],
+    ['Q07', 'd02-e06 d02-e08 d01-n03'],
+    ['Q07', 'd01-n01 d03-w07-c1'],
+    ['Q10', 'd01-p06 d02-e06'],
+    ['Q16', 'd01-r02-a d02-w04-c1 d02-w05-c1'],
+  ] as const)('%s pays for the discovery in %s', (id, pins) => {
+    expect([quick[id].points('F1', pins, 6), quick[id].points('F1', pins)]).toEqual([20, 5]);
+  });
+
+  it.each([
+    // From the opening papers alone
+    ['Q01', 'd02-m03-p02 d03-w02-c1'],
+    ['Q01', 'd02-m03-p02 d02-m04-p01 d01-r03-c'],
+    ['Q03', 'd02-e06 d04-m05-p01'],
+    ['Q03', 'd02-e12 d04-m04-p01'],
+    ['Q03', 'd02-e09 d04-m03-p01'],
+    ['Q04', 'd01-s01 d03-w03-c1 d03-w04-c1'],
+    ['Q07', 'd02-e06 d02-e08 d01-n01 d03-w07-c1'],
+    ['Q07', 'd02-e10 d02-e11 d01-n01 d03-w03-c1 d03-w05-c1'],
+    ['Q10', 'd02-e06 d03-n04'],
+    ['Q16', 'd02-w04-c1 d02-w05-c1 d03-qw d03-e04'],
+    ['Q16', 'd02-w01-c1 d02-w03-c1 d03-qw d03-e01 d03-e06'],
+    ['Q16', 'd02-w04-c1 d02-w05-c1 d03-e04'],
+    // With a paper that was asked for
+    ['Q01', 'd02-m03-h d02-m03-p02 d03-w02-c1 d04-e06'],
+    ['Q01', 'd05-d28-2 d04-e06'],
+    ['Q03', 'd02-e06 d02-e13 d02-e12 d06-mon-3 d06-wed-1'],
+    ['Q03', 'd02-e13 d05-w03-c1 d03-w05-c1 d06-tue-1'],
+    ['Q04', 'd03-w03-c1 d04-w04-c1 d05-m01-p01 d05-m02-p01 d05-m02-p02'],
+    ['Q04', 'd03-w03-c1 d04-w04-c1'],
+    ['Q04', 'd01-s01 d05-m02-p01'],
+    ['Q07', 'd02-e06 d02-e08 d02-e10 d02-e11 d04-r02-c d03-w07-c1 d01-n01'],
+    ['Q07', 'd02-e06 d02-e08 d04-r02-c'],
+    ['Q10', 'd02-e07 d05-w06-c1'],
+    ['Q10', 'd01-p06 d02-e06 d02-e07 d02-e08 d03-n04 d03-n05'],
+    ['Q16', 'd02-w04-c1 d02-w05-c1 d04-w03-c1'],
+    // With an interview
+    ['Q01', 'p01-r01-pin d03-w02-c1'],
+    ['Q03', 'd02-e06 p01-q02-pin'],
+    ['Q04', 'd03-w03-c1 p01-r01-pin'],
+    ['Q07', 'd02-e08 p01-r01-pin'],
+    ['Q07', 'd02-e06 d02-e08 p01-q02-pin'],
+    ['Q10', 'd02-e06 p01-r01-pin'],
+    ['Q16', 'p01-r01-pin d02-w05-c1'],
+  ] as const)('%s is proved by %s, in two slots or fewer', (id, pins) => {
+    const { caseDef, registry, points } = quick[id];
+    expect(points('F1', pins)).toBe(20);
+    const read = new Set(pins.split(' ').map((pin) => registry.get(pin)!.sourceId));
+    const paid = [
+      ...caseDef.documentRequests.filter((r) => read.has(r.documentId)),
+      ...caseDef.people.filter((p) => read.has(`interview:${p.id}`)),
+    ];
+    expect(paid.reduce((sum, { slotCost }) => sum + slotCost, 0)).toBeLessThanOrEqual(2);
+  });
+
+  it('can each be proved from the opening papers', () => {
+    for (const caseDef of [SHORT_13, SHORT_25, SHORT_05, SHORT_16, SHORT_09, SHORT_03]) {
+      expect(validateCase(caseDef).minOptimalSlotCost, caseDef.title).toBe(0);
+    }
+  });
+
+  it('still counts a string from a promise to the line that breaks it, and not to a line that proves nothing', () => {
+    const reached = (from: string, to: string) =>
+      followStrings(SHORT_13, quick.Q01.solution, quick.Q01.file([]).evaluation, [
+        { id: 's', fromPinId: from, toPinId: to, label: '' },
+      ]).has('F1');
+    expect(reached('d01-r06-c', 'd02-m03-p02')).toBe(true);
+    expect(reached('d02-m03-p02', 'd03-w02-c1')).toBe(true);
+    expect(reached('d01-r06-c', 'd02-m05-p01')).toBe(false);
+    expect(reached('d01-r06-c', 'd01-r03-c')).toBe(false);
+  });
+});
+
+const full = { C01: desk(CASE_15), C02: desk(CASE_13), C06: desk(CASE_05), C13: desk(CASE_11) };
+
+describe('Sentences that name an item, a witness or another problem, from version 7 on', () => {
+  /** Points in versions 6 and 7 for a finding with its first right sentence, or with another one. */
+  const both = (id: keyof typeof full, finding: string, pins: string, evidencePartId?: string) =>
+    ([6, 7] as const).map((version) => {
+      const pf = keyed(full[id].problem(finding), pins.split(' '));
+      const { evaluation } = full[id].file([evidencePartId ? { ...pf, evidencePartId } : pf], version);
+      expect(evaluation.wronglyAccused).toEqual([]);
+      return [...evaluation.caught, ...evaluation.misjudged].find((f) => f.solutionFinding.id === finding)?.pointsAwarded;
+    });
+
+  it.each([
+    ['C01', 'F2', 'd05-p01 d09-p07'],
+    ['C01', 'F2', 'd05-p01 d09-p07', 'e-36'],
+    ['C01', 'F2', 'd11-p01 d05-p17', 'e-36'],
+    ['C02', 'F2', 'd12-p03 d08-p02'],
+    ['C02', 'F2', 'd12-p04 d08-p08'],
+    ['C13', 'F2', 'd05-p22 d15-p18'],
+    ['C13', 'F5', 'd08-p11 d03-p25'],
+  ] as const)('%s %s is no longer proved by %s', (id, finding, pins, sentence?: string) => {
+    expect(both(id, finding, pins, sentence)).toEqual([20, 3]);
+  });
+
+  it.each([
+    ['C01', 'F2', 'd11-p10 d05-p12'],
+    ['C01', 'F2', 'd11-p03 d13-p11', 'e-36'],
+    ['C02', 'F2', 'i07-p06 d08-p02'],
+    ['C13', 'F2', 'd05-p02 d15-p18'],
+    ['C13', 'F5', 'd06-p10 d08-p11'],
+    ['C06', 'F8', 'd19-p05 p06-qp01'],
+  ] as const)('%s %s pays for the discovery in %s', (id, finding, pins, sentence?: string) => {
+    expect(both(id, finding, pins, sentence)).toEqual([20, 5]);
+  });
+
+  it.each([
+    ['C01', 'F2', 'd11-p10 d05-p17'],
+    ['C01', 'F2', 'd11-p04 d14-p32'],
+    ['C01', 'F2', 'd11-p07 d09-p07 d09-p13'],
+    ['C01', 'F2', 'd16-p08 i06-p01'],
+    ['C01', 'F2', 'i02-p05 i06-p01'],
+    ['C01', 'F2', 'd11-p03 d11-p06 d11-p09 d11-p12 d13-p11', 'e-36'],
+    ['C01', 'F2', 'd11-p03 d13-p11 d13-p29 d13-p47 d13-p65', 'e-36'],
+    ['C01', 'F2', 'd11-p12 i07-p06', 'e-36'],
+    ['C02', 'F2', 'd12-p04 d08-p02'],
+    ['C02', 'F2', 'd12-p08 d08-p44'],
+    ['C02', 'F2', 'd12-p01 d08-p08'],
+    ['C02', 'F2', 'i03-p02 d08-p02'],
+    ['C02', 'F2', 'i03-p04 d08-p62'],
+    ['C02', 'F2', 'i07-p06 d12-p06'],
+    ['C13', 'F2', 'd05-p22 d15-p14 d05-p02 d15-p18'],
+    ['C13', 'F2', 'd17-p08 d15-p14 d17-p05 d15-p18'],
+    ['C13', 'F2', 'i02-p04 d15-p18'],
+    ['C13', 'F2', 'i03-p02 d05-p02 d05-p22'],
+    ['C13', 'F5', 'd06-p10 d08-p11 d10-p03'],
+    ['C13', 'F5', 'd17-p05 d16-p02'],
+    ['C13', 'F5', 'i06-p08 d17-p14'],
+    ['C06', 'F8', 'd19-p08 p06-qp01'],
+    ['C06', 'F8', 'd19-p08 p06-rp03'],
+    ['C06', 'F8', 'd19-p08 p07-rp02'],
+  ] as const)('%s %s is proved by %s', (id, finding, pins, sentence?: string) => {
+    expect(both(id, finding, pins, sentence)[1]).toBe(20);
+  });
+
+  it('does not take the evidence for one sentence as proof of the other', () => {
+    expect(both('C01', 'F2', 'd11-p10 d05-p17', 'e-36')).toEqual([20, 3]);
+    expect(both('C01', 'F2', 'd11-p12 i07-p06')).toEqual([20, 3]);
+    const { registry, problem } = full.C01;
+    const pins = ['d11-p12', 'i07-p06', 'd11-p10'];
+    expect(sortPins(registry, problem('F2'), pins, 7, 'e-36')).toMatchObject({
+      support: ['d11-p12', 'i07-p06'], leads: [], background: ['d11-p10'],
+    });
+    expect(sortPins(registry, problem('F2'), pins, 7).support).toEqual(['d11-p10']);
+  });
+
+  it('keeps the sentence about strangers for the problem that it answers in Case 13', () => {
+    const { problem, file } = full.C13;
+    const strangers = problem('F5').evidencePartId;
+    const reused = { ...keyed(problem('F2'), ['d05-p22', 'd15-p18']), evidencePartId: strangers };
+    const readers = keyed(problem('F5'), ['d17-p05', 'd16-p02']);
+    const marks = (version: 6 | 7, ...findings: PlayerFinding[]) => {
+      const { evaluation } = file(findings, version);
+      expect(evaluation.wronglyAccused).toEqual([]);
+      return Object.fromEntries(
+        [...evaluation.caught, ...evaluation.misjudged].map((f) => [f.solutionFinding.id, f.pointsAwarded])
+      );
+    };
+    expect(marks(6, reused, keyed(problem('F5'), ['d08-p11', 'd03-p25']))).toEqual({ F2: 20, F5: 20 });
+    expect(marks(7, reused, keyed(problem('F5'), ['d08-p11', 'd03-p25']))).toEqual({ F2: 3, F5: 3 });
+    expect(marks(7, reused, readers)).toEqual({ F2: 3, F5: 20 });
+    const words = keyed(problem('F2'), ['d05-p22', 'd15-p14', 'd05-p02', 'd15-p18']);
+    expect(marks(7, words, readers)).toEqual({ F2: 20, F5: 20 });
+    // The sentence is still true, so saying it again is no false accusation.
+    const again = { ...reused, id: 'again' };
+    expect(marks(7, words, readers, again)).toEqual({ F2: 20, F5: 20 });
+    expect(file([words, readers, again]).evaluation.duplicates).toHaveLength(1);
+  });
+
+  it('counts a string that proves either sentence', () => {
+    const reached = (from: string, to: string) =>
+      followStrings(CASE_15, full.C01.solution, full.C01.file([]).evaluation, [
+        { id: 's', fromPinId: from, toPinId: to, label: '' },
+      ]).has('F2');
+    expect(reached('d11-p10', 'd05-p17')).toBe(true);
+    expect(reached('d11-p03', 'd13-p11')).toBe(true);
+    expect(reached('d02-p03', 'd11-p10')).toBe(true);
+    expect(reached('d05-p17', 'd13-p11')).toBe(false);
+  });
+});
+
+/** The rest of the audit’s first-priority list. Each weak pair earned 20 in version 6. */
+const byTitle = (n: number) => desk(CASE_POOL[n - 1]);
+const pool = Object.fromEntries(
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 18, 19, 21, 24, 25, 26, 27, 28].map((n) => [n, byTitle(n)])
+);
+
+describe('The rest of the first-priority problems from version 7 on', () => {
+  it.each([
+    [1, 'F1', 'd03-p17 d09-p14'],
+    [3, 'F1', 'd04-p12 d06-p52'],
+    [3, 'F5', 'd09-p10 d03-p06'],
+    [4, 'F4', 'd02-p21 d03-p18'],
+    [5, 'F2', 'd07-p03 d04-p11'],
+    [5, 'F7', 'd04-p09 d01-p06'],
+    [6, 'F1', 'd02-p03 d06-p14'],
+    [6, 'F5', 'd04-p05 d01-p03'],
+    [6, 'F6', 'd02-p24 d05-p05'],
+    [7, 'F3', 'd04-p22 d05-p02'],
+    [8, 'F4', 'd02-p01 d07-p07'],
+    [11, 'F5', 'd05-p06 d02-p36'],
+    [11, 'F6', 'd02-p42 d06-p07'],
+    [11, 'F8', 'd02-p03 d06-p13'],
+    [13, 'F7', 'd10-p04 d04-p07'],
+    [13, 'F9', 'd09-p02 d05-p01'],
+    [15, 'F1', 'd01-r01-a d03-e09'],
+    [18, 'F1', 'd01-r01-c d02-m03-p01'],
+    [21, 'F1', 'd01-p01 d02-s12'],
+    [24, 'F1', 'd01-r01-c d02-n09'],
+    [25, 'F1', 'd01-s22 d03-m02-p02'],
+    [26, 'F1', 'd01-m01-p02 d02-p15'],
+    [27, 'F1', 'd02-w01-c1 d01-p10'],
+    [28, 'F1', 'd03-n01 d01-s21'],
+    [2, 'F1', 'd04-p26 d24-p14'],
+    [2, 'F7', 'd08-p01 d19-p08'],
+    [3, 'F6', 'd21-p02 d03-p09'],
+    [3, 'F8', 'd02-p18 d16-p32'],
+    [4, 'F1', 'd16-p26 d10-p07'],
+    [4, 'F6', 'd10-p05 d24-p07'],
+    [4, 'F8', 'd21-p07 d02-p30'],
+    [5, 'F1', 'd12-p04 d04-p12'],
+    [5, 'F4', 'd15-p42 d24-p09'],
+    [6, 'F2', 'd02-p06 d13-p09'],
+    [6, 'F7', 'd02-p30 d11-p20'],
+    [7, 'F1', 'd16-p27 d20-p05'],
+    [7, 'F5', 'd03-p06 d17-p38'],
+    [8, 'F2', 'd13-p04 d23-p02'],
+    [8, 'F3', 'd14-p01 d09-p10'],
+    [8, 'F7', 'd01-p09 d21-p02'],
+    [9, 'F2', 'd10-p23 d04-p12'],
+    [9, 'F4', 'd17-p02 d14-p02'],
+    [11, 'F1', 'd02-p30 d16-p06'],
+    [11, 'F3', 'd02-p06 d12-p05'],
+    [12, 'F1', 'd19-p05 d12-p07'],
+    [12, 'F2', 'd19-p07 d09-p03'],
+    [12, 'F5', 'd05-p07 d19-p14'],
+    [12, 'F7', 'd13-p17 d12-p02'],
+    [13, 'F1', 'd20-p09 d04-p10'],
+    [13, 'F3', 'd15-p14 d03-p24'],
+    [13, 'F6', 'd24-p03 d08-p12'],
+  ] as const)('Case #%s %s is no longer proved by %s', (n, id, pins) => {
+    expect([pool[n].points(id, pins, 6), pool[n].points(id, pins)]).toEqual([20, 3]);
+  });
+
+  it.each([
+    [1, 'F1', 'd23-p08 d09-p14'],
+    [3, 'F5', 'd15-p04 d09-p10'],
+    [4, 'F1', 'd11-p02 d10-p07'],
+    [4, 'F4', 'd15-p17 d23-p11'],
+    [5, 'F2', 'd13-p32 d13-p38 d04-p11'],
+    [5, 'F4', 'd15-p42 d16-p06'],
+    [6, 'F6', 'd18-p09 d02-p24'],
+    [7, 'F3', 'd12-p16 d05-p94'],
+    [7, 'F5', 'd23-p04 d03-p06'],
+    [8, 'F4', 'd13-p05 d02-p01'],
+    [9, 'F8', 'd17-p14 d09-p03'],
+    [9, 'F5', 'd16-p18 d12-p68'],
+    [11, 'F3', 'd14-p37 d14-p42'],
+    [12, 'F2', 'd15-p03 d09-p03'],
+    [13, 'F7', 'd18-p17 d10-p04'],
+    [13, 'F9', 'd09-p05 d05-p42'],
+    [21, 'F1', 'd03-n02 d02-s12'],
+    [27, 'F1', 'd03-m01-p01 d01-p10'],
+    // Challenged by the audit too, but each holds one real discovery
+    [9, 'F8', 'd09-p03 d04-p14'],
+    [7, 'F2', 'd12-p08 d20-p12'],
+    [7, 'F8', 'd16-p07 d17-p30'],
+    [9, 'F3', 'd18-p08 d20-p12'],
+    [9, 'F5', 'd12-p68 d25-p14'],
+    [12, 'F6', 'd11-p09 d03-p25'],
+    [13, 'F4', 'd25-p07 d12-p14'],
+  ] as const)('Case #%s %s pays for the discovery in %s', (n, id, pins) => {
+    expect(pool[n].points(id, pins)).toBe(5);
+  });
+
+  it.each([
+    [1, 'F1', 'd04-p32 d12-p26'],
+    [1, 'F1', 'd04-p38 i02-p12'],
+    [1, 'F1', 'i04-p01 d03-p36 d11-p10'],
+    [2, 'F1', 'd10-p47 d10-p67 d04-p26'],
+    [2, 'F1', 'd10-p22 i07-p01 d04-p10'],
+    [2, 'F7', 'd08-p32 d17-p03 d17-p04'],
+    [3, 'F1', 'd04-p08 d06-p52 d06-p62'],
+    [3, 'F1', 'i01-p06 d10-p03'],
+    [3, 'F5', 'd12-p02 d12-p08 d12-p14 d15-p04 d03-p06'],
+    [3, 'F5', 'i04-p07 d15-p04 d03-p06'],
+    [3, 'F6', 'd06-p82 d16-p01 d16-p02'],
+    [3, 'F6', 'i03-p04 d16-p02'],
+    [3, 'F8', 'd08-p02 d19-p07'],
+    [3, 'F8', 'i07-p01 d02-p18'],
+    [4, 'F1', 'd11-p02 d11-p07 d04-p10'],
+    [4, 'F1', 'd11-p19 p02-rp01'],
+    [4, 'F4', 'd15-p17 d03-p18'],
+    [4, 'F6', 'd23-p07 d04-p42'],
+    [4, 'F8', 'd22-p06 d22-p01 d21-p06'],
+    [5, 'F1', 'd24-p06 d12-p04'],
+    [5, 'F1', 'd06-p02 d09-p09 d11-p07'],
+    [5, 'F1', 'd06-p07 d09-p09 d11-p02'],
+    [5, 'F1', 'p07-rp01 d04-p12'],
+    [5, 'F2', 'd13-p32 d13-p38 d17-p22 d17-p27'],
+    [5, 'F2', 'd13-p32 d13-p38 p06-qp01 d17-p22'],
+    [5, 'F4', 'd13-p02 d15-p42 d16-p06'],
+    [5, 'F4', 'd14-p09 p03-rp01'],
+    [5, 'F7', 'd04-p05 d22-p07'],
+    [5, 'F7', 'd01-p06 p01-qp04'],
+    [6, 'F1', 'd16-p06 d12-p11'],
+    [6, 'F1', 'd16-p08 d22-p06 d02-p03'],
+    [6, 'F1', 'p03-rp01 d23-p08'],
+    [6, 'F2', 'd06-p32 d12-p10'],
+    [6, 'F2', 'd06-p02 d04-p04'],
+    [6, 'F5', 'd14-p01 d14-p23 d14-p30 d01-p03'],
+    [6, 'F5', 'p01-rp01 d14-p23 d14-p37'],
+    [6, 'F6', 'd18-p09 d11-p08'],
+    [6, 'F6', 'd18-p09 d05-p05'],
+    [6, 'F7', 'd20-p05 d21-p06'],
+    [6, 'F7', 'd12-p17 d12-p14 d21-p06'],
+    [7, 'F1', 'd11-p07 p05-rp01'],
+    [7, 'F1', 'd11-p07 d10-p03 d14-p30'],
+    [7, 'F2', 'd11-p10 d15-p06 d15-p18 d15-p22'],
+    [7, 'F2', 'd11-p10 p03-qp01'],
+    [7, 'F3', 'd12-p16 d05-p94 d04-p26'],
+    [7, 'F3', 'd12-p12 d05-p18 d04-p22'],
+    [7, 'F5', 'd11-p09 d03-p06'],
+    [7, 'F5', 'd11-p09 p06-rp01'],
+    [7, 'F8', 'd18-p10 d16-p07 d17-p30'],
+    [7, 'F8', 'd18-p10 p06-rp04'],
+    [8, 'F2', 'd09-p10 d04-p10 d09-p02'],
+    [8, 'F2', 'd05-p04 i01-p08'],
+    [8, 'F3', 'd21-p14 d15-p07 d09-p10'],
+    [8, 'F3', 'i06-p07 d10-p07 d05-p04'],
+    [8, 'F4', 'd12-p05 d13-p05 d02-p01'],
+    [8, 'F4', 'i05-p05 d07-p07'],
+    [8, 'F7', 'd17-p42 d01-p09'],
+    [8, 'F7', 'i07-p02 d16-p02'],
+    [9, 'F2', 'd15-p08 d04-p12'],
+    [9, 'F2', 'd15-p08 d11-p17'],
+    [9, 'F2', 'p02-qp01 d04-p12'],
+    [9, 'F3', 'd10-p02 d10-p09 p01-qp02'],
+    [9, 'F3', 'd10-p02 d10-p09 d10-p16 d10-p23 d20-p12'],
+    [9, 'F4', 'd06-p04 d12-p50 d05-p03'],
+    [9, 'F4', 'd10-p37 d12-p50 d10-p02 d12-p08'],
+    [9, 'F4', 'p05-rp01 d05-p02'],
+    [9, 'F5', 'd16-p18 p02-rp04'],
+    [9, 'F5', 'd16-p17 d16-p18 d21-p02 d21-p06'],
+    [9, 'F8', 'd09-p03 p04-qp02'],
+    [9, 'F8', 'd17-p14 d03-p21'],
+    [11, 'F1', 'd15-p02 p02-qp01'],
+    [11, 'F1', 'd15-p02 p05-rp03'],
+    [11, 'F3', 'd14-p37 d14-p42 d13-p23'],
+    [11, 'F3', 'd14-p37 p04-rp02'],
+    [11, 'F5', 'd05-p06 d17-p10'],
+    [11, 'F5', 'd05-p06 p01-rp01'],
+    [11, 'F5', 'd05-p06 d02-p36 d07-p02 d07-p22'],
+    [11, 'F6', 'd02-p42 d18-p20'],
+    [11, 'F6', 'd06-p07 p08-rp01'],
+    [11, 'F8', 'd21-p03 d20-p06'],
+    [11, 'F8', 'p03-rp01 d20-p04'],
+    [12, 'F1', 'd04-p07 d15-p04'],
+    [12, 'F1', 'd25-p03 d13-p32 d04-p07'],
+    [12, 'F1', 'd04-p07 i05-p04'],
+    [12, 'F2', 'd14-p02 d12-p10'],
+    [12, 'F2', 'd14-p07 d15-p03'],
+    [12, 'F2', 'i03-p04 d09-p03'],
+    [12, 'F5', 'd11-p12 d05-p07 d12-p06'],
+    [12, 'F5', 'd04-p01 d12-p08 d15-p06'],
+    [12, 'F5', 'd04-p01 i01-p01 i07-p02'],
+    [12, 'F6', 'd17-p06 d11-p09'],
+    [12, 'F6', 'i04-p02 i06-p02'],
+    [12, 'F7', 'd16-p03 i07-p06'],
+    [12, 'F7', 'd16-p03 d20-p07 d16-p01'],
+    [12, 'F7', 'd16-p03 d16-p05 d12-p02'],
+    [13, 'F1', 'd05-p26 d14-p18 d12-p10'],
+    [13, 'F1', 'i02-p05 d16-p11'],
+    [13, 'F3', 'd14-p10 d06-p03'],
+    [13, 'F3', 'i03-p05 d03-p28'],
+    [13, 'F4', 'd05-p34 d13-p10'],
+    [13, 'F4', 'i05-p02 i04-p03'],
+    [13, 'F6', 'd12-p12 d16-p15'],
+    [13, 'F6', 'd05-p38 i07-p05'],
+    [13, 'F7', 'd18-p17 d23-p10'],
+    [13, 'F7', 'i04-p02 d16-p07'],
+    [13, 'F9', 'd09-p05 d05-p42 d09-p14'],
+    [13, 'F9', 'i05-p01 d05-p42'],
+    [15, 'F1', 'd05-m03-p02 d03-e10'],
+    [15, 'F1', 'd06-s22 d02-w02-c1 d06-s24'],
+    [15, 'F1', 'p01-r01-pin d03-e02'],
+    [18, 'F1', 'd05-n05 d05-n06 d03-e05'],
+    [18, 'F1', 'p01-r01-pin d03-e05'],
+    [21, 'F1', 'd03-n02 d03-n04 d02-s12'],
+    [21, 'F1', 'd04-w01-c1 d04-w03-c1 d02-s12 d02-s14'],
+    [24, 'F1', 'd03-e05 d02-n03'],
+    [24, 'F1', 'd03-e09 p01-q01-pin'],
+    [25, 'F1', 'd02-w05-c1 d01-s22'],
+    [25, 'F1', 'd04-e08 p01-q02-pin'],
+    [26, 'F1', 'd03-w01-c1 d01-m01-p01'],
+    [26, 'F1', 'd03-w03-c1 p01-r01-pin'],
+    [27, 'F1', 'd02-w04-c1 d03-m01-p01 d03-m03-p02'],
+    [27, 'F1', 'd02-w04-c1 d03-m01-p01 d01-p13'],
+    [27, 'F1', 'p01-q02-pin d04-e04 d05-n03'],
+    [28, 'F1', 'd02-w03-c1 d01-s32'],
+    [28, 'F1', 'd02-w03-c1 p01-q01-pin'],
+  ] as const)('Case #%s %s is proved by %s', (n, id, pins) => {
+    expect(pool[n].points(id, pins)).toBe(20);
+  });
+
+  it('leaves each of the two dearer quick cases solvable after one wasted slot', () => {
+    for (const n of [15, 18]) {
+      const check = validateCase(pool[n].caseDef);
+      expect([check.minOptimalSlotCost, check.totalSlots, check.errors]).toEqual([1, 2, []]);
+    }
+  });
+});
+
+describe('The second-priority problems from version 7 on', () => {
+  it.each([
+    [1, 'F3', 'd13-p47 d12-p31'],
+    [1, 'F7', 'd08-p01 d19-p08'],
+    [2, 'F4', 'd11-p11 d15-p26'],
+    [2, 'F6', 'd11-p08 d22-p06'],
+    [2, 'F8', 'd09-p17 d13-p05'],
+    [3, 'F2', 'd07-p02 d19-p10'],
+    [3, 'F3', 'd12-p14 d08-p12'],
+    [3, 'F4', 'd06-p02 d19-p05'],
+    [3, 'F7', 'd07-p156 d17-p02'],
+    [4, 'F2', 'd16-p10 d07-p04'],
+    [4, 'F3', 'd13-p17 d16-p22'],
+    [4, 'F5', 'd12-p06 d19-p02'],
+    [4, 'F7', 'd18-p18 d19-p12'],
+    [5, 'F3', 'd15-p12 d09-p03'],
+    [5, 'F5', 'd23-p03 d04-p10'],
+    [5, 'F6', 'd10-p08 d09-p02'],
+    [5, 'F8', 'd21-p01 d09-p04'],
+    [5, 'F9', 'd23-p10 d02-p01'],
+    [6, 'F3', 'd22-p10 d02-p15'],
+    [6, 'F4', 'd02-p18 d10-p08'],
+    [6, 'F9', 'd02-p39 d01-p05'],
+    [7, 'F4', 'd05-p78 d20-p10'],
+    [7, 'F6', 'd17-p06 d14-p38'],
+    [7, 'F7', 'd19-p06 d22-p02'],
+    [8, 'F1', 'd06-p12 d23-p18'],
+    [8, 'F5', 'd16-p14 d04-p14'],
+    [8, 'F6', 'd14-p10 d11-p15'],
+    [9, 'F1', 'd12-p32 d04-p11'],
+    [9, 'F6', 'd18-p04 d04-p15'],
+    [9, 'F7', 'd04-p07 d11-p17'],
+    [11, 'F2', 'd08-p05 d10-p08'],
+    [11, 'F4', 'd02-p21 d23-p06'],
+    [11, 'F7', 'd02-p12 d12-p07'],
+    [12, 'F3', 'd18-p26 d22-p02'],
+    [12, 'F8', 'd19-p10 d10-p05'],
+    [13, 'F8', 'd05-p14 d25-p08'],
+    [19, 'F1', 'd01-r02-a d02-m01-p03'],
+  ] as const)('Case #%s %s is no longer proved by %s', (n, id, pins) => {
+    expect([pool[n].points(id, pins, 6), pool[n].points(id, pins)]).toEqual([20, 3]);
+  });
+
+  it.each([
+    [1, 'F7', 'd18-p51 d19-p08'],
+    [2, 'F6', 'd15-p10 d11-p08'],
+    [3, 'F3', 'd13-p26 d12-p20'],
+    [5, 'F3', 'd19-p07 d09-p03'],
+    [7, 'F4', 'd11-p13 d05-p78'],
+    [7, 'F7', 'd14-p14 d19-p06'],
+    [8, 'F1', 'd21-p18 i01-p02'],
+    [9, 'F1', 'd13-p10 d10-p23'],
+    [11, 'F7', 'd22-p08 d02-p12'],
+    [12, 'F4', 'd21-p08 d19-p08'],
+    [13, 'F8', 'd19-p02 d25-p08'],
+  ] as const)('Case #%s %s pays for the discovery in %s', (n, id, pins) => {
+    expect(pool[n].points(id, pins)).toBe(5);
+  });
+
+  it.each([
+    [1, 'F3', 'd12-p31 d14-p97'],
+    [1, 'F3', 'd13-p44 i06-p07'],
+    [1, 'F7', 'd19-p11 d18-p51'],
+    [1, 'F7', 'i06-p04 d08-p09'],
+    [2, 'F4', 'd11-p11 d15-p06'],
+    [2, 'F4', 'i01-p04 i07-p02'],
+    [2, 'F6', 'd15-p10 d22-p02'],
+    [2, 'F6', 'd15-p10 i01-p05'],
+    [2, 'F8', 'd13-p04 d04-p38'],
+    [2, 'F8', 'i01-p06 d09-p08'],
+    [3, 'F2', 'd07-p02 d07-p09 d11-p03'],
+    [3, 'F2', 'd07-p02 i05-p04'],
+    [3, 'F3', 'd13-p26 d12-p14'],
+    [3, 'F3', 'd13-p32 i04-p02'],
+    [3, 'F4', 'd14-p04 d06-p77 d06-p22 d06-p102'],
+    [3, 'F4', 'i04-p01 d22-p06'],
+    [3, 'F7', 'd07-p156 d19-p09'],
+    [3, 'F7', 'd07-p86 i06-p01'],
+    [4, 'F2', 'd20-p22 d11-p18'],
+    [4, 'F2', 'p05-qp01 d19-p09'],
+    [4, 'F3', 'd19-p07 d13-p17'],
+    [4, 'F3', 'p01-qp03 p02-qp01'],
+    [4, 'F5', 'd14-p12 d13-p07'],
+    [4, 'F5', 'p06-rp03 d12-p04 d12-p05'],
+    [4, 'F7', 'd12-p25 p07-rp01'],
+    [4, 'F7', 'd18-p14 d18-p18 d17-p32'],
+    [5, 'F3', 'd19-p07 d09-p03 d14-p15'],
+    [5, 'F3', 'p05-rp02 p04-rp02 d13-p62'],
+    [5, 'F5', 'd18-p09 d14-p03 d14-p15'],
+    [5, 'F5', 'p01-qp02 d19-p11 p05-qp02 d13-p14'],
+    [5, 'F6', 'd10-p08 d20-p02 d20-p06'],
+    [5, 'F6', 'd10-p08 d20-p02 p06-qp03'],
+    [5, 'F8', 'd21-p08 d09-p04'],
+    [5, 'F8', 'd21-p08 p06-rp01'],
+    [5, 'F9', 'd23-p07 d23-p08 d23-p10 d02-p01'],
+    [5, 'F9', 'p04-qp02 p04-qp03 d02-p01'],
+    [5, 'F9', 'p07-rp03 d02-p01'],
+    [6, 'F3', 'd15-p34 d12-p16'],
+    [6, 'F3', 'p05-rp02 p03-qp02'],
+    [6, 'F4', 'd02-p18 d17-p02'],
+    [6, 'F4', 'd02-p18 p05-rp01'],
+    [6, 'F9', 'd09-p07 d01-p05'],
+    [6, 'F9', 'p04-qp01 d20-p07'],
+    [7, 'F4', 'd11-p13 d21-p04 d05-p34'],
+    [7, 'F6', 'd17-p06 d14-p10'],
+    [7, 'F6', 'p04-rp02 p02-qp02'],
+    [7, 'F7', 'd14-p14 d14-p42 d19-p06 d19-p14'],
+    [7, 'F7', 'd14-p14 d14-p42 p06-rp03 d22-p12'],
+    [8, 'F1', 'd21-p18 i01-p07'],
+    [8, 'F1', 'd04-p58 d19-p06 d09-p01'],
+    [8, 'F5', 'd18-p04 d12-p08 d04-p14'],
+    [8, 'F5', 'd14-p26 d14-p22 d14-p18 d12-p08 d09-p14'],
+    [8, 'F6', 'd20-p08 d18-p07'],
+    [8, 'F6', 'i03-p01 d14-p10'],
+    [9, 'F1', 'd13-p10 d10-p23 d04-p11 d05-p05'],
+    [9, 'F1', 'p03-rp01 p04-rp02 d11-p07'],
+    [9, 'F6', 'd14-p05 d16-p05 d16-p04'],
+    [9, 'F6', 'p01-rp02 d19-p04'],
+    [9, 'F7', 'd24-p22 d04-p07'],
+    [9, 'F7', 'd23-p11 d23-p08 p02-rp02'],
+    [11, 'F2', 'd11-p08 d10-p08 d11-p01'],
+    [11, 'F2', 'p05-qp01 d08-p05 p08-rp03'],
+    [11, 'F4', 'd02-p21 d17-p03'],
+    [11, 'F4', 'd02-p21 d23-p04 p06-rp01'],
+    [11, 'F7', 'd22-p08 d24-p05'],
+    [11, 'F7', 'p08-rp02 p04-qp01'],
+    [12, 'F3', 'd07-p02 d07-p06 d18-p26'],
+    [12, 'F3', 'i02-p04 d07-p01'],
+    [12, 'F4', 'd21-p08 d07-p01 d07-p26'],
+    [12, 'F4', 'i02-p07 d19-p08'],
+    [12, 'F8', 'd23-p02 d23-p41 d18-p18'],
+    [12, 'F8', 'i03-p09 d10-p05'],
+    [13, 'F8', 'd19-p20 d05-p14'],
+    [13, 'F8', 'i04-p04 d20-p13'],
+    [19, 'F1', 'd03-e04 d02-m01-p02'],
+    [19, 'F1', 'p01-q01-pin d02-m01-p02'],
+  ] as const)('Case #%s %s is proved by %s', (n, id, pins) => {
+    expect(pool[n].points(id, pins)).toBe(20);
+  });
+
+  it('lists the facts for every problem', () => {
+    const without = CASE_POOL.flatMap((c) => desk(c).solution.findings.filter((f) => !f.proof).map((f) => `${c.id} ${f.id}`));
+    expect(without).toEqual([]);
+  });
+});
+
+describe('Proof in every case', () => {
+  it('shows a set of pins that proves the problem when it is filed again', () => {
+    let seed = 11;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (const caseDef of CASE_POOL) {
+      const { solution, registry, file } = desk(caseDef);
+      for (const sf of solution.findings) {
+        const lines = [...new Set([
+          ...sf.evidenceGroups.flatMap((g) => g.pinIds),
+          ...(sf.proof ?? []).flatMap((part) => part.routes.flat(2)),
+        ].map((id) => registry.get(id)!.pinId))];
+        for (let i = 0; i < (sf.proof ? 300 : 10); i++) {
+          const pins = lines.filter(() => random() < 0.3);
+          for (const version of [6, 7] as const) {
+            const { evaluation } = file([keyed(sf, pins)], version);
+            const proof = findProof(registry, sf, pins, version);
+            const won = evaluation.caught.some((c) => c.solutionFinding.id === sf.id);
+            expect(Boolean(proof), `${caseDef.id} ${sf.id} v${version} ${pins}`).toBe(won);
+            if (!proof) continue;
+            expect(proof.every((id) => pins.includes(id))).toBe(true);
+            expect(new Set(proof.map((id) => registry.get(id)!.sourceId)).size).toBeGreaterThan(1);
+            const again = file([keyed(sf, proof)], version).evaluation.caught;
+            expect(again.map((c) => c.pointsAwarded), `${caseDef.id} ${sf.id} v${version} ${proof}`).toEqual([20]);
+            expect(sortPins(registry, sf, proof, version)).toMatchObject({ support: proof, leads: [], rest: [] });
+          }
+        }
+      }
+    }
+  });
+
+  it('can be found in full, with four slots to spare, or one of the two in a quick case', () => {
+    for (const caseDef of CASE_POOL) {
+      const check = validateCase(caseDef);
+      expect(check.errors, caseDef.id).toEqual([]);
+      if (decodeCaseSolution(caseDef.encodedSolution).findings.length) {
+        expect(check.spareSlotsOnOptimalRoute, caseDef.id).toBeGreaterThanOrEqual(caseDef.isShort ? 1 : 4);
+      }
+    }
+  });
+
+  it('files all of Case 10 for 100 in 11 of its 15 slots', () => {
+    const report = {
+      F1: 'd09-p30 d14-p10 d16-p08',
+      F2: 'd10-p08 d13-p02',
+      F3: 'd12-p17 d03-p09 d13-p09 d13-p13',
+      F4: 'd12-p05 d12-p01 d03-p16',
+      F5: 'd08-p11 d19-p01 d19-p08 d19-p14 d19-p26 d19-p38',
+      F6: 'd13-p03 d05-p05 d14-p05',
+      F7: 'd06-p03 d10-p11',
+      F8: 'd25-p05 d25-p06 d07-p03',
+      F9: 'd18-p10 d07-p05',
+    };
+    const findings = Object.entries(report).map(([id, pins]) => keyed(case10.problem(id), pins.split(' ')));
+    expect(case10.file(findings).evaluation.normalizedScore).toBe(100);
+    const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case10.registry.get(id)!.sourceId));
+    const cost = CASE_10.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0);
+    expect(cost).toBe(validateCase(CASE_10).minOptimalSlotCost);
+    expect(cost).toBe(11);
+  });
+
+  it('counts a string only between two lines that can prove something', () => {
+    const reached = (from: string, to: string, version: 6 | 7) =>
+      followStrings(SHORT_06, quick09.solution, quick09.file([], version).evaluation, [
+        { id: 's', fromPinId: from, toPinId: to, label: '' },
+      ]).has('F1');
+    expect([reached('d01-f01', 'd04-dc3', 6), reached('d01-f01', 'd04-dc3', 7)]).toEqual([true, false]);
+    expect(reached('d02-m02-p01', 'd03-e04', 7)).toBe(true);
+    expect(reached('d03-e04', 'd03-e06', 7)).toBe(false);
+  });
+
+  it('rejects proof that is not set up properly', () => {
+    const errorsAfter = (change: (sf: SolutionFinding) => void) => {
+      const solution = decodeCaseSolution(CASE_10.encodedSolution);
+      change(solution.findings.find((f) => f.id === 'F9')!);
+      return validateCase({ ...CASE_10, encodedSolution: encodeCaseSolution(solution) }).errors.join();
+    };
+    expect(errorsAfter(() => {})).toBe('');
+    expect(errorsAfter((sf) => { sf.proof![0].shows = ' '; })).toContain('MISSING_PROOF_TEXT');
+    expect(errorsAfter((sf) => { sf.proof![0].routes = [[]]; })).toContain('EMPTY_PROOF_ROUTE');
+    expect(errorsAfter((sf) => { sf.proof!.forEach((p) => { p.optional = true; }); })).toContain('NO_PROOF_PART');
+    expect(errorsAfter((sf) => { sf.background = ['d99']; })).toContain('MISSING_PROOF_PIN');
+    expect(errorsAfter((sf) => { sf.promises = ['d99']; })).toContain('MISSING_PROOF_PIN');
+    expect(errorsAfter((sf) => { sf.proof![1].routes.push([['i05-p04']]); })).toContain('PROOF_FROM_ONE_SOURCE');
+    expect(errorsAfter((sf) => { sf.altProof = { 'e-99': sf.proof! }; })).toContain('ALT_PROOF_WITHOUT_SENTENCE');
+    expect(errorsAfter((sf) => { sf.altProof = { 'e-99': [] }; })).toContain('NO_PROOF_PART');
+  });
+});

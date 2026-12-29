@@ -12,6 +12,7 @@ import {
   fileReport,
   fillGap,
   hearCommittee,
+  linesToPin,
   openTab,
   rateFinding,
   readScore,
@@ -37,9 +38,8 @@ async function pinTwoSourcesForFinding(page: Page, caseDef: CaseDefinition, find
   const initialDocs = new Set(caseDef.initialDocumentIds);
   const pinRegistry = buildPinRegistry(caseDef);
 
-  // One line is enough from a source without pairs.
-  for (const grp of sf.evidenceGroups.filter((g) => !g.pairs).slice(0, 2)) {
-    const rawPinId = grp.pinIds[0];
+  for (const grp of linesToPin(caseDef, sf)) {
+    const { rawPinId } = grp;
     const pinId = pinRegistry.get(rawPinId)?.pinId ?? rawPinId;
     if (grp.sourceId.startsWith('interview:')) {
       const personId = grp.sourceId.replace('interview:', '');

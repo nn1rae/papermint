@@ -455,6 +455,20 @@ export interface SolutionEvidenceGroup {
   lead?: string;
 }
 
+/** One fact that a finding's sentence states. */
+export interface ProofPart {
+  /** The fact in plain words, to follow “that”. */
+  shows: string;
+  /** Ways to show it. Each way is a list of lines to have, and any id in a line's list will do. */
+  routes: string[][][];
+  /** Earns credit for a right sentence even when the rest of it is not shown. */
+  discovery?: true;
+  /** Not in the sentence, so never needed. */
+  optional?: true;
+  /** Why the likely near misses fall short. */
+  lead?: string;
+}
+
 export interface SolutionFinding {
   id: string;
   title: string;
@@ -480,6 +494,20 @@ export interface SolutionFinding {
   /** The UK GDPR rules that the problem touches, when it involves personal data. */
   ukGdpr?: string;
   evidenceGroups: SolutionEvidenceGroup[];
+  /**
+   * From scoring version 7 on, every part that is not optional must be shown for full marks. Without
+   * it, a line from each of two sources is enough. No single source may be able to show them all.
+   */
+  proof?: ProofPart[];
+  /**
+   * The same for each alternate evidence sentence. Where `proof` is set, an alternate without a list here
+   * is not accepted from version 7 on, because the sentence belongs to another problem.
+   */
+  altProof?: Record<string, ProofPart[]>;
+  /** Lines outside the evidence groups that fit the problem and prove no part of it. */
+  background?: string[];
+  /** The supplier's words that the sentence answers. No proof, but a good end for a string from a line that is. */
+  promises?: string[];
   debriefNarrative: string;
 }
 
@@ -670,10 +698,11 @@ export interface PlayerSubmission {
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
    * that a rating is off. 5 never lets confidence wipe out partial credit. 6 accepts a second NIST
-   * function where a case lists one, and asks some sources for a pair of lines.
+   * function where a case lists one, and asks some sources for a pair of lines. 7 asks for every fact in
+   * the sentence where a case lists them, and halves the confidence cut for a discovery that falls short.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7;
 }
 
 export interface GameState {

@@ -224,7 +224,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         }
         if (
           solution.findings.some((f) =>
-            f.evidenceGroups.some((g) => g.pinIds.includes(r.early!.reactionPinId))
+            [...f.evidenceGroups.map((g) => g.pinIds), ...[f.proof ?? [], ...Object.values(f.altProof ?? {})].flat().flatMap((part) => part.routes.flat())]
+              .some((ids) => ids.includes(r.early!.reactionPinId))
           )
         ) {
           errors.push(`EARLY_REPLY_USED_AS_EVIDENCE:${person.id}:${r.id}`);
@@ -417,9 +418,51 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       fErrors.push('NON_DISTINCT_EVIDENCE_SOURCES');
     }
 
+    /** Every way to take one choice from each list, without those that cost more than another. */
+    const combine = (choices: string[][][]) =>
+      choices.reduce<string[][]>((sets, options) => {
+        const all = sets.flatMap((a) => options.map((b) => Array.from(new Set([...a, ...b]))));
+        all.sort((a, b) => a.length - b.length);
+        return all.reduce<string[][]>(
+          (kept, set) => (kept.some((k) => k.every((act) => set.includes(act))) ? kept : [...kept, set]),
+          []
+        );
+      }, [[]]);
+
+    let findingCombos: string[][] = [];
+    if (f.proof) {
+      const missing = (ids: string[] = []) => ids.some((id) => !pinRegistry.has(id));
+      if (missing(f.background) || missing(f.promises)) fErrors.push('MISSING_PROOF_PIN');
+      if (Object.keys(f.altProof ?? {}).some((id) => !f.acceptableAltEvidencePartIds?.includes(id))) {
+        fErrors.push('ALT_PROOF_WITHOUT_SENTENCE');
+      }
+      for (const parts of [f.proof, ...Object.values(f.altProof ?? {})]) {
+        const needed = parts.filter((part) => !part.optional);
+        if (needed.length === 0) fErrors.push('NO_PROOF_PART');
+        if (parts.some((part) => !filled(part.shows))) fErrors.push('MISSING_PROOF_TEXT');
+        if (parts.some(({ routes }) => !routes.length || routes.some((r) => !r.length || r.some((line) => !line.length)))) {
+          fErrors.push('EMPTY_PROOF_ROUTE');
+        }
+        const lines = parts.flatMap((part) => part.routes.flat(2));
+        if (missing(lines)) fErrors.push('MISSING_PROOF_PIN');
+        // The report asks for two sources, so no source may be able to show every part.
+        const sources = new Set(lines.map((id) => pinRegistry.get(id)?.sourceId));
+        for (const source of sources) {
+          const alone = (line: string[]) => line.some((id) => pinRegistry.get(id)?.sourceId === source);
+          if (needed.every((part) => part.routes.some((route) => route.every(alone)))) {
+            fErrors.push('PROOF_FROM_ONE_SOURCE');
+          }
+        }
+      }
+      findingCombos = combine(
+        f.proof.filter((part) => !part.optional).map((part) =>
+          part.routes.flatMap((route) => combine(route.map((line) => line.flatMap((id) => actionsForPin(id)))))
+        )
+      );
+    }
+
     // Build all 2-group combinations for reaching this finding
-    const findingCombos: string[][] = [];
-    for (let i = 0; i < groupActionChoices.length; i++) {
+    for (let i = 0; !f.proof && i < groupActionChoices.length; i++) {
       for (let j = i + 1; j < groupActionChoices.length; j++) {
         for (const optA of groupActionChoices[i]) {
           for (const optB of groupActionChoices[j]) {
@@ -541,7 +584,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   }
 
   const spareSlotsOnOptimalRoute = totalSlots - minOptimalSlotCost;
-  if (spareSlotsOnOptimalRoute < 2) {
+  // A quick case has two slots in all, so there one wasted slot is the most that it can allow.
+  if (spareSlotsOnOptimalRoute < Math.min(2, totalSlots - 1)) {
     errors.push(`INSUFFICIENT_SPARE_SLOTS:spare=${spareSlotsOnOptimalRoute}`);
   }
 
@@ -566,12 +610,14 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
 
     // The latest arrival: the dearest action, started one slot before the event is due.
     const latestArrival = getMidweekSlot(caseDef.schedule) - 1 + Math.max(...actionCostMap.values());
-    // Every finding must still fit if all the work before the event was wasted.
+    // Every finding must still fit if all the work before the event was wasted. A case whose proof takes
+    // most of the week cannot allow that, so there the usual two spare slots must do, still without the target.
+    const wasted = minOptimalSlotCost > totalSlots / 2 ? 2 : latestArrival;
     const routeWithoutTarget = cheapestRoute(
       optionsWithoutSearch.map((options) => options.filter((acts) => !acts.includes(action)))
     );
-    if (routeWithoutTarget > totalSlots - latestArrival) {
-      errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - latestArrival}`);
+    if (routeWithoutTarget > totalSlots - wasted) {
+      errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - wasted}`);
     }
     if (event.kind === 'departure' && latestArrival >= getDepartureSlot(caseDef.schedule)) {
       errors.push('MIDWEEK_NOTICE_TOO_SHORT');

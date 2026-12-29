@@ -227,10 +227,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       })
       .join('; ');
   /** What the player's pins did for a problem. `leadsTold` when the notes above explain the leads. */
-  const pinsSorted = (finding: SolutionFinding, { pinIds }: PlayerFinding, leadsTold = false) => {
+  const pinsSorted = (finding: SolutionFinding, { pinIds, evidencePartId }: PlayerFinding, leadsTold = false) => {
     // Older reports had no such rule, so a line could look useless beside full marks.
     if (version < 6) return null;
-    const { support, leads, rest } = sortPins(pinRegistry, finding, pinIds, version);
+    const { support, leads, background, rest } = sortPins(pinRegistry, finding, pinIds, version, evidencePartId);
     return (
       <>
         {support.length > 0 && <p><strong>What held up:</strong> {places(support)}.</p>}
@@ -239,10 +239,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <strong>Only a lead:</strong> {places(lead.pinIds)}. {!leadsTold && lead.text}
           </p>
         ))}
-        {rest.length > 0 && (
+        {background.length + rest.length > 0 && (
           <details className="marked__others">
-            <summary>Your other pins ({rest.length})</summary>
-            <p className="marked__pins">They cost you nothing: {places(rest)}.</p>
+            <summary>Your other pins ({background.length + rest.length})</summary>
+            {background.length > 0 && (
+              <p className="marked__pins">These fit the problem but proved no part of it: {places(background)}.</p>
+            )}
+            {rest.length > 0 && <p className="marked__pins">They cost you nothing: {places(rest)}.</p>}
           </details>
         )}
       </>
@@ -569,7 +572,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                     : issues
                 }
               >
-                {pinsSorted(solutionFinding, playerFinding, breakdown.matchedGroupCount < 2)}
+                {pinsSorted(solutionFinding, playerFinding, !breakdown.proven)}
                 <Explained
                   finding={solutionFinding}
                   playerFinding={playerFinding}
@@ -598,7 +601,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   strings.has(finding.id)
                     ? [`Good eye. ${tied(finding.id)}, and both belong to this problem. Next time, put it in the report.`]
                     : proof
-                      ? [`You pinned enough to prove this, including ${card(proof[0])} and ${card(proof[1])}, but it never reached your report.`]
+                      ? [`You pinned enough to prove this, including ${proof.slice(0, -1).map(card).join(', ')} and ${card(proof[proof.length - 1])}, but it never reached your report.`]
                       : []
                 }
                 exhibits={
