@@ -2,23 +2,47 @@ import { useEffect, useRef } from 'react';
 import { soundEngine } from '../engine/audio';
 
 const TRIGGER_SELECTOR = 'button, a[href], summary, [role="button"], input, select, textarea';
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 let lastPointerTrigger: HTMLElement | null = null;
-let trackingPointer = false;
+let trackingInput = false;
 
-function ensurePointerTracker() {
-  if (trackingPointer || typeof document === 'undefined') return;
-  trackingPointer = true;
-  const remember = (e: Event) => {
+/**
+ * Tracks whether the latest interaction came from a pointer or keyboard, and remembers the last
+ * pointer-activated trigger (for WebKit, where clicking a button does not focus it).
+ */
+export function ensureInputTracker() {
+  if (trackingInput || typeof document === 'undefined') return;
+  trackingInput = true;
+  const rememberTrigger = (e: Event) => {
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>(TRIGGER_SELECTOR) : null;
     if (el) lastPointerTrigger = el;
   };
-  document.addEventListener('pointerdown', remember, { capture: true, passive: true });
-  document.addEventListener('click', remember, { capture: true, passive: true });
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      document.documentElement.dataset.input = 'pointer';
+      rememberTrigger(e);
+    },
+    { capture: true, passive: true }
+  );
+  document.addEventListener('click', rememberTrigger, { capture: true, passive: true });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        e.key === 'Tab' ||
+        (e.key !== 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && !MODIFIER_KEYS.has(e.key))
+      ) {
+        delete document.documentElement.dataset.input;
+      }
+    },
+    { capture: true, passive: true }
+  );
 }
 
 /** Captures the control that opened a modal, even in WebKit where clicking a button does not focus it. */
 export function captureOpener(dialog?: Element | null): HTMLElement | null {
-  ensurePointerTracker();
+  ensureInputTracker();
   const active = document.activeElement;
   if (
     active instanceof HTMLElement &&
@@ -51,7 +75,7 @@ export function restoreOpener(opener: HTMLElement | null) {
 
 /** Opens a dialog as soon as it is on the page. It slides in and out like a small card. */
 export function useCardDialog() {
-  ensurePointerTracker();
+  ensureInputTracker();
   const ref = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   if (openerRef.current === null) openerRef.current = captureOpener();

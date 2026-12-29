@@ -1,11 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useCardDialog } from './useCardDialog';
 
 export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const ref = useCardDialog();
-  // Opening moves focus to the first link, which scrolls the card to its end on small phones.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // Start at the title at the top of the card rather than jumping to the link at the end.
   useEffect(() => {
     ref.current?.scrollTo(0, 0);
+    titleRef.current?.focus({ preventScroll: true });
   }, [ref]);
   return (
     <dialog
@@ -15,7 +17,7 @@ export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       onClose={onClose}
     >
       <div className="aftermath-dialog__body">
-        <h2 id="about-title" className="section-title">
+        <h2 id="about-title" ref={titleRef} tabIndex={-1} className="section-title">
           About me
         </h2>
         <p>

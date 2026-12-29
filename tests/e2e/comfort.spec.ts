@@ -364,3 +364,43 @@ test.describe('touch ergonomics', () => {
     await expect(page.locator('#debrief-hero-title')).toBeInViewport();
   });
 });
+
+test('pointer-opened dialogs suppress stray focus rings while keyboard navigation keeps them', async ({
+  page,
+  browserName,
+}) => {
+  const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const activeOutline = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? getComputedStyle(el).outlineStyle : 'none';
+    });
+
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'About me' }).click();
+  const about = page.getByRole('dialog', { name: 'About me' });
+  await expect(about).toBeVisible();
+  await expect(about.getByRole('heading', { name: 'About me' })).toBeFocused();
+  expect(await activeOutline()).toBe('none');
+  await about.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'About me' })).toBeFocused();
+  expect(await activeOutline()).toBe('none');
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings).toBeVisible();
+  expect(await activeOutline()).toBe('none');
+
+  await settings.getByRole('button', { name: 'Clear data' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Clear all your data?' });
+  await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  expect(await activeOutline()).toBe('none');
+
+  await confirm.getByRole('button', { name: 'Keep it' }).click();
+  await expect(settings.getByRole('button', { name: 'Clear data' })).toBeFocused();
+  expect(await activeOutline()).toBe('none');
+
+  await page.keyboard.press(tabKey);
+  expect(await activeOutline()).toBe('solid');
+});
