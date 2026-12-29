@@ -45,6 +45,7 @@ export const MAIN_GAME: readonly CaseLoader[] = [
 export const ARCHIVE: readonly CaseLoader[] = [
   () => import('./short04').then((m) => m.SHORT_04),
   () => import('./case19').then((m) => m.CASE_19),
+  () => import('./case20').then((m) => m.CASE_20),
 ];
 
 /** A unit test holds the main game to exactly this. Set it to 7 short and 5 full once those 12 are chosen. */

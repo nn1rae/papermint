@@ -3,7 +3,10 @@ export const SHELF_DISPLAY_KEY = 'papermint:shelf-display:v1';
 /** How many keepsakes sit out on the home desk ledge before the rest wait in the cabinet. */
 export const MAX_LEDGE = 4;
 
-/** Every souvenir gets on with exactly one other. They react when the player brings them together. */
+/**
+ * Every souvenir gets on with exactly one other. They react when the player brings them together.
+ * The box from Quince Row waits here for its friend: glimhurst-peeper-2029 gets a pair with the next new case.
+ */
 export const FRIENDS = [
   { id: 'switchboard', pair: ['kevin-thrupling-it-2027', 'hollerby-bookings-2027'], text: 'The telephone rings, and Kevin picks it up. Neither of them is quite who it says on the label. They get on immediately.' },
   { id: 'standing', pair: ['haverthwick-bellglass-2027', 'brindlecombe-howdo-2028'], text: 'The flower looks over the brim of the hat box. Clive does not blink. She respects a colleague who knows how to stand still.' },

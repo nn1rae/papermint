@@ -6,6 +6,7 @@ import { CASE_11 } from '../../case/case11';
 import { CASE_13 } from '../../case/case13';
 import { CASE_15 } from '../../case/case15';
 import { CASE_19 } from '../../case/case19';
+import { CASE_20 } from '../../case/case20';
 import { SHORT_06 } from '../../case/short06';
 import { SHORT_03 } from '../../case/short03';
 import { SHORT_05 } from '../../case/short05';
@@ -849,6 +850,64 @@ describe('Case 19', () => {
     const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case19.registry.get(id)!.sourceId));
     const cost = CASE_19.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0);
     expect([cost, validateCase(CASE_19).minOptimalSlotCost]).toEqual([8, 8]);
+  });
+});
+
+describe('Case 20', () => {
+  const case20 = desk(CASE_20);
+
+  it.each([
+    ['F1', 'd04-p07 d10-p04'],
+    ['F2', 'd12-p02 d04-p02 d20-p07'],
+    ['F3', 'd14-p02 d15-p05 d16-p05'],
+    ['F4', 'd06-p12 d10-p09'],
+    ['F5', 'd08-p03 d02-p27 d17-p08'],
+    ['F6', 'd11-p07 d11-p14 d21-p03'],
+    // An innocent explanation still fits each of these.
+    ['F1', 'd04-p07 d10-p04 d10-p07'],
+    ['F1', 'd04-p17 d12-p02 d13-p12'],
+    ['F2', 'i06-p01 i07-p05'],
+    ['F4', 'd06-p12 d10-p09 d15-p13'],
+    ['F6', 'd02-p06 d11-p07 d25-p07'],
+    ['F6', 'd11-p08 i04-p04'],
+    ['F1', 'd04-p02 d10-p16 d12-p02'],
+    ['F2', 'd24-p02 d20-p05'],
+    ['F4', 'd06-p12 d15-p13 d05-p06'],
+    ['F6', 'd11-p07 d15-p09'],
+  ])('%s is not proved by %s', (id, pins) => expect(case20.points(id, pins)).toBeLessThan(20));
+
+  it.each([
+    ['F1', 'd04-p07 d10-p04 d10-p07 d10-p02'],
+    ['F1', 'd04-p02 d12-p02 d13-p12'],
+    ['F1', 'd04-p32 d10-p16 i07-p01'],
+    ['F2', 'd12-p02 d20-p05'],
+    ['F2', 'i06-p01 d20-p03 i07-p05'],
+    ['F2', 'd24-p02 d20-p03 d20-p05'],
+    ['F3', 'd14-p02 d20-p04'],
+    ['F3', 'd13-p32 i07-p06'],
+    ['F4', 'd06-p12 d10-p09 d10-p10 d15-p13'],
+    ['F4', 'd06-p37 d10-p15 d12-p02 i04-p02'],
+    ['F4', 'd06-p27 d10-p12 i07-p01 i03-p03'],
+    ['F5', 'd18-p02 d08-p03'],
+    ['F5', 'i06-p03 d19-p02 d19-p04'],
+    ['F6', 'd02-p06 d15-p09 d25-p07'],
+    ['F6', 'd11-p08 d11-p14 i04-p04'],
+  ])('%s is proved by %s', (id, pins) => expect(case20.points(id, pins)).toBe(20));
+
+  it('can be filed for 100 from seven papers, and one slot less with interviews', () => {
+    const report = {
+      F1: 'd04-p07 d10-p04 d10-p07 d10-p02',
+      F2: 'd12-p02 d20-p05',
+      F3: 'd14-p02 d20-p04',
+      F4: 'd06-p12 d10-p09 d10-p10 d15-p13',
+      F5: 'd18-p02 d08-p03',
+      F6: 'd02-p06 d15-p09 d25-p07',
+    };
+    const findings = Object.entries(report).map(([id, pins]) => keyed(case20.problem(id), pins.split(' ')));
+    expect(case20.file(findings).evaluation.normalizedScore).toBe(100);
+    const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case20.registry.get(id)!.sourceId));
+    const cost = CASE_20.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0);
+    expect([cost, validateCase(CASE_20).minOptimalSlotCost]).toEqual([7, 6]);
   });
 });
 

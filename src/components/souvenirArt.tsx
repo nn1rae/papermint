@@ -1549,4 +1549,35 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'glimhurst-peeper-2029': {
+    name: 'A small velvet box from Quince Row',
+    sound: 'tick',
+    line: 'The lid goes up, and it looks at you. There is a crumb at seven o’clock. You would know him anywhere.',
+    size: [78, 82],
+    art: (
+      <>
+        <Shown>
+          <path d="M9 0h60l5 5v43H4V5z" fill="#1c2766" />
+          <path d="M12 5h54l3 3v38H9V8z" fill="#fffaf0" /><path d="M66 5l3 3v38h-6V5z" fill="#dcd5c4" />
+          <Lettering x={39} y={13} size={6.5} fill="#8a4a26">GIMLETT’S</Lettering>
+        </Shown>
+        <Part open="translateY(-6px) scale(0.86)" shut="translateY(12px) scale(0.86)" at="39px 38px">
+          <circle cx="40" cy="39" r="18" fill="#97a19d" /><circle cx="39" cy="38" r="17.5" fill="#fbf8f1" />
+          <path d="M25 30c-3 4-3 9-1 13M54 31c3 5 3 9 1 14" stroke="#e58a8a" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <circle cx="39" cy="38" r="10.5" fill="#3f5f57" /><circle cx="39" cy="38" r="9" fill="#8fb3a3" />
+          <path d="M39 29v18M30 38h18M32.6 31.6l12.8 12.8M45.4 31.6L32.6 44.4" stroke="#5f877a" strokeWidth="1.4" />
+          <circle cx="39" cy="38" r="4.6" fill="#121615" />
+          <circle cx="34.6" cy="44" r="1.9" fill="#8a4a26" />
+          <circle cx="34.5" cy="33" r="2.6" fill="#fff" />
+        </Part>
+        <path d="M4 48h70v28l-5 6H9l-5-6z" fill="#2f55c4" /><path d="M68 48h6v28l-5 6h-7z" fill="#1c2766" />
+        <path d="M4 48h70v4H4z" fill="#7f9bf0" />
+        <Gone>
+          <path d="M9 24h60l5 6v20H4V30z" fill="#2f55c4" /><path d="M66 24h3l5 6v20h-6z" fill="#1c2766" />
+          <path d="M9 24h60l3 4H6z" fill="#7f9bf0" /><path d="M4 48h70v2.5H4z" fill="#1c2766" />
+        </Gone>
+        <path d="M33 47h12v9l-3 3h-6l-3-3z" fill="#c98a1b" /><path d="M33 47h12v3H33z" fill="#ffd95a" /><circle cx="39" cy="54" r="1.6" fill="#121615" />
+      </>
+    ),
+  },
 };
