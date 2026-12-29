@@ -848,7 +848,7 @@ h3 {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-family: var(--font-serif);
+  font-family: 'PaperMint Title', var(--font-serif);
   font-weight: 600;
   letter-spacing: 0.035em;
   line-height: 0.98;

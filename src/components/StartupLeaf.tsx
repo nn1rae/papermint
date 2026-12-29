@@ -5,10 +5,12 @@ import { GoldName } from './Masthead';
 import { MintLogo } from './MintIcons';
 
 /** The lines on the printing plate */
-const PLATE = [
-  `<g opacity=".6">${rosette(480, 18, 14, 0.2, 'fill="none" stroke="#4d74a8" stroke-width=".8"', 460)}</g>`,
-  `<g opacity=".38">${rosette(350, 16, 10, 0.3, 'fill="none" stroke="#e3cb96" stroke-width=".8"', 460)}</g>`,
-].join('');
+const printingPlate = () => ({
+  __html: [
+    `<g opacity=".6">${rosette(480, 18, 14, 0.2, 'fill="none" stroke="#4d74a8" stroke-width=".8"', 460)}</g>`,
+    `<g opacity=".38">${rosette(350, 16, 10, 0.3, 'fill="none" stroke="#e3cb96" stroke-width=".8"', 460)}</g>`,
+  ].join(''),
+});
 
 /** Scraps of gold leaf in the air. A higher depth is closer: larger, and it moves further. */
 const LOOSE_FOIL = [
@@ -118,6 +120,7 @@ function leanAt(poses: Pose[], frame: number, size: number): number {
  * Any click or key skips it. It is silent in browsers that block sound until the first click.
  */
 export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const [plate] = useState(printingPlate);
   const rootRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -129,7 +132,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 
   useEffect(() => {
     let live = true;
-    const font = document.fonts.load("600 1em 'Newsreader'").catch(() => {});
+    const font = document.fonts.load("600 1em 'PaperMint Title'", 'PAPERMINT').catch(() => {});
     // A slow or missing font must not hold up the game.
     const fontOrTimeout = Promise.race([font, new Promise((r) => window.setTimeout(r, 1000))]);
     void Promise.all([soundEngine.wake(), fontOrTimeout]).then(() => {
@@ -197,8 +200,9 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     const time = (frame: number) => (frame / FRAMES) * flightMs;
 
     // The window onto the word ends at the sprig. The word moves the other way, so it stays still.
+    const clipWidth = clip.offsetWidth;
     const hidden = poses.map((p, i) =>
-      i < reveal || i > leave ? -clip.offsetWidth : Math.min(0, p.x - clip.offsetWidth)
+      i < reveal || i > leave ? -clipWidth : Math.min(0, p.x - clipWidth)
     );
     const play = (el: Element, keyframes: PropertyIndexedKeyframes, delay = 0) =>
       el.animate(keyframes, { duration: flightMs - delay, delay, fill: 'both' });
@@ -262,7 +266,7 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
           className="startup__plate"
           viewBox="-500 -500 1000 1000"
           preserveAspectRatio="xMidYMid slice"
-          dangerouslySetInnerHTML={{ __html: PLATE }}
+          dangerouslySetInnerHTML={plate}
         />
         {LOOSE_FOIL.map(({ left, top, depth, turn }) => (
           <span

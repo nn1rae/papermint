@@ -136,32 +136,22 @@ function releaseDecodeSlot() {
   if (next) next();
 }
 
-/** Serializes the final synchronous render/blit step (shared GL context / CPU workbench) and yields on bursts. */
+const PRINT_BUDGET_MS = 10;
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** Yield before the next print even if a single engraving used the whole budget. */
 let renderTail = Promise.resolve();
 let burstStart = 0;
 
 function scheduleRender(fn: () => void): Promise<void> {
-  renderTail = renderTail
-    .then(
-      () =>
-        new Promise<void>((resolve) => {
-          const now = performance.now();
-          if (burstStart && now - burstStart > 10) {
-            burstStart = 0;
-            setTimeout(() => {
-              burstStart = performance.now();
-              fn();
-              resolve();
-            }, 0);
-          } else {
-            if (!burstStart) burstStart = now;
-            fn();
-            if (performance.now() - burstStart > 10) burstStart = 0;
-            resolve();
-          }
-        })
-    )
-    .catch(() => {});
+  renderTail = renderTail.then(async () => {
+    if (burstStart && performance.now() - burstStart > PRINT_BUDGET_MS) {
+      await nextTask();
+      burstStart = 0;
+    }
+    if (!burstStart) burstStart = performance.now();
+    fn();
+  }).catch(() => {});
   return renderTail;
 }
 
@@ -252,6 +242,41 @@ async function print(
   });
 }
 
+// A jump down the drawer can bring a dozen stamps into printing distance at
+// once. Queue the drawing and SVG decode too, so the first stamp can paint
+// before we start the next. The moving folder and portraits never wait here.
+const drawer = new Map<Element, () => Promise<void>>();
+let printing = false;
+
+async function printDrawer() {
+  printing = true;
+  let start = 0;
+  while (drawer.size) {
+    // Cached stamps can share a turn. A fresh engraving usually needs its own.
+    if (!start || performance.now() - start > PRINT_BUDGET_MS) {
+      await nextTask();
+      start = performance.now();
+    }
+    // Recheck after yielding: the player may already have scrolled elsewhere.
+    let next: Element | undefined;
+    let nearest = Infinity;
+    for (const canvas of drawer.keys()) {
+      const { top, bottom } = canvas.getBoundingClientRect();
+      const distance = Math.max(0, top - window.innerHeight, -bottom);
+      if (distance < nearest) {
+        next = canvas;
+        nearest = distance;
+      }
+      if (!distance) break;
+    }
+    if (!next) break;
+    const draw = drawer.get(next)!;
+    drawer.delete(next);
+    await draw();
+  }
+  printing = false;
+}
+
 // The drawer can have two canvases per stamp. Share the observers and watch
 // for size changes only within printing distance.
 const updates = new Map<Element, () => void>();
@@ -275,6 +300,7 @@ function watch(canvas: HTMLCanvasElement, update: () => void) {
         resize?.observe(target);
         updates.get(target)?.();
       } else {
+        drawer.delete(target);
         nearby.delete(target);
         resize?.unobserve(target);
       }
@@ -287,6 +313,7 @@ function watch(canvas: HTMLCanvasElement, update: () => void) {
   return () => {
     approach?.unobserve(canvas);
     resize?.unobserve(canvas);
+    drawer.delete(canvas);
     nearby.delete(canvas);
     updates.delete(canvas);
     if (!updates.size) window.removeEventListener('resize', refreshNearby);
@@ -301,16 +328,26 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
     const canvas = ref.current;
     if (!canvas || typeof IntersectionObserver === 'undefined') return;
     let gone = false;
-    let printed = '';
+    const inDrawer = canvas.closest('.case-drawer');
+    let wanted = '';
+    let started = false;
     const stop = watch(canvas, () => {
       const sharpness = getSharpness();
       const width = Math.round(canvas.clientWidth * sharpness);
       const height = Math.round(canvas.clientHeight * sharpness);
       const size = `${width} ${height} ${sharpness}`;
-      if (size === printed) return;
-      printed = size;
-      const stale = () => gone || printed !== size;
-      void print(canvas, { art, viewBox, turn, foil, grains }, width, height, sharpness, stale).catch(() => {});
+      // Leaving the margin drops a queued stamp. It still needs a turn on return.
+      if (size === wanted && (started || drawer.has(canvas))) return;
+      wanted = size;
+      started = false;
+      const draw = () => {
+        started = true;
+        const stale = () => gone || wanted !== size;
+        return print(canvas, { art, viewBox, turn, foil, grains }, width, height, sharpness, stale).catch(() => {});
+      };
+      if (!inDrawer) return void draw();
+      drawer.set(canvas, draw);
+      if (!printing) void printDrawer();
     });
     return () => {
       gone = true;
