@@ -197,6 +197,7 @@ export const SHORT_25: CaseDefinition = {
       "date": "27 September 2028",
       "author": "Brindlecombe Doors Ltd",
       "systemName": "Howdo",
+      "sourceHeading": "Door",
       "queryWindowPin": {
         "pinId": "d02-qw",
         "contextLabel": "LOG-02 · What This Covers",

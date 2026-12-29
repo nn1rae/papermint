@@ -2651,6 +2651,7 @@ export const CASE_16: CaseDefinition = {
       "date": "20 Nov 2028",
       "author": "Owlwatch Answering",
       "systemName": "Owlwatch call desk, Coldharrow",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d12-p01",
         "contextLabel": "Calls · Range",
@@ -2779,6 +2780,7 @@ export const CASE_16: CaseDefinition = {
       "date": "15 Nov 2028",
       "author": "Mungo Hallgarth, coxswain",
       "systemName": "Staithmouth rescue boat, station book",
+      "sourceHeading": "Device",
       "queryWindowPin": {
         "pinId": "d13-p01",
         "contextLabel": "Boat · Range",
@@ -4102,6 +4104,7 @@ export const CASE_16: CaseDefinition = {
       "date": "20 Nov 2028",
       "author": "Ebbward message desk",
       "systemName": "Ebbward message desk, 10.40.0.12",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d20-p01",
         "contextLabel": "Messages · Range",

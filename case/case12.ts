@@ -1738,6 +1738,7 @@ export const CASE_12: CaseDefinition = {
       "date": "27 Feb 2028",
       "author": "Officers of the watch",
       "systemName": "Paper log, C.S. Long Patience. Each line signed by the officer of the watch",
+      "sourceHeading": "Device",
       "queryWindowPin": {
         "pinId": "d12-p01",
         "contextLabel": "Deck · Range",
@@ -3527,6 +3528,7 @@ export const CASE_12: CaseDefinition = {
       "date": "11 Feb 2028",
       "author": "The piermaster, Hasp",
       "systemName": "Paper book, Hasp pier. Seven sea miles from Cowl Sound",
+      "sourceHeading": "Device",
       "queryWindowPin": {
         "pinId": "d24-p01",
         "contextLabel": "Pier · Range",

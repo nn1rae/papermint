@@ -4002,6 +4002,7 @@ export const CASE_14: CaseDefinition = {
       "date": "10 Sep 2028",
       "author": "Rowkeeper support desk",
       "systemName": "Rowkeeper support desk",
+      "sourceHeading": "Address",
       "queryWindowPin": {
         "pinId": "d14-p01",
         "contextLabel": "Battery · Range",
@@ -4925,6 +4926,7 @@ export const CASE_14: CaseDefinition = {
       "date": "10 Sep 2028",
       "author": "Rowkeeper",
       "systemName": "Rowkeeper entry records, 10.44.1.14",
+      "sourceHeading": "Address",
       "queryWindowPin": {
         "pinId": "d20-p01",
         "contextLabel": "History · Range",

@@ -168,6 +168,7 @@ export const SHORT_16: CaseDefinition = {
       "date": "26 June 2027",
       "author": "Larkstile Scoring Ltd",
       "systemName": "Tuftally",
+      "sourceHeading": "Phone",
       "queryWindowPin": {
         "pinId": "d02-qw",
         "contextLabel": "LOG-02 · What This Covers",

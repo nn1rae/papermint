@@ -293,6 +293,7 @@ export const SHORT_07: CaseDefinition = {
       "date": "10 September 2027",
       "author": "Hollerby Bookings",
       "systemName": "Hollerby bookings and payments",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",

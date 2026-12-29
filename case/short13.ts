@@ -642,6 +642,7 @@ export const SHORT_13: CaseDefinition = {
       "date": "3 January 2028",
       "author": "Featherfrank Ltd",
       "systemName": "The Slow Postbag",
+      "sourceHeading": "Address",
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "RECORD-04 · What This Covers",

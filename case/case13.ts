@@ -2745,6 +2745,7 @@ export const CASE_13: CaseDefinition = {
       "date": "5 May 2028",
       "author": "Dunstan Ferrabee",
       "systemName": "Paper tag book, kept in the van",
+      "sourceHeading": "Tag",
       "queryWindowPin": {
         "pinId": "d12-p01",
         "contextLabel": "Tags · Heading",

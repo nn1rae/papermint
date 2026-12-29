@@ -101,6 +101,7 @@ export const SHORT_09: CaseDefinition = {
       "date": "2 October 2027",
       "author": "Duskwarden Ltd",
       "systemName": "Duskwarden night desk",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d02-qw",
         "contextLabel": "LOG-02 · What This Covers",

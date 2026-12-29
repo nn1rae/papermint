@@ -482,7 +482,7 @@ const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
         <div className="log-row__primary">
           <span>Time (UTC)</span>
           <span>Actor</span>
-          <span>Source IP</span>
+          <span>{doc.sourceHeading ?? 'Source IP'}</span>
           <span>Action</span>
           <span>Target and outcome</span>
         </div>
@@ -492,7 +492,7 @@ const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
           <div className="log-row__primary">
             <span data-label="Time">{entry.timestamp}</span>
             <span data-label="Actor">{entry.actor}</span>
-            <span data-label="Source IP">{entry.sourceIp}</span>
+            <span data-label={doc.sourceHeading ?? 'Source IP'}>{entry.sourceIp}</span>
             <span data-label="Action">
               {/* A long code may only break after an underscore. */}
               {entry.action.split('_').map((part, i) => (

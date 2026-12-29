@@ -442,6 +442,7 @@ export const SHORT_11: CaseDefinition = {
       "date": "8 October 2027",
       "author": "Fettlemere Ltd",
       "systemName": "Fettlemere village computer",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "LOG-04 · What This Covers",

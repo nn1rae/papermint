@@ -137,6 +137,8 @@ export interface LogDocument {
   author: string;
   systemName: string;
   queryWindowPin: PinnableTextUnit;
+  /** The heading over `sourceIp`, when that column does not hold IP addresses. */
+  sourceHeading?: string;
   entries: LogEntryRow[];
 }
 

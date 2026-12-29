@@ -330,6 +330,7 @@ export const SHORT_03: CaseDefinition = {
       "date": "4 May 2027",
       "author": "Nan Quill",
       "systemName": "Sawdust Ledger copy server",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",

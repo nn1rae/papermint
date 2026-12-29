@@ -540,6 +540,7 @@ export const SHORT_18: CaseDefinition = {
       "date": "9 August 2028",
       "author": "Wickersedge Payroll Bureau Ltd",
       "systemName": "Brownpacket",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",

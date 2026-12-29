@@ -22,6 +22,16 @@ const editions = await Promise.all(REPLAY_LOADERS.map(r => r.load()));
 const papers = [...CASE_POOL, ...editions];
 
 describe('Playable case pool validation and pre-debrief neutrality', () => {
+  it('keeps the heading “Source IP” for logs that mostly hold IP addresses', () => {
+    for (const caseDef of papers) {
+      for (const doc of caseDef.documents) {
+        if (doc.kind !== 'log') continue;
+        const addresses = doc.entries.filter((e) => /^\d+(\.\d+){3}$/.test(e.sourceIp)).length;
+        expect(doc.sourceHeading === undefined, `${caseDef.id} ${doc.code}`).toBe(addresses * 2 >= doc.entries.length);
+      }
+    }
+  });
+
   it('ships every case solution pre-encoded in the build bundle without plaintext leaks', () => {
     expect(CASE_POOL.length).toBeGreaterThanOrEqual(1);
     const distAssetsDir = path.join(process.cwd(), 'dist', 'assets');

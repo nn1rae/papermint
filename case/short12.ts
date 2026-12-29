@@ -466,6 +466,7 @@ export const SHORT_12: CaseDefinition = {
       "date": "15 November 2027",
       "author": "Tetherby Ltd",
       "systemName": "Tetherby register",
+      "sourceHeading": "From",
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "LOG-04 · What This Covers",
