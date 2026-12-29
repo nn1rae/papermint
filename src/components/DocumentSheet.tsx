@@ -480,7 +480,8 @@ const Log: React.FC<{ doc: LogDocument }> = ({ doc }) => (
     <div className="log-table-wrap">
       <div className="log-row log-row--header">
         <div className="log-row__primary">
-          <span>Time (UTC)</span>
+          {/* Most logs keep UK time. A “Z” on the time marks UTC. */}
+          <span>{doc.entries[0].timestamp.endsWith('Z') ? 'Time (UTC)' : 'Time'}</span>
           <span>Actor</span>
           <span>{doc.sourceHeading ?? 'Source IP'}</span>
           <span>Action</span>

@@ -264,6 +264,10 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
             onOpenBoard={() => {}}
           />
         );
+        if (doc.kind === 'log') {
+          const isUtc = doc.entries.every((e) => e.timestamp.endsWith('Z'));
+          expect(html.includes('Time (UTC)'), `${caseDef.id} ${doc.code}`).toBe(isUtc);
+        }
 
         const container = document.createElement('div');
         container.innerHTML = html;
