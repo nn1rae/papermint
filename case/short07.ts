@@ -710,7 +710,7 @@ export const SHORT_07: CaseDefinition = {
             {
               "pinId": "d05-n02",
               "contextLabel": "DESK-05 · Number 6, Tuesday 7 September, Line 2",
-              "text": "Code sent to the usual mobile."
+              "text": "11:41. Code sent to mobile ending 183."
             }
           ]
         },
@@ -725,7 +725,7 @@ export const SHORT_07: CaseDefinition = {
             {
               "pinId": "d05-n04",
               "contextLabel": "DESK-05 · Number 2, Wednesday 8 September, Line 2",
-              "text": "Code sent to the usual mobile. Number 5 has written to say yes as well."
+              "text": "11:22. Code sent to mobile ending 318. Number 5 has written to say yes as well."
             }
           ]
         },
@@ -740,7 +740,7 @@ export const SHORT_07: CaseDefinition = {
             {
               "pinId": "d05-n06",
               "contextLabel": "DESK-05 · Number 7, Wednesday 8 September, Line 2",
-              "text": "Code sent to 771."
+              "text": "14:07. Code sent to mobile ending 771."
             }
           ]
         }
@@ -800,7 +800,7 @@ export const SHORT_07: CaseDefinition = {
         {
           "id": "p01-q02",
           "prompt": "Do you hold a telephone number for all nine?",
-          "response": "Yes. The garden centre sent a list on the first day. It is in my drawer. If a performer tells me something newer, I use that.",
+          "response": "Yes. The garden centre sent a list on the first day. It’s in my drawer. If a performer writes in with a new number, I pencil it in and use that.",
           "responsePinId": "p01-q02-pin",
           "responseContextLabel": "INT · Tamar Winspole on the List"
         }
@@ -815,7 +815,7 @@ export const SHORT_07: CaseDefinition = {
             "d04-w07-c4",
             "d04-w07-c5"
           ],
-          "reaction": "Number 7 was very quick. The others take hours, because they have to find their glasses. I did not try the number on your list. He had given us a new one.",
+          "reaction": "Number 7? I used the mobile in his email. I had the code back before I’d put the list away. The others take hours, because they have to find their glasses. No, I didn’t ring the house.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Tamar Winspole shown Number 7",
           "early": {
@@ -834,7 +834,7 @@ export const SHORT_07: CaseDefinition = {
             "d05-n04",
             "d03-e03"
           ],
-          "reaction": "Eight accounts is right. Numbers 2 and 5 are married, and they both wrote to me. He had one booking and she had one booking.",
+          "reaction": "Eight accounts is right. Numbers 2 and 5 are married, and they both wrote to me. One booking apiece, £150 each. They like separate slips.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Tamar Winspole shown the Eight Accounts"
         }

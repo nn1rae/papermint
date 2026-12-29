@@ -23,7 +23,7 @@ export const SHORT_09: CaseDefinition = {
   "clientSector": "Cheese ageing, in a cave",
   "supplierName": "Duskwarden Ltd",
   "proposedService": "Watching the cave alarm day and night, and ringing the keyholder",
-  "dataHeldSummary": "640 whole cheeses worth about £210,000, one door code and the number of the telephone by the bed",
+  "dataHeldSummary": "640 whole cheeses worth about £210,000, one door code and the number of the mobile by the bed",
   "contractValueSummary": "£2,760 a year",
   "decisionDeadlineSummary": "Friday 8 October 2027, 17:00",
   "briefLeadText": "The cave is under a hill, a quarter of a mile from my bed. I cannot hear an alarm from there, so I want somebody to listen for me. Duskwarden has been doing it on trial since 20 September. I have read the first page of the night log, and the desk seems to have grown fond of us. I also lost some cheese last week, to a bad cooler. Should I sign?",
@@ -104,7 +104,7 @@ export const SHORT_09: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d02-qw",
         "contextLabel": "LOG-02 · What This Covers",
-        "text": "Every alarm from Cold Ottery between 22:00 and 06:00, from the morning of Monday 27 September to the morning of Saturday 2 October 2027. Times are UK time. “Closed” means dealt with, and no call made. We aim to close an alarm in ten seconds, at all 412 sites."
+        "text": "Cold Ottery, night watch (22:00 to 06:00, UK time). All alarms from 00:00 on 27 September to 06:00 on 2 October 2027 during those hours. “Closed” means dealt with, no call made. Target for all 412 sites: close in ten seconds. Notes can be added afterwards."
       },
       "entries": [
         {
@@ -241,7 +241,7 @@ export const SHORT_09: CaseDefinition = {
             {
               "pinId": "d03-n01",
               "contextLabel": "CAVE-03 · Monday 27 September, Line 1",
-              "text": "Floor wet. Air good. Turned rows 1 to 6."
+              "text": "Eleven degrees. Floor wet. Air good. Turned rows 1 to 6."
             }
           ]
         },
@@ -251,7 +251,7 @@ export const SHORT_09: CaseDefinition = {
             {
               "pinId": "d03-n02",
               "contextLabel": "CAVE-03 · Tuesday 28 September, Line 1",
-              "text": "Turned rows 7 to 12."
+              "text": "Eleven degrees. Turned rows 7 to 12."
             }
           ]
         },
@@ -271,12 +271,12 @@ export const SHORT_09: CaseDefinition = {
             {
               "pinId": "d03-n04",
               "contextLabel": "CAVE-03 · Thursday 30 September, Line 1",
-              "text": "Sixteen degrees at six o’clock. The cooler was blowing warm. I switched it off and on, and it thought better of it."
+              "text": "Sixteen degrees on the wall thermometer at six. The cooler was blowing warm. I switched it off and on, and it thought better of it."
             },
             {
               "pinId": "d03-n05",
               "contextLabel": "CAVE-03 · Thursday 30 September, Line 2",
-              "text": "It cannot have been like that for long, or somebody would have rung."
+              "text": "It cannot have been long. No missed calls. I rang myself to make sure.",
             },
             {
               "pinId": "d03-n06",
@@ -404,11 +404,11 @@ export const SHORT_09: CaseDefinition = {
           "from": "Hector Mossingham",
           "to": "Roland Peverstock, Duskwarden",
           "sentAt": "4 October 2027, 10:15",
-          "subject": "Thursday night",
+          "subject": "Thursday morning",
           "headerPin": {
             "pinId": "d04-m04-h",
             "contextLabel": "MAIL-04 · Email 4 Heading",
-            "text": "Hector Mossingham to Roland Peverstock, Duskwarden, 4 October 2027, 10:15. Subject: Thursday night"
+            "text": "Hector Mossingham to Roland Peverstock, Duskwarden, 4 October 2027, 10:15. Subject: Thursday morning"
           },
           "bodyParagraphs": [
             {
@@ -424,11 +424,11 @@ export const SHORT_09: CaseDefinition = {
           "from": "Roland Peverstock, Duskwarden",
           "to": "Hector Mossingham",
           "sentAt": "4 October 2027, 11:40",
-          "subject": "RE: Thursday night",
+          "subject": "RE: Thursday morning",
           "headerPin": {
             "pinId": "d04-m05-h",
             "contextLabel": "MAIL-04 · Email 5 Heading",
-            "text": "Roland Peverstock, Duskwarden to Hector Mossingham, 4 October 2027, 11:40. Subject: RE: Thursday night"
+            "text": "Roland Peverstock, Duskwarden to Hector Mossingham, 4 October 2027, 11:40. Subject: RE: Thursday morning"
           },
           "bodyParagraphs": [
             {
@@ -705,9 +705,9 @@ export const SHORT_09: CaseDefinition = {
             "d05-w06-c1",
             "d04-m04-p01"
           ],
-          "reaction": "That was sensor 3. I saw Cold Ottery come up, and I thought that I knew what it was. I never read the number. Oh, those poor cheeses.",
+          "reaction": "Just a minute. I’ve got Thursday here. Sensor 3, three times. I got as far as Cold Ottery. I never read the number underneath. Oh, those poor cheeses.",
           "reactionPinId": "p01-r01-pin",
-          "reactionContextLabel": "INT · Bernice Talloway shown Thursday Night",
+          "reactionContextLabel": "INT · Bernice Talloway shown Thursday Morning",
           "early": {
             "questionId": "p01-q02",
             "reaction": "Caves have their moods, and so do cheeses. It was a long night, and I got a whole sleeve done. I should like to know how they are getting on.",

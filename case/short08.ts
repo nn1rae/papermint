@@ -517,12 +517,12 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d04-s03",
               "contextLabel": "SET-04 · 2.1 Texts",
-              "text": "Text the yard when a door or gate has been open for three minutes."
+              "text": "Open: text the yard after three minutes. Give the door name or gate number."
             },
             {
               "pinId": "d04-s04",
               "contextLabel": "SET-04 · 2.2 Texts",
-              "text": "While it waits for something in the gap, a door counts as in use. No text is sent."
+              "text": "In use: something in the gap. Leave the text timer off until the gap clears."
             }
           ]
         },
@@ -547,7 +547,7 @@ export const SHORT_08: CaseDefinition = {
         {
           "pinId": "d04-v01",
           "contextLabel": "SET-04 · History 1",
-          "text": "Version 2: no more texts about something in the gap, after a customer with a very old pony."
+          "text": "Version 2, 9 August. Text settings amended after a request from the owner of a very old pony."
         },
         {
           "pinId": "d04-v02",
@@ -583,7 +583,7 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d05-n02",
               "contextLabel": "JOBS-05 · Monday 16 August, Line 2",
-              "text": "Text about Gate 2. Went and shut it."
+              "text": "14:13, text about Gate 2. Shut it on the way to the paddock."
             }
           ]
         },
@@ -628,7 +628,7 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d05-n07",
               "contextLabel": "JOBS-05 · Friday 20 August, Line 1",
-              "text": "Gerald to his place."
+              "text": "Gerald to his place. Last tray back at 12:27. Took his bucket out with the empties."
             }
           ]
         },
@@ -697,7 +697,7 @@ export const SHORT_08: CaseDefinition = {
         {
           "id": "p01-q01",
           "prompt": "What does Gerald do all morning?",
-          "response": "He stands. That is his gift. The others wander off, but Gerald will stand anywhere for a bucket. I would get to the door with a tray in each hand, and it would have just shut. It will not shut on him. The man who fitted it said that it would wait for him all day.",
+          "response": "He stands. That is his gift. The others wander off, but Gerald will stand anywhere for a bucket. I used to get there with a tray in each hand just as the door shut. It’ll wait all day for Gerald. I go round him sideways.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Digby Sallowfield on Gerald"
         },
@@ -713,7 +713,7 @@ export const SHORT_08: CaseDefinition = {
         {
           "id": "p01-r01",
           "triggerPinIds": ["d03-w01-c3", "d03-w03-c3", "d03-w05-c3", "d03-w06-c3", "d01-m01-p02", "d01-m01-p01", "d02-p14", "d02-p15", "d04-s04", "d02-p13"],
-          "reaction": "The fire lady did say. But the trays still have to get through, and I thought that the door would text if it mattered. It never did. I would have asked for something better than Gerald.",
+          "reaction": "I had the telephone in my apron. I thought if I kept the door open too long it would tell me, same as the gates. It never did. I’d have asked Una for something better than Gerald.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Digby Sallowfield shown the Barn Door",
           "early": {
@@ -731,7 +731,7 @@ export const SHORT_08: CaseDefinition = {
             "d03-w04-c3",
             "d03-w04-c4"
           ],
-          "reaction": "That was me. I press the button for the fire bell every Tuesday at eleven, and the gates let go so that nobody is shut in. They lock again when I switch it off.",
+          "reaction": "That was me. Tuesdays at eleven I test the bell. Una goes round and tries all three gates, once to see they’ve let go and once to see they’ve locked again.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Digby Sallowfield shown Tuesday at Eleven"
         }
