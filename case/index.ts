@@ -43,14 +43,6 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./short14').then((m) => m.SHORT_14),
   () => import('./short01').then((m) => m.SHORT_01),
   () => import('./short03').then((m) => m.SHORT_03),
-  () => import('./short19').then((m) => m.SHORT_19),
-  () => import('./short20').then((m) => m.SHORT_20),
-  () => import('./short21').then((m) => m.SHORT_21),
-  () => import('./short22').then((m) => m.SHORT_22),
-  () => import('./short23').then((m) => m.SHORT_23),
-  () => import('./short24').then((m) => m.SHORT_24),
-  () => import('./case17').then((m) => m.CASE_17),
-  () => import('./case18').then((m) => m.CASE_18),
 ];
 
 /** One optional, separately loaded edition per case. Never reuse a version for different papers. */
@@ -58,11 +50,4 @@ export const REPLAY_LOADERS: readonly {
   caseId: string;
   version: number;
   load: () => Promise<CaseDefinition>;
-}[] = [
-  { caseId: 'cobbletrack-laneslip-2028', version: 1, load: () => import('./short20v1').then(m => m.REPLAY) },
-  { caseId: 'woldshire-mootfolio-2028', version: 1, load: () => import('./case18v1').then(m => m.REPLAY) },
-  { caseId: 'cisternwick-weirtally-2028', version: 1, load: () => import('./short21v1').then(m => m.REPLAY) },
-  { caseId: 'brimwick-pouchtally-2028', version: 1, load: () => import('./short22v1').then(m => m.REPLAY) },
-  { caseId: 'bellstock-pullcord-2028', version: 1, load: () => import('./short19v1').then(m => m.REPLAY) },
-  { caseId: 'marrowbeck-cradlebell-2028', version: 1, load: () => import('./case17v1').then(m => m.REPLAY) },
-];
+}[] = [];

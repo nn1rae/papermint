@@ -1,11 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { REPLAY_LOADERS } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openMenu, openTab, startWork } from './play';
 
 const FULL_CASE = CASE_POOL.find((c) => c.id === 'varnwick-claimflow-2026')!;
 const QUICK_CASE = CASE_POOL[0];
-const REPLAY_CASE = CASE_POOL.find((c) => c.id === 'short19' || c.id === 'bellstock-pullcord-2028')!;
+const REPLAY_CASE = REPLAY_LOADERS[0]
+  ? CASE_POOL.find((c) => c.id === REPLAY_LOADERS[0].caseId)
+  : undefined;
 
 async function openCase(page: Page, caseId: string) {
   await page.goto(`/#case=${caseId}`);
@@ -139,29 +142,31 @@ test('narrow and zoomed layouts stay free of horizontal overflow, keep sticky ac
   ).toBe(true);
   await page.keyboard.press('Escape');
 
-  // Replay version stamp contrast on dark canvas (>= 4.5:1).
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await leaveCase(page);
-  await page.getByRole('button', { name: new RegExp(`Try a fresh version.*${REPLAY_CASE.title}`) }).click();
-  await page.keyboard.press('Escape');
-  await startWork(page);
-  const stamp = page.locator('.replay-banner .ink');
-  await expect(stamp).toBeVisible();
-  const stampContrast = await stamp.evaluate((el) => {
-    const lum = (colour: string) => {
-      const ctx = document.createElement('canvas').getContext('2d')!;
-      ctx.fillStyle = colour;
-      ctx.fillRect(0, 0, 1, 1);
-      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) =>
-        v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4
-      );
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
-    };
-    const fg = lum(getComputedStyle(el).color);
-    const bg = lum(getComputedStyle(document.documentElement).backgroundColor);
-    return Math.max(fg, bg) / Math.min(fg, bg);
-  });
-  expect(stampContrast).toBeGreaterThanOrEqual(4.5);
+  // Replay version stamp contrast on dark canvas (>= 4.5:1), when replay editions are registered.
+  if (REPLAY_CASE) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await leaveCase(page);
+    await page.getByRole('button', { name: new RegExp(`Try a fresh version.*${REPLAY_CASE.title}`) }).click();
+    await page.keyboard.press('Escape');
+    await startWork(page);
+    const stamp = page.locator('.replay-banner .ink');
+    await expect(stamp).toBeVisible();
+    const stampContrast = await stamp.evaluate((el) => {
+      const lum = (colour: string) => {
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.fillStyle = colour;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) =>
+          v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4
+        );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      };
+      const fg = lum(getComputedStyle(el).color);
+      const bg = lum(getComputedStyle(document.documentElement).backgroundColor);
+      return Math.max(fg, bg) / Math.min(fg, bg);
+    });
+    expect(stampContrast).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test('header menu, desk search, storage banner, and email dismissal keep controls reachable and focus in view', async ({

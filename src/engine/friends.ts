@@ -19,10 +19,6 @@ export const FRIENDS = [
   { id: 'lamp', pair: ['dapplemere-beckon-2028', 'osierworks-paperfleet-2028'], text: 'The House of Shades likes the dark. Boat nineteen has brought a light. The lady in the green anorak goes home by boat.' },
   { id: 'signal', pair: ['wrackholm-ebbward-2028', 'vesperline-skystave-2028'], text: 'The hut says it with a lamp, all night. The shell says it once, in red. They both mean that it is time to come home.' },
   { id: 'lullaby', pair: ['featherfrank-2028', 'tuttiwell-standlight-2028'], text: 'The bass plays the only lullaby low enough for Agatha. She is asleep before the second note. The first one was very long.' },
-  { id: 'errand', pair: ['bellstock-pullcord-2028', 'cobbletrack-laneslip-2028'], text: 'The bell rings six o’clock, and the book parcel waits by the vestry door. Nobody shares the greenhouse code, and nobody forgets their spectacles.' },
-  { id: 'warmth', pair: ['cisternwick-weirtally-2028', 'brimwick-pouchtally-2028'], text: 'The thermometer checks the yellow pouch and declares it thirty-four and a half degrees. Inside is a peppermint, slightly soft, and nobody’s home address.' },
-  { id: 'ledger', pair: ['whinshaw-spokeward-2028', 'oatshaw-cofferwick-2028'], text: 'The failover router checks Mr Marmot’s passbook at 03:18. It refuses the four thousand Class B votes at the door, and leaves the boiler loan encrypted.' },
-  { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];
