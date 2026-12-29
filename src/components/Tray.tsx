@@ -4,7 +4,7 @@ import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 
 /** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key] ?? 0;
   if (!step && e.key !== 'Escape') return;
   const buttons = [...e.currentTarget.querySelectorAll('button')];
   const current = buttons.indexOf(e.target as HTMLButtonElement);

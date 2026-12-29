@@ -54,15 +54,17 @@ const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
           {caseDef.supplierName}: {caseDef.proposedService}
         </dd>
       </div>
-      <div>
+      <div className="brief__data">
         <dt>Data they would hold</dt>
         <dd>{caseDef.dataHeldSummary}</dd>
       </div>
       <div>
+        <dt>Contract value</dt>
+        <dd>{caseDef.contractValueSummary}</dd>
+      </div>
+      <div>
         <dt>Decision due</dt>
-        <dd>
-          {caseDef.decisionDeadlineSummary}, {caseDef.contractValueSummary}
-        </dd>
+        <dd>{caseDef.decisionDeadlineSummary}</dd>
       </div>
     </dl>
   </>

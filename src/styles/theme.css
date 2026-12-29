@@ -1343,6 +1343,9 @@ h3 {
     z-index: 1;
     display: grid;
     min-width: 190px;
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 6px;
     border: 1.5px solid var(--foil);
     border-width: 0 0 1.5px 1.5px;
@@ -2283,9 +2286,13 @@ html:has(.home)::after {
   }
   .masthead__top {
     flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
   }
   .masthead__trade {
-    flex: 1;
+    order: 1;
+    flex: 0 0 100%;
+    text-align: center;
     font-size: 1.06rem;
   }
   .home__head--small {
@@ -2480,7 +2487,7 @@ html:has(.home)::after {
 .brief__facts {
   clear: both;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5px;
   margin: 0;
   border: 1.5px solid var(--sheet-ink);
@@ -2489,7 +2496,14 @@ html:has(.home)::after {
 
 .brief__facts > div {
   padding: 7px 14px 9px;
+  overflow-wrap: anywhere;
   background: #ece5d3;
+}
+
+@media (min-width: 521px) {
+  .brief__data {
+    grid-row: span 2;
+  }
 }
 
 .brief__facts dt {
@@ -3521,13 +3535,20 @@ body:has(.aftermath-bar) {
   font-weight: 700;
 }
 
-.planner__stub p {
+.planner__stub p,
+.planner__deadline {
   margin: 5px 0 0;
 }
 
-.planner__stub .planner__deadline {
+.planner__deadline {
   color: var(--wine);
   font-weight: 700;
+}
+
+@container (width > 620px) {
+  .planner__day:last-child .planner__free {
+    display: none;
+  }
 }
 
 .planner__entries {
@@ -3566,6 +3587,8 @@ body:has(.aftermath-bar) {
     display: contents;
   }
   .planner__stub {
+    display: flex;
+    flex-direction: column;
     grid-row: 1;
     min-height: 92px;
     padding: 9px 4px 10px 11px;
@@ -3574,15 +3597,30 @@ body:has(.aftermath-bar) {
     mask: radial-gradient(circle 4px at 0 50%, transparent 94%, #000) 0 0 / 100% 13px;
   }
   .planner__head {
-    margin-bottom: 6px;
+    display: contents;
     font-size: 1.2rem;
   }
+  .planner__head strong {
+    margin-bottom: 6px;
+  }
   .planner__today {
+    align-self: start;
+    margin-top: 5px;
     padding: 1px 5px 2px;
     order: 1;
   }
+  .planner__day--today .planner__free,
   .planner__now {
     display: none;
+  }
+  .planner__deadline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+    padding: 6px 12px;
+    background: var(--ticket);
+    border-top: 1px dashed rgba(27, 32, 64, 0.5);
+    text-align: right;
   }
   /* Three slots a day still fit in a narrow stub. */
   .planner .slot-marks {
@@ -3655,7 +3693,20 @@ body:has(.aftermath-bar) {
   font-size: 1.3rem;
 }
 
+@media (min-width: 1100px) {
+  .first-steps {
+    max-width: none;
+  }
+  .first-steps ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
+
 @media (max-width: 620px) {
+  .desk {
+    gap: 24px;
+  }
   .first-steps {
     padding: 18px 20px;
   }
@@ -7202,6 +7253,13 @@ body:has(dialog[open]) .uv-lamp {
   }
   .clip__remove:hover {
     background-color: var(--sheet-pin-bg);
+  }
+}
+
+/* An inline drawer already has the same label immediately above its gap. */
+@container (width < 1060px) {
+  .gap-row:has(> .gap) .tray__head strong {
+    display: none;
   }
 }
 
