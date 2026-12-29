@@ -5,17 +5,17 @@
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
-| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4C.2 |
+| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4C.3 |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint
 
-- **Date / Task / Batch:** 2026-12-28 · Task 4 · 4C.1 (Save model)
-- **Last verified revision:** `414fe93` · **Commit subject:** `Keep fresh replay saves separate from published investigations (4C.1)`
-- **Decisions:** Leave published IDs, links, saves, scores and mail on the original. Offer registered fresh versions from the drawer and debrief after completion. Store separate boards under `caseId@replayVersion`, check the tag on load and restore, and keep scoring versions independent. A missing edition never falls back to other papers. Fresh reports have their own marks and exports without career awards or mail delivery. The lazy `REPLAY_LOADERS` registry in `case/index.ts` is empty until 4C.2.
-- **Verification:** Focused `npx eslint` on 18 TS/TSX files and `npm run typecheck` passed. `npm run build` passed (479,847 bytes gzip opening JS, +874, 42 lazy cases, existing chunk warning). `npm test --` replayVersions, activeCase, domNeutrality, savedProgress, backup, career, caseHistory, debriefVerdict and remediation passed 99/99 including leak checks and backup round trips (Node localStorage warning). Production `npm run test:e2e -- replayVersions caseLinks savedProgress --workers=2` passed 19/19 Chrome, `WEBKIT=1 npm run test:e2e -- replayVersions --workers=2` passed 2/2. Separate temporary Vite build with two borrowed sets of papers in the registry ran replayVersions 5/5 Chrome and 10/10 WebKit (desktop and emulated iPhone 13), including 360 × 800 touch and 1280 × 800 keyboard/pointer, original links, restored drafts, interviews, scoring, client history, exports and restarts. Phones were emulated.
+- **Date / Task / Batch:** 2026-12-29 · Task 4 · 4C.2 (First two versions)
+- **Last verified revision:** `7eabb7b` · **Commit subject:** `Add fresh investigations for short20 and case18 (4C.2)`
+- **Decisions:** Registered separately loaded version 1 for `short20` and `case18`. Each has its own papers, interviews, report choices and encoded debrief. Published cases, career and correspondence unchanged. Check both careful reports and repeated allegations. Keep fresh versions out of the drawer download.
+- **Verification:** Focused `npx eslint` on seven files, `npm run typecheck` and `npm run build` passed. Opening JS 479,928 bytes gzip (+81), 42 original and 2 fresh chunks, existing size warning. `npm test -- replayPapers replayVersions activeCase domNeutrality savedProgress backup newCases4b caseHistory debriefVerdict remediation` passed 116/116 including leak, slot and restore checks (Node localStorage warning). Production `npm run test:e2e -- replayVersions caseLinks` and `replayPapers` passed 24/24 Chrome combined. WebKit replayPapers passed 16/16. Wide emulated iPhone missed clicks on comparison then restart. Updated test to wait for visible stamp and controls. Final `WEBKIT=1 npm run test:e2e -- replayVersions --workers=2` 10/10 and Chrome `npm run test:e2e -- replayVersions --fully-parallel --workers=2` 5/5. Desktop and emulated iPhone 13, 360 × 800 touch and 1280 × 800 keyboard/pointer. No physical phones.
 - **Blockers:** None.
-- **Next action:** 4C.2 · Author, register and verify one quick and one full fresh version together. Give each a stable positive integer matching its loader and `CaseDefinition.replayVersion`. The browser tests pick up both lengths automatically.
+- **Next action:** 4C.3 · Author and verify two more fresh versions for distinct cases. Four remain in all (three quick and one full). Record stems only and preserve the first pair’s version tags.
 
 ## Historical handoffs
 

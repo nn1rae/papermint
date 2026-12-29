@@ -58,4 +58,7 @@ export const REPLAY_LOADERS: readonly {
   caseId: string;
   version: number;
   load: () => Promise<CaseDefinition>;
-}[] = [];
+}[] = [
+  { caseId: 'cobbletrack-laneslip-2028', version: 1, load: () => import('./short20v1').then(m => m.REPLAY) },
+  { caseId: 'woldshire-mootfolio-2028', version: 1, load: () => import('./case18v1').then(m => m.REPLAY) },
+];

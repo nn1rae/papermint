@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { REPLAY_LOADERS } from '../../case/index';
+import { CASE_18 } from '../../case/case18';
+import { SHORT_20 } from '../../case/short20';
+import { loadCase } from '../../src/activeCase';
+import { decodeCaseSolution } from '../../src/engine/codec';
+import { evaluateCaseSubmission } from '../../src/engine/evaluator';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import type { PlayerFinding, SolutionFinding, VerdictChoice } from '../../src/engine/types';
+
+const report = (f: SolutionFinding): PlayerFinding => ({
+  id: f.id, claimPartId: f.claimPartId, evidencePartId: f.evidencePartId, impactPartId: f.impactPartId,
+  pinIds: f.evidenceGroups.slice(0, 2).map(g => g.pinIds[0]),
+  likelihood: f.likelihood, impact: f.impact, csfFunction: f.csfFunction, confidence: 'certain',
+});
+
+describe('First pair of replay editions', () => {
+  const pair = [SHORT_20, CASE_18];
+
+  it('keeps each version addressable independently without teaching a verdict reversal rule', async () => {
+    const changed = new Set<boolean>();
+    for (const original of pair) {
+      const entries = REPLAY_LOADERS.filter(r => r.caseId === original.id);
+      expect(entries.map(r => r.version)).toEqual([1]);
+      const fresh = await loadCase(original.id, 1);
+      expect(fresh).toBe(await entries[0].load());
+      expect(await loadCase(original.id)).toBe(original);
+      expect(original.replayVersion).toBeUndefined();
+      expect(fresh.title).toBe(original.title);
+      expect(fresh.isShort).toBe(original.isShort);
+      expect(fresh.schedule).toEqual(original.schedule);
+      expect(fresh.initialDocumentIds).toEqual(original.initialDocumentIds);
+      expect(fresh.documents).toHaveLength(original.documents.length);
+      expect(fresh.people).toHaveLength(original.people.length);
+      expect(fresh.clauses).toHaveLength(original.clauses!.length);
+      const clauses = fresh.clauses!.map(c => c.text);
+      expect(clauses).toEqual([...clauses].sort((a, b) => a.localeCompare(b)));
+
+      const earlier = decodeCaseSolution(original.encodedSolution);
+      const later = decodeCaseSolution(fresh.encodedSolution);
+      expect(later.verdict.modelRationale).not.toEqual(earlier.verdict.modelRationale);
+      expect(later.findings).not.toEqual(earlier.findings);
+      changed.add(later.verdict.recommended !== earlier.verdict.recommended);
+      const oldPins = buildPinRegistry(original);
+      const revised = [...buildPinRegistry(fresh).values()].filter(p => p.text !== oldPins.get(p.pinId)?.text);
+      expect(revised.some(p => p.isInterview)).toBe(true);
+      expect(revised.some(p => fresh.initialDocumentIds.includes(p.sourceId))).toBe(true);
+      expect(revised.some(p => fresh.documentRequests.some(r => r.documentId === p.sourceId))).toBe(true);
+    }
+    expect(changed.size).toBe(2);
+  });
+
+  for (const original of pair) {
+    it(`marks the fresh report and challenges a repeated accusation in ${original.title}`, async () => {
+      const fresh = await loadCase(original.id, 1);
+      const before = decodeCaseSolution(original.encodedSolution);
+      const solution = decodeCaseSolution(fresh.encodedSolution);
+      const mark = (findings: PlayerFinding[], verdict: VerdictChoice) =>
+        evaluateCaseSubmission(fresh, solution, findings, {
+          verdict, conditions: '', rationale: '', submittedAtSlot: 2, scoringVersion: 5,
+          clauseIds: verdict === 'approve_with_conditions'
+            ? solution.clauses!.filter(c => c.findingId).map(c => c.clauseId) : undefined,
+        });
+      const findings = solution.findings.map(report);
+      const best = mark(findings, solution.verdict.recommended);
+      expect(best.normalizedScore).toBe(100);
+      const alternative = mark(findings, solution.verdict.arguableAlternative!);
+      expect(alternative.verdictAlignment).toBe('arguable');
+      expect(alternative.normalizedScore).toBeLessThan(best.normalizedScore);
+      const previous = before.findings.find(f => {
+        const claim = original.statementParts.claims.find(c => c.id === f.claimPartId)!;
+        return fresh.statementParts.claims.some(c => c.id === claim.id && c.text === claim.text) &&
+          solution.falseAlarms.some(a => a.relatedClaimPartIds.includes(claim.id));
+      })!;
+      const accusation = report(previous);
+      const pins = buildPinRegistry(fresh);
+      expect(accusation.pinIds.every(id => pins.has(id))).toBe(true);
+      const repeated = mark([...findings, accusation], solution.verdict.recommended);
+      expect(repeated.wronglyAccused[0].kind).toBe('false_alarm');
+      expect(repeated.normalizedScore).toBeLessThan(best.normalizedScore);
+      expect(mark(before.findings.map(report), before.verdict.recommended).normalizedScore).toBeLessThan(100);
+    });
+  }
+});

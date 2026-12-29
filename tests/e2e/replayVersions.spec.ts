@@ -116,7 +116,13 @@ for (const quick of [true, false]) {
         expect(score).toBe(evaluateCaseSubmission(papers, solution, [], filed.submission).normalizedScore);
         await expect(page.getByTestId('debrief-career')).toHaveCount(0);
         const comparison = page.getByTestId('aftermath-comparison');
-        await comparison.locator('summary').click();
+        // readScore reads the accessible total before the visible count has settled.
+        await expect(page.locator('.debrief-score__stamp--down')).toBeVisible();
+        const toggle = comparison.locator('summary');
+        await toggle.scrollIntoViewIfNeeded();
+        await expect(toggle).toBeInViewport();
+        await toggle.click();
+        await expect(comparison).toHaveJSProperty('open', true);
         await expect(comparison).toContainText('First advice on file.');
         await expect(comparison).not.toContainText(saved.draftRationale);
         await expect(page.getByTestId('aftermath-comparison-replay')).toBeVisible();
@@ -129,8 +135,14 @@ for (const quick of [true, false]) {
         expect(readFileSync(await notes.path(), 'utf8')).toContain(saved.pins[0].text);
         await page.reload();
         await expect(page.getByRole('button', { name: 'Open original version' })).toBeVisible();
-        await page.getByRole('button', { name: 'Play again', exact: true }).click();
-        await page.getByRole('button', { name: 'Delete and play again' }).click();
+        await expect(page.locator('.debrief-score__stamp--down')).toBeVisible();
+        const restart = page.getByRole('button', { name: 'Play again', exact: true });
+        await restart.scrollIntoViewIfNeeded();
+        await expect(restart).toBeInViewport();
+        await restart.click();
+        const confirm = page.getByRole('button', { name: 'Delete and play again' });
+        await expect(confirm).toBeVisible();
+        await confirm.click();
         await expect(page.locator('.brief__words')).toContainText(papers.briefLeadText);
         expect(await get(page, ACTIVE_CASE_STORAGE_KEY)).toBe(slot);
         expect(await get(page, STORAGE_PREFIX + id)).toBe(originalSave);

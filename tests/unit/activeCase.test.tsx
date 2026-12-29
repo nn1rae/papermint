@@ -3,6 +3,7 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { REPLAY_LOADERS } from '../../case/index';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
 import { CaseSelect } from '../../src/components/CaseSelect';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
@@ -17,6 +18,9 @@ import { buildShareText, GAME_URL } from '../../src/engine/shareText';
 import { createInitialGameState } from '../../src/engine/storage';
 import { validateCase } from '../../src/engine/validator';
 
+const editions = await Promise.all(REPLAY_LOADERS.map(r => r.load()));
+const papers = [...CASE_POOL, ...editions];
+
 describe('Playable case pool validation and pre-debrief neutrality', () => {
   it('ships every case solution pre-encoded in the build bundle without plaintext leaks', () => {
     expect(CASE_POOL.length).toBeGreaterThanOrEqual(1);
@@ -28,12 +32,20 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           .map((file) => fs.readFileSync(path.join(distAssetsDir, file), 'utf8'))
       : [];
 
-    for (const caseDef of CASE_POOL) {
+    const chunks = new Set<number>();
+    for (const caseDef of papers) {
       expect(caseDef.encodedSolution.startsWith('dd1:')).toBe(true);
       if (jsBundles.length > 0) {
+        const chunk = jsBundles.findIndex(js => js.includes(caseDef.encodedSolution));
+        expect(chunk, caseDef.id).toBeGreaterThanOrEqual(0);
+        expect(chunks.has(chunk), caseDef.id).toBe(false);
+        chunks.add(chunk);
         const solution = decodeCaseSolution(caseDef.encodedSolution);
         for (const bundleText of jsBundles) {
           expect(bundleText).not.toContain(solution.verdict.modelRationale.slice(0, 48));
+          for (const item of [...solution.falseAlarms, ...solution.workingControls]) {
+            expect(bundleText).not.toContain(item.explanation);
+          }
           if (solution.aftermath) {
             expect(bundleText).not.toContain(solution.aftermath.approve.body[0].slice(0, 48));
             const review = solution.aftermath.review;
@@ -73,7 +85,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     if (!fs.existsSync(dist)) return;
     const main = /src="([^"]+\.js)"/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))![1];
     const script = fs.readFileSync(path.join(dist, main), 'utf8');
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of papers) {
       expect(script).toContain(caseDef.id);
       expect(script).not.toContain(caseDef.encodedSolution);
       expect(script).not.toContain(caseDef.people[0].openingLine.slice(0, 24));
@@ -206,7 +218,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
   });
 
   it('validates all referenced IDs, independent evidence sources, and route with >=2 spare slots for every case', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of papers) {
       const result = validateCase(caseDef);
 
       for (const check of result.findingChecks) {
@@ -226,7 +238,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
   });
 
   it('contains nothing in rendered document DOM before debrief that separates important evidence from routine content', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of papers) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const findingPinIds = new Set(
         solution.findings.flatMap((f) => f.evidenceGroups.flatMap((g) => g.pinIds))
