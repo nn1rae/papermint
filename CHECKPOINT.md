@@ -6,7 +6,16 @@
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
 | 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | Done | Verified from `e73c10f` with 4C.4 close-out |
-| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
+| 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5B |
+
+## Live checkpoint
+
+- **Date / Task / Batch**: 2026-12-29 · Task 5 · 5A (Baseline)
+- **Last verified revision / Commit subject**: `2f16848` · Record Task 5 comfort and accessibility baseline (5A)
+- **Decisions**: Recorded the full 5A baseline matrix, opening bundle and input responsiveness metrics, and tracked failures (`B1`–`B8`) in `docs/roadmap/task-5.md` without modifying UI code.
+- **Results**: Ran Chrome and WebKit across `320 × 568`, `390 × 844` (`iPhone 13`), `1280 × 720`, landscape (`568 × 320`, `844 × 390`), 150%/200% zoom (`853 × 480`, `640 × 360`), simulated phone keyboard (`320 × 284`, `390 × 422`), touch, pointer, keyboard alone, `largeText`, `reduceMotion`, `lowGraphics`, `soundOn: false`, and `morning`/`evening` light (0 console/page errors; `accessibility.spec.ts` 9/9 Chrome & 18/18 WebKit; `hover.spec.ts` 1/1 Chrome & desktop WebKit). Reproduced 8 concrete issue groups (`B1`–`B8`); opening download `480,006` B gzip JS / `54,498` B gzip CSS; all phone/hardware checks were emulated.
+- **Blockers**: None.
+- **Next action**: Start 5B · Investigation (touch & keyboard quick case plus full-case wide table, diagram, pins, requests, interviews, board, two findings with long proof, conditions, filing, slot costs, drafts, scroll and focus).
 
 ## Historical handoffs
 
