@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { REPLAY_LOADERS } from '../../case/index';
 import { CASE_18 } from '../../case/case18';
 import { SHORT_20 } from '../../case/short20';
+import { SHORT_21 } from '../../case/short21';
+import { SHORT_22 } from '../../case/short22';
 import { loadCase } from '../../src/activeCase';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
@@ -14,12 +16,12 @@ const report = (f: SolutionFinding): PlayerFinding => ({
   likelihood: f.likelihood, impact: f.impact, csfFunction: f.csfFunction, confidence: 'certain',
 });
 
-describe('First pair of replay editions', () => {
-  const pair = [SHORT_20, CASE_18];
+describe('Replay editions', () => {
+  const originals = [SHORT_20, CASE_18, SHORT_21, SHORT_22];
 
   it('keeps each version addressable independently without teaching a verdict reversal rule', async () => {
     const changed = new Set<boolean>();
-    for (const original of pair) {
+    for (const original of originals) {
       const entries = REPLAY_LOADERS.filter(r => r.caseId === original.id);
       expect(entries.map(r => r.version)).toEqual([1]);
       const fresh = await loadCase(original.id, 1);
@@ -50,8 +52,8 @@ describe('First pair of replay editions', () => {
     expect(changed.size).toBe(2);
   });
 
-  for (const original of pair) {
-    it(`marks the fresh report and challenges a repeated accusation in ${original.title}`, async () => {
+  for (const original of originals) {
+    it(`marks the fresh report and challenges the old one in ${original.title}`, async () => {
       const fresh = await loadCase(original.id, 1);
       const before = decodeCaseSolution(original.encodedSolution);
       const solution = decodeCaseSolution(fresh.encodedSolution);
@@ -67,18 +69,48 @@ describe('First pair of replay editions', () => {
       const alternative = mark(findings, solution.verdict.arguableAlternative!);
       expect(alternative.verdictAlignment).toBe('arguable');
       expect(alternative.normalizedScore).toBeLessThan(best.normalizedScore);
+      expect(mark(before.findings.map(report), before.verdict.recommended).normalizedScore).toBeLessThan(100);
+      if (before.findings.length === 0) {
+        expect(mark([], solution.verdict.recommended).normalizedScore).toBeLessThan(100);
+        return;
+      }
       const previous = before.findings.find(f => {
         const claim = original.statementParts.claims.find(c => c.id === f.claimPartId)!;
         return fresh.statementParts.claims.some(c => c.id === claim.id && c.text === claim.text) &&
           solution.falseAlarms.some(a => a.relatedClaimPartIds.includes(claim.id));
       })!;
-      const accusation = report(previous);
+      const accusation = { ...report(previous), id: 'repeated' };
       const pins = buildPinRegistry(fresh);
       expect(accusation.pinIds.every(id => pins.has(id))).toBe(true);
       const repeated = mark([...findings, accusation], solution.verdict.recommended);
       expect(repeated.wronglyAccused[0].kind).toBe('false_alarm');
       expect(repeated.normalizedScore).toBeLessThan(best.normalizedScore);
-      expect(mark(before.findings.map(report), before.verdict.recommended).normalizedScore).toBeLessThan(100);
+    });
+  }
+
+  for (const original of [SHORT_21, SHORT_22]) {
+    it(`accepts independent desk, requested and interview proof in ${original.title}`, async () => {
+      const fresh = await loadCase(original.id, 1);
+      const solution = decodeCaseSolution(fresh.encodedSolution);
+      const pins = buildPinRegistry(fresh);
+      const [finding] = solution.findings;
+      const groups = finding.evidenceGroups;
+      const desk = groups.filter(g => fresh.initialDocumentIds.includes(g.sourceId));
+      const file = groups.find(g => fresh.documentRequests.some(r => r.documentId === g.sourceId))!;
+      const interview = groups.find(g => g.sourceId.startsWith('interview:'))!;
+      const reaction = fresh.people[0].pinReactions.find(r => r.early)!;
+      expect(interview.pinIds).toContain(reaction.reactionPinId);
+      expect(desk.some(g => g.pinIds.some(id => reaction.triggerPinIds.includes(id)))).toBe(true);
+      expect(solution.aftermath).toBeUndefined();
+      expect(solution.enquiry).toBeUndefined();
+      for (const other of [desk[1], file, interview]) {
+        const pinIds = [desk[0], other].map(g => pins.get(g.pinIds[0])!.pinId);
+        const result = evaluateCaseSubmission(fresh, solution, [{ ...report(finding), pinIds }], {
+          verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 2,
+          scoringVersion: 5, clauseIds: solution.clauses!.filter(c => c.findingId).map(c => c.clauseId),
+        });
+        expect(result.normalizedScore).toBe(100);
+      }
     });
   }
 });

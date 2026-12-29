@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SHORT_20 } from '../../case/short20';
+import { SHORT_21 } from '../../case/short21';
+import { SHORT_22 } from '../../case/short22';
 import { CASE_18 } from '../../case/case18';
 import { REPLAY_LOADERS } from '../../case/index';
 import { COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
@@ -42,13 +44,23 @@ async function writeFinding(page: Page, papers: CaseDefinition, finding: Solutio
   await saveFinding(page);
 }
 
-for (const original of [SHORT_20, CASE_18]) {
+async function questionWitness(page: Page, papers: CaseDefinition, pinId: string) {
+  const person = papers.people.find(p => p.pinReactions.some(r => r.triggerPinIds.includes(pinId) && r.early))!;
+  const reply = person.pinReactions.find(r => r.triggerPinIds.includes(pinId) && r.early)!;
+  await openTab(page, 'Interviews');
+  await bookMeeting(page, papers.people.length > 1 ? person.name : undefined);
+  await page.getByRole('button', { name: person.questions.find(q => q.id === reply.early!.questionId)!.prompt }).click();
+  await showPaper(page, buildPinRegistry(papers).get(pinId)!.text);
+  await expect(page.locator('section[aria-labelledby="active-interview-heading"]')).toContainText(reply.reaction);
+}
+
+for (const original of [SHORT_20, CASE_18, SHORT_21, SHORT_22]) {
   const entry = REPLAY_LOADERS.find(r => r.caseId === original.id)!;
   for (const width of [360, 1280]) {
     test.describe(`${original.title} · ${width}px`, () => {
       test.use({ viewport: { width, height: 800 }, hasTouch: width === 360 });
       for (const repeat of [false, true]) {
-        test(repeat ? 'reconsiders an earlier allegation' : 'follows the fresh paper trail', async ({ page }) => {
+        test(repeat ? 'reconsiders an earlier report' : 'follows the fresh paper trail', async ({ page }) => {
           test.slow();
           const papers = await entry.load();
           const solution = decodeCaseSolution(papers.encodedSolution);
@@ -62,28 +74,35 @@ for (const original of [SHORT_20, CASE_18]) {
           await expect(page.locator('.brief__words')).toContainText(papers.briefLeadText);
           await startWork(page);
 
-          if (repeat) {
+          if (repeat && before.findings.length) {
             const earlier = before.findings.find(f => {
               const claim = original.statementParts.claims.find(c => c.id === f.claimPartId)!;
               return papers.statementParts.claims.some(c => c.text === claim.text && c.id === claim.id) &&
                 solution.falseAlarms.some(a => a.relatedClaimPartIds.includes(claim.id));
             })!;
             await writeFinding(page, papers, earlier, false);
-          } else if (papers.isShort) {
+          } else if (repeat) {
+            // Repeat the original report as filed, including the decision to make no findings.
+            for (const request of papers.documentRequests) {
+              await readFile(page, papers, request.documentId, []);
+            }
+          } else if (original === SHORT_20) {
             await readFile(page, papers, 'doc-03', ['d03-m03-p02']);
             await readFile(page, papers, 'doc-04', ['d04-e04', 'd04-e05']);
             await readFile(page, papers, 'doc-05', ['d05-n03']);
+          } else if (papers.isShort) {
+            const [finding] = solution.findings;
+            await writeFinding(page, papers, finding, false);
+            const file = finding.evidenceGroups.find(g => papers.documentRequests.some(r => r.documentId === g.sourceId))!;
+            const [trigger] = file.pinIds;
+            const pin = buildPinRegistry(papers).get(trigger)!;
+            await readFile(page, papers, pin.sourceId, [pin.pinId]);
+            await questionWitness(page, papers, trigger);
           } else {
             for (const [i, finding] of solution.findings.entries()) {
               await writeFinding(page, papers, finding, i > 0);
             }
-            const person = papers.people.find(p => p.pinReactions.some(r => r.triggerPinIds.includes('d02-p12') && r.early))!;
-            const reply = person.pinReactions.find(r => r.triggerPinIds.includes('d02-p12') && r.early)!;
-            await openTab(page, 'Interviews');
-            await bookMeeting(page, person.name);
-            await page.getByRole('button', { name: person.questions.find(q => q.id === reply.early!.questionId)!.prompt }).click();
-            await showPaper(page, buildPinRegistry(papers).get('d02-p12')!.text);
-            await expect(page.locator('section[aria-labelledby="active-interview-heading"]')).toContainText(reply.reaction);
+            await questionWitness(page, papers, 'd02-p12');
             await readFile(page, papers, 'doc-14', ['d14-p17']);
             await readFile(page, papers, 'doc-18', ['d18-p02']);
             await readFile(page, papers, 'doc-17', ['d17-p05']);
@@ -91,6 +110,13 @@ for (const original of [SHORT_20, CASE_18]) {
 
           const verdict = repeat ? before.verdict.recommended : solution.verdict.recommended;
           await chooseVerdict(page, ['approve', 'approve_with_conditions', 'reject'].indexOf(verdict));
+          if (verdict === 'approve_with_conditions') {
+            const list = page.getByRole('group', { name: /On these conditions/ });
+            for (const entry of solution.clauses!.filter(c => c.findingId).slice(0, 3)) {
+              const name = papers.clauses!.find(c => c.id === entry.clauseId)!.text;
+              await list.getByRole('button', { name }).click();
+            }
+          }
           await page.locator('#rationale-textarea').fill(repeat ? 'I stand by my first report.' : 'I checked the supporting records.');
           await fileReport(page);
           const score = await readScore(page);

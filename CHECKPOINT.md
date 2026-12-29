@@ -10,12 +10,12 @@
 
 ## Live checkpoint
 
-- **Date / Task / Batch:** 2026-12-29 · Task 4 · 4C.2 (First two versions)
-- **Last verified revision:** `7eabb7b` · **Commit subject:** `Add fresh investigations for short20 and case18 (4C.2)`
-- **Decisions:** Registered separately loaded version 1 for `short20` and `case18`. Each has its own papers, interviews, report choices and encoded debrief. Published cases, career and correspondence unchanged. Check both careful reports and repeated allegations. Keep fresh versions out of the drawer download.
-- **Verification:** Focused `npx eslint` on seven files, `npm run typecheck` and `npm run build` passed. Opening JS 479,928 bytes gzip (+81), 42 original and 2 fresh chunks, existing size warning. `npm test -- replayPapers replayVersions activeCase domNeutrality savedProgress backup newCases4b caseHistory debriefVerdict remediation` passed 116/116 including leak, slot and restore checks (Node localStorage warning). Production `npm run test:e2e -- replayVersions caseLinks` and `replayPapers` passed 24/24 Chrome combined. WebKit replayPapers passed 16/16. Wide emulated iPhone missed clicks on comparison then restart. Updated test to wait for visible stamp and controls. Final `WEBKIT=1 npm run test:e2e -- replayVersions --workers=2` 10/10 and Chrome `npm run test:e2e -- replayVersions --fully-parallel --workers=2` 5/5. Desktop and emulated iPhone 13, 360 × 800 touch and 1280 × 800 keyboard/pointer. No physical phones.
+- **Date / Task / Batch:** 2026-12-29 · Task 4 · 4C.3 (first pair of four further versions)
+- **Last verified revision:** `b065998` · **Commit subject:** `Add fresh investigations for short21 and short22 (4C.3)`
+- **Decisions:** Added separately loaded version 1 for `short21` and `short22`. Four fresh editions now available. Preserved earlier tags, published cases, career and original mail. Tested independent desk, requested and interview evidence, careful and repeated reports, conditions and debriefs.
+- **Verification:** Focused `npx eslint` on five files, `npm run typecheck` and `npm run build` passed. Opening JS 479,964 bytes gzip (+36), 42 original and 4 fresh chunks, no plaintext leaks, existing size warning. `npm test -- replayPapers replayVersions activeCase domNeutrality savedProgress backup newCases4b caseHistory debriefVerdict remediation` passed 120/120 (Node localStorage warning). Fixed duplicate test IDs and single-person interview booking after an interrupted run. Production `npm run test:e2e -- replayPapers replayVersions caseLinks --fully-parallel --workers=4` Chrome 32/32 and `WEBKIT=1 npm run test:e2e -- replayPapers --fully-parallel --workers=3` 32/32. Desktop and emulated iPhone 13, 360 × 800 touch and 1280 × 800 keyboard/pointer. No physical phones.
 - **Blockers:** None.
-- **Next action:** 4C.3 · Author and verify two more fresh versions for distinct cases. Four remain in all (three quick and one full). Record stems only and preserve the first pair’s version tags.
+- **Next action:** 4C.3 · Author and verify the last quick and full versions for two distinct remaining cases. Confirm six editions (four quick, two full), keep existing version tags and record stems only.
 
 ## Historical handoffs
 
