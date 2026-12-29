@@ -44,7 +44,7 @@ const knot = (side: 1 | -1) =>
   cut(nib(8, -1.6, 14, -4, 20, -7, 1) + nib(8, 0, 14, -0.4, 21, -1.4, 1) + nib(8, 1.6, 14, 3, 20, 5, 1)) + cutLine('M3.4 -5V5M6.4 -5V5', 2) + '</g>';
 
 /** One sausage, photographed as evidence: a number card, a tag and a ruler. */
-const sausage = [
+const sausage = () => [
   SOFT, ground(70), glow(130, 90, 190, 130, 0.34), dim(300, 100, 120, 200, 0.6), dim(0, 0, 100, 90, 0.5),
   // The shadow that it lies on
   wash('soft5', [['M58 142C80 166 100 150 118 136C140 124 170 124 190 138C210 154 240 168 264 146C266 172 236 182 214 168C190 152 160 142 130 150C104 168 68 176 58 142z', 0.9]]),
@@ -105,7 +105,7 @@ const farBrow = 'M108 84C110 79 115 77 120 78C126 79 131 84 132 91C128 88 124 86
 const santaLook = { skin: 1, hair: 'bald', tone: 'white', top: 'jumper', colour: 'red', specs: 'half', lines: true } as const;
 
 /** Father Christmas sits for an official portrait. */
-const santa = [
+const santa = () => [
   ground(62), glow(136, 90, 190, 150, 0.36), dim(300, 130, 120, 200, 0.7), dim(0, 0, 90, 100, 0.5),
   `<g transform="translate(${SEAT[0]} ${SEAT[1]}) scale(${SEAT[2]})">`,
   portraitArt(santaLook, {
@@ -177,7 +177,7 @@ const mesh = [-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((side) =
 const drum = 'M231 94C231 58 283 58 283 94V142C283 178 231 178 231 142z';
 
 /** A parrot, in profile, with a bird feeder to answer to. */
-const parrot = [
+const parrot = () => [
   SOFT, ground(64), glow(130, 80, 200, 150, 0.36), dim(310, 220, 120, 130, 0.7), dim(0, 0, 90, 90, 0.6), dim(0, 230, 80, 100, 0.5),
   // The feeder on its post
   wash('soft2', [['M250 170H272V262H250z', 0.6]]), flat('M249 164H265V262H249z', 178, 'class="wood"'), wash('soft1', [['M258 164H265V262H258zM249 164H265V178H249z', 0.6]]), cutLine('M249 164V262M265 164V262', 1.2),
@@ -243,7 +243,7 @@ const apeEye = (x: number) =>
   cut('M-14 1.8C-10 -7.6 9 -8 14 1.4C8 -4.4 -8 -4.4 -14 1.8z') + cut(nib(-11, 7.4, 0, 12, 11, 7, 0.9) + nib(-9, 11, 0, 15.4, 9, 10.6, 0.8)) + '</g>';
 
 /** A gorilla with a label on, photographed for the lost property ledger. */
-const gorilla = [
+const gorilla = () => [
   SOFT,
   // A wall this light needs the plain grid. Ruled lines break into bricks.
   flat('M-400-60H1000V400H-400z', 186, 'class="paper"'), glow(130, 70, 170, 120, 0.8), dim(320, 60, 110, 190, 0.6), dim(-10, 40, 90, 130, 0.4),
@@ -305,7 +305,7 @@ const swell: Run = (x, y) => {
 const GLINTS = [[106, 126, 13], [112, 131, 9], [98, 135, 11], [110, 141, 15], [92, 147, 9], [104, 154, 13], [84, 161, 10], [70, 142, 6], [58, 154, 8], [40, 166, 10], [196, 132, 8], [214, 142, 9], [196, 152, 8], [60, 178, 12], [28, 190, 12], [212, 172, 10], [284, 156, 10], [280, 186, 12], [222, 200, 9], [44, 208, 13], [276, 212, 12]];
 
 /** A causeway with the sea already over the middle of it, and a post that shows how deep. */
-const causeway = [
+const causeway = () => [
   SOFT, ground(78), glow(112, 52, 190, 130, 0.62), dim(310, 0, 170, 120, 0.7), dim(-10, 0, 90, 100, 0.4),
   // The moon, with two thin clouds
   flat('M80 52a32 32 0 1 0 64 0a32 32 0 1 0 -64 0z', 255, 'class="metal"'),
@@ -365,7 +365,7 @@ const hourHand = 'M-2.4 13L-2 -22C-8.6 -26 -8 -35 0 -50C8 -35 8.6 -26 2 -22L2.4 
 const minuteHand = 'M-2.2 20L-1.4 -46C-5.6 -50 -5 -57 0 -73C5 -57 5.6 -50 1.4 -46L2.2 20C1 22 -1 22 -2.2 20z';
 
 /** The clock in the store room. Its dial is engine-turned, like the pattern on a banknote. */
-const clock = [
+const clock = () => [
   SOFT, ground(70),
   // A wall of boards, and a box with the letter of the room
   flat('M-400 -60H1000V400H-400z', 96, 'class="wood"'), glow(110, 40, 200, 140, 0.34), dim(300, 210, 170, 150, 0.8), dim(0, 0, 80, 80, 0.4),

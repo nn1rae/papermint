@@ -8520,12 +8520,6 @@ body:has(dialog[open]) .uv-lamp {
   line-height: 1.25;
 }
 
-.cover .cover__cap {
-  margin-top: 16px;
-  padding-left: 14px;
-  border-left: 5px solid var(--wine);
-}
-
 .cover__actions {
   display: flex;
   flex-wrap: wrap;

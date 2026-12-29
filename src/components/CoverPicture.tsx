@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { dim, flat, glow, ground, rosette, shaded, stroke, type Cover } from './artKit';
+import React, { useCallback, useMemo } from 'react';
+import { dim, flat, glow, ground, readDrawing, rosette, shaded, stroke, type Cover } from './artKit';
 import { COVERS } from './covers';
 import type { Run } from '../engine/engrave';
 import { Engraving } from './Engraving';
@@ -29,11 +29,15 @@ function turnBack(grains: Cover['grains'], [x, y, width, height, tilt]: Cover['p
  * The picture on a case. A piece is missing from it until the player finishes the case. Then the
  * piece comes back, printed in the player's own violet ink.
  */
-export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ caseId, solved }) => {
+export const CoverPicture = React.memo(function CoverPicture({ caseId, solved }: { caseId: string; solved: boolean }) {
   const cover = COVERS[caseId] ?? ENVELOPE;
   const { art, piece, turn, grains } = cover;
-  const pieceGrains = useMemo(() => turnBack(cover.grains, cover.piece), [cover]);
+  const pieceGrains = useMemo(() => solved ? turnBack(grains, piece) : undefined, [solved, grains, piece]);
   const [x, y, width, height, tilt] = piece;
+  const pieceArt = useCallback(
+    () => `<g transform="rotate(${-tilt} ${x + width / 2} ${y + height / 2})">${readDrawing(art)}</g>`,
+    [art, tilt, x, y, width, height]
+  );
   const place = { left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` };
   return (
     <span className="cover-picture">
@@ -43,7 +47,7 @@ export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ ca
         // Turned back by as much as its strip is turned, so that it meets the lines around it, or nearly.
         <span className="cover-picture__piece" style={{ ...place, rotate: `${tilt + 1.2}deg` }}>
           <Engraving
-            art={`<g transform="rotate(${-tilt} ${x + width / 2} ${y + height / 2})">${art}</g>`}
+            art={pieceArt}
             viewBox={`${x} ${y} ${width} ${height}`}
             turn={turn}
             grains={pieceGrains}
@@ -52,4 +56,4 @@ export const CoverPicture: React.FC<{ caseId: string; solved: boolean }> = ({ ca
       )}
     </span>
   );
-};
+});

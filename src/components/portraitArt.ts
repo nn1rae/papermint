@@ -128,7 +128,9 @@ export function strands(d: string, run: Run): string {
     for (let t = 0; t < 1; t += 0.08) {
       const [a, b, c, e] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
       const [x, y] = [0, 1].map((k) => a * n[i + k] + b * n[i + 2 + k] + c * n[i + 4 + k] + e * n[i + 6 + k]);
-      const [across, down] = [run(x + 0.1, y, 1) - run(x, y, 1), run(x, y + 0.1, 1) - run(x, y, 1)];
+      const centre = run(x, y, 1);
+      const across = run(x + 0.1, y, 1) - centre;
+      const down = run(x, y + 0.1, 1) - centre;
       const reach = (1.7 + 0.9 * Math.sin(hairs.length * 2.4)) / Math.hypot(across, down);
       hairs.push(nib(x - down * reach, y + across * reach, x, y, x + down * reach, y - across * reach, thick));
     }

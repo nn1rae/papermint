@@ -2,11 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { engrave, engraveForm, KIND_STEP, type Grain } from '../engine/engrave';
 import { engraveFormGpu } from '../engine/engraveGpu';
 import { prefersLowGraphics } from '../engine/motion';
-import { KINDS, SHADES } from './artKit';
+import { KINDS, readDrawing, SHADES, type Drawing } from './artKit';
 
 interface EngravingProps {
   /** SVG shapes in greys. SHADES has the gradients they can use. */
-  art: string;
+  art: Drawing;
   /** The part of the drawing that always shows. A wider or taller frame shows more around it. */
   viewBox: string;
   /** The slope of the lines, in degrees. The grains of a head have their own. */
@@ -167,13 +167,14 @@ function scheduleRender(fn: () => void): Promise<void> {
 
 async function print(
   canvas: HTMLCanvasElement,
-  { art, viewBox, turn = 4, foil = false, grains }: EngravingProps,
+  { art: drawing, viewBox, turn = 4, foil = false, grains }: EngravingProps,
+  width: number,
+  height: number,
+  sharpness: number,
   isGone: () => boolean
 ) {
-  const sharpness = getSharpness();
-  const width = Math.round(canvas.clientWidth * sharpness);
-  const height = Math.round(canvas.clientHeight * sharpness);
   if (!width || !height) return;
+  const art = readDrawing(drawing);
   const colour = getComputedStyle(canvas).color;
   const key = [width, height, sharpness, turn, foil, colour, viewBox, art].join('|');
   const ready = recallPrint(key);
@@ -251,6 +252,47 @@ async function print(
   });
 }
 
+// The drawer can have two canvases per stamp. Share the observers and watch
+// for size changes only within printing distance.
+const updates = new Map<Element, () => void>();
+const nearby = new Set<Element>();
+let approach: IntersectionObserver | undefined;
+let resize: ResizeObserver | undefined;
+
+function refreshNearby() {
+  for (const canvas of nearby) updates.get(canvas)?.();
+}
+
+function watch(canvas: HTMLCanvasElement, update: () => void) {
+  resize ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) updates.get(target)?.();
+  });
+  approach ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!updates.has(target)) continue;
+      if (isIntersecting) {
+        nearby.add(target);
+        resize?.observe(target);
+        updates.get(target)?.();
+      } else {
+        nearby.delete(target);
+        resize?.unobserve(target);
+      }
+    }
+  }, { rootMargin: '700px' });
+  // Zooming can change the sharpness without changing the CSS size.
+  if (!updates.size) window.addEventListener('resize', refreshNearby);
+  updates.set(canvas, update);
+  approach.observe(canvas);
+  return () => {
+    approach?.unobserve(canvas);
+    resize?.unobserve(canvas);
+    nearby.delete(canvas);
+    updates.delete(canvas);
+    if (!updates.size) window.removeEventListener('resize', refreshNearby);
+  };
+}
+
 /** A picture cut in lines, like the ones on a banknote. It prints in its own text colour. */
 export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, grains, className = '' }) => {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -258,33 +300,21 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || typeof IntersectionObserver === 'undefined') return;
-    let near = false;
     let gone = false;
     let printed = '';
-    const update = () => {
-      if (!near || gone) return;
-      const size = `${canvas.clientWidth} ${canvas.clientHeight} ${getSharpness()}`;
+    const stop = watch(canvas, () => {
+      const sharpness = getSharpness();
+      const width = Math.round(canvas.clientWidth * sharpness);
+      const height = Math.round(canvas.clientHeight * sharpness);
+      const size = `${width} ${height} ${sharpness}`;
       if (size === printed) return;
       printed = size;
-      void print(canvas, { art, viewBox, turn, foil, grains }, () => gone || printed !== size).catch(() => {});
-    };
-    const approach = new IntersectionObserver(
-      ([entry]) => {
-        near = entry.isIntersecting;
-        update();
-      },
-      { rootMargin: '700px' }
-    );
-    const resize = new ResizeObserver(update);
-    approach.observe(canvas);
-    resize.observe(canvas);
-    // Zooming in changes the sharpness, and can leave the size as it was.
-    window.addEventListener('resize', update);
+      const stale = () => gone || printed !== size;
+      void print(canvas, { art, viewBox, turn, foil, grains }, width, height, sharpness, stale).catch(() => {});
+    });
     return () => {
       gone = true;
-      approach.disconnect();
-      resize.disconnect();
-      window.removeEventListener('resize', update);
+      stop();
     };
   }, [art, viewBox, turn, foil, grains]);
 

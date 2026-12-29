@@ -6,10 +6,24 @@ import type { Grain } from '../engine/engrave';
 export const KINDS = ['ground', 'skin', 'hair', 'beard', 'moustache', 'cloth', 'wood', 'metal', 'paper', 'stone'] as const;
 export type Kind = (typeof KINDS)[number];
 
+/** Draw a cover when it first approaches the window. Its stamp and missing piece share the SVG. */
+export type Drawing = string | (() => string);
+const drawings = new WeakMap<() => string, string>();
+
+export function readDrawing(art: Drawing): string {
+  if (typeof art === 'string') return art;
+  let svg = drawings.get(art);
+  if (svg === undefined) {
+    svg = art();
+    drawings.set(art, svg);
+  }
+  return svg;
+}
+
 /** The picture on a case */
 export interface Cover {
   /** A drawing in greys, on a frame of 300 by 226 */
-  art: string;
+  art: Drawing;
   /**
    * What is cut out of the picture until the case is solved: x, y, width, height and turn.
    * It is chosen for the picture alone, and says nothing about the case.

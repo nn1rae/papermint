@@ -34,7 +34,7 @@ const wing = 'M106.4 117C112 113 122 113.6 129 118C138 124 148 126 155 121C160.6
 const handlebar = [wing, mirror(wing, 106.4)];
 const imperial = 'M101.6 136C104 134.8 107.6 134.8 110 136C110.6 143 108.6 152 105.8 159C103 152 101 143 101.6 136z';
 const pair = (art: string) => art + `<g transform="translate(202 0) scale(-1 1)">${art}</g>`;
-const ringmaster = [
+const ringmaster = () => [
   ground(78), Array.from({ length: 12 }, (_, i) => { const [a, b] = [i * 30, i * 30 + 15].map((v) => ((v + 7) * Math.PI) / 180); return flat(`M150 120L${150 + 700 * Math.cos(a)} ${120 + 700 * Math.sin(a)}L${150 + 700 * Math.cos(b)} ${120 + 700 * Math.sin(b)}z`, 108); }).join(''),
   glow(146, 80, 150, 140, 0.8), dim(300, 226, 130, 130, 0.6), dim(0, 226, 130, 130, 0.5),
   `<g transform="translate(${RING_AT[0]} ${RING_AT[1]}) scale(${RING_AT[2]})">`,
@@ -92,7 +92,7 @@ const leaf = (move: string, day: string) => {
 };
 /** Where the leaves came off, there is a fringe of torn paper. */
 const tornEdge = Array.from({ length: 28 }, (_, i) => `L${(217 - i * 4.9).toFixed(1)} ${(47 + 2.6 * Math.sin(i * 2.6) + 1.3 * Math.sin(i * 5.3)).toFixed(1)}`).join('');
-const calendar = [
+const calendar = () => [
   SOFT, ground(74), glow(96, 70, 190, 150, 0.6), dim(310, 200, 150, 170, 0.6),
   wash('soft5', [['M88 36H248V206H88z', 0.85]]),
   // The nail, the string and the board
@@ -139,7 +139,7 @@ const column = (x: number) => `<clipPath id="col${x}"><path d="M${x} 50H${x + 14
   wash('soft1', [[Array.from({ length: 12 }, (_, i) => `M${x - 2} ${62 + i * 11}C${x + 5} ${62 + i * 11} ${x + 9} ${52 + i * 11} ${x + 16} ${49 + i * 11}V${54 + i * 11}C${x + 10} ${58 + i * 11} ${x + 6} ${67 + i * 11} ${x - 2} ${67 + i * 11}z`).join(''), 0.8], [`M${x + 10} 48H${x + 15}V176H${x + 10}z`, 0.5]], [[`M${x + 3} 48H${x + 5.4}V176H${x + 3}z`, 0.5]])
 }${cutLine(Array.from({ length: 12 }, (_, i) => `M${x - 2} ${64 + i * 11}C${x + 6} ${64 + i * 11} ${x + 9} ${54 + i * 11} ${x + 16} ${51 + i * 11}`).join(''), 1)}</g>${cutLine(`M${x} 50V174M${x + 14} 50V174`, 1.2)}`;
 const pediment = 'M66 25C92 25 104 7 148 4C192 7 204 25 230 25z';
-const wardrobe = [
+const wardrobe = () => [
   SOFT, ground(58), glow(120, 80, 170, 150, 0.5), dim(300, 40, 110, 190, 0.6),
   flat('M-400 202H1000V400H-400z', 96, 'class="hair"'), wash('soft5', [['M56 204H300L330 226H80z', 0.8]], [['M-20 206H60L40 230H-40z', 0.35]]), cut('M-400 201.4H1000V202.6H-400z'),
   // The far side of it, and the front
@@ -199,7 +199,7 @@ const tillKeys = [0, 1, 2, 3].map((row) => [-3, -2, -1, 0, 1, 2, 3].map((i) => {
   return cut(oval(x, y + 2.4, r, r * 0.9)) + flat(oval(x, y + 1.4, r, r * 0.9), 130, 'class="stone"') + cut(oval(x, y, r, r * 0.88)) + bare(oval(x, y, r - 0.9, r * 0.88 - 0.9)) + cutLine(oval(x, y, r * 0.56, r * 0.48), 0.8);
 }).join('')).join('');
 const paperHat = 'M-19 2Q1 11 20 0L1 -42z';
-const till = [
+const till = () => [
   SOFT, ground(196), glow(90, 60, 190, 140, 0.9), dim(330, 150, 180, 200, 0.75), chart,
   flat('M-400 200H1000V400H-400z', 92, 'class="wood"'), cut('M-400 199.4H1000V200.8H-400z'),
   // Its shadow on the wall and on the counter
@@ -266,7 +266,7 @@ const flesh = (wide: number, tone: number) => fingers.map(([line, width]) => str
 const wrist = ['M164 189Q171 184 178 190Q179 198 172 201Q164 200 162 195z', 'M155 182Q161 178 166 184Q165 191 158 191.6Q154 188 155 182z', 'M142.6 180Q148.6 176.6 153.6 181Q155 190 153 197Q148 201 144 196Q142 188 142.6 180z', 'M128 185.6Q135 180.6 140.6 182Q141 191 140 199Q132 196 128 185.6z',
     'M155 199Q162 200 170 203.6Q172 210 166 214Q157 212 154 205z', 'M141 203Q148 200.6 152.6 204Q154 212 149 215Q141 214 140 208z', 'M127 197Q134 198.6 138.6 203Q139 210 133 210.6Q127 206 127 197z'];
 const ringBand = 'M-11.4 -2.4C-6 1.8 6 1.8 11.4 -2.4V2.8C6 7 -6 7 -11.4 2.8z';
-const xray = [
+const xray = () => [
   SOFT, ground(50),
   // The light box, and the film on it
   flat('M8 -60H292V400H8z', 236, 'class="paper"'), wash('soft5', [['M36 14H262V400H36z', 0.55]]), cutLine('M8 -60V400M292 -60V400', 1.6), cutLine('M14 -60V400M286 -60V400', 0.8),
@@ -302,7 +302,7 @@ const pole = (x: number, foot: number, high: number) => {
   return cut(`M${x - 1.7 * w} ${foot}L${x - 1.2 * w} ${foot - high}H${x + 1.2 * w}L${x + 1.7 * w} ${foot}z`) + cutLine(`M${x - 12 * w} ${foot - high * 0.9}h${24 * w}M${x - 8 * w} ${foot - high * 0.78}h${16 * w}`, 2 * w) + cutLine([-11, -5, 5, 11].map((at) => `M${x + at * w} ${foot - high * 0.9}v${-3.4 * w}`).join(''), 1.7 * w);
 };
 const heronBody = 'M227 166C231 156 246 153 257 160C267 166 274 177 280 191C268 188 252 188 240 183C230 179 225 173 227 166z';
-const cabinet = [
+const cabinet = () => [
   SOFT, ground(206), flat('M-400 -60H1000V70H-400z', 0, 'opacity="0.1"'), glow(170, 120, 200, 80, 0.9),
   wash('soft5', [['M186 58Q220 48 250 54Q280 46 340 56V62H186z', 0.34], ['M-20 40Q20 30 60 40V46H-20z', 0.3]], [['M184 52Q206 26 232 34Q250 18 276 30Q300 26 340 40V54H184z', 1], ['M-30 34Q0 14 30 24Q50 20 64 36H-30z', 1]]),
   cut(nib(212, 82, 216, 77, 220, 82, 1.1) + nib(220, 82, 224, 77.4, 228, 81, 1.1) + nib(228, 92, 231, 88.6, 234, 92, 0.9) + nib(234, 92, 237, 88.8, 240, 91.4, 0.9)),
@@ -360,7 +360,7 @@ const gate = [
   ['M94 131H149V139H94z', 'M94 185H149V193H94z', 'M94 185L140 139H149V141L104 185z'].map((d) => flat(d, 224, 'class="hair"') + cutLine(d, 1.2)).join(''),
   cut([99.4, 110.4, 121.4, 132.4, 143.4].flatMap((x) => [135, 189].map((y) => oval(x, y, 1, 1))).join('')),
 ].join('');
-const festival = [
+const festival = () => [
   SOFT, ground(222), '<path d="M-400 -60H1000V130H-400z" fill="url(#down)" opacity="0.5"/>', glow(130, 90, 170, 90, 0.9),
   wash('soft5', [['M-20 50Q20 42 62 50V56H-20z', 0.32], ['M236 44Q270 38 330 46V52H236z', 0.32]], [['M-20 44Q6 22 30 30Q50 24 60 46H-20z', 1], ['M238 40Q256 16 276 26Q300 18 330 40H238z', 1]]),
   // The tents, and the field

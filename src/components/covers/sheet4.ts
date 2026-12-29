@@ -53,7 +53,7 @@ const pleats = [-0.86, -0.66, -0.42, -0.15, 0.13, 0.4, 0.64, 0.84];
 const strip = (u: number, wide: number) => `${smooth(fold(u, 72, 188))}L${smooth(fold(u + wide, 72, 188).reverse()).slice(1)}z`;
 const blade = (x: number, y: number, size: number, turn: number, tone: number) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${flat('M0 0C-19 -24 -15 -66 3 -96C19 -66 17 -24 0 0z', tone, 'class="hair"')}${flat('M0 0C5 -30 5 -66 3 -96C19 -66 17 -24 0 0z', 0, 'opacity="0.42"')}${cutLine('M0 0C-19 -24 -15 -66 3 -96C19 -66 17 -24 0 0z', 1)}${bare(nib(0, -4, 5, -48, 3, -88, 1.3))}</g>`;
-const arum = [
+const arum = () => [
   SOFT, ground(58), glow(150, 96, 150, 120, 0.42), dim(0, 230, 130, 120, 0.8), dim(300, 220, 140, 130, 0.9),
   // The arches go back to one point, behind the bud.
   each([0.5, 0.8, 1.25, 1.95, 3], (s) => stroke(`M${150 - 106 * s} 260V${128 - 20 * s}A${106 * s} ${106 * s} 0 0 1 ${150 + 106 * s} ${128 - 20 * s}V260`, 172, 0.9 + 1.2 * s) ),
@@ -111,7 +111,7 @@ const dial = '<g transform="translate(124 131)">' + cut(disc(0, 0, 36.6)) + flat
   cut(disc(0, 0, 13.6)) + bare(disc(0, 0, 12.4)) + cutLine(disc(0, 0, 10.6), 0.5) + '<text y="-2.6" font-family="Georgia,serif" font-weight="700" font-size="4.6" text-anchor="middle" fill="#00f">ULSAY</text><text y="7.4" font-family="Georgia,serif" font-weight="700" font-size="10.4" text-anchor="middle" fill="#00f">1</text>' +
   cutLine('M34 15L22.6 10.4', 5.6) + '<path d="M34 15L22.6 10.4" fill="none" stroke="#f00" stroke-width="3" stroke-linecap="round"/></g>';
 const gull = 'M62 17C60 10 54 7.6 49.4 8.6C46 9.4 44.6 12 45 17C46 24 47 28 52 32C60 37 74 35 84 31L100 28L86 24C78 19 69 20 62 17z';
-const phone = [
+const phone = () => [
   SOFT, ground(214), wash('soft5', [['M-60 -40H360V26C240 46 120 10 -60 40z', 0.3]], [['M-60 78H360V128H-60z', 0.7]]),
   bare(nib(-30, 62, 10, 54, 34, 61, 5) + nib(196, 26, 250, 18, 330, 27, 7) + nib(226, 34, 262, 30, 310, 36, 3) + nib(-40, 20, -6, 14, 26, 21, 5)),
   // The sea, and the island on the edge of it
@@ -184,7 +184,7 @@ const twist = each(count(52), (i) => { const x = 14 + i * 5.4, y = ropeSag(x); r
 const post = (x: number, i: number) => cut(`M${x - 7.4} 172H${x + 7.4}V400H${x - 7.4}z`) + flat(`M${x - 6} 172H${x + 6}V400H${x - 6}z`, 200, 'class="skin"') + wash('soft1', [[`M${x + 1} 172H${x + 7}V260H${x + 1}z`, 0.7]]) + bare(`M${x - 4} 180H${x - 2.2}V260H${x - 4}z`) +
   cut(`M${x - 11} 166H${x + 11}V175H${x - 11}z`) + flat(`M${x - 9.8} 167.2H${x + 9.8}V173.8H${x - 9.8}z`, 214, 'class="skin"') + `<clipPath id="knob${i}"><path d="M${x - 10.6} 156a10.6 10.6 0 1 0 21.2 0a10.6 10.6 0 1 0 -21.2 0z"/></clipPath>` + cut(`M${x - 12} 156a12 12 0 1 0 24 0a12 12 0 1 0 -24 0z`) + `<g clip-path="url(#knob${i})">${flat(`M${x - 12} 143H${x + 12}V169H${x - 12}z`, 226, 'class="paper"')}${wash('soft2', [[`M${x + 5} 144C${x + 8} 156 ${x + 2} 162 ${x - 8} 164V172H${x + 16}V144z`, 0.75]])}</g>` + bare(`M${x - 6.6} 151.6a3 2.6 0 1 0 6 0a3 2.6 0 1 0 -6 0z`);
 const stalk = 'M52 66C40 68 30 62 22 50L6 62C10 82 22 96 38 104z';
-const prize = [
+const prize = () => [
   SOFT, ground(62), glow(150, 90, 200, 120, 0.4), dim(0, 0, 110, 110, 0.7), dim(300, 0, 110, 110, 0.7), dim(150, 240, 240, 60, 0.8),
   // The plinth, and the cushion on it
   flat('M66 200H246L252 214V400H60V214z', 96, 'class="stone"'), wash('soft5', [['M60 196H254V216H60z', 0.7], ['M190 200H262V260H190z', 0.4]]), cutLine('M60 215H252', 1.4),
@@ -241,7 +241,7 @@ const lapel = 'M106 176L82 190L70 210L88 216L80 228L128 290H150V226z';
 const wing = 'M112 168L150 200L137 217L100 185z';
 /** A ticket behind the band, already punched */
 const ticket = '<g transform="translate(194 40) rotate(14) scale(1.2)">' + cut('M-8.4 -16H8.4V16H-8.4z') + bare('M-7.2 -14.8H7.2V16H-7.2z') + cut('M-2 -9.6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z') + cutLine('M-4.6 -4H4.6M-4.6 -1H2', 0.9) + '</g>';
-const badger = [
+const badger = () => [
   SOFT, ground(64), glow(150, 80, 190, 140, 0.5), dim(0, 0, 100, 100, 0.6), dim(300, 0, 110, 110, 0.7),
   // Coat, shirt, tie and collar
   flat(jacket, 74, 'class="cloth"'), wash('soft5', [['M230 196C290 208 340 230 360 262V300H210z', 0.6], ['M96 176L150 222L204 176L214 200L160 260H140L86 200z', 0.6]], [['M20 214C40 204 60 200 74 200C60 220 50 250 46 290H4C6 260 10 230 20 214z', 0.35]]),
@@ -311,7 +311,7 @@ const gnomeEye = (x: number, s: 1 | -1) =>
   `<g transform="translate(${x} 109) scale(${s} 1)">${cut('M-13.4 1C-9 -8 -2 -9.6 3 -8.8C9 -8 13 -4 14.6 2C10 7 4 8.4 -1 8C-7 7.4 -11 5 -13.4 1z')}${bare('M-10.6 1C-7 -4 -2 -4.6 3 -4.2C8 -3.8 11 -1 12.4 2C8 6 3 7 -1 6.6C-6 6 -8.6 4 -10.6 1z')}${cut('M-5 0.8a6 5.8 0 1 0 12 0a6 5.8 0 1 0 -12 0z')}${cutLine('M-9 12Q1 16.6 11 11.4M12.6 4.6L17.4 7.4M13 1.6L18.6 2.4', 0.9)}</g>${bare(`M${x - 2.6} 107.6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z`)}`;
 const shade = `${hat}${brim}${beard}${smock}`;
 const height = (x: number, y: number, mark: string) => `<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="19" text-anchor="middle" fill="#00f">${mark}</text>`;
-const gnome = [
+const gnome = () => [
   SOFT, ground(236), glow(100, 70, 200, 150, 0.5), dim(330, 130, 130, 220, 0.8), dim(150, 250, 260, 90, 0.7),
   cutLine(each([24, 80, 136, 192], (y) => `M-400 ${y}H1000`), 1.6), cutLine(each([52, 108, 164], (y) => `M-400 ${y}H1000`), 0.8),
   each([['40', 24], ['30', 80], ['20', 136]] as const, ([mark, y]) => height(26, y - 5, mark) + height(274, y - 5, mark)),
@@ -372,7 +372,7 @@ const lastWord = '<g transform="rotate(-2.4 150 90)">' + cut('M104.8 12.8H195.2V
   `<text x="112" y="35" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="17.4" fill="#00f">zythum</text>` + cutLine('M106 40.6H194', 0.9) + cutLine('M113 48.6H184M113 55.6H178M113 62.6H186M113 69.6H168', 1.3) +
   cutLine('M181.6 11V25.6a3.4 3.4 0 0 0 6.8 0V9.4a5 5 0 0 0 -10 0V22', 2.6) + '<path d="M181.6 11V25.6a3.4 3.4 0 0 0 6.8 0V9.4a5 5 0 0 0 -10 0V22" fill="none" stroke="#f00" stroke-width="1" stroke-linecap="round"/></g>';
 const side = (x: number, out: number) => poly([forward(x, 60, 1), forward(x, 60, 1.68), forward(x + out, 60, 1.68), forward(x + out, 60, 1)]);
-const cards = [
+const cards = () => [
   SOFT, flat('M-400-60H1000V400H-400z', 26, 'class="stone"'),
   each([-2, -1, 0, 1, 2], (column) => each([-1, 0, 1, 2, 3], (row) => shut(150 + column * 94, 4 + row * 58, column * 2 + row + 9))),
   flat('M-400-60H1000V400H-400z', 0, 'opacity="0.24"'), glow(30, 30, 120, 110, 0.22),
@@ -438,7 +438,7 @@ const church = [
 const crumbs = [[114, 193], [125, 197], [134, 194.6], [147, 200], [158, 196.4], [170, 201]];
 /** The vicar has seen it. */
 const vicar = (x: number, y: number) => cut(`M${x - 4} ${y}L${x - 2.4} ${y - 10}H${x + 2.4}L${x + 4} ${y}z`) + cutLine(`M${x - 2} ${y - 9}L${x - 6.6} ${y - 14.4}M${x + 2} ${y - 9}L${x + 6} ${y - 15}`, 1.7) + cut(`M${x - 3.4} ${y - 13.4}a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z`) + bare(`M${x - 2.5} ${y - 13.4}a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0zM${x - 1.6} ${y - 10.4}H${x + 1.6}V${y - 9.2}H${x - 1.6}z`);
-const lift = [
+const lift = () => [
   SOFT, ground(60), glow(120, 150, 210, 100, 0.55), dim(0, 0, 110, 90, 0.6), dim(300, 150, 90, 80, 0.4),
   // The village, with an empty plot
   each([[-18, 194, 22], [8, 193, 24], [36, 195, 22], [64, 194, 20], [204, 194, 22], [232, 193, 24], [262, 195, 22], [288, 194, 24]], ([x, y, w]) => house(x, y, w)),

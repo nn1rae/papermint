@@ -19,7 +19,7 @@ const ghostStare = cut('M-20 27.6C-19.6 20 -15 18 -11.4 18.4C-6.4 19 -3.8 23 -4.
 /** A work boot from the front, with the toe out to the left */
 const workBoot = flat('M-10 -44H10C10 -30 12 -14 13 -4H-33C-35 -14 -28 -19 -20 -20C-14 -22 -11 -28 -10 -36z', 92, 'class="metal"') + wash('soft1', [['M2 -44H12L14 -4H4zM-34 -9H14V-4H-34z', 0.7]], [['M-30 -12C-28 -17 -21 -19 -17 -17C-20 -13 -25 -11 -30 -12z', 0.8]]) +
   cutLine('M-10 -44H10C10 -30 12 -14 13 -4H-33C-35 -14 -28 -19 -20 -20C-14 -22 -11 -28 -10 -36z', 1.3) + cut('M-36 -5H14V4H4V1H-3V4H-32C-35 3 -36 0 -36 -5z') + bare('M-34 -4H13V-2.8H-34z') + cutLine('M-19 -19C-14 -15 -13 -9 -15 -5', 1.2) + cutLine('M-11 -23L6 -25M-10 -29L7 -31M-9 -35L8 -37', 3) + bare('M-11 -23.6L6 -25.6V-24.2L-11 -22.2zM-10 -29.6L7 -31.6V-30.2L-10 -28.2zM-9 -35.6L8 -37.6V-36.2L-9 -34.2z');
-const ghosts = [
+const ghosts = () => [
   SOFT, ground(92), glow(130, 60, 190, 130, 0.3), dim(300, 40, 110, 200, 0.5), dim(0, 0, 80, 120, 0.4),
   // The wall that shows how tall a suspect is
   cutLine([-46, -16, 14, 44, 74, 104, 134].map((y) => `M-400 ${y}H1000`).join(''), 1.1), cutLine(Array.from({ length: 30 }, (_, i) => `M96 ${8 + i * 6}h${i % 5 === 1 ? 9 : 5}M193 ${8 + i * 6}h${i % 5 === 1 ? 9 : 5}`).join(''), 1),
@@ -66,7 +66,7 @@ const crease = ([x, y, x2, y2, sag, wide]: number[]) => `M${x} ${y}Q${(x + x2) /
 const creases = [[97, 135, 170, 146, 12, 4], [206, 126, 142, 157, 11, 4], [100, 157, 164, 168, 9, 4], [209, 147, 138, 177, 8, 4], [100, 179, 168, 187, 6, 4], [213, 169, 142, 197, 6, 4], [96, 202, 166, 207, 3, 4], [217, 191, 138, 216, 3, 4], [91, 223, 164, 226, 0, 4]].map(crease).join('');
 const tortoiseEye = (x: number, y: number, size: number) =>
   `<g transform="translate(${x} ${y}) scale(${size})">${bare('M-14 0C-8 -7 8 -9 15 -3C10 8 -7 10 -14 0z')}${cut('M-6.6 -0.4a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0z')}${bare('M-4.4 -2.8a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z')}${cut('M-17 1.6C-10 -8.6 8 -12.4 18 -2.6C9 -7.6 -7 -5.8 -17 1.6z')}${cutLine('M-14 0C-7 10 10 8 15 -3', 0.9)}</g>`;
-const tortoise = [
+const tortoise = () => [
   SOFT, ground(56), glow(70, 60, 150, 130, 0.34), dim(300, 0, 120, 90, 0.6),
   // The shell behind the head
   flat('M-8 262C4 170 70 66 206 64C330 66 420 150 420 262V400H-8z', 150, 'class="stone"'), wash('soft5', [['M200 60C330 66 430 150 420 262V300H290C300 200 280 120 200 60z', 0.5], ['M84 70C96 50 200 56 214 100V230H90z', 0.6]], [['M40 170C60 130 80 116 104 110C98 140 90 170 60 196z', 0.4], ['M262 104L318 112L340 136C310 130 280 124 258 132z', 0.4]]),
@@ -114,7 +114,7 @@ const cottage = (x: number, y: number, wide: number) =>
 /** Light on water: x, y and half the length of each glint */
 const waterGlints = [[140, 181, 15], [124, 185, 8], [153, 186, 9], [140, 190, 21], [108, 191, 4], [172, 190, 4], [119, 195, 11], [152, 196, 13], [181, 195, 4], [137, 201, 25], [98, 201, 6], [180, 201, 8], [114, 207, 13], [153, 208, 17], [192, 207, 6], [86, 207, 4], [136, 214, 28], [182, 215, 10], [92, 214, 9], [116, 222, 17], [160, 223, 20], [74, 222, 8], [204, 222, 9], [140, 231, 34]];
 const hills = 'M-400 118C-200 120 -60 124 0 138C34 146 62 160 92 178H-400zM1000 108C500 114 340 122 294 132C250 142 214 160 186 178H1000z';
-const firework = [
+const firework = () => [
   SOFT, ground(36), glow(fireX, 82, 112, 96, 0.5), dim(0, 10, 150, 130, 0.5), dim(300, 10, 150, 130, 0.6),
   bare('M18 22a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM40 58a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0zM262 20a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM282 58a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0zM8 92a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0z'),
   bare(sparks(34, 0, 12, 106, 2.3, 30, 1.8) + sparks(34, 0.5, 30, 80, 1.7, 17, 1.3) + sparks(17, 0.5, 9, 54, 2, 7)), glow(fireX, fireY, 34, 34, 1), bare(`M${fireX - 8} ${fireY}a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z`),
@@ -139,7 +139,7 @@ const tubaTube = (line: string, wide: number) =>
   `<path d="${line}" fill="none" stroke="#00f" stroke-width="${wide}"/><g class="metal">${stroke(line, 150, wide - 2.4)}</g>${stroke(line, 235, wide * 0.5, 'transform="translate(-1.5 -1)"')}<path d="${line}" fill="none" stroke="#f00" stroke-width="${wide * 0.14}" transform="translate(${-wide * 0.16} -1)"/>`;
 const bandLook = { skin: 1, hair: 'crop', tone: 'black', top: 'uniform', colour: 'navy' } as const;
 const capTop = 'M72 27C74 8 112 2 150 2C188 2 226 8 228 27C227 35 214 38 205 40H95C86 38 73 35 72 27z';
-const tuba = [
+const tuba = () => [
   SOFT, ground(60), glow(130, 40, 190, 120, 0.34), dim(300, 40, 100, 160, 0.5), dim(0, 200, 90, 120, 0.5),
   flat('M-60 262C-40 190 10 142 92 122H208C290 142 340 190 360 262V420H-60z', 60, 'class="cloth"'),
   tubaTube('M60 118C26 120 10 142 10 176V420', 26), tubaTube('M290 420V120', 17), tubaTube('M270 420V112', 17), cutLine('M270 98V112M290 106V120', 5), bare('M269 98H271V112H269zM289 106H291V120H289z'),
@@ -206,7 +206,7 @@ const grassBlades = (x0: number, step: number, tall: number) =>
     return `M${x - 2.2} 56Q${x - 1} ${54 - h * 0.6} ${x + lean} ${54 - h}Q${x + 2} ${54 - h * 0.5} ${x + 2.4} 56z`;
   }).join('');
 const forkHead = 'M-6 56C-6 33 13 20 38 20H68C93 20 112 33 112 56H97C96 46 89 39 78 37V56H62V37H44V56H28V37C17 39 10 46 9 56z';
-const worm = [
+const worm = () => [
   SOFT, ground(250), wash('soft5', [['M-400 34H1000V60H-400z', 0.3]]),
   flat('M-400 52H1000V400H-400z', 62, 'class="cloth"'), wash('soft5', [['M-400 50H1000V74H-400z', 0.7], ['M-400 190H60V400H-400z', 0.4]], [['M130 60C200 70 290 90 330 130V240H140C120 180 116 110 130 60z', 0.14]]),
   soilStone(18, 206, 10), soilStone(53, 118, 6), soilStone(134, 172, 11), soilStone(88, 208, 8), soilStone(246, 92, 9), soilStone(288, 112, 6), soilStone(170, 208, 8), soilStone(301, 212, 9),
@@ -252,7 +252,7 @@ const maneTongue = (x: number, y: number, tx: number, ty: number, w: number) => 
 /** Parts of clean paper, each with an outline and a few creases */
 const crisp = (shape: string, creases = '') => cutLine(shape, 2.6) + bare(shape) + cut(creases);
 const dragonMane = [maneTongue(30, 2, 74, -4, 8), maneTongue(30, 14, 76, 16, 9), maneTongue(26, 24, 66, 38, 9)];
-const dragon = [
+const dragon = () => [
   SOFT, ground(34), glow(130, 84, 190, 110, 0.36), dim(300, 0, 130, 90, 0.6),
   // The far bank, and the river
   flat('M-400 146C-60 148 -20 140 6 142C20 136 40 144 60 146H250C262 140 280 134 296 138C320 134 400 146 1000 144V400H-400z', 26, 'class="stone"'), cut('M-400 152H1000V153.6H-400z'), flat('M-400 153H1000V400H-400z', 40, 'class="stone"'), glow(156, 204, 170, 44, 0.5),
@@ -346,7 +346,7 @@ const wound = (turn: number, from: number, to: number, bow: number) => {
 const tail = 'M214 216C204 224 190 222 184 214C178 206 186 200 190 206C194 213 182 222 172 217';
 
 /** The cat of the string museum: a tabby with a white bib, a staff badge, and one paw on the ball of string. */
-const cat = [
+const cat = () => [
   SOFT, ground(66), glow(130, 86, 210, 170, 0.3), dim(300, 120, 130, 230, 0.7), dim(0, 230, 120, 150, 0.7), dim(0, 0, 90, 90, 0.5),
   // The coat, the bib and the shadow of the head
   `<clipPath id="coat"><path d="${catCoat}${strands(catCoat, (x, y) => coatFur(x, y, 1) * 0.5)}"/></clipPath><g clip-path="url(#coat)">`,
