@@ -26,7 +26,8 @@ export const CASE_08: CaseDefinition = {
       "06:40 BOAT",
       "12:30 SOUP",
       "18:00 STOVE"
-    ]
+    ],
+    "finalDayLabels": ["06:40 BOAT", "12:30 SOUP", "16:30 STOVE"]
   },
   "places": [
     {

@@ -26,7 +26,8 @@ export const CASE_09: CaseDefinition = {
       "07:00 FEED",
       "13:00 WIRELESS",
       "18:00 TRAP"
-    ]
+    ],
+    "finalDayLabels": ["07:00 FEED", "13:00 WIRELESS", "16:30 TRAP"]
   },
   "places": [
     {
