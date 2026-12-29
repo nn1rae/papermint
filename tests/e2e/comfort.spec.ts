@@ -52,6 +52,63 @@ function seedMatureCareer(page: Page) {
   );
 }
 
+test('larger text keeps Start work in view and the Report and tea targets separate', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#case=${FULL_CASE.id}`);
+  const start = page.getByRole('button', { name: 'Start work' });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Larger text').check();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await start.press('Enter');
+  const report = page.locator('.nav-tab', { hasText: 'Report' });
+  const tea = page.getByRole('button', { name: 'Drink some tea' });
+  for (const width of [1280, 1160, 401]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(tea).toBeInViewport({ ratio: 1 });
+    const tab = (await report.boundingBox())!;
+    expect((await tea.boundingBox())!.x).toBeGreaterThanOrEqual(tab.x + tab.width + 4);
+  }
+
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const settings = page.getByRole('button', { name: 'Settings' });
+  await more.press('Enter');
+  for (const opener of [settings, more]) {
+    await settings.press('Enter');
+    await page.getByLabel('Larger text').press('Space');
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+  }
+});
+
+test('stacked documents keep the reading position and return focus to the comparison control', async ({ page }) => {
+  await seedMatureCareer(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCase(page, FULL_CASE.id);
+  const tiles = page.locator('[data-doc-id]');
+  await tiles.first().press('Enter');
+  await page.getByRole('button', { name: /^Next unread file:/ }).press('Enter');
+  const select = page.getByLabel('Open another file beside this one');
+  const line = page.locator('.white-sheet [data-pin-id]').nth(3);
+  await line.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await select.selectOption({ index: 1 });
+  const first = (await page.locator('.white-sheet').first().boundingBox())!;
+  const putBack = page.getByRole('button', { name: 'Put back' });
+  const secondBar = page.locator('.sheet-beside .white-sheet__toolbar');
+  expect((await secondBar.boundingBox())!.y).toBeGreaterThan(first.y + first.height);
+  await expect(line).toBeInViewport();
+  await putBack.press('Enter');
+  await expect(select).toBeFocused();
+  await expect(line).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(tiles.nth(1)).toBeFocused();
+  await expect(tiles.nth(1)).toBeInViewport();
+});
+
 test('narrow and zoomed layouts stay free of horizontal overflow, keep sticky actions visible, and preserve contrast', async ({
   page,
 }) => {

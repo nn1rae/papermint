@@ -956,7 +956,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button type="button" className="quiet-header-btn" onClick={handleExportMarkdown}>
                 Export
               </button>
-              <button type="button" className="quiet-header-btn" onClick={onShowSettings}>
+              <button id="desk-settings" type="button" className="quiet-header-btn" onClick={onShowSettings}>
                 Settings
               </button>
               <button type="button" className="quiet-header-btn" onClick={onShowCases}>
@@ -1498,7 +1498,13 @@ export const App: React.FC = () => {
               },
             })
           }
-          onClose={() => setShowSettings(false)}
+          onClose={() => {
+            setShowSettings(false);
+            // Changing text size can fold Settings into More, or unfold it, while the card is open.
+            const visible = [...document.querySelectorAll<HTMLElement>('.header-menu-btn, #desk-settings')]
+              .find((button) => button.getClientRects().length);
+            visible?.focus({ preventScroll: true });
+          }}
         />
       )}
       {openingFolder && !(folderIsOpen && loadFailed) && (

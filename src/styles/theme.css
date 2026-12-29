@@ -1123,6 +1123,7 @@ h3 {
 
 /* ---------- The bar at the top: file dividers, the clock and the slots ---------- */
 .app-header {
+  container-type: inline-size;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -1179,7 +1180,7 @@ h3 {
   display: flex;
   align-items: end;
   gap: 18px;
-  min-width: 0;
+  flex: none;
 }
 
 .brand-mark {
@@ -1206,6 +1207,7 @@ h3 {
   align-items: center;
   gap: 4px;
   min-height: 46px;
+  min-width: 0;
 }
 
 .header-menu {
@@ -1217,7 +1219,7 @@ h3 {
 }
 
 .quiet-header-btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 9px;
   border: 0;
   border-radius: 2px;
@@ -1245,7 +1247,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 15px;
   border: 0;
   background: none;
@@ -1292,12 +1294,19 @@ h3 {
 /* The time of day, and a box for every slot */
 .slot-meter {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 9px;
   margin-right: 8px;
   color: var(--bar-ink);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* A long deadline can use the space left after the tabs and the slot count. */
+.slot-meter__when {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .desk-clock {
@@ -1309,7 +1318,8 @@ h3 {
   transition: transform 900ms cubic-bezier(0.5, 0, 0.2, 1);
 }
 
-@media (max-width: 1360px) {
+/* Measure the bar in its own type size, including the Larger text setting. */
+@container (width <= 80em) {
   .quiet-header-btn {
     padding: 6px 7px;
   }
@@ -1321,14 +1331,14 @@ h3 {
   }
 }
 
-@media (max-width: 1279px) {
+@container (width < 75em) {
   .slot-meter__when {
     display: none;
   }
 }
 
 /* When the bar is full, the buttons that are used least fold into a menu. */
-@media (max-width: 1159px) {
+@container (width < max(1160px, 65em)) {
   .header-menu-btn {
     display: block;
     min-height: 44px;
@@ -1358,7 +1368,7 @@ h3 {
   }
 }
 
-@media (max-width: 899px) {
+@container (width < max(900px, 50em)) {
   .app-header .brand-mark {
     display: none;
   }
@@ -1388,6 +1398,7 @@ h3 {
   .nav-tab--active:hover {
     position: relative;
     flex: 1 1 auto;
+    min-width: 44px;
     justify-content: center;
     padding: 14px 5px 6px;
     font-size: 0.88rem;
@@ -1414,6 +1425,12 @@ h3 {
 @media (max-width: 359px) {
   .desk-clock {
     display: none;
+  }
+}
+
+@media (max-width: 424px) {
+  .nav-tabs {
+    gap: 0;
   }
   .nav-tab,
   .nav-tab--active,
@@ -2519,11 +2536,17 @@ html:has(.home)::after {
 }
 
 .dossier__start {
+  clear: both;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 20px;
-  margin-top: 22px;
+  margin-bottom: 22px;
+}
+
+.dossier__start span {
+  flex: 1;
+  text-wrap: balance;
 }
 
 .dossier__start .btn-mint {
@@ -2648,7 +2671,7 @@ html:has(.home)::after {
     font-size: 1.3rem;
   }
   .dossier__start {
-    margin-top: 16px;
+    margin-bottom: 18px;
   }
 }
 
@@ -2697,9 +2720,6 @@ html:has(.home)::after {
   }
   .dossier__start .btn-mint {
     flex: 1 1 100%;
-  }
-  .dossier__start span {
-    flex: 1;
   }
 }
 
@@ -2756,6 +2776,17 @@ html:has(.home)::after {
 
 .aftermath-dialog--email .aftermath-dialog__footer {
   background: var(--paper-light), var(--kind);
+}
+
+/* Keep both exits on one line, even on a short phone with larger type. */
+@media (max-width: 420px), (max-height: 480px) {
+  .brief-dialog .aftermath-dialog__footer {
+    gap: 8px;
+    padding: 8px 12px 12px;
+  }
+  .brief-dialog .aftermath-dialog__footer button {
+    padding-inline: 10px;
+  }
 }
 
 .aftermath-dialog__footer > span {
@@ -4356,8 +4387,7 @@ body:has(.aftermath-bar) {
   background-color: rgba(18, 25, 58, 0.955);
 }
 
-.sheet-backdrop,
-.sheet-backdrop--pair .white-sheet {
+.sheet-backdrop {
   scroll-padding-top: 78px;
 }
 
@@ -10406,7 +10436,11 @@ html.low-graphics {
   font-weight: 600;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 519px) {
+  .sheet-backdrop:has(.sheet-beside-select) {
+    scroll-padding-top: 130px;
+  }
+
   .sheet-beside-select {
     order: 1;
     flex: 1 1 100%;
@@ -10445,6 +10479,7 @@ html.low-graphics {
   max-width: none;
   max-height: calc(100% - 40px);
   overflow: auto;
+  scroll-padding-block: 8px;
   /* What is printed on the paper moves with its words. */
   background-attachment: local;
 }
@@ -10498,7 +10533,7 @@ html.low-graphics {
 @media (max-width: 900px) {
   .sheet-backdrop--pair {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(min(44dvh, 260px), 1fr) auto minmax(min(44dvh, 260px), 1fr);
+    grid-template-rows: repeat(2, max-content minmax(clamp(170px, 44dvh, 300px), 1fr));
     overflow-y: auto;
     padding-bottom: 24px;
   }
@@ -10509,20 +10544,30 @@ html.low-graphics {
   }
 
   .sheet-backdrop--pair .white-sheet {
-    max-height: min(62dvh, 460px);
+    /* Keep the bottom of each scrollable sheet clear of the next toolbar. */
+    max-height: calc(100% - 22px);
     margin-top: 14px;
   }
 
   .sheet-backdrop--pair .white-sheet__toolbar,
   .sheet-backdrop--pair > .white-sheet__toolbar {
-    position: relative;
     margin: 0 -20px;
-    /* The ruler would draw over the paper. */
+  }
+
+  .sheet-beside .white-sheet__toolbar {
+    position: relative;
     z-index: 0;
   }
 
   .desk-tools__lines button {
     grid-template-columns: 1fr;
+  }
+}
+
+/* On very short screens the two bars need to scroll past one another. */
+@media (max-width: 519px) and (max-height: 360px) {
+  .sheet-backdrop--pair > .white-sheet__toolbar {
+    position: relative;
   }
 }
 
@@ -10562,9 +10607,18 @@ html.low-graphics {
 }
 
 /* Two bars side by side: the file code in the list is enough, and the sentence beside it stays whole. */
-@media (min-width: 1000px) {
+@media (min-width: 901px) {
   .sheet-backdrop--pair .sheet-beside-select {
     width: 132px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .sheet-backdrop--pair .key-hint {
+    display: none;
+  }
+  .sheet-backdrop--pair .white-sheet__toolbar button {
+    padding-inline: 10px;
   }
 }
 

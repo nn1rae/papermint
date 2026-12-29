@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   BriefDocument,
   CertificateDocument,
@@ -57,12 +57,42 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   onOpenBoard,
 }) => {
   const backdropRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   // Read while rendering, because the page behind loses its focus as soon as the sheet is there.
   const [opener] = useState(() => captureOpener());
   const nextOpenedDocId = useRef<string | null>(null);
+  const compareRef = useRef<HTMLSelectElement>(null);
+  const readingLine = useRef<Element | null>(null);
   const [besideId, setBesideId] = useState('');
   const beside = compareWith.find((d) => d.id === besideId);
+
+  // When the paper changes width, a line is a better bookmark than a pixel offset.
+  const compare = (next: string) => {
+    const sheet = sheetRef.current!;
+    if (Boolean(next) !== Boolean(beside) && (beside ? sheet : backdropRef.current!).scrollTop > 0) {
+      const paper = sheet.getBoundingClientRect();
+      const top = beside ? paper.top : toolbarRef.current!.getBoundingClientRect().bottom;
+      const bottom = beside ? paper.bottom : window.innerHeight;
+      for (const line of sheet.querySelectorAll('[data-pin-id]')) {
+        const rect = line.getBoundingClientRect();
+        if (rect.bottom > top && rect.top < bottom) {
+          readingLine.current = line;
+          break;
+        }
+      }
+    }
+    soundEngine.playCompareSlide(Boolean(next));
+    setBesideId(next);
+    compareRef.current?.focus({ preventScroll: true });
+  };
+
+  useLayoutEffect(() => {
+    const line = readingLine.current;
+    readingLine.current = null;
+    if (!line) return;
+    line.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [besideId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -80,7 +110,12 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
       const target =
         (nextId && window.document.querySelector<HTMLElement>(`[data-doc-id="${CSS.escape(nextId)}"]`)) ||
         opener;
-      queueMicrotask(() => restoreOpener(target));
+      queueMicrotask(() => {
+        restoreOpener(target);
+        if (nextId && target && window.document.activeElement === target) {
+          target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
+      });
     },
     [opener]
   );
@@ -118,7 +153,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="white-sheet__toolbar">
+      <div ref={toolbarRef} className="white-sheet__toolbar">
         <div className="sheet-bar__what">
           <p>
             <strong>{document.code}</strong> <span>{kindLabel(document)}</span>
@@ -130,15 +165,11 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         </div>
         {compareWith.length > 0 && (
           <select
+            ref={compareRef}
             aria-label="Open another file beside this one"
             className="sheet-beside-select"
             value={besideId}
-            onChange={(e) => {
-              const next = e.target.value;
-              if (next && next !== besideId) soundEngine.playCompareSlide(true);
-              else if (!next && besideId) soundEngine.playCompareSlide(false);
-              setBesideId(next);
-            }}
+            onChange={(e) => compare(e.target.value)}
           >
             <option value="">Side by side…</option>
             {compareWith.map((d) => (
@@ -196,10 +227,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
             <button
               type="button"
               className="btn-slate"
-              onClick={() => {
-                soundEngine.playCompareSlide(false);
-                setBesideId('');
-              }}
+              onClick={() => compare('')}
             >
               Put back
             </button>
