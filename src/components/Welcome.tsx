@@ -30,7 +30,7 @@ export const Welcome: React.FC<{
       </p>
       <p className="welcome__first">
         Your first review, 5 minutes: <strong>{firstTitle}</strong>
-        A museum wants a supplier to run its pay.
+        A sanctuary wants a supplier to write for 64 sleeping tortoises.
       </p>
       <button type="button" className="btn-mint" onClick={onStart}>
         Start your first review
