@@ -389,6 +389,8 @@ export interface CaseSchedule {
   days: string[];
   slotsPerDay: number;
   slotLabels: string[];
+  /** A shorter working day before the deadline, with the same number of slots. */
+  finalDayLabels?: string[];
 }
 
 /** Something that happens partway through the week. Its text is public, so it must stay neutral. */

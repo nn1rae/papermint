@@ -118,6 +118,7 @@ const light: { day: Light; fixed?: Light } = { day: 'morning' };
 function showLight(change: Partial<typeof light>): void {
   Object.assign(light, change);
   const current = light.fixed ?? light.day;
+  if (document.documentElement.dataset.light === current) return;
   document.documentElement.dataset.light = current;
   soundEngine.setLight(current);
 }
@@ -253,8 +254,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     : lightAt(caseDef.schedule, state.hasCompletedIntro ? state.slotsSpent : 0);
   useEffect(() => {
     showLight({ day: dayLight });
-    return () => showLight({ day: 'morning' });
   }, [dayLight]);
+  // Only leaving the case brings back morning. A false sunrise also stops the rain.
+  useEffect(() => () => showLight({ day: 'morning' }), []);
 
   // The deadline counts as one more day.
   const day =
@@ -911,7 +913,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               >
                 <TeaMug size={20} />
               </button>
-              <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent)} />
+              <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent, caseDef.decisionDeadlineSummary)} />
               <span className="slot-meter__when">
                 {shortTime(caseDef.schedule, state.slotsSpent)}
               </span>

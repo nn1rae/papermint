@@ -10,6 +10,12 @@ export function getTotalSlots(schedule: CaseSchedule): number {
   return schedule.days.length * schedule.slotsPerDay;
 }
 
+export function slotLabelAt(schedule: CaseSchedule, slotIndex: number): string {
+  const slot = slotIndex % schedule.slotsPerDay;
+  const finalDay = slotIndex >= getTotalSlots(schedule) - schedule.slotsPerDay;
+  return (finalDay && schedule.finalDayLabels?.[slot]) || schedule.slotLabels[slot] || `SLOT ${slot + 1}`;
+}
+
 export function formatSlotTimestamp(schedule: CaseSchedule, slotIndex: number): string {
   const total = getTotalSlots(schedule);
   if (slotIndex >= total) {
@@ -20,10 +26,8 @@ export function formatSlotTimestamp(schedule: CaseSchedule, slotIndex: number): 
     schedule.days.length - 1,
     Math.floor(slotIndex / schedule.slotsPerDay)
   );
-  const slotInDay = slotIndex % schedule.slotsPerDay;
   const dayName = schedule.days[dayIdx] ?? `DAY ${dayIdx + 1}`;
-  const slotLabel = schedule.slotLabels[slotInDay] ?? `SLOT ${slotInDay + 1}`;
-  return `${dayName} · ${slotLabel}`;
+  return `${dayName} · ${slotLabelAt(schedule, slotIndex)}`;
 }
 
 export function getDayIndex(schedule: CaseSchedule, slotIndex: number): number {

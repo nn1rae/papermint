@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CaseSchedule, TimelineLogEntry } from '../engine/types';
 import { planWeek } from '../engine/workday';
+import { slotLabelAt } from '../engine/storage';
 import { HiddenButton } from './Secrets';
 
 interface PlannerProps {
@@ -33,7 +34,7 @@ export const Planner: React.FC<PlannerProps> = ({
   onReadEmail,
 }) => {
   const columns = planWeek(schedule, slotsSpent, log);
-  const nowLabel = schedule.slotLabels[slotsSpent % schedule.slotsPerDay] ?? '';
+  const nowLabel = slotLabelAt(schedule, slotsSpent);
 
   return (
     <section className="planner" aria-labelledby="planner-heading">
