@@ -9,7 +9,11 @@ export type DeskTool = 'search' | 'compare' | 'timeline';
 /** Tools only sort what the player has already opened, so they save effort and never give hints. */
 export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
   search: { name: 'File search', text: 'Search the text of every file you have opened.' },
-  compare: { name: 'Side by side', text: 'Read two opened files next to each other.' },
+  // Full cases lend it from the start, so the promotion brings it to the short ones.
+  compare: {
+    name: 'Side by side in five-minute cases',
+    text: 'Read two opened files next to each other there too, as you can in full cases.',
+  },
   timeline: { name: 'Timeline', text: 'See every date in your opened files, in order.' },
 };
 

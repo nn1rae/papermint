@@ -1203,7 +1203,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           pinnedIds={pinnedIdSet}
           highlightPinId={highlightPinId}
           compareWith={
-            tools.includes('compare')
+            !caseDef.isShort || tools.includes('compare')
               ? caseDef.documents.filter(
                   (d) => d.id !== openDocument.id && state.openedDocumentIds.includes(d.id)
                 )

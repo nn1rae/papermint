@@ -31,7 +31,7 @@ The game never hints that you missed something. Until the debrief, being observa
 
 ![The desk with a planner for the week and ten unread files](docs/desk.png)
 
-Promotions bring tools for your desk: a file search, then a side-by-side view, then a timeline of every date. They only cover files you have already opened, so they save effort without giving hints.
+In a full case you can read two files side by side. Promotions bring more for your desk: a file search, then the side-by-side view in five-minute cases, then a timeline of every date. These tools only cover files you have already opened, so they save effort without giving hints.
 
 Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and select the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 

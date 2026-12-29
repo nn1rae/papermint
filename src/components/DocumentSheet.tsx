@@ -25,7 +25,7 @@ interface DocumentSheetProps {
   document: EvidenceDocument;
   pinnedIds: Set<string>;
   highlightPinId?: string | null;
-  /** Other opened files to read beside this one. Missing until the player earns the tool. */
+  /** Other opened files to read beside this one. Missing in a five-minute case until the player earns the tool. */
   compareWith?: readonly EvidenceDocument[];
   /** The next file on the desk that nobody has opened yet. */
   nextUnread?: EvidenceDocument;

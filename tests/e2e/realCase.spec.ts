@@ -1873,6 +1873,41 @@ for (const width of [360, 1280]) {
     await expect(beside).toHaveCount(0);
   });
 
+  for (const done of [1, 5]) {
+    test(`${width}px wide: after ${done} finished, two files open together in ${done < 5 ? 'full cases only' : 'every case'}`, async ({ page }) => {
+      const short = CASE_POOL.filter((c) => c.isShort);
+      const cases = [CASE_POOL.find((c) => !c.isShort)!, short[done]];
+      await page.setViewportSize({ width, height: 800 });
+      await finishCases(page, short.slice(0, done).map((c) => c.id));
+      await page.goto('/');
+      for (const caseDef of cases) {
+        await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+        await startWork(page);
+        const [firstId, secondId] = caseDef.initialDocumentIds;
+        const select = page.getByLabel('Open another file beside this one');
+        await page.locator(`[data-doc-id="${firstId}"]`).click();
+        await expect(page.locator('.white-sheet')).toHaveCount(1);
+        await expect(select).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await page.locator(`[data-doc-id="${secondId}"]`).click();
+        await expect(page.locator('.white-sheet')).toHaveCount(1);
+        if (caseDef.isShort && done < 5) {
+          await expect(select).toHaveCount(0);
+        } else {
+          await select.selectOption(firstId);
+          await expect(page.locator('.white-sheet')).toHaveCount(2);
+          for (const sheet of await page.locator('.white-sheet').all()) {
+            await sheet.locator('[data-pin-id]').first().click();
+            await expect(sheet.locator('[aria-pressed="true"]')).toHaveCount(1);
+          }
+          await fits(page);
+        }
+        await page.keyboard.press('Escape');
+        await leaveCase(page);
+      }
+    });
+  }
+
   test(`${width}px wide: the intake tray adds rules, ends after three mistakes and keeps the best`, async ({
     page,
   }) => {
