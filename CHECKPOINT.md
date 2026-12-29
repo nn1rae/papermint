@@ -5,17 +5,17 @@
 | 1 | Write findings without losing the evidence | 15% | Done | Verified in `ed8b8e1` |
 | 2 | Follow clients through a career and verify the consequences | 30% | Done | Verified from `bd9578b` with 2D close-out |
 | 3 | Understand the score and learn from past decisions | 15% | Done | Verified from `9a74144` with 3C close-out |
-| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4C.3 |
+| 4 | Face unfamiliar risks and genuinely uncertain replays | 30% | In progress | 4C.4 |
 | 5 | Play the complete game comfortably by touch or keyboard | 10% | Open | 5A |
 
 ## Live checkpoint
 
-- **Date / Task / Batch:** 2026-12-29 · Task 4 · 4C.3 (first pair of four further versions)
-- **Last verified revision:** `b065998` · **Commit subject:** `Add fresh investigations for short21 and short22 (4C.3)`
-- **Decisions:** Added separately loaded version 1 for `short21` and `short22`. Four fresh editions now available. Preserved earlier tags, published cases, career and original mail. Tested independent desk, requested and interview evidence, careful and repeated reports, conditions and debriefs.
-- **Verification:** Focused `npx eslint` on five files, `npm run typecheck` and `npm run build` passed. Opening JS 479,964 bytes gzip (+36), 42 original and 4 fresh chunks, no plaintext leaks, existing size warning. `npm test -- replayPapers replayVersions activeCase domNeutrality savedProgress backup newCases4b caseHistory debriefVerdict remediation` passed 120/120 (Node localStorage warning). Fixed duplicate test IDs and single-person interview booking after an interrupted run. Production `npm run test:e2e -- replayPapers replayVersions caseLinks --fully-parallel --workers=4` Chrome 32/32 and `WEBKIT=1 npm run test:e2e -- replayPapers --fully-parallel --workers=3` 32/32. Desktop and emulated iPhone 13, 360 × 800 touch and 1280 × 800 keyboard/pointer. No physical phones.
+- **Date / Task / Batch:** 2026-12-29 · Task 4 · 4C.3 (second pair, completing six replay versions)
+- **Last verified revision:** `c0c1293` · **Commit subject:** `Add fresh investigations for short19 and case17 (4C.3)`
+- **Decisions:** Added separately loaded version 1 for `short19` and `case17`, completing six distinct replay editions (four quick: `short19`–`short22`; two full: `case17`, `case18`). Preserved earlier tags, published cases, career progression and original client mail. Verified independent desk, requested and interview proof, careful and repeated reports, conditions and debriefs without teaching a verdict reversal rule.
+- **Verification:** Focused `npx eslint` on five files, `npm run typecheck` and `npm run build` passed. Opening JS 480,007 bytes gzip (+43), 42 original and 6 fresh chunks, no plaintext leaks, existing size warning. `npm test -- replayPapers replayVersions activeCase domNeutrality savedProgress backup newCases4b caseHistory debriefVerdict remediation` passed 123/123 across 10 files (Node localStorage warning). Production `npm run test:e2e -- replayPapers replayVersions caseLinks --fully-parallel --workers=4` Chrome 40/40 and `WEBKIT=1 npm run test:e2e -- replayPapers --fully-parallel --workers=3` WebKit 48/48 across desktop and emulated iPhone 13 (360 × 800 touch and 1280 × 800 keyboard/pointer). No physical phones.
 - **Blockers:** None.
-- **Next action:** 4C.3 · Author and verify the last quick and full versions for two distinct remaining cases. Confirm six editions (four quick, two full), keep existing version tags and record stems only.
+- **Next action:** 4C.4 · Run the Task 4 whole-pool audit and final verification across all 42 original investigations and six separate replay versions, checking saves, links, cached/interrupted loading, completed careers, neutrality, aggregate quick-case mix and full lint/build/test/browser checks.
 
 ## Historical handoffs
 

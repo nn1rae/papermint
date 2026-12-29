@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { REPLAY_LOADERS } from '../../case/index';
+import { CASE_17 } from '../../case/case17';
 import { CASE_18 } from '../../case/case18';
+import { SHORT_19 } from '../../case/short19';
 import { SHORT_20 } from '../../case/short20';
 import { SHORT_21 } from '../../case/short21';
 import { SHORT_22 } from '../../case/short22';
@@ -17,9 +19,12 @@ const report = (f: SolutionFinding): PlayerFinding => ({
 });
 
 describe('Replay editions', () => {
-  const originals = [SHORT_20, CASE_18, SHORT_21, SHORT_22];
+  const originals = [SHORT_20, CASE_18, SHORT_21, SHORT_22, SHORT_19, CASE_17];
 
   it('keeps each version addressable independently without teaching a verdict reversal rule', async () => {
+    expect(REPLAY_LOADERS).toHaveLength(6);
+    expect(new Set(REPLAY_LOADERS.map(r => r.caseId)).size).toBe(6);
+    expect(originals.filter(c => c.isShort)).toHaveLength(4);
     const changed = new Set<boolean>();
     for (const original of originals) {
       const entries = REPLAY_LOADERS.filter(r => r.caseId === original.id);
@@ -40,8 +45,14 @@ describe('Replay editions', () => {
 
       const earlier = decodeCaseSolution(original.encodedSolution);
       const later = decodeCaseSolution(fresh.encodedSolution);
+      expect(later.aftermath).toBeUndefined();
+      expect(later.enquiry).toBeUndefined();
       expect(later.verdict.modelRationale).not.toEqual(earlier.verdict.modelRationale);
       expect(later.findings).not.toEqual(earlier.findings);
+      if (later.verdict.recommended === earlier.verdict.recommended) {
+        const claims = earlier.findings.map(f => f.claimPartId);
+        expect(later.findings.some(f => !claims.includes(f.claimPartId))).toBe(true);
+      }
       changed.add(later.verdict.recommended !== earlier.verdict.recommended);
       const oldPins = buildPinRegistry(original);
       const revised = [...buildPinRegistry(fresh).values()].filter(p => p.text !== oldPins.get(p.pinId)?.text);
@@ -88,7 +99,7 @@ describe('Replay editions', () => {
     });
   }
 
-  for (const original of [SHORT_21, SHORT_22]) {
+  for (const original of [SHORT_21, SHORT_22, SHORT_19]) {
     it(`accepts independent desk, requested and interview proof in ${original.title}`, async () => {
       const fresh = await loadCase(original.id, 1);
       const solution = decodeCaseSolution(fresh.encodedSolution);
@@ -101,8 +112,6 @@ describe('Replay editions', () => {
       const reaction = fresh.people[0].pinReactions.find(r => r.early)!;
       expect(interview.pinIds).toContain(reaction.reactionPinId);
       expect(desk.some(g => g.pinIds.some(id => reaction.triggerPinIds.includes(id)))).toBe(true);
-      expect(solution.aftermath).toBeUndefined();
-      expect(solution.enquiry).toBeUndefined();
       for (const other of [desk[1], file, interview]) {
         const pinIds = [desk[0], other].map(g => pins.get(g.pinIds[0])!.pinId);
         const result = evaluateCaseSubmission(fresh, solution, [{ ...report(finding), pinIds }], {

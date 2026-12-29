@@ -63,4 +63,6 @@ export const REPLAY_LOADERS: readonly {
   { caseId: 'woldshire-mootfolio-2028', version: 1, load: () => import('./case18v1').then(m => m.REPLAY) },
   { caseId: 'cisternwick-weirtally-2028', version: 1, load: () => import('./short21v1').then(m => m.REPLAY) },
   { caseId: 'brimwick-pouchtally-2028', version: 1, load: () => import('./short22v1').then(m => m.REPLAY) },
+  { caseId: 'bellstock-pullcord-2028', version: 1, load: () => import('./short19v1').then(m => m.REPLAY) },
+  { caseId: 'marrowbeck-cradlebell-2028', version: 1, load: () => import('./case17v1').then(m => m.REPLAY) },
 ];

@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SHORT_19 } from '../../case/short19';
 import { SHORT_20 } from '../../case/short20';
 import { SHORT_21 } from '../../case/short21';
 import { SHORT_22 } from '../../case/short22';
+import { CASE_17 } from '../../case/case17';
 import { CASE_18 } from '../../case/case18';
 import { REPLAY_LOADERS } from '../../case/index';
 import { COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
@@ -54,7 +56,7 @@ async function questionWitness(page: Page, papers: CaseDefinition, pinId: string
   await expect(page.locator('section[aria-labelledby="active-interview-heading"]')).toContainText(reply.reaction);
 }
 
-for (const original of [SHORT_20, CASE_18, SHORT_21, SHORT_22]) {
+for (const original of [SHORT_20, CASE_18, SHORT_21, SHORT_22, SHORT_19, CASE_17]) {
   const entry = REPLAY_LOADERS.find(r => r.caseId === original.id)!;
   for (const width of [360, 1280]) {
     test.describe(`${original.title} · ${width}px`, () => {
@@ -102,10 +104,17 @@ for (const original of [SHORT_20, CASE_18, SHORT_21, SHORT_22]) {
             for (const [i, finding] of solution.findings.entries()) {
               await writeFinding(page, papers, finding, i > 0);
             }
-            await questionWitness(page, papers, 'd02-p12');
-            await readFile(page, papers, 'doc-14', ['d14-p17']);
-            await readFile(page, papers, 'doc-18', ['d18-p02']);
-            await readFile(page, papers, 'doc-17', ['d17-p05']);
+            if (original === CASE_17) {
+              await questionWitness(page, papers, 'd23-p04');
+              await readFile(page, papers, 'doc-12', ['d12-p07']);
+              await readFile(page, papers, 'doc-16', ['d16-p03']);
+              await readFile(page, papers, 'doc-17', ['d17-p05']);
+            } else {
+              await questionWitness(page, papers, 'd02-p12');
+              await readFile(page, papers, 'doc-14', ['d14-p17']);
+              await readFile(page, papers, 'doc-18', ['d18-p02']);
+              await readFile(page, papers, 'doc-17', ['d17-p05']);
+            }
           }
 
           const verdict = repeat ? before.verdict.recommended : solution.verdict.recommended;
