@@ -4,7 +4,7 @@
 
 **The certificate is valid. The questionnaire is perfect. Does it hold up?**
 
-Every case starts with a supplier who wants a contract. Its paperwork looks clean — some suppliers are sound, and others are hiding gaps.
+Every case starts with a supplier who wants a contract. Its paperwork looks clean. Some gaps can be fixed before anyone signs, and others mean walking away.
 
 PaperMint is a single-player browser game about third-party cyber risk. You are the new analyst at PaperMint, a small UK firm that people hire before they sign with a supplier. For each client you have five working days (or just one, in the short cases) to read the evidence, question people and decide: approve, approve with conditions, or reject.
 
@@ -35,7 +35,7 @@ Promotions bring tools for your desk: a file search, then a side-by-side view, t
 
 Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and select the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 
-Choose any of the sixteen full cases or nineteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the thirteen full cases or sixteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a haunted house, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 To send someone a case, select **Share a case** at the bottom of the case list and choose it. This copies its link. The [facilitator guide](docs/FACILITATOR_GUIDE.md) has a session plan and discussion questions for teachers and security teams.
 

@@ -9292,6 +9292,10 @@ body:has(dialog[open]) .uv-lamp {
   font-weight: 700;
 }
 
+.visitor__cost {
+  white-space: nowrap;
+}
+
 .visitor__state .ink {
   font-size: 0.82rem;
   rotate: -3deg;
@@ -9787,6 +9791,17 @@ body:has(dialog[open]) .uv-lamp {
     grid-row: 1 / span 4;
     grid-column: 3;
     padding: 0;
+  }
+
+  /* Too long to share a line with the role. */
+  .visitor:has(.visitor__state--leaving) {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .visitor__state--leaving {
+    grid-row: 4;
+    grid-column: 2;
+    padding-top: 7px;
   }
 
   .invite {

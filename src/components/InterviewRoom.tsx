@@ -362,13 +362,16 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     </span>
                     <span className="visitor__name">{p.name}</span>
                     <span className="visitor__role">{p.role}</span>
-                    <span className="visitor__state">
+                    <span className={`visitor__state ${leaves === 'leaving' ? 'visitor__state--leaving' : ''}`}>
                       {state.unlockedPersonIds.includes(p.id) ? (
                         <span className="ink">Met</span>
                       ) : leaves === 'left' ? (
                         <span className="ink ink--dull">Has left</span>
                       ) : (
-                        slotCount(p.slotCost)
+                        <>
+                          {leaves === 'leaving' && `Leaves ${readable(schedule.days[2])}, `}
+                          <span className="visitor__cost">{slotCount(p.slotCost)}</span>
+                        </>
                       )}
                     </span>
                   </button>

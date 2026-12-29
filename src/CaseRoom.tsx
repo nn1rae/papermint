@@ -796,7 +796,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   return (
     <>
       {dialogs}
-      {newDay !== null && (
+      {/* It waits until the player leaves the meeting that ended the day. */}
+      {newDay !== null && activeTab !== 'interviews' && (
         <DayCard
           yesterday={readable(caseDef.schedule.days[newDay - 1])}
           slots={newDay < caseDef.schedule.days.length ? caseDef.schedule.slotsPerDay : 0}

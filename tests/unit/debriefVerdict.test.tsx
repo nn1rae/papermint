@@ -139,6 +139,19 @@ describe('Verdict line in the debrief', () => {
     }
   });
 
+  it('does not make one close problem sound like two', () => {
+    const close = { ...caught, evidencePartId: 'none' };
+    const single = caseWith('reject');
+    single.encodedSolution = encodeCaseSolution({
+      ...decodeCaseSolution(single.encodedSolution),
+      findings: [problem],
+    });
+    expect(debrief(single, 'reject', undefined, [close]).cover).toBe('You were close on the only problem. ');
+    expect(debrief(caseWith('reject'), 'reject', undefined, [close]).cover).toContain(
+      `You caught 0 of ${demo.findings.length} problems, and were close on 1 more.`
+    );
+  });
+
   it('explains the money for string only when there is some', () => {
     const none = { heldUp: 0, total: 0 };
     const payslip = (strings?: number) => {

@@ -954,6 +954,9 @@ for (const width of [360, 1280]) {
     await patchSave(page, caseDef.id, { slotsSpent: 5 });
 
     await expect(bar).toHaveCount(0);
+    await openTab(page, 'Interviews');
+    await expect(visitor).not.toContainText('Leaves');
+    await openTab(page, 'Desk');
     await requestFile(page);
     await expect(bar).toHaveCount(1);
     await expect(bar).toContainText(event.email.subject);
@@ -969,6 +972,12 @@ for (const width of [360, 1280]) {
     await expect(bar).toHaveCount(0);
 
     await openTab(page, 'Interviews');
+    await expect(visitor).toContainText(/Leaves Wednesday, \d slots?/);
+    const role = (await visitor.locator('.visitor__role').boundingBox())!;
+    const state = (await visitor.locator('.visitor__state').boundingBox())!;
+    expect(state.y).toBeGreaterThanOrEqual(role.y + role.height);
+    expect((await visitor.locator('.visitor__name').boundingBox())!.x).toBe(role.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await visitor.click();
     await expect(room).toContainText('Can be booked until the end of Wednesday.');
     await expect(meet).toBeEnabled();
@@ -1977,6 +1986,32 @@ test('the light follows the working day, and a new day shows its card', async ({
   await page.reload();
   await expect(room).toHaveAttribute('data-light', 'evening');
 });
+
+for (const isLast of [false, true]) {
+  test(`a meeting that ends ${isLast ? 'the last day' : 'a day'} is not covered, and the card comes on leaving it`, async ({ page }) => {
+    const caseDef = CASE_POOL.find((c) => !c.isShort && c.people[0].slotCost === 1)!;
+    const { days, slotsPerDay } = caseDef.schedule;
+    const card = page.locator('.day-card');
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await startWork(page);
+    await patchSave(page, caseDef.id, { slotsSpent: (isLast ? days.length : 1) * slotsPerDay - 1 });
+    await openTab(page, 'Interviews');
+    await bookMeeting(page, caseDef.people[0].name);
+    // Longer than the 700 ms before a card.
+    await page.waitForTimeout(1200);
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: caseDef.people[0].questions[0].prompt }).click();
+
+    await openTab(page, isLast ? 'Report' : 'Desk');
+    await expect(card).toContainText(isLast ? 'Time is up' : days[1], { ignoreCase: true });
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveCount(0);
+    await openTab(page, 'Interviews');
+    await openTab(page, 'Board');
+    await expect(card).toHaveCount(0);
+  });
+}
 
 test('the tea lasts for five papers that bring out nothing, and the next day brings a fresh cup', async ({
   page,

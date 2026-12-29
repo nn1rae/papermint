@@ -314,6 +314,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <p className="cover__count">
             {isClean
               ? 'There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.'
+              : solution.findings.length === 1 && misjudged.length === 1
+              ? 'You were close on the only problem.'
               : `You caught ${caught.length} of ${solution.findings.length} problem${solution.findings.length === 1 ? '' : 's'}${
                   misjudged.length > 0 ? `, and were close on ${misjudged.length} more` : ''
                 }.`}{' '}

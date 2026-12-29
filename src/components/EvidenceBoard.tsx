@@ -377,8 +377,11 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           </h2>
           <p className="section-subtitle">
             {pins.length} pin{pins.length === 1 ? '' : 's'}, {connections.length} string
-            {connections.length === 1 ? '' : 's'}, {inFindings} in findings. Selwyn reads the last{' '}
-            {STRINGS_READ} strings you tie.
+            {connections.length === 1 ? '' : 's'}, {inFindings} in findings.
+          </p>
+          <p className="section-subtitle">
+            Strings are optional. Tie lines that belong together. Selwyn pays for good connections your report left
+            out, and reads your last {STRINGS_READ}.
           </p>
         </div>
 
