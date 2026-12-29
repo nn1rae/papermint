@@ -12,10 +12,12 @@ import {
 } from '../engine/committeeNote';
 import {
   evaluateCaseSubmission,
+  findProof,
   followStrings,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
+  sortPins,
   STRINGS_READ,
   tallyConfidence,
   VERDICT_LABELS,
@@ -26,7 +28,7 @@ import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
-import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
+import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, FreshVersionButton, readFreshTile, readTile } from './CaseSelect';
 import { Claim } from './Claim';
@@ -216,6 +218,40 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const string = strings.get(id);
     return string && `You tied ${card(string.fromPinId)} to ${card(string.toPinId)}`;
   };
+  const { version } = evaluation.scoring;
+  const places = (pinIds: readonly string[]) =>
+    pinIds
+      .map((id) => {
+        const meta = pinRegistry.get(id);
+        return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : id;
+      })
+      .join('; ');
+  /** What the player's pins did for a problem. `leadsTold` when the notes above explain the leads. */
+  const pinsSorted = (finding: SolutionFinding, { pinIds }: PlayerFinding, leadsTold = false) => {
+    // Older reports had no such rule, so a line could look useless beside full marks.
+    if (version < 6) return null;
+    const { support, leads, rest } = sortPins(pinRegistry, finding, pinIds, version);
+    return (
+      <>
+        {support.length > 0 && <p><strong>What held up:</strong> {places(support)}.</p>}
+        {leads.map((lead) => (
+          <p key={lead.pinIds[0]}>
+            <strong>Only a lead:</strong> {places(lead.pinIds)}. {!leadsTold && lead.text}
+          </p>
+        ))}
+        {rest.length > 0 && (
+          <details className="marked__others">
+            <summary>Your other pins ({rest.length})</summary>
+            <p className="marked__pins">They cost you nothing: {places(rest)}.</p>
+          </details>
+        )}
+      </>
+    );
+  };
+  // Two problems can share their proof. A pin that is in a finding did reach the report.
+  const unfiled = state.pins
+    .map((pin) => pin.pinId)
+    .filter((id) => !state.findings.some((finding) => finding.pinIds.includes(id)));
   const seen = missed.filter((finding) => strings.has(finding.id)).length;
 
   const wrongVerdict = evaluation.verdictAlignment === 'misaligned';
@@ -502,17 +538,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 exhibits={ownWords(playerFinding, true)}
                 notes={notes}
               >
+                {pinsSorted(solutionFinding, playerFinding)}
                 <Explained
                   finding={solutionFinding}
                   playerFinding={playerFinding}
                   verdict={submission.verdict}
-                  version={evaluation.scoring.version}
+                  version={version}
                   sourceNames={sourceNames}
                 />
               </Marked>
             );
           })}
-          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues }) => {
+          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues, breakdown }) => {
             const id = markId.misjudged(playerFinding.id);
             return (
               <Marked
@@ -532,11 +569,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                     : issues
                 }
               >
+                {pinsSorted(solutionFinding, playerFinding, breakdown.matchedGroupCount < 2)}
                 <Explained
                   finding={solutionFinding}
                   playerFinding={playerFinding}
                   verdict={submission.verdict}
-                  version={evaluation.scoring.version}
+                  version={version}
                   sourceNames={sourceNames}
                 />
               </Marked>
@@ -544,6 +582,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           })}
           {missed.map((finding) => {
             const id = markId.missed(finding.id);
+            const proof =
+              version >= 6 && !strings.has(finding.id) && findProof(pinRegistry, finding, unfiled, version);
             return (
               <Marked
                 key={finding.id}
@@ -557,18 +597,20 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 notes={
                   strings.has(finding.id)
                     ? [`Good eye. ${tied(finding.id)}, and both belong to this problem. Next time, put it in the report.`]
-                    : []
+                    : proof
+                      ? [`You pinned enough to prove this, including ${card(proof[0])} and ${card(proof[1])}, but it never reached your report.`]
+                      : []
                 }
                 exhibits={
                   <>
                     {told(finding.claimPartId)}
                     <p className="hole hole--torn">
-                      This stayed empty. {evidenceMap.get(finding.evidencePartId)}
+                      {proof ? 'You had this.' : 'This stayed empty.'} {evidenceMap.get(finding.evidencePartId)}
                     </p>
                   </>
                 }
               >
-                <Explained finding={finding} verdict={submission.verdict} version={evaluation.scoring.version} sourceNames={sourceNames} />
+                <Explained finding={finding} verdict={submission.verdict} version={version} sourceNames={sourceNames} />
               </Marked>
             );
           })}
@@ -590,12 +632,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <p>{reason}</p>
                 <p className="marked__pins">
                   Your pins:{' '}
-                  {playerFinding.pinIds
-                    .map((pid) => {
-                      const meta = pinRegistry.get(pid);
-                      return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : pid;
-                    })
-                    .join('; ')}
+                  {places(playerFinding.pinIds)}
                 </p>
               </Marked>
             );

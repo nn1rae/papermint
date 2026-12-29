@@ -10,9 +10,11 @@ import {
   countPaidStrings,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
+  findProof,
   followStrings,
   linkedIssueMissed,
   MIN_PARTIAL_POINTS,
+  sortPins,
   STRINGS_READ,
   tallyConfidence,
 } from '../../src/engine/evaluator';
@@ -140,6 +142,44 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     // Leads still tie a badly worded finding to the problem, so it is not a false accusation.
     const vague = run([note, row(4)], 6, { claimPartId: 'c-02', evidencePartId: 'e-03' });
     expect([vague.misjudged.length, vague.wronglyAccused.length]).toEqual([1, 0]);
+  });
+
+  it('sorts pins by the rule that marks them', () => {
+    const quick09 = CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!;
+    const [kevin] = decodeCaseSolution(quick09.encodedSolution).findings;
+    const registry = buildPinRegistry(quick09);
+    const sort = (...pinIds: string[]) => sortPins(registry, kevin, pinIds, 6);
+    const proof = (...pinIds: string[]) => findProof(registry, kevin, pinIds, 6);
+    const [note, boat, extra] = ['d01-f01', 'd02-m02-p01', 'd01-b01'];
+
+    expect(sort(note, 'd03-e04', 'd03-e06', extra)).toEqual({ support: [note, 'd03-e04', 'd03-e06'], leads: [], rest: [extra] });
+    // Row 03 is from another day, so it adds nothing to the two sessions.
+    expect(sort('d03-e03', 'd03-e04', 'd03-e06').rest).toEqual(['d03-e03']);
+    const lead = sort(note, 'd03-e04', 'd03-e05');
+    expect(lead).toMatchObject({ support: [note], leads: [{ pinIds: ['d03-e04', 'd03-e05'] }], rest: [] });
+    expect(lead.leads[0].text).toBe(kevin.evidenceGroups.find((g) => g.sourceId === 'doc-03')!.lead);
+    // A pair across two sources holds up both lines.
+    expect(sort(boat, 'd03-e04').support).toEqual([boat, 'd03-e04']);
+
+    expect(proof(note, 'd03-e04')).toBeUndefined();
+    expect(proof(note, 'd03-e04', 'd03-e06')).toEqual([note, 'd03-e04']);
+    expect(proof(boat, 'd03-e04')).toEqual([boat, 'd03-e04']);
+  });
+
+  it('counts a pinned register row as any of its cells when it sorts pins', () => {
+    const rows = CASE_POOL.flatMap((caseDef) => {
+      const registry = buildPinRegistry(caseDef);
+      return decodeCaseSolution(caseDef.encodedSolution).findings.flatMap((sf) =>
+        sf.evidenceGroups.flatMap((g) => g.pinIds).flatMap((cell) => {
+          const row = registry.get(cell)!;
+          return row.pinId === cell ? [] : [{ registry, sf, row }];
+        })
+      );
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { registry, sf, row } of rows) {
+      expect(sortPins(registry, sf, [row.pinId], 6).support).toEqual([row.pinId]);
+    }
   });
 
   it('rejects an accepted function or a pair of lines that is not set up properly', () => {

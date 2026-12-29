@@ -17,6 +17,8 @@ import type {
   VerdictChoice,
 } from './types';
 
+type PinRegistry = ReturnType<typeof buildPinRegistry>;
+
 export interface CaughtDeductions {
   /** Points below MAX_FINDING_POINTS because confidence was 'likely' or 'hunch'. */
   confidence: number;
@@ -181,12 +183,50 @@ export const acceptedFunctions = (sf: SolutionFinding, version: number): NistCsf
   ...(version >= 6 ? (sf.acceptedCsf ?? []).map((a) => a.csfFunction) : []),
 ];
 
-/** Whether the pins make a source count. Lines that touch a source with pairs can still fall short. */
-function sourceCounts(grp: SolutionEvidenceGroup, pinIds: readonly string[], version: number): boolean {
-  const has = (ids: readonly string[]) => pinIds.some((id) => ids.includes(id));
+/**
+ * The pins that make a source count, or none. Lines that touch a source with pairs can still fall
+ * short, and the second line of a pair may come from another source.
+ */
+function provingLines(grp: SolutionEvidenceGroup, pinIds: readonly string[], version: number): string[] {
+  const among = (ids: readonly string[]) => pinIds.filter((id) => ids.includes(id));
   return version >= 6 && grp.pairs
-    ? grp.pairs.some(([first, second]) => has(first) && has(second))
-    : has(grp.pinIds);
+    ? among(grp.pairs.filter((pair) => pair.every((side) => among(side).length > 0)).flat(2))
+    : among(grp.pinIds);
+}
+
+const cellsOf = (pinRegistry: PinRegistry, pinId: string) => pinRegistry.get(pinId)?.cellIds ?? [pinId];
+
+/** What each pin did for a problem, by the rule that marked it. For reports from version 6 on. */
+export function sortPins(
+  pinRegistry: PinRegistry,
+  { evidenceGroups }: SolutionFinding,
+  pinIds: readonly string[],
+  version: number
+): { support: string[]; leads: { pinIds: string[]; text?: string }[]; rest: string[] } {
+  const cells = pinIds.flatMap((id) => cellsOf(pinRegistry, id));
+  const touching = (ids: readonly string[]) =>
+    pinIds.filter((id) => cellsOf(pinRegistry, id).some((cell) => ids.includes(cell)));
+  const support = touching(evidenceGroups.flatMap((grp) => provingLines(grp, cells, version)));
+  const leads = evidenceGroups
+    .filter((grp) => !provingLines(grp, cells, version).length)
+    .map((grp) => ({ pinIds: touching(grp.pinIds), text: grp.lead }))
+    .filter((lead) => lead.pinIds.length > 0);
+  const named = [...support, ...leads.flatMap((lead) => lead.pinIds)];
+  return { support, leads, rest: pinIds.filter((id) => !named.includes(id)) };
+}
+
+/** A line from each of two sources, if these pins were enough to prove the problem. */
+export function findProof(
+  pinRegistry: PinRegistry,
+  { evidenceGroups }: SolutionFinding,
+  pinIds: readonly string[],
+  version: number
+): [string, string] | undefined {
+  const cells = pinIds.flatMap((id) => cellsOf(pinRegistry, id));
+  const [first, second] = evidenceGroups.flatMap(
+    (grp) => provingLines(grp, cells, version).find((id) => grp.pinIds.includes(id)) ?? []
+  );
+  return first && second ? [first, second] : undefined;
 }
 
 export function evaluateCaseSubmission(
@@ -222,7 +262,7 @@ export function evaluateCaseSubmission(
   const pinRegistry = buildPinRegistry(caseDef);
   const pinIdsOf = (pf: PlayerFinding) =>
     version >= 3
-      ? pf.pinIds.flatMap((id) => pinRegistry.get(id)?.cellIds ?? [id])
+      ? pf.pinIds.flatMap((id) => cellsOf(pinRegistry, id))
       : pf.pinIds;
 
   const candidates: CandidateMatch[] = [];
@@ -247,7 +287,7 @@ export function evaluateCaseSubmission(
       let matchedSource: string | undefined;
       const leads: SolutionEvidenceGroup[] = [];
       for (const grp of sf.evidenceGroups) {
-        if (sourceCounts(grp, pinIds, version)) {
+        if (provingLines(grp, pinIds, version).length > 0) {
           matchedGroupCount++;
           matchedSource = pinRegistry.get(grp.pinIds[0])?.sourceTitle;
         } else if (pinIds.some((pid) => grp.pinIds.includes(pid))) {
@@ -574,7 +614,7 @@ export const STRINGS_READ = 5;
 function stringTests(caseDef: CaseDefinition) {
   const pinRegistry = buildPinRegistry(caseDef);
   const touches = (pinId: string, ids: readonly string[]) =>
-    (pinRegistry.get(pinId)?.cellIds ?? [pinId]).some((id) => ids.includes(id));
+    cellsOf(pinRegistry, pinId).some((id) => ids.includes(id));
   const proves = ({ fromPinId, toPinId }: BoardConnection, { evidenceGroups }: SolutionFinding) => {
     const [from, to] = [fromPinId, toPinId].map((id) =>
       evidenceGroups.findIndex((g) => touches(id, g.pinIds))

@@ -8861,11 +8861,13 @@ body:has(dialog[open]) .uv-lamp {
   margin-top: 6px;
 }
 
-.marked > .fold {
+.marked > .fold,
+.marked > .marked__others {
   margin-top: 6px;
 }
 
-.marked > .fold > summary {
+.marked > .fold > summary,
+.marked > .marked__others > summary {
   padding-bottom: 0;
 }
 
@@ -9104,7 +9106,8 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 /* ---------- Parts that open when asked for ---------- */
-.fold > summary {
+.fold > summary,
+.marked__others > summary {
   padding: 12px 0;
   color: var(--accent-text);
   font-weight: 600;

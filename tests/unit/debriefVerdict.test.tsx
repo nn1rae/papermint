@@ -6,7 +6,7 @@ import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../../src/engine/frameworks';
 import { createInitialGameState } from '../../src/engine/storage';
-import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
 
 const demo = decodeCaseSolution(DEMO_CASE.encodedSolution);
@@ -48,8 +48,11 @@ const debrief = (
   clauseIds?: string[],
   findings = [caught],
   tied: string[] = [],
-  scoringVersion: 5 | 6 = 5
+  scoringVersion: 5 | 6 = 5,
+  pinned: string[] = []
 ) => {
+  const registry = buildPinRegistry(caseDef);
+  const pins = pinned.map((pinId) => ({ ...registry.get(pinId)!, pinId, x: 0, y: 0, groupId: '', note: '', pinnedAtSlot: 0 }));
   const connections = tied.length > 0 ? [{ id: 's', fromPinId: tied[0], toPinId: tied[1], label: '' }] : [];
   const page = document.createElement('div');
   const root = createRoot(page);
@@ -61,7 +64,7 @@ const debrief = (
       <DebriefScreen
         cases={[caseDef]}
         caseDef={caseDef}
-        state={{ ...createInitialGameState(caseDef), findings, connections, submission }}
+        state={{ ...createInitialGameState(caseDef), findings, connections, pins, submission }}
         onExportMarkdown={() => {}}
         onShowTerms={() => {}}
         onRestartCase={() => {}}
@@ -78,6 +81,7 @@ const debrief = (
     notes: [...line.querySelectorAll('.marked__note')].map((n) => n.textContent),
     stamps: [...page.querySelectorAll('.marked__stamp')].map((s) => s.firstChild!.textContent),
     cover: page.querySelector('.cover__count')!.textContent,
+    others: [...page.querySelectorAll<HTMLDetailsElement>('.marked__others')].map((d) => [d.open, d.textContent]),
     career: page.querySelector('[data-testid="debrief-career"]')?.textContent,
     text: page.textContent,
     lastSection: page.querySelector('main')!.lastElementChild!.id,
@@ -172,6 +176,49 @@ describe('Verdict line in the debrief', () => {
     expect(old).toContain(`${main} fits better.`);
     expect(old).toContain(`Why ${main}${CSF_GUIDE[problem.csfSubcategoryId].why}`);
     expect(old).not.toMatch(/FIRST|SECOND|Also accepted/);
+  });
+
+  it('names the pins that held up and folds the others, from version 6 on', () => {
+    const reject = caseWith('reject');
+    const registry = buildPinRegistry(DEMO_CASE);
+    const ours = problem.evidenceGroups.flatMap((g) => g.pinIds);
+    const extra = [...registry.keys()].find((id) => !(registry.get(id)!.cellIds ?? [id]).some((c) => ours.includes(c)))!;
+    const place = (id: string) => `${registry.get(id)!.sourceCode}, ${pinPlace(registry.get(id)!)}`;
+    const finding = { ...caught, pinIds: [...caught.pinIds, extra] };
+
+    for (const f of [finding, { ...finding, evidencePartId: 'none' }]) {
+      const now = debrief(reject, 'reject', undefined, [f], [], 6);
+      expect(now.text).toContain(`What held up: ${caught.pinIds.map(place).join('; ')}.`);
+      expect(now.others).toEqual([[false, `Your other pins (1)They cost you nothing: ${place(extra)}.`]]);
+    }
+    const old = debrief(reject, 'reject', undefined, [finding], [], 5);
+    expect(old.text).not.toContain('What held up');
+    expect(old.others).toEqual([]);
+  });
+
+  it('says when a missed problem was proved on the board, unless a string already did', () => {
+    const reject = caseWith('reject');
+    const proof = problem.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]);
+    const count = (text: string | null, words: string) => text!.split(words).length - 1;
+    const shown = (version: 5 | 6, pinned: string[], tied: string[] = [], findings: PlayerFinding[] = []) =>
+      debrief(reject, 'reject', undefined, findings, tied, version, pinned);
+
+    const seen = shown(6, proof);
+    const [a, b] = proof.map((id) => pinLabel(buildPinRegistry(DEMO_CASE).get(id)!));
+    expect(seen.text).toContain(`You pinned enough to prove this, including ${a} and ${b}, but it never reached your report.`);
+    expect(count(seen.text, 'You had this.')).toBe(1);
+    expect(seen.stamps).not.toContain('Spotted');
+    expect(seen.text).toContain('0 of 20');
+
+    const string = shown(6, proof, proof);
+    expect(string.text).toContain('Good eye.');
+    // One source is not enough. Pins in any finding did reach the report. Older reports stay as they were.
+    const filed = { ...caught, id: 'pf-2', pinIds: proof, claimPartId: 'none', evidencePartId: 'none' };
+    const plain = [shown(6, proof.slice(0, 1)), shown(6, proof, [], [filed]), shown(5, proof), string];
+    for (const { text } of plain) {
+      expect(text).not.toContain('You pinned enough');
+      expect(text).not.toContain('You had this.');
+    }
   });
 
   it('explains the money for string only when there is some', () => {
