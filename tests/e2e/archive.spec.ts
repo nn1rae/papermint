@@ -7,7 +7,8 @@ import {
 import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
 
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
-const [lent] = CASE_POOL.slice(MAIN_GAME.length);
+const archive = CASE_POOL.slice(MAIN_GAME.length);
+const [lent] = archive;
 const last = main.find((c) => c.isShort)!;
 const tally = { heldUp: 0, total: 0 };
 const result: CaseResult = {
@@ -78,9 +79,12 @@ for (const phone of [true, false]) {
       // Every client has written by now, because no other case has to follow.
       await expect(page.locator('.inbox-list button')).toHaveCount(main.length);
 
-      await tile(page, lent.id).press('Enter');
-      await expect(page.locator('.brief__words')).toContainText(lent.briefLeadText);
-      await fileCase(page);
+      for (const [i, filed] of archive.entries()) {
+        if (i > 0) await page.getByRole('button', { name: 'All cases' }).click();
+        await tile(page, filed.id).press('Enter');
+        await expect(page.locator('.brief__words')).toContainText(filed.briefLeadText);
+        await fileCase(page);
+      }
       await expect(page.locator('#next-case')).toContainText('The cabinet is empty');
       await page.reload();
       await page.getByRole('button', { name: 'All cases' }).click();

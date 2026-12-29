@@ -5,6 +5,7 @@ import { CASE_10 } from '../../case/case10';
 import { CASE_11 } from '../../case/case11';
 import { CASE_13 } from '../../case/case13';
 import { CASE_15 } from '../../case/case15';
+import { CASE_19 } from '../../case/case19';
 import { SHORT_06 } from '../../case/short06';
 import { SHORT_03 } from '../../case/short03';
 import { SHORT_05 } from '../../case/short05';
@@ -797,6 +798,51 @@ describe('The second-priority problems from version 7 on', () => {
   it('lists the facts for every problem', () => {
     const without = CASE_POOL.flatMap((c) => desk(c).solution.findings.filter((f) => !f.proof).map((f) => `${c.id} ${f.id}`));
     expect(without).toEqual([]);
+  });
+});
+
+describe('Case 19', () => {
+  const case19 = desk(CASE_19);
+
+  it.each([
+    ['F1', 'd12-p04 d01-p08'],
+    ['F2', 'd15-p06 d10-p52'],
+    ['F3', 'd13-p03 d14-p03'],
+    ['F4', 'd06-p10 d06-p07'],
+    ['F5', 'd07-p09 d21-p04'],
+    ['F6', 'd02-p34 d07-p16'],
+  ])('%s is not proved by %s', (id, pins) => expect(case19.points(id, pins)).toBeLessThan(20));
+
+  it.each([
+    ['F1', 'd12-p04 d10-p14'],
+    ['F1', 'd10-p14 d12-p04 i06-p05'],
+    ['F1', 'i02-p02 i01-p03 i01-p05'],
+    ['F2', 'd15-p06 d10-p52 d03-p21 d06-p03'],
+    ['F2', 'i02-p05 d16-p10 d23-p08'],
+    ['F3', 'd13-p03 d14-p03 d17-p03'],
+    ['F3', 'i07-p01 i07-p02 d02-p13'],
+    ['F4', 'd06-p10 d11-p19'],
+    ['F4', 'i05-p01 i01-p02'],
+    ['F5', 'd07-p09 d20-p24'],
+    ['F5', 'i05-p02 i03-p01'],
+    ['F6', 'd18-p03 d07-p16'],
+    ['F6', 'i06-p11 i05-p04'],
+  ])('%s is proved by %s', (id, pins) => expect(case19.points(id, pins)).toBe(20));
+
+  it('can be filed for 100 in 8 of its 15 slots', () => {
+    const report = {
+      F1: 'd12-p04 d10-p14',
+      F2: 'd15-p06 d10-p52 d03-p21 d06-p03',
+      F3: 'd13-p03 d14-p03 d02-p13',
+      F4: 'd06-p10 d11-p19',
+      F5: 'd07-p09 d20-p24',
+      F6: 'd18-p03 d07-p16',
+    };
+    const findings = Object.entries(report).map(([id, pins]) => keyed(case19.problem(id), pins.split(' ')));
+    expect(case19.file(findings).evaluation.normalizedScore).toBe(100);
+    const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case19.registry.get(id)!.sourceId));
+    const cost = CASE_19.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0);
+    expect([cost, validateCase(CASE_19).minOptimalSlotCost]).toEqual([8, 8]);
   });
 });
 

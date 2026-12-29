@@ -3,10 +3,7 @@ export const SHELF_DISPLAY_KEY = 'papermint:shelf-display:v1';
 /** How many keepsakes sit out on the home desk ledge before the rest wait in the cabinet. */
 export const MAX_LEDGE = 4;
 
-/**
- * Every souvenir gets on with exactly one other. They react when the player brings them together.
- * Agatha’s winter box waits here for its friend: featherfrank-2028 gets a pair with the next new case.
- */
+/** Every souvenir gets on with exactly one other. They react when the player brings them together. */
 export const FRIENDS = [
   { id: 'switchboard', pair: ['kevin-thrupling-it-2027', 'hollerby-bookings-2027'], text: 'The telephone rings, and Kevin picks it up. Neither of them is quite who it says on the label. They get on immediately.' },
   { id: 'standing', pair: ['haverthwick-bellglass-2027', 'brindlecombe-howdo-2028'], text: 'The flower looks over the brim of the hat box. Clive does not blink. She respects a colleague who knows how to stand still.' },
@@ -22,6 +19,7 @@ export const FRIENDS = [
   { id: 'staff', pair: ['whoseley-gorilla-2028', 'wickersedge-2028'], text: 'Nobody remembers hiring George. Nobody remembers hiring the Keeper. Each of them thought that the other one was in charge.' },
   { id: 'soil', pair: ['tithewright-rowkeeper-2028', 'tuftally-2028'], text: 'The worm would like a word about the soil. The marrow is mostly newspaper. It has no comment.' },
   { id: 'lamp', pair: ['dapplemere-beckon-2028', 'osierworks-paperfleet-2028'], text: 'The House of Shades likes the dark. Boat nineteen has brought a light. The lady in the green anorak goes home by boat.' },
+  { id: 'sweet', pair: ['featherfrank-2028', 'hawkerby-awning-2029'], text: 'Agatha wakes up and tries the end of the rock. Then she tries the middle. It says the same. She approves of that in a thing, and goes back to sleep.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

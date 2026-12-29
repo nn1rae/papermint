@@ -1492,6 +1492,35 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'hawkerby-awning-2029': {
+    name: 'The jar from the counter at Dolliphant’s',
+    sound: 'tick',
+    line: 'The lid comes off, and one of them is yours. It says 49 at both ends. You have checked the middle.',
+    size: [68, 88],
+    art: (
+      <>
+        <path d="M8 24h52l4 8v50l-6 6H10l-6-6V32z" fill="#bfe3ea" />
+        {[12, 24, 45].map((x) => (
+          <React.Fragment key={x}>
+            <path d={`M${x} 36h9v46h-9z`} fill="#ff8fb4" /><path d={`M${x + 6} 36h3v46h-3z`} fill="#d9527f" />
+            <ellipse cx={x + 4.5} cy="36" rx="4.5" ry="2.6" fill="#fffaf0" />
+          </React.Fragment>
+        ))}
+        <Part open="translateY(-30px) rotate(5deg)" at="38px 60px">
+          <path d="M33 38h11v42H33z" fill="#ff8fb4" /><path d="M33 38h3v42h-3z" fill="#ffc4d8" /><path d="M41 38h3v42h-3z" fill="#d9527f" />
+          <circle cx="38.5" cy="36" r="9" fill="#d9527f" /><circle cx="38.5" cy="36" r="7.4" fill="#fffaf0" />
+          <Lettering x={38.5} y={39.2} size={9} fill="#a3123f">49</Lettering>
+        </Part>
+        <path d="M4 32h6v50l-6-2z" fill="#fff" opacity="0.75" />
+        <path d="M10 56h48v20H10z" fill="#fffaf0" /><path d="M10 73h48v3H10z" fill="#dcd5c4" />
+        <Lettering x={34} y={71} size={15} fill="#a3123f">49p</Lettering>
+        <Part open="translate(12px, -14px) rotate(24deg)" at="60px 20px">
+          <path d="M6 12h56v13H6z" fill="#c98a1b" /><path d="M6 12h56v4H6z" fill="#ffd95a" />
+          <path d="M28 5h12v7H28z" fill="#c98a1b" /><path d="M28 5h12v3H28z" fill="#ffd95a" />
+        </Part>
+      </>
+    ),
+  },
   'woldshire-mootfolio-2028': {
     name: 'Malcolm’s green-ink table box from Briggstowe',
     sound: 'wood',
