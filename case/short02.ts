@@ -52,8 +52,8 @@ export const SHORT_02: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-01",
       "code": "FORM-01",
-      "title": "Supplier Answers",
-      "subtitle": "Filled in by Whiskerlight",
+      "title": "Cameras in the Suites",
+      "subtitle": "Whiskerlight’s reply to the Marmalade",
       "categoryLabel": "QUESTIONNAIRE",
       "date": "12 April 2027",
       "author": "Hollis Verity",
@@ -81,7 +81,7 @@ export const SHORT_02: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 [Q1] Note",
-            "text": "Each owner gets one suite, for the dates of the stay."
+            "text": "One suite per owner, for the dates booked. Move the booking when you move the cat."
           }
         },
         {
@@ -171,7 +171,7 @@ export const SHORT_02: CaseDefinition = {
             {
               "pinId": "d02-m01-p01",
               "contextLabel": "MAIL-02 · Email 1, Paragraph 1",
-              "text": "Thank you for the tour. Suite 9 has the best light, and I think the Persian in Suite 12 would like my job."
+              "text": "Thank you for the tour. Suite 9 has the best light. In 12 we’ll need the longer bracket. The Persian can reach the short one."
             },
             {
               "pinId": "d02-m01-p02",
@@ -211,7 +211,7 @@ export const SHORT_02: CaseDefinition = {
             {
               "pinId": "d02-m02-p02",
               "contextLabel": "MAIL-02 · Email 2, Paragraph 2",
-              "text": "I will have an answer for you on Friday."
+              "text": "Long brackets throughout, please. We cannot guarantee the Persian the same room twice. You shall hear on Friday."
             }
           ],
           "signature": "P. Loame"
@@ -243,7 +243,7 @@ export const SHORT_02: CaseDefinition = {
           "action": "WATCH",
           "target": "Suite 7",
           "outcome": "ALLOWED",
-          "detail": "Stay 5 to 11 April. Four minutes."
+          "detail": "Stay 5 to 11 April. UK. 4 min."
         },
         {
           "pinId": "d03-e02",
@@ -254,7 +254,7 @@ export const SHORT_02: CaseDefinition = {
           "action": "WATCH",
           "target": "Suite 2",
           "outcome": "REFUSED",
-          "detail": "This owner’s cat is in Suite 3."
+          "detail": "Booking for Suite 3."
         },
         {
           "pinId": "d03-e03",
@@ -265,7 +265,7 @@ export const SHORT_02: CaseDefinition = {
           "action": "WATCH",
           "target": "Suite 3",
           "outcome": "ALLOWED",
-          "detail": "Stay 7 to 10 April. Eleven minutes."
+          "detail": "Stay 7 to 10 April. UK. 11 min."
         },
         {
           "pinId": "d03-e04",
@@ -276,7 +276,7 @@ export const SHORT_02: CaseDefinition = {
           "action": "DELETE",
           "target": "All suites",
           "outcome": "DONE",
-          "detail": "Older than 30 days: deleted. Folder “Keepers”: 1,406 recordings, skipped."
+          "detail": "Recordings over 30 days old deleted. “Keepers” skipped (1,406 recordings)."
         },
         {
           "pinId": "d03-e05",
@@ -287,7 +287,7 @@ export const SHORT_02: CaseDefinition = {
           "action": "WATCH",
           "target": "Suite 4",
           "outcome": "ALLOWED",
-          "detail": "Stay 3 to 12 April. Country: Portugal. Fifty-one minutes."
+          "detail": "Stay 3 to 12 April. Portugal. 51 min."
         },
         {
           "pinId": "d03-e06",
@@ -306,7 +306,7 @@ export const SHORT_02: CaseDefinition = {
       "kind": "register",
       "id": "doc-04",
       "code": "BILL-04",
-      "title": "Storage Bill",
+      "title": "March Storage Bill",
       "subtitle": "Leicester data centre to Whiskerlight",
       "categoryLabel": "INVOICE",
       "date": "1 April 2027",
@@ -314,7 +314,7 @@ export const SHORT_02: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d04-head",
         "contextLabel": "BILL-04 · Heading",
-        "text": "Space used in March 2027. All of it in Leicester."
+        "text": "SV-3148. Usage measured 31 March 2027, all in Leicester. 4.5p per GB, rounded per line. Total £137.30."
       },
       "columns": [
         "Folder",
@@ -413,7 +413,7 @@ export const SHORT_02: CaseDefinition = {
       "attendeesPin": {
         "pinId": "d05-who",
         "contextLabel": "CARD-05 · Present",
-        "text": "Biscuit, tabby, aged 14. Owner number 0402."
+        "text": "Biscuit, tabby, aged 14. Owner 0402. One blue blanket, to go home with him."
       },
       "agendaItems": [
         {
@@ -427,7 +427,7 @@ export const SHORT_02: CaseDefinition = {
             {
               "pinId": "d05-n02",
               "contextLabel": "CARD-05 · Stay",
-              "text": "The owner has asked if they may leave the camera on through the night. We said yes."
+              "text": "Overnight viewing agreed. Please leave the basket where it is. They like to see him breathing."
             }
           ]
         },
@@ -437,7 +437,7 @@ export const SHORT_02: CaseDefinition = {
             {
               "pinId": "d05-n03",
               "contextLabel": "CARD-05 · Food",
-              "text": "Chicken, warm. Biscuit will pretend not to have been fed."
+              "text": "Chicken, warm. Initial the feeding chart. Biscuit will pretend not to have been fed."
             }
           ]
         }
@@ -480,7 +480,7 @@ export const SHORT_02: CaseDefinition = {
       "look": { "skin": 1, "hair": "waves", "tone": "blond", "top": "cardigan", "colour": "pink", "extra": "flower" },
       "bio": "Looks after customers and chooses the clips.",
       "openingLine": "Hello! Ignore the tail. He does this on every call.",
-      "defaultPinReaction": "I would have to ask Hollis about that one. I mostly do the nice bits.",
+      "defaultPinReaction": "I’d have to get Hollis on the call for that. Shall I see if the little light’s green?",
       "ownWork": {
         "sourceOrPinIds": [
           "d02-m01-h",
@@ -489,20 +489,20 @@ export const SHORT_02: CaseDefinition = {
           "d02-m01-p03",
           "d02-m01-p04"
         ],
-        "reaction": "Oh, I wrote that! It is one of the nice bits. I have nothing to add."
+        "reaction": "That’s my follow-up. I always send it the same day, while I can still put names to faces."
       },
       "questions": [
         {
           "id": "p01-q01",
           "prompt": "Where do you find the clips you send out?",
-          "response": "There is a folder called Keepers. If any of us sees something funny, we drag it in, and the nightly job leaves it alone. Some of them are years old.",
+          "response": "Keepers. We all drag the funny ones into that folder. The nightly job passes it by, so some go back years. I can usually find you one in the right breed.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Clementine Frobisher on the Clips"
         },
         {
           "id": "p01-q02",
           "prompt": "Did anyone ask the night porter about the sausage clip?",
-          "response": "I do not think so. He is very good in it. Should we have?",
+          "response": "I don’t think so. He says “Madam” three times, just a bit more politely each time. I always let it run to the third one. Should we have asked?",
           "responsePinId": "p01-q02-pin",
           "responseContextLabel": "INT · Clementine Frobisher on the Night Porter"
         }
@@ -519,12 +519,12 @@ export const SHORT_02: CaseDefinition = {
             "d04-w02-c1",
             "d04-w02-c3"
           ],
-          "reaction": "Oh. Thirty days. Yes, I see. Hollis may not know about the folder. It started as a joke.",
+          "reaction": "Oh. Thirty days. I wonder if Hollis knows about Keepers. It started as a joke on the sales desk.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Clementine Frobisher shown the Thirty Days",
           "early": {
             "questionId": "p01-q01",
-            "reaction": "Hollis looks after all that side of it. I only look for the ones that make people smile. Would you like to see one?",
+            "reaction": "Hollis does that side of things. I do the demonstrations. Have you got a cat? I can show you one very like it.",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Clementine Frobisher shown the Recordings"
           }
@@ -534,7 +534,7 @@ export const SHORT_02: CaseDefinition = {
           "triggerPinIds": [
             "d03-e05"
           ],
-          "reaction": "Portugal is just someone on holiday. We get beaches, mostly. One owner watches from a submarine.",
+          "reaction": "Portugal? Someone on holiday, I expect. People ring from the beach because the picture’s frozen. I ask them to watch for an ear to twitch.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Clementine Frobisher shown the Night Viewer"
         }

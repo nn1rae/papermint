@@ -52,8 +52,8 @@ export const SHORT_01: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-01",
       "code": "FORM-01",
-      "title": "Supplier Answers",
-      "subtitle": "Filled in by Tidemark Tills",
+      "title": "Support for Pennywhistle Pier",
+      "subtitle": "Tidemark Tills · 14 kiosks",
       "categoryLabel": "QUESTIONNAIRE",
       "date": "15 March 2027",
       "author": "Rufus Tansley",
@@ -121,7 +121,7 @@ export const SHORT_01: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 [Q3] Note",
-            "text": "Monday to Saturday. We stay later when a customer has an event."
+            "text": "Monday to Saturday. We’ll stay on for events. Tell us when the last till closes."
           }
         },
         {
@@ -207,7 +207,7 @@ export const SHORT_01: CaseDefinition = {
         {
           "pinId": "d02-a01",
           "contextLabel": "NOTES-02 · Action 1",
-          "text": "Joss to write the advert for the support desk job."
+          "text": "Joss to draft the support desk advert. Put the bit about Saturdays nearer the top."
         },
         {
           "pinId": "d02-a02",
@@ -229,7 +229,7 @@ export const SHORT_01: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",
-        "text": "Every support sign-in to the Cobble Bay tills, Monday 8 to Sunday 14 March 2027."
+        "text": "Cobble Bay, all support sign-ins, 8–14 March 2027. Calls numbered as in the desk book."
       },
       "entries": [
         {
@@ -241,7 +241,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Kiosk 3, doughnuts",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. Printer jam."
+          "detail": "Password and phone code. Call 381. Printer jam."
         },
         {
           "pinId": "d03-e02",
@@ -252,7 +252,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "APPROVE REFUND",
           "target": "Kiosk 1, tickets",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. £46.00."
+          "detail": "Password and phone code. Call 386. Two family tickets, £46.00."
         },
         {
           "pinId": "d03-e03",
@@ -263,7 +263,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Kiosk 6, candyfloss",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. Price change."
+          "detail": "Password and phone code. Call 392. Large bag up 10p."
         },
         {
           "pinId": "d03-e04",
@@ -274,7 +274,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Kiosk 2, arcade",
           "outcome": "REFUSED",
-          "detail": "Password correct. No phone code given."
+          "detail": "Password correct. No phone code given. Call 394."
         },
         {
           "pinId": "d03-e05",
@@ -285,7 +285,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Kiosk 2, arcade",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. Coin tray stuck."
+          "detail": "Password and phone code. Call 394. Coin tray stuck."
         },
         {
           "pinId": "d03-e06",
@@ -296,7 +296,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "CHANGE REFUND LIMIT",
           "target": "All kiosks",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. From £50 to £500."
+          "detail": "Password and phone code. Call 405. From £50 to £500."
         },
         {
           "pinId": "d03-e07",
@@ -307,7 +307,7 @@ export const SHORT_01: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Kiosk 1, tickets",
           "outcome": "ALLOWED",
-          "detail": "Password and phone code. Till restarted."
+          "detail": "Password and phone code. Call 412. Till restarted."
         }
       ]
     },
@@ -323,7 +323,7 @@ export const SHORT_01: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d04-head",
         "contextLabel": "KIT-04 · Heading",
-        "text": "Who has what, checked on 12 March 2027."
+        "text": "Stock check, 12 March 2027. Names as on the issue slips. Please return chargers with phones."
       },
       "columns": [
         "Item",
@@ -347,7 +347,7 @@ export const SHORT_01: CaseDefinition = {
             {
               "pinId": "d04-w01-c3",
               "contextLabel": "KIT-04 · Row 01 Where it is now",
-              "text": "With Bettany"
+              "text": "With Bettany. Blue case."
             }
           ]
         },
@@ -367,7 +367,7 @@ export const SHORT_01: CaseDefinition = {
             {
               "pinId": "d04-w02-c3",
               "contextLabel": "KIT-04 · Row 02 Where it is now",
-              "text": "With Joss"
+              "text": "With Joss. Replacement charger issued."
             }
           ]
         },
@@ -443,7 +443,7 @@ export const SHORT_01: CaseDefinition = {
             {
               "pinId": "d05-m01-p02",
               "contextLabel": "MAIL-05 · Email 1, Paragraph 2",
-              "text": "Will someone still be on hand?"
+              "text": "Will someone still be on hand? We’ve found the pink ticket books."
             }
           ],
           "signature": "Cobble Bay Pier office"
@@ -463,7 +463,7 @@ export const SHORT_01: CaseDefinition = {
             {
               "pinId": "d05-m02-p01",
               "contextLabel": "MAIL-05 · Email 2, Paragraph 1",
-              "text": "I will be at home with the laptop open until midnight. If the ticket till freezes, ring me and I will restart it from here."
+              "text": "Keep the books under the counter. I’ll be at home with the laptop open until midnight. If the ticket till freezes, ring me and I’ll restart it from here."
             }
           ],
           "signature": "Bettany, support desk"
@@ -477,7 +477,7 @@ export const SHORT_01: CaseDefinition = {
       "documentId": "doc-04",
       "title": "Equipment list",
       "providerName": "Tidemark, office",
-      "description": "Which phone and laptop belongs to whom.",
+      "description": "Who signed for the kit and where it is now.",
       "slotCost": 1
     },
     {
@@ -500,12 +500,20 @@ export const SHORT_01: CaseDefinition = {
       "look": { "skin": 1, "hair": "bob", "tone": "auburn", "top": "polo", "colour": "mint", "extra": "headset" },
       "bio": "Answers the phone, fixes the tills and writes the meeting notes.",
       "openingLine": "Hello. If this is about the singing, I have heard it.",
-      "defaultPinReaction": "That looks normal to me. Ask me about something that is broken.",
+      "defaultPinReaction": "Sorry, I’ve got a pier on the other line. Is there something there I can fix?",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02",
+          "d05-m02-h",
+          "d05-m02-p01"
+        ],
+        "reaction": "That’s mine. I type as they talk. Shout if I’ve missed a word."
+      },
       "questions": [
         {
           "id": "p01-q01",
           "prompt": "Who can approve a refund?",
-          "response": "Only Wilf’s account can. Nobody ever gave Joss or me the right to do it. So when a customer needs one, we use his.",
+          "response": "On my screen “Approve” is grey. Same for Joss. Only Wilf’s account can do it, so we use his.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Bettany Oakes on Refunds"
         },
@@ -528,12 +536,12 @@ export const SHORT_01: CaseDefinition = {
             "d01-r02-c",
             "d04-w03-c3"
           ],
-          "reaction": "Oh. Yes. Wilf is on a canal. That was me on the Tuesday and Joss on the Friday. His phone is in the drawer for the codes. We did ask Rufus to sort it out.",
+          "reaction": "Tuesday was me. Two family tickets. Friday was Joss. Wilf’s on a canal. We get the codes off his phone in the drawer. I’ve put it on Rufus’s list twice.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Bettany Oakes shown Wilf’s Account",
           "early": {
             "questionId": "p01-q01",
-            "reaction": "People come and go, and the paperwork follows along behind. I would not read much into it. Is anything actually broken?",
+            "reaction": "Rufus does the paperwork when he gets round to it. Have you got somebody waiting at a till?",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Bettany Oakes shown the Leaver"
           }
@@ -545,7 +553,7 @@ export const SHORT_01: CaseDefinition = {
             "d05-m02-p01",
             "d02-n04"
           ],
-          "reaction": "That was me, in my dressing gown. The pier knew I was there.",
+          "reaction": "Call 412. Me, in my dressing gown. They rang as arranged. I could hear them tearing the pink tickets out while I got the till going.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Bettany Oakes shown the Late Sign-in"
         }

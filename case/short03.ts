@@ -52,8 +52,8 @@ export const SHORT_03: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-01",
       "code": "FORM-01",
-      "title": "Supplier Answers",
-      "subtitle": "Filled in by Sawdust Ledger",
+      "title": "The Circus Safety Book",
+      "subtitle": "Questions from the ringmaster to Sawdust Ledger",
       "categoryLabel": "QUESTIONNAIRE",
       "date": "10 May 2027",
       "author": "Maud Tillotson",
@@ -71,7 +71,7 @@ export const SHORT_03: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r01-q",
             "contextLabel": "FORM-01 [Q1] Question",
-            "text": "How often do you copy our records?"
+            "text": "We give two shows on Saturdays. How often do you copy the book?"
           },
           "answerPin": {
             "pinId": "d01-r01-a",
@@ -81,7 +81,7 @@ export const SHORT_03: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 [Q1] Note",
-            "text": "A full copy is made at 02:00."
+            "text": "At 02:00 we copy the whole book, including the signed sheets for both shows."
           }
         },
         {
@@ -151,7 +151,7 @@ export const SHORT_03: CaseDefinition = {
       "id": "doc-02",
       "code": "TEST-02",
       "title": "Restore Tests, 2027",
-      "subtitle": "Kept by Sawdust Ledger",
+      "subtitle": "Sawdust Ledger · January to May",
       "categoryLabel": "TEST RECORD",
       "date": "4 May 2027",
       "author": "Ivo Pell",
@@ -333,7 +333,7 @@ export const SHORT_03: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",
-        "text": "Everything the copy server did from 18:00 on Friday 30 April to 12:00 on Tuesday 4 May 2027. Nothing has been left out."
+        "text": "Copy server, all events including the office alarm. Friday 30 April, 18:00 to Tuesday 4 May 2027, 12:00. No filters applied."
       },
       "entries": [
         {
@@ -345,7 +345,7 @@ export const SHORT_03: CaseDefinition = {
           "action": "LOCK UP",
           "target": "Hereford office",
           "outcome": "DONE",
-          "detail": "Alarm on."
+          "detail": "Alarm on. Both rooms clear."
         },
         {
           "pinId": "d03-e02",
@@ -400,7 +400,7 @@ export const SHORT_03: CaseDefinition = {
           "action": "UNLOCK",
           "target": "Hereford office",
           "outcome": "DONE",
-          "detail": "Alarm off."
+          "detail": "Alarm off. Front door."
         },
         {
           "pinId": "d03-e07",
@@ -416,13 +416,13 @@ export const SHORT_03: CaseDefinition = {
         {
           "pinId": "d03-e08",
           "contextLabel": "LOG-03 · Row 08",
-          "timestamp": "Tue 4 May, 10:05",
+          "timestamp": "Tue 4 May, 12:00",
           "actor": "n.quill",
           "sourceIp": "192.0.2.33",
           "action": "PRINT",
           "target": "This log",
           "outcome": "DONE",
-          "detail": ""
+          "detail": "Office printer. One copy."
         }
       ]
     },
@@ -438,7 +438,7 @@ export const SHORT_03: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d04-head",
         "contextLabel": "ROTA-04 · Heading",
-        "text": "Two weeks from Monday 26 April 2027."
+        "text": "Fortnight from 26 April 2027. Friday post goes with whoever locks up."
       },
       "columns": [
         "Name",
@@ -468,7 +468,7 @@ export const SHORT_03: CaseDefinition = {
             {
               "pinId": "d04-w01-c4",
               "contextLabel": "ROTA-04 · Row 01 4 to 7 May",
-              "text": "In"
+              "text": "In. Lock up Friday"
             }
           ]
         },
@@ -493,7 +493,7 @@ export const SHORT_03: CaseDefinition = {
             {
               "pinId": "d04-w02-c4",
               "contextLabel": "ROTA-04 · Row 02 4 to 7 May",
-              "text": "In"
+              "text": "In. Open up Tuesday"
             }
           ]
         },
@@ -533,7 +533,7 @@ export const SHORT_03: CaseDefinition = {
             {
               "pinId": "d04-w04-c2",
               "contextLabel": "ROTA-04 · Row 04 26 to 30 April",
-              "text": "In"
+              "text": "In. Lock up Friday"
             },
             {
               "pinId": "d04-w04-c3",
@@ -636,19 +636,25 @@ export const SHORT_03: CaseDefinition = {
       "look": { "skin": 2, "hair": "crop", "tone": "blond", "top": "shirt", "colour": "blue" },
       "bio": "Looks after the server and signs the test record. Recently sunburnt.",
       "openingLine": "Come in. Mind the boots, they are drying.",
-      "defaultPinReaction": "That part works. I would tell you if it did not.",
+      "defaultPinReaction": "I’d have to look in my daybook. I index it on Sundays.",
+      "ownWork": {
+        "sourceOrPinIds": [
+          "doc-02"
+        ],
+        "reaction": "Mine. Green file, behind the guarantee for the printer."
+      },
       "questions": [
         {
           "id": "p01-q01",
           "prompt": "How do you do a restore test?",
-          "response": "You bring the whole copy back to an empty machine and count the files. It takes most of an hour. January’s went very well.",
+          "response": "Start with an empty machine. Bring the whole copy back, count the files, stop the clock. Best part of an hour. In January I finished the crossword.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Ivo Pell on Restore Tests"
         },
         {
           "id": "p01-q02",
           "prompt": "Does the nightly copy ever fail?",
-          "response": "Not since last summer. It runs at two, and I look at the number every morning. That part I am proud of.",
+          "response": "Not since last summer. Runs at two. I read the file count every morning. Before the kettle’s boiled, I know how the night went.",
           "responsePinId": "p01-q02-pin",
           "responseContextLabel": "INT · Ivo Pell on the Nightly Copy"
         },
@@ -675,12 +681,12 @@ export const SHORT_03: CaseDefinition = {
             "d04-w03-c3",
             "d02-head"
           ],
-          "reaction": "I did January. After that I copied the line down. The machine we test on went to a customer in February, and nobody replaced it. On the third of May I was halfway up a mountain.",
+          "reaction": "January was mine. I copied that line down for the rest. The test machine went to a customer in February. They were meant to have it for a fortnight. We never got another. Third of May I was halfway up a mountain.",
           "reactionPinId": "p01-r01-pin",
           "reactionContextLabel": "INT · Ivo Pell shown the Test Record",
           "early": {
             "questionId": "p01-q03",
-            "reaction": "Paper gets behind in a small firm. I fill things in when I am back at my desk, so some of it can look odd. The copies are fine. I check them every morning.",
+            "reaction": "I write things up when I get back to my desk. Sometimes it’s a few days. I still check the copy every morning.",
             "reactionPinId": "p01-r01-pin2",
             "reactionContextLabel": "INT · Ivo Pell shown the Restore Records"
           }
@@ -690,7 +696,7 @@ export const SHORT_03: CaseDefinition = {
           "triggerPinIds": [
             "d03-e07"
           ],
-          "reaction": "Nan was checking the lock for you. It held.",
+          "reaction": "Nan was trying the lock for you. She got as far as the number on the file. That’s as far as we get.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Ivo Pell shown the Medical Note"
         }
