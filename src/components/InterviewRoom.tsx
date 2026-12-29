@@ -10,7 +10,7 @@ import { readable } from '../engine/workday';
 import { Hologram } from './Hologram';
 import { Pinnable } from './Pinnable';
 import { Portrait, Sitter } from './Portrait';
-import { Tray, usePinStrips } from './Tray';
+import { Tray, usePinStrips, type TrayPlace } from './Tray';
 import { TypedText } from './TypedText';
 
 /** Everybody takes this long to read a paper. Must match the reading face in Portrait.tsx. */
@@ -44,6 +44,7 @@ interface InterviewRoomProps {
   caseDef: CaseDefinition;
   state: GameState;
   activePersonId: string | null;
+  highlightPinId?: string | null;
   onSelectPerson: (personId: string) => void;
   onBookInterview: (personId: string) => void;
   onAskQuestion: (personId: string, questionId: string) => void;
@@ -55,6 +56,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   caseDef,
   state,
   activePersonId,
+  highlightPinId,
   onSelectPerson,
   onBookInterview,
   onAskQuestion,
@@ -99,6 +101,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
   const roomRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const recordPagesRef = useRef<HTMLDivElement>(null);
+  const trayPlace = useRef<TrayPlace>({});
   // Wait a frame, so that the newly opened room has rendered.
   const jumpToRoom = () => {
     requestAnimationFrame(() => {
@@ -113,14 +117,46 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
     });
   };
 
-  const lastEntryRef = useRef<HTMLDivElement>(null);
-  // The record scrolls by itself, and on a phone it lies below the papers.
-  const showReply = () => {
-    requestAnimationFrame(() => {
-      lastEntryRef.current?.scrollIntoView({
-        block: 'nearest',
+  // Scroll to and focus a cited interview pin when jumping from the Board.
+  useEffect(() => {
+    if (!highlightPinId) return;
+    const frame = requestAnimationFrame(() => {
+      const target = roomRef.current?.querySelector<HTMLElement>(
+        `[data-pin-id="${CSS.escape(highlightPinId)}"]`
+      );
+      if (!target) {
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      target.scrollIntoView({
+        block: 'center',
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlightPinId, person.id]);
+
+  const lastEntryRef = useRef<HTMLDivElement>(null);
+  // The record scrolls by itself on wide screens; on phones it lies below the papers.
+  const showReply = (byPointer = false) => {
+    requestAnimationFrame(() => {
+      const pages = recordPagesRef.current;
+      const entry = lastEntryRef.current;
+      if (!entry) return;
+      const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+      const selfScrolling =
+        pages && ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY) &&
+        pages.scrollHeight > pages.clientHeight;
+      if (selfScrolling) {
+        pages.scrollTo({ top: pages.scrollHeight, behavior });
+        return;
+      }
+      // On narrow stacked layouts, keep keyboard focus in view; for pointer/touch taps, move focus with the scroll.
+      if (!byPointer) return;
+      entry.scrollIntoView({ block: 'nearest', behavior });
+      entry.tabIndex = -1;
+      entry.focus({ preventScroll: true });
     });
   };
 
@@ -140,7 +176,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       cancelReplyAudio();
     };
   }, []);
-  const present = (pinId: string, strip?: HTMLElement) => {
+  const present = (pinId: string, strip?: HTMLElement, byPointer = false) => {
     const pin = state.pins.find((p) => p.pinId === pinId);
     if (!pin || !isBooked || sips === 0 || state.submission) return;
     if (strip && !prefersReducedMotion()) {
@@ -151,7 +187,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       soundEngine.playTablePaperLand();
     }
     onPresentPin(person.id, pin);
-    showReply();
+    showReply(byPointer);
   };
   useLayoutEffect(() => {
     const from = flight.current;
@@ -455,10 +491,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                       className="ask__question"
                       // Not `disabled`, which would drop the focus of the player who just asked.
                       aria-disabled={isAsked}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (isAsked) return;
                         onAskQuestion(person.id, q.id);
-                        showReply();
+                        showReply(e.detail > 0);
                       }}
                     >
                       {isAsked && <span className="ink ask__done">Asked</span>}
@@ -489,9 +525,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   <>
                     <Tray
                       title="Put a paper on the table"
+                      place={trayPlace.current}
                       strips={pinStrips}
                       usedIn={(id) => shown.has(id) && 'Already shown'}
-                      onChoose={present}
+                      onChoose={(id, strip) => present(id, strip, !strip.matches(':focus-visible'))}
                     />
                     <p className="show__rule">
                       What you show can change what they say next.
@@ -505,7 +542,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
           )}
 
           <div className="record paper-surface">
-            <div className="record__pages">
+            <div ref={recordPagesRef} className="record__pages">
               <h4>Interview record</h4>
               <p className="record__about">
                 {person.organisation}, {person.location}. {person.bio}
@@ -554,6 +591,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         <Pinnable
                           pinId={entry.responsePinId}
                           isPinned={pinned.has(entry.responsePinId)}
+                          isJumpTarget={highlightPinId === entry.responsePinId}
                           onTogglePin={onTogglePin}
                           className="said"
                         >

@@ -75,23 +75,27 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   useEffect(() => {
     savedRef.current?.focus({ preventScroll: true });
   }, [saved]);
-  useScreenFocus(`${page} ${findings.length} ${Boolean(draft?.id)}`);
+  useScreenFocus(`${page} ${findings.length} ${Boolean(draft?.id)} ${revision}`);
 
-  // There is room for one unsaved page at a time.
-  const replaceDraft = (next?: FindingDraft) => {
+  // There is room for one unsaved page at a time. Returns false when asking for confirmation first.
+  const replaceDraft = (next?: FindingDraft): boolean => {
     const replace = () => {
       place.current = freshPage();
       window.scrollTo({ top: 0 });
       setSaved(null);
       onUpdateDraft({ draftFinding: next });
     };
-    if (!draft) return replace();
+    if (!draft) {
+      replace();
+      return true;
+    }
     onAskFirst({
       title: 'Replace your unfinished finding?',
       detail: 'You have a finding or a change that you have not saved. It will be lost.',
       action: 'Replace it',
       onConfirm: replace,
     });
+    return false;
   };
   const isBeingChanged = Boolean(shown && draft?.id === shown.id);
 

@@ -19,6 +19,7 @@ import { countPinned } from '../engine/pinRegistry';
 import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
 import { Glossed } from './Glossary';
 import { Pinnable, pinProps } from './Pinnable';
+import { captureOpener, restoreOpener } from './useCardDialog';
 
 interface DocumentSheetProps {
   document: EvidenceDocument;
@@ -58,7 +59,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   const backdropRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   // Read while rendering, because the page behind loses its focus as soon as the sheet is there.
-  const [opener] = useState(() => window.document.activeElement);
+  const [opener] = useState(() => captureOpener());
+  const nextOpenedDocId = useRef<string | null>(null);
   const [besideId, setBesideId] = useState('');
   const beside = compareWith.find((d) => d.id === besideId);
 
@@ -74,7 +76,11 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
   useEffect(
     () => () => {
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+      const nextId = nextOpenedDocId.current;
+      const target =
+        (nextId && window.document.querySelector<HTMLElement>(`[data-doc-id="${CSS.escape(nextId)}"]`)) ||
+        opener;
+      queueMicrotask(() => restoreOpener(target));
     },
     [opener]
   );
@@ -163,7 +169,14 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
       </div>
       <div className="sheet-end">
         {nextUnread && onOpenNext && (
-          <button type="button" className="btn-mint" onClick={() => onOpenNext(nextUnread)}>
+          <button
+            type="button"
+            className="btn-mint"
+            onClick={() => {
+              nextOpenedDocId.current = nextUnread.id;
+              onOpenNext(nextUnread);
+            }}
+          >
             Next unread file: {nextUnread.code}
           </button>
         )}
@@ -566,6 +579,7 @@ const Diagram: React.FC<{ doc: DiagramDocument }> = ({ doc }) => {
             return (
               <g key={edge.id} {...shape(edge.pinId, `Flow ${edge.label} (${edge.protocol})`)}>
                 <line x1={x1} y1={y1} x2={x2} y2={y2} markerEnd="url(#arch-arrow)" />
+                <rect className="plan__hit" x={midX - width / 2} y={midY - 22} width={width} height="44" />
                 <rect x={midX - width / 2} y={midY - 18} width={width} height="33" rx="3" />
                 <text x={midX} y={midY - 4} textAnchor="middle" fontSize="13" fontWeight="700">
                   {edge.label}

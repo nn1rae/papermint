@@ -12,6 +12,7 @@ import {
 } from '../engine/motion';
 import type { CaseDefinition, VerdictChoice } from '../engine/types';
 import { Remediation } from './Remediation';
+import { captureOpener, restoreOpener } from './useCardDialog';
 
 const VERDICT_TEXT: Record<VerdictChoice, (supplier: string) => string> = {
   approve: (supplier) => `You approved ${supplier}.`,
@@ -333,17 +334,27 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
   children,
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  if (openerRef.current === null) openerRef.current = captureOpener();
   const openHandleRef = useRef<ScheduledCue | null>(null);
   useEffect(() => {
-    ref.current?.showModal();
-    // Opening moves focus to the button, which scrolls a long email to its end on phones.
-    ref.current?.scrollTo(0, 0);
+    const dialog = ref.current;
+    const opener = openerRef.current;
+    dialog?.showModal();
+    // Place initial focus on the subject heading at the top, so long emails never start with focus off-screen.
+    dialog?.scrollTo(0, 0);
+    const heading = dialog?.querySelector<HTMLElement>(`#${CSS.escape(labelledBy)}`);
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
     if (prefersReducedMotion()) soundEngine.playSheetOpen('thin');
     return () => {
       openHandleRef.current?.cancel();
       openHandleRef.current = null;
+      queueMicrotask(() => restoreOpener(opener));
     };
-  }, []);
+  }, [labelledBy]);
 
   return (
     <dialog

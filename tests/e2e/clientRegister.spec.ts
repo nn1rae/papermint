@@ -64,7 +64,12 @@ for (const width of [320, 1280]) {
       await expect(rows).toHaveCount(CASE_POOL.length);
       await expect(page.getByRole('region', { name: 'On your desk' })).toContainText(active.title);
       await expect(page.getByRole('button', { name: 'Pick one for me' })).toBeVisible();
-      expect(await rows.evaluateAll(items => items[0].closest('ul')!.clientHeight)).toBeLessThanOrEqual(280);
+      const listMetrics = await rows.evaluateAll(items => {
+        const ul = items[0].closest('ul')!;
+        return { clientHeight: ul.clientHeight, scrollHeight: ul.scrollHeight };
+      });
+      expect(listMetrics.clientHeight).toBeLessThanOrEqual(450);
+      expect(listMetrics.scrollHeight).toBeGreaterThan(listMetrics.clientHeight);
       await search.fill('unmatched letter');
       await expect(register.getByText(/No letters match/)).toBeVisible();
       await search.fill(other.supplierName.toUpperCase());

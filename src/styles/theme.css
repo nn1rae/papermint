@@ -219,7 +219,15 @@ html::after {
 
 /* The control that has the focus stays clear of the sticky header. */
 html:has(.app-header) {
-  scroll-padding-top: 66px;
+  scroll-padding-top: 76px;
+}
+
+html.large-text:has(.app-header) {
+  scroll-padding-top: 84px;
+}
+
+html:has(.aftermath-bar) {
+  scroll-padding-bottom: 140px;
 }
 
 html,
@@ -1129,6 +1137,20 @@ h3 {
   max-width: 1380px;
   margin: 0 auto;
   padding: 30px 24px 72px;
+  overflow-x: clip;
+}
+
+.replay-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  color: var(--text-primary);
+}
+
+.replay-banner .ink {
+  color: #d6ceff;
 }
 
 .app-header__inner {
@@ -1375,7 +1397,8 @@ h3 {
 
 /* The narrowest screens, and a laptop zoomed in to 400% */
 @media (max-width: 359px) {
-  .desk-clock {
+  .desk-clock,
+  .cozy-prop-btn {
     display: none;
   }
   .nav-tab,
@@ -1886,6 +1909,24 @@ html:has(.home)::after {
   font: 600 1rem/1.25 var(--font-sans);
 }
 
+.client-register__tools select {
+  padding-right: 36px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5L7 7L12.5 1.5' fill='none' stroke='%232c1f88' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+}
+
+.client-register .section-subtitle a,
+.home section > .section-subtitle a,
+.aftermath-dialog__body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+}
+
 .inbox-list__folder {
   display: block;
   color: var(--text-secondary);
@@ -1893,7 +1934,7 @@ html:has(.home)::after {
 }
 
 .inbox-list {
-  max-height: 268px;
+  max-height: clamp(320px, 52dvh, 440px);
   margin: 14px 0 0;
   padding: 0;
   overflow-y: auto;
@@ -1901,6 +1942,12 @@ html:has(.home)::after {
   background-color: var(--kind);
   box-shadow: var(--paper-shadow);
   list-style: none;
+}
+
+@media (max-height: 480px) {
+  .inbox-list {
+    max-height: clamp(200px, 52dvh, 300px);
+  }
 }
 
 .inbox-list li + li {
@@ -2271,9 +2318,13 @@ html:has(.home)::after {
   .masthead__motto em {
     display: block;
   }
+  .pass__figures {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+    gap: 10px 12px;
+  }
   .pass__figures dd {
     font-size: 1.45rem;
-    white-space: nowrap;
+    white-space: normal;
   }
   .colleague-quote {
     align-items: flex-start;
@@ -2288,7 +2339,9 @@ html:has(.home)::after {
   }
   .inbox-list button {
     grid-template-columns: minmax(0, 1fr);
-    padding: 10px 16px;
+    gap: 2px 10px;
+    padding: 8px 12px;
+    line-height: 1.32;
   }
   /* Two stamps in a row, as in an album */
   .case-drawer:not(.case-drawer--desk) {
@@ -2638,6 +2691,8 @@ html:has(.home)::after {
   padding: 0;
   border: 0;
   border-radius: 2px;
+  scroll-padding-bottom: 78px;
+  overscroll-behavior: contain;
   box-shadow: 0 2px 4px rgba(3, 5, 18, 0.6), 0 28px 60px -8px rgba(3, 5, 18, 0.9);
 }
 
@@ -2660,12 +2715,22 @@ html:has(.home)::after {
 }
 
 .aftermath-dialog__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  padding: 18px 32px 26px;
+  padding: 14px 32px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--sheet-bg);
+  background-image: var(--paper-light), var(--paper-grain-light);
+}
+
+.aftermath-dialog--email .aftermath-dialog__footer {
+  background: var(--paper-light), var(--kind);
 }
 
 .aftermath-dialog__footer > span {
@@ -2738,7 +2803,8 @@ html:has(.home)::after {
 }
 
 .aftermath-email__record summary {
-  padding: 10px 0 4px;
+  min-height: 44px;
+  padding: 10px 0;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2756,7 +2822,8 @@ html:has(.home)::after {
 }
 
 .aftermath-compare > summary {
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 10px 0;
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 0.98rem;
@@ -2915,8 +2982,6 @@ html:has(.home)::after {
 
 .aftermath-dialog:has(.remediation) {
   width: min(720px, calc(100vw - 28px));
-  scroll-padding-bottom: 78px;
-  overscroll-behavior: contain;
 }
 
 .aftermath-dialog .aftermath-email:has(.remediation) {
@@ -2924,11 +2989,7 @@ html:has(.home)::after {
 }
 
 .aftermath-dialog:has(.remediation) .aftermath-dialog__footer {
-  position: sticky;
-  bottom: 0;
   padding-block: 10px 14px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--paper-light), var(--kind);
 }
 
 @media (min-width: 681px) {
@@ -2942,11 +3003,12 @@ html:has(.home)::after {
 }
 
 @media (max-width: 680px), (max-height: 470px) {
-  .aftermath-dialog:has(.remediation) .aftermath-dialog__footer span {
+  .aftermath-dialog--email .aftermath-dialog__footer > span {
     display: none;
   }
-  .aftermath-dialog:has(.remediation) .aftermath-dialog__footer {
+  .aftermath-dialog--email .aftermath-dialog__footer {
     justify-content: end;
+    padding-block: 10px 12px;
   }
   .remediation__note {
     display: block;
@@ -2992,10 +3054,54 @@ body:has(.aftermath-bar) {
 }
 
 .save-warning {
+  position: sticky;
+  top: 0;
+  z-index: 65;
   margin: 0;
   padding: 12px 28px;
   background: var(--wine);
   color: #ffffff;
+  box-shadow: 0 3px 10px rgba(5, 8, 25, 0.5);
+}
+
+@media (max-height: 480px) {
+  html:has(.aftermath-bar) {
+    scroll-padding-bottom: 92px;
+  }
+  body:has(.aftermath-bar) {
+    padding-bottom: 96px;
+  }
+  .aftermath-bar {
+    --band: 6px;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    max-width: none;
+    gap: 10px;
+    padding: 12px 12px 10px 14px;
+    rotate: 0deg;
+  }
+  .aftermath-bar > span:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+  .aftermath-bar .mono-timestamp {
+    font-size: 0.78rem;
+  }
+  .aftermath-bar__subject {
+    margin-top: 2px;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .aftermath-bar__actions {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .aftermath-bar__actions button {
+    padding-inline: 10px;
+  }
 }
 
 /* One card alone on the desk: a case that loads, or one that cannot. */
@@ -3176,24 +3282,27 @@ body:has(.aftermath-bar) {
 
 .settings-row input[type='checkbox'] {
   position: relative;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--sheet-ink);
-  background: #f5f0e2;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
 }
 
-/* The finger may miss the box by a little. */
+/* The visible box sits centered inside the 44px touch area. */
 .settings-row input[type='checkbox']::after {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: 7px;
+  border: 2px solid var(--sheet-ink);
+  background: #f5f0e2;
 }
 
 /* The tick runs over the edge of the box, as a real one does. */
 .settings-row input[type='checkbox']:checked::before {
   content: '';
   position: absolute;
-  inset: -9px -10px -3px -4px;
+  z-index: 1;
+  inset: -2px -3px 4px 3px;
   background: var(--tick-3) center / contain no-repeat;
 }
 
@@ -3203,7 +3312,8 @@ body:has(.aftermath-bar) {
 
 .settings-row input[type='range'] {
   --marks: linear-gradient(90deg, var(--sheet-ink) 0 2px, transparent 2px);
-  width: min(236px, 50vw);
+  width: min(236px, 46vw);
+  max-width: 100%;
   height: 44px;
   /* A ruler with a line for each step. The marker is 18px wide. */
   background:
@@ -3288,7 +3398,11 @@ body:has(.aftermath-bar) {
     justify-content: space-between;
     gap: 14px;
   }
-  .settings-row:has(.dd-select) {
+  .settings-row {
+    gap: 10px 14px;
+  }
+  .settings-row:has(.dd-select),
+  .settings-row:has(input[type='range']) {
     flex-wrap: wrap;
   }
   .share-menu__header {
@@ -4275,7 +4389,7 @@ body:has(.aftermath-bar) {
   position: relative;
   container-type: inline-size;
   padding: 44px 72px 48px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 :is(.sheet--questionnaire, .sheet--register, .sheet--log, .sheet--diagram, .sheet--orgchart) .white-sheet__body {
@@ -4516,8 +4630,16 @@ body:has(.aftermath-bar) {
   font-size: 1.3rem;
 }
 
+.sheet-head__text,
+.sheet-prose > *,
+.sheet-small > *,
+.sheet-facts dd {
+  min-width: 0;
+}
+
 .sheet-prose {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   font-family: var(--font-serif);
   font-size: 1.12rem;
@@ -4563,6 +4685,7 @@ body:has(.aftermath-bar) {
 
 .sheet-small {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin-top: 28px;
   padding-top: 14px;
@@ -4862,7 +4985,7 @@ body:has(.aftermath-bar) {
 .plan svg {
   display: block;
   width: 100%;
-  min-width: 700px;
+  min-width: 960px;
 }
 
 .plan g[role='button'] {
@@ -4899,6 +5022,11 @@ body:has(.aftermath-bar) {
 .plan__flows rect {
   stroke: #a9c0ee;
   stroke-width: 1;
+}
+
+.plan .plan__hit {
+  fill: transparent;
+  stroke: none;
 }
 
 .plan__nodes path {
@@ -5332,6 +5460,30 @@ body:has(.aftermath-bar) {
   clip-path: inset(50%);
 }
 
+/* Wide 5-column registers stack before columns squeeze on landscape phones. */
+@container (max-width: 760px) {
+  .white-sheet__body .register__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .register__row > span:not(.pin-badge-affordance) + span:not(.pin-badge-affordance)::before {
+    content: none;
+  }
+  .white-sheet__body .register__row--header {
+    display: none;
+  }
+  .register .cell-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--sheet-ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+}
+
 /* On narrow paper every table row is a card, so no column is off the screen. */
 @container (max-width: 700px) {
   .white-sheet__body .register__row {
@@ -5403,9 +5555,17 @@ body:has(.aftermath-bar) {
   }
 }
 
-/* The pin head stays inside a table, or the table would be too wide for its paper. */
+/* The pin head stays inside a table or narrow sheet, so nothing overhangs past the paper edge. */
 @container (max-width: 560px) {
+  .white-sheet__body .pinnable-unit:where(:not(.sheet-facts *)) {
+    margin-inline: -6px;
+    padding-right: 26px;
+  }
+  .white-sheet__body .pin-badge-affordance {
+    right: 3px;
+  }
   .white-sheet__body :is(.log-row, .register__row) {
+    margin-inline: 0;
     padding-right: 26px;
   }
   .log-row__detail {
@@ -5443,6 +5603,7 @@ body:has(.aftermath-bar) {
     font-size: 0.82rem;
   }
   .white-sheet {
+    --margin: 0px;
     width: calc(100% - 16px);
     margin-top: 20px;
   }
@@ -5622,7 +5783,9 @@ body:has(.aftermath-bar) {
 }
 
 .board__selection .quiet-text-btn {
+  min-width: 44px;
   min-height: 44px;
+  padding-inline: 8px;
 }
 
 .board__selection .quiet-text-btn:disabled {
@@ -5963,7 +6126,7 @@ body:has(.aftermath-bar) {
   opacity: 1;
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (hover: none) {
   .note__pin {
     inset: -19px auto auto 50%;
     width: 44px;
@@ -6041,6 +6204,62 @@ body:has(.aftermath-bar) {
   box-shadow: 0 2px 4px rgba(5, 8, 25, 0.45);
   cursor: grab;
   touch-action: none;
+}
+
+.zone__head:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.board__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.board__group-item {
+  --tape: var(--paper-sage);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  background: var(--tape);
+  color: var(--sheet-ink);
+  box-shadow: 0 2px 4px rgba(5, 8, 25, 0.45);
+}
+
+.board__group-item.zone--ultraviolet { --tape: var(--paper-mauve); }
+.board__group-item.zone--amber { --tape: var(--paper-sand); }
+.board__group-item.zone--coral { --tape: var(--paper-rose); }
+.board__group-item.zone--white { --tape: var(--paper-buff); }
+
+.board__group-item .zone__name {
+  width: min(200px, 100%);
+  margin-right: 0;
+  font-size: 1.05rem;
+}
+
+.board__group-item .note__tool {
+  flex: none;
+  padding-inline: 10px;
+  border-color: var(--sheet-ink);
+  background-color: transparent;
+  color: var(--sheet-ink);
+}
+
+.note__group-tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: rgba(27, 32, 64, 0.12);
+  color: var(--sheet-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .zone .note__tool {
@@ -6276,14 +6495,23 @@ body:has(.aftermath-bar) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
   background: transparent;
   border: none;
   color: var(--bar-ink);
-  padding: 2px;
-  margin: -2px;
+  padding: 8px;
+  margin: -6px 0;
   border-radius: 2px;
   cursor: pointer;
   transition: transform 140ms ease;
+}
+
+@media (pointer: coarse) {
+  .cozy-prop-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .cozy-prop-btn:hover {
@@ -8658,6 +8886,9 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 @media (max-width: 700px) {
+  .cover__summary {
+    order: 0;
+  }
   .cover,
   .marked {
     padding: 18px 16px 20px;
@@ -9659,6 +9890,12 @@ html.low-graphics {
   cursor: help;
 }
 
+.glossary-term:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .kind--diagram .glossary-term {
   text-decoration-color: var(--violet-ink);
 }
@@ -10010,6 +10247,10 @@ html.low-graphics {
   margin: 0 0 26px;
 }
 
+.desk-tools :is(input, summary, button) {
+  scroll-margin-top: 76px;
+}
+
 .desk-tools label,
 .desk-tools summary {
   display: block;
@@ -10076,10 +10317,15 @@ html.low-graphics {
 .sheet-beside-select {
   max-width: 180px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 6px 32px 6px 10px;
   border: 1.5px solid var(--btn2-line);
   border-radius: 2px;
+  appearance: none;
+  -webkit-appearance: none;
   background-color: var(--btn2-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5L7 7L12.5 1.5' fill='none' stroke='%23e8ecff' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
   color: var(--btn2-ink);
   font-weight: 600;
 }
@@ -10176,7 +10422,9 @@ html.low-graphics {
 @media (max-width: 900px) {
   .sheet-backdrop--pair {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(min(44dvh, 260px), 1fr) auto minmax(min(44dvh, 260px), 1fr);
+    overflow-y: auto;
+    padding-bottom: 24px;
   }
 
   .sheet-backdrop--pair .white-sheet,
@@ -10185,7 +10433,7 @@ html.low-graphics {
   }
 
   .sheet-backdrop--pair .white-sheet {
-    max-height: calc(100% - 28px);
+    max-height: min(62dvh, 460px);
     margin-top: 14px;
   }
 
@@ -10214,6 +10462,10 @@ html.low-graphics {
   .sheet-backdrop--pair .white-sheet__toolbar,
   .sheet-backdrop--pair > .white-sheet__toolbar {
     margin: 0 -8px;
+  }
+
+  .sheet-backdrop--pair :is(.sheet--brief, .sheet--email, .sheet--notes, .sheet--policy) {
+    --margin: 0px;
   }
 
   .sheet-backdrop--pair :is(.sheet--brief, .sheet--email, .sheet--notes) .white-sheet__body {
@@ -10365,11 +10617,14 @@ html.low-graphics {
 /* ---------- The form. They all look wonderful, and that is the trouble with them. ---------- */
 .intake__form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 20px;
 }
 
 .intake__pile {
   position: relative;
+  min-width: 0;
   isolation: isolate;
 }
 
@@ -10394,6 +10649,8 @@ html.low-graphics {
 
 .intake__paper {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 2px 10px 0;
   border: 30px solid #efe8d6;
   border-image-slice: 74;
@@ -10728,8 +10985,18 @@ html.low-graphics {
   .intake__paper {
     border-width: 20px;
   }
+  .intake__pile::before,
+  .intake__pile::after {
+    rotate: 0.4deg;
+  }
+  .intake__pile::after {
+    rotate: -0.4deg;
+  }
   .intake__paper {
     padding-inline: 0;
+  }
+  .intake__paper > p.ink {
+    white-space: normal;
   }
   .intake__paper h2 {
     font-size: 1.75rem;
@@ -10747,6 +11014,8 @@ html.low-graphics {
   }
   .intake__form > .btn-mint {
     justify-self: stretch;
+    padding-inline: 18px;
+    max-width: 100%;
   }
   .intake__end {
     padding: 20px 20px 26px;
@@ -10783,6 +11052,12 @@ html.low-graphics {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  .souvenir {
+    touch-action: pan-y;
+  }
 }
 
 .souvenir:active {

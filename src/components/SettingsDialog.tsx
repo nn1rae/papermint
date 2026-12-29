@@ -25,6 +25,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
 }) => {
   const ref = useCardDialog();
   const fileRef = useRef<HTMLInputElement>(null);
+  const restoreBtnRef = useRef<HTMLButtonElement>(null);
   const [backupNote, setBackupNote] = useState<{ text: string; failed: boolean } | null>(null);
   const showFailure = (text: string) => setBackupNote({ text, failed: true });
 
@@ -65,6 +66,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
       });
     } catch (error) {
       showFailure(`${(error as Error).message} Your progress has not changed.`);
+      // In WebKit, closing the native file picker leaves focus on the dialog instead of the button.
+      const active = document.activeElement;
+      if (!active || active === document.body || active === ref.current) {
+        restoreBtnRef.current?.focus({ preventScroll: true });
+      }
     } finally {
       // Otherwise picking the same file again would do nothing.
       input.value = '';
@@ -171,7 +177,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           <button type="button" className="btn-slate" onClick={handleSaveBackup}>
             Save a backup
           </button>
-          <button type="button" className="btn-slate" onClick={() => fileRef.current?.click()}>
+          <button
+            ref={restoreBtnRef}
+            type="button"
+            className="btn-slate"
+            onClick={() => fileRef.current?.click()}
+          >
             Restore a backup
           </button>
           <input

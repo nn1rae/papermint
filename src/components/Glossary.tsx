@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { GLOSSARY, type GlossaryEntry } from '../glossary';
 import { useCardDialog } from './useCardDialog';
+
+/** Set by `<Pinnable>` so `<Term>` avoids placing a focusable descendant inside `role="button"`. */
+export const InsidePinnableContext = createContext(false);
 
 const ENTRIES = new Map(GLOSSARY.map((entry) => [entry.term, entry]));
 const TERM_BY_SPELLING = new Map(
@@ -45,11 +48,14 @@ export function splitTerms(text: string): TextPiece[] {
 }
 
 /** Marks one word or label with the definition of `name`. */
-export const Term: React.FC<{ name: string; children: React.ReactNode }> = ({ name, children }) => (
-  <span className="glossary-term" data-term={name}>
-    {children}
-  </span>
-);
+export const Term: React.FC<{ name: string; children: React.ReactNode }> = ({ name, children }) => {
+  const insidePinnable = useContext(InsidePinnableContext);
+  return (
+    <span className="glossary-term" data-term={name} tabIndex={insidePinnable ? undefined : 0}>
+      {children}
+    </span>
+  );
+};
 
 /** Shows a text with its glossary terms marked. */
 export const Glossed: React.FC<{ text: string }> = ({ text }) => (
@@ -74,24 +80,77 @@ export const GlossaryTip: React.FC = () => {
   const [tip, setTip] = useState<{ entry: GlossaryEntry; el: Element; box: DOMRect } | null>(null);
 
   useEffect(() => {
-    const onOver = (e: PointerEvent) => {
-      const el = e.target instanceof Element ? e.target.closest('[data-term]') : null;
+    let lastPointerType = 'mouse';
+    let lastInputWasKeyboard = false;
+    const showFor = (el: Element | null) => {
       const entry = ENTRIES.get(el?.getAttribute('data-term') ?? '');
       setTip(el && entry ? { entry, el, box: el.getBoundingClientRect() } : null);
     };
-    const hide = () => setTip(null);
+    const onPointerDown = (e: PointerEvent) => {
+      lastPointerType = e.pointerType || 'mouse';
+      lastInputWasKeyboard = false;
+    };
+    const onKeyDown = () => {
+      lastInputWasKeyboard = true;
+      setTip(null);
+    };
+    const onOver = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const el = e.target instanceof Element ? e.target.closest('[data-term]') : null;
+      showFor(el);
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if (!(e.target instanceof Element)) return;
+      const direct = e.target.closest('[data-term]');
+      if (direct) {
+        showFor(direct);
+        return;
+      }
+      // Keyboard focus on a pinnable line surfaces its first marked term without nesting a button.
+      if (
+        e.target.matches('[data-pin-id]') &&
+        (lastInputWasKeyboard || e.target.matches(':focus-visible'))
+      ) {
+        showFor(e.target.querySelector('[data-term]'));
+      }
+    };
+    const onFocusOut = () => setTip(null);
+    const onClickCapture = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target.closest('[data-term]') : null;
+      if (!el) {
+        setTip(null);
+        return;
+      }
+      const inPinnable = Boolean(el.closest('[data-pin-id]'));
+      if (inPinnable && lastPointerType !== 'touch') return;
+      if (inPinnable && lastPointerType === 'touch') {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      const entry = ENTRIES.get(el.getAttribute('data-term') ?? '');
+      if (!entry) return;
+      setTip((now) => (now?.el === el ? null : { entry, el, box: el.getBoundingClientRect() }));
+    };
     // The event of a finished scroll can come after the hover, so only a word that moved loses its card.
     const onScroll = () =>
       setTip((now) => {
         const box = now?.el.getBoundingClientRect();
         return box && (box.top !== now?.box.top || box.left !== now.box.left) ? null : now;
       });
+    document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
     document.addEventListener('pointerover', onOver);
-    document.addEventListener('keydown', hide);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('click', onClickCapture, true);
+    document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('scroll', onScroll, true);
     return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('pointerover', onOver);
-      document.removeEventListener('keydown', hide);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('click', onClickCapture, true);
+      document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('scroll', onScroll, true);
     };
   }, []);

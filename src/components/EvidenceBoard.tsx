@@ -105,8 +105,11 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   onJumpToSource,
   onDraftFindingFromPins,
 }) => {
+  const preferList = () =>
+    window.innerWidth < 768 ||
+    (window.matchMedia?.('(pointer: coarse)').matches && window.innerHeight < 500);
   const [viewMode, setViewMode] = useState<'canvas' | 'list'>(() =>
-    place.mode ?? (window.innerWidth < 768 ? 'list' : 'canvas')
+    place.mode ?? (preferList() ? 'list' : 'canvas')
   );
   // Only a string tied while the board is open snaps tight.
   const [oldConnectionIds] = useState(() => new Set(connections.map((c) => c.id)));
@@ -143,6 +146,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   >(null);
   // A drag ends with a click too, which must not select the card.
   const hasMoved = useRef(false);
+  const lastCardPointerType = useRef('mouse');
+  const revealedCardOnTap = useRef<string | null>(null);
 
   useEffect(() => {
     const onResize = () => window.innerWidth < 768 && setViewMode('list');
@@ -161,8 +166,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [linkFrom]);
 
-  // An unpinned card takes its buttons with it.
-  useScreenFocus(String(pins.length));
+  // An unpinned card, deleted group, or removed string takes its buttons with it.
+  useScreenFocus(`${pins.length}:${groups.length}:${connections.length}`);
 
   const strips = usePinStrips(caseDef, pins);
   const kinds = new Map(strips.map((strip) => [strip.id, strip.kind]));
@@ -290,6 +295,15 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     e.preventDefault();
   };
 
+  const handleGroupKey = (e: React.KeyboardEvent, group: BoardGroup) => {
+    if (e.target !== e.currentTarget || isReadOnly) return;
+    const step = e.shiftKey ? 32 : 16;
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    onMoveGroupWithPins(group.id, move[0] * step, move[1] * step);
+  };
+
   const handleTidy = () => {
     const ordered = strips.map((strip) => pinMap.get(strip.id)!);
     for (const [pinId, place] of tidyPlaces(ordered, groups)) onMovePin(pinId, place.x, place.y);
@@ -353,7 +367,14 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
         {pins.length > 0 && (
           <div className="board__actions">
             {!isReadOnly && (
-              <button type="button" className="btn-slate" onClick={onAddGroup}>
+              <button
+                type="button"
+                className="btn-slate"
+                onClick={() => {
+                  onAddGroup();
+                  setAnnouncement(`Group ${groups.length + 1} added.`);
+                }}
+              >
                 New group
               </button>
             )}
@@ -467,6 +488,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   >
                     <div
                       className="zone__head"
+                      tabIndex={isReadOnly ? undefined : 0}
+                      role="group"
+                      aria-label={`Group ${group.title}. Use arrow keys to move.`}
+                      onKeyDown={(e) => handleGroupKey(e, group)}
                       onPointerDown={(e) => {
                         if (isReadOnly || e.target !== e.currentTarget) return;
                         e.currentTarget.setPointerCapture(e.pointerId);
@@ -506,7 +531,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                             type="button"
                             className="note__tool"
                             aria-label={`Delete the group ${group.title}`}
-                            onClick={() => onRemoveGroup(group.id)}
+                            onClick={() => {
+                              onRemoveGroup(group.id);
+                              setAnnouncement(`Group ${group.title} deleted.`);
+                            }}
                           >
                             Delete
                           </button>
@@ -547,14 +575,24 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         const isPin = (e.target as HTMLElement).closest('.note__pin');
                         if (isReadOnly || hasMoved.current || (e.target as HTMLElement).closest('.note__tools'))
                           return;
-                        if (linkFrom && linkFrom !== pin.pinId)
+                        if (linkFrom && linkFrom !== pin.pinId) {
                           chooseForLink(pin.pinId, { x: e.clientX, y: e.clientY });
-                        // Pressing the pin has already started a link.
-                        else if (!isPin) toggleSelect(pin.pinId);
+                          return;
+                        }
+                        if (isPin) return;
+                        // On touch screens, first tap focuses the card to reveal its tools without toggling selection.
+                        if (lastCardPointerType.current === 'touch' && revealedCardOnTap.current !== pin.pinId) {
+                          revealedCardOnTap.current = pin.pinId;
+                          e.currentTarget.focus({ preventScroll: true });
+                          return;
+                        }
+                        toggleSelect(pin.pinId);
                       }}
                       onPointerDown={(e) => {
                         hasMoved.current = false;
+                        lastCardPointerType.current = e.pointerType || 'mouse';
                         if (isReadOnly || (e.target as HTMLElement).closest('.note__tools')) return;
+                        if (e.pointerType !== 'touch') revealedCardOnTap.current = null;
                         e.currentTarget.setPointerCapture(e.pointerId);
                         if ((e.target as HTMLElement).closest('.note__pin') && !linkFrom) {
                           drag.current = { kind: 'string' };
@@ -666,6 +704,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                           onClick={() => {
                             soundEngine.playDisconnect();
                             onRemoveConnection(conn.id);
+                            setAnnouncement('String removed.');
                           }}
                         >
                           ×
@@ -713,11 +752,58 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
         </>
       ) : (
         /* The same cards in the order of the files. Phones start with this. */
-        <ul ref={list} className="board__list">
+        <>
+          {groups.length > 0 && (
+            <ul className="board__groups" aria-label="Groups on the board">
+              {groups.map((group) => (
+                <li key={group.id} className={`board__group-item zone--${group.accent}`}>
+                  <input
+                    type="text"
+                    aria-label="Name of the group"
+                    className="zone__name"
+                    value={group.title}
+                    disabled={isReadOnly}
+                    onChange={(e) => onUpdateGroup(group.id, { title: e.target.value })}
+                  />
+                  {!isReadOnly && (
+                    <>
+                      <button
+                        type="button"
+                        className="note__tool"
+                        onClick={() =>
+                          onUpdateGroup(group.id, {
+                            accent:
+                              GROUP_ACCENTS[
+                                (GROUP_ACCENTS.indexOf(group.accent) + 1) % GROUP_ACCENTS.length
+                              ],
+                          })
+                        }
+                      >
+                        Colour
+                      </button>
+                      <button
+                        type="button"
+                        className="note__tool"
+                        aria-label={`Delete the group ${group.title}`}
+                        onClick={() => {
+                          onRemoveGroup(group.id);
+                          setAnnouncement(`Group ${group.title} deleted.`);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul ref={list} className="board__list">
           {strips.map(({ id, text, source, kind }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
             const links = linkedTo(id);
+            const groupTitle = pin.groupId ? groups.find((g) => g.id === pin.groupId)?.title : undefined;
             return (
               <li
                 key={id}
@@ -725,6 +811,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                 className={`note note--flat clipping kind--${kind}${isSelected ? ' note--selected' : ''}`}
               >
                 <span className="strip__source">{source}</span>
+                {groupTitle && <span className="note__group-tag">{groupTitle}</span>}
                 <span className="note__text">{text}</span>
                 {pin.note && <span className="note__note">{pin.note}</span>}
                 {usedIn(id) && <span className="ink note__used">{usedIn(id)}</span>}
@@ -787,7 +874,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       )}
     </section>
   );

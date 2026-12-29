@@ -168,7 +168,7 @@ export const FindingForm: React.FC<{
   findings: PlayerFinding[];
   draft?: FindingDraft;
   place: FindingPlace;
-  onChange: (draft?: FindingDraft) => void;
+  onChange: (draft?: FindingDraft) => boolean | void;
   onSave: (finding: PlayerFinding) => void;
   onNeedPins: () => void;
 }> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins }) => {
@@ -261,6 +261,10 @@ export const FindingForm: React.FC<{
 
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
     if (!parts[gap.list].some((part) => part.id === partId)) return;
+    const wasEmpty = !draft[gap.key];
+    const next = { ...draft, [gap.key]: partId };
+    // A pending confirmation (replaceDraft) keeps the current strip and gap intact if cancelled.
+    if (onChange(next) === false) return;
     const isClaim = gap.key === 'claimPartId';
     const land = () => (isClaim ? soundEngine.playClaimStripLand() : soundEngine.playProofStripLand());
     if (strip && !prefersReducedMotion()) {
@@ -274,14 +278,13 @@ export const FindingForm: React.FC<{
     } else {
       land();
     }
-    const next = { ...draft, [gap.key]: partId };
-    onChange(next);
-    goToGap(firstGap(next));
+    if (wasEmpty) goToGap(firstGap(next));
   };
 
   const togglePin = (pinId: string, strip?: HTMLElement) => {
     if (!pinStrips.some((pin) => pin.id === pinId)) return;
     const adding = !pinIds.includes(pinId);
+    if (update({ pinIds: adding ? [...pinIds, pinId] : pinIds.filter((id) => id !== pinId) }) === false) return;
     if (adding && strip && !prefersReducedMotion()) {
       soundEngine.playStripTakeoff();
       flight.current = {
@@ -293,7 +296,6 @@ export const FindingForm: React.FC<{
     } else {
       soundEngine.playPin(adding);
     }
-    update({ pinIds: adding ? [...pinIds, pinId] : pinIds.filter((id) => id !== pinId) });
   };
 
   const pinsNeeded = 2 - pinIds.length;

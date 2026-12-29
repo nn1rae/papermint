@@ -25,7 +25,7 @@ import { ReportFiled } from './components/ReportFiled';
 import { SecretNote } from './components/Secrets';
 import { SettingsDialog } from './components/SettingsDialog';
 import { StartupLeaf } from './components/StartupLeaf';
-import { useScreenFocus } from './components/useScreenFocus';
+import { focusVisibleInMain, useScreenFocus } from './components/useScreenFocus';
 import { MintLogo, TeaMug } from './components/MintIcons';
 import {
   emitFloatingChip,
@@ -195,19 +195,38 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [showBrief, setShowBrief] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const headerUtilitiesRef = useRef<HTMLDivElement>(null);
   /** Moves focus out of the menu before it is hidden. On wide screens the button is hidden, so focus stays. */
-  const closeMenu = () => {
+  const closeMenu = useCallback(() => {
     moreButtonRef.current?.focus();
     setMenuOpen(false);
-  };
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMenu();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && headerUtilitiesRef.current?.contains(e.target)) return;
+      setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, [menuOpen, closeMenu]);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
   useScreenFocus(
     !state.submission
       ? state.hasCompletedIntro
-        ? // An email that is read or put off takes its buttons with it.
-          `${activeTab} ${readingEmail} ${state.midweek} ${state.aftermathRead}`
+        ? activeTab
         : 'brief'
       : showSealTheatre
         ? 'filed'
@@ -331,6 +350,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
   const switchTab = (tab: WorkspaceTab) => {
     if (tab !== activeTab) {
+      setHighlightPinId(null);
       goToTab(tab);
       if (tab !== 'board') window.scrollTo({ top: 0 });
     }
@@ -649,6 +669,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (pin.sourceId.startsWith('interview:')) {
       const pid = pin.sourceId.replace('interview:', '');
       setActivePersonId(pid);
+      setHighlightPinId(pin.pinId);
       setOpenDocumentId(null);
       goToTab('interviews');
       return;
@@ -873,10 +894,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           </div>
 
           <div
+            ref={headerUtilitiesRef}
             className="header-utilities"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && menuOpen) closeMenu();
-            }}
           >
             <div
               className="slot-meter"
@@ -948,7 +967,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       <DeskLines pattern={activeTab} paused={covered} />
       <main className="workspace-container" inert={covered}>
-        {caseDef.replayVersion && <p><span className="ink">Fresh version</span> {caseDef.title}</p>}
+        {caseDef.replayVersion && (
+          <p className="replay-banner">
+            <span className="ink">Fresh version</span> {caseDef.title}
+          </p>
+        )}
         {activeTab === 'desk' && (
           <InvestigationDesk
             caseDef={caseDef}
@@ -1102,7 +1125,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             caseDef={caseDef}
             state={state}
             activePersonId={activePersonId}
-            onSelectPerson={setActivePersonId}
+            highlightPinId={highlightPinId}
+            onSelectPerson={(pid) => {
+              setHighlightPinId(null);
+              setActivePersonId(pid);
+            }}
             onBookInterview={handleBookInterview}
             onAskQuestion={handleAskQuestion}
             onPresentPin={handlePresentPin}
@@ -1160,7 +1187,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           subject={midweekEvent.email.subject}
           onRead={() => setReadingEmail('midweek')}
           // The investigation log can open it again.
-          onDismiss={() => setState((prev) => ({ ...prev, midweek: 'read' }))}
+          onDismiss={() => {
+            setState((prev) => ({ ...prev, midweek: 'read' }));
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
         />
       ) : (
         aftermathNews &&
@@ -1173,7 +1203,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
             onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
-            onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}
+            onDismiss={() => {
+              setState((prev) => ({ ...prev, aftermathRead: true }));
+              requestAnimationFrame(() => focusVisibleInMain());
+            }}
           />
         )
       )}
@@ -1186,6 +1219,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             soundEngine.playSheetClose();
             setReadingEmail(null);
             setState((prev) => ({ ...prev, midweek: 'read' }));
+            requestAnimationFrame(() => focusVisibleInMain());
           }}
         >
           <MidweekEmail caseDef={caseDef} event={midweekEvent} />
@@ -1201,6 +1235,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             setReadingEmail(null);
             markAftermathRead(aftermathCase.id);
             setState((prev) => ({ ...prev, aftermathRead: true }));
+            requestAnimationFrame(() => focusVisibleInMain());
           }}
         >
           <AftermathEmail
