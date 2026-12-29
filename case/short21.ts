@@ -117,7 +117,7 @@ export const SHORT_21: CaseDefinition = {
           "sublabel": "Behind changing cubicles",
           "x": 16,
           "y": 16,
-          "width": 228,
+          "width": 446,
           "height": 300
         },
         {
@@ -126,9 +126,9 @@ export const SHORT_21: CaseDefinition = {
           "contextLabel": "PLAN-02 · Area WALL BOXES",
           "label": "WALL BOXES",
           "sublabel": "Separate low-voltage rails",
-          "x": 376,
+          "x": 482,
           "y": 16,
-          "width": 228,
+          "width": 186,
           "height": 300
         },
         {
@@ -137,9 +137,9 @@ export const SHORT_21: CaseDefinition = {
           "contextLabel": "PLAN-02 · Area OUTSIDE LINKS",
           "label": "OUTSIDE LINKS",
           "sublabel": "Mobile & forecast feed",
-          "x": 736,
+          "x": 778,
           "y": 16,
-          "width": 228,
+          "width": 186,
           "height": 300
         }
       ],
@@ -151,10 +151,10 @@ export const SHORT_21: CaseDefinition = {
           "label": "Dosing Controller",
           "sublabel": "Outer: AV9 / Plate: AV-4B · 2017",
           "nodeType": "compute",
-          "x": 30,
-          "y": 76,
-          "width": 200,
-          "height": 80
+          "x": 26,
+          "y": 204,
+          "width": 164,
+          "height": 84
         },
         {
           "id": "n2",
@@ -163,10 +163,10 @@ export const SHORT_21: CaseDefinition = {
           "label": "Chlorine & pH Pumps",
           "sublabel": "Direct 24V relay · no outside link",
           "nodeType": "ops",
-          "x": 30,
-          "y": 206,
-          "width": 200,
-          "height": 80
+          "x": 288,
+          "y": 204,
+          "width": 164,
+          "height": 84
         },
         {
           "id": "n3",
@@ -175,9 +175,9 @@ export const SHORT_21: CaseDefinition = {
           "label": "Battery Alert Box",
           "sublabel": "12V backup · mains-loss SMS",
           "nodeType": "edge",
-          "x": 390,
+          "x": 494,
           "y": 76,
-          "width": 200,
+          "width": 162,
           "height": 80
         },
         {
@@ -187,9 +187,9 @@ export const SHORT_21: CaseDefinition = {
           "label": "Weather Receiver",
           "sublabel": "Cover timer only · isolated",
           "nodeType": "edge",
-          "x": 390,
+          "x": 494,
           "y": 206,
-          "width": 200,
+          "width": 162,
           "height": 80
         },
         {
@@ -199,9 +199,9 @@ export const SHORT_21: CaseDefinition = {
           "label": "Duty Manager SMS",
           "sublabel": "Power-cut notification",
           "nodeType": "client",
-          "x": 750,
+          "x": 790,
           "y": 76,
-          "width": 200,
+          "width": 162,
           "height": 80
         },
         {
@@ -211,9 +211,9 @@ export const SHORT_21: CaseDefinition = {
           "label": "Weather Feed",
           "sublabel": "forecast.ukmet-feed.example",
           "nodeType": "external",
-          "x": 750,
+          "x": 790,
           "y": 206,
-          "width": 200,
+          "width": 162,
           "height": 80
         }
       ],
