@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { chooseVerdict, fileReport, hearCommittee, showBoardAsList } from './play';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import type { CaseSummary } from '../../src/engine/caseSummary';
 
 const [caseDef] = CASE_POOL;
 // Safari only stops at buttons with Option held down, unless the player changes a setting.
@@ -12,9 +11,9 @@ const press = (target: Locator) => target.press('Enter');
 const tab = (page: Page, name: RegExp) =>
   page.getByRole('navigation', { name: 'Investigation views' }).getByRole('button', { name });
 
-async function start(page: Page, { id }: CaseSummary = caseDef) {
+async function start(page: Page) {
   await page.goto('/');
-  await press(page.locator(`[data-case-id="${id}"]`));
+  await press(page.locator(`[data-case-id="${caseDef.id}"]`));
   await page.keyboard.press('Escape');
   await press(page.getByRole('button', { name: 'Start work' }));
 }
@@ -238,8 +237,7 @@ test.describe('with less motion', () => {
     });
     const seen = () => page.evaluate(() => (window as unknown as { seen: { smooth: number; scores: string[] } }).seen);
 
-    // With nothing to find, approving is right, so the score is above zero.
-    await start(page, CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).findings.length === 0));
+    await start(page);
     await pinTwoLines(page);
     await tab(page, /Board/).click();
     await showBoardAsList(page);
@@ -248,10 +246,13 @@ test.describe('with less motion', () => {
     await page.keyboard.press('Escape');
     expect((await seen()).smooth).toBe(0);
 
-    await chooseVerdict(page);
+    // A positive score makes a count-up from zero observable even with no findings filed.
+    const { recommended } = decodeCaseSolution(caseDef.encodedSolution).verdict;
+    const optionIndex = { approve: 0, approve_with_conditions: 1, reject: 2 };
+    await chooseVerdict(page, optionIndex[recommended]);
     await fileReport(page);
     await hearCommittee(page);
-    await expect(page.locator('.debrief-score__number')).not.toHaveText('0');
+    await expect(page.locator('.debrief-score__number')).toHaveText(/^[1-9]\d*$/);
     // Longer than the count takes.
     await page.waitForTimeout(1200);
     expect((await seen()).scores).toHaveLength(1);
