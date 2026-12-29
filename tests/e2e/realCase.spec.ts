@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { createBackup } from '../../src/engine/backup';
+import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
@@ -18,6 +19,7 @@ import {
   hearCommittee,
   leaveCase,
   openMenu,
+  linesToPin,
   openTab,
   pauseAnimations,
   rateFinding,
@@ -36,7 +38,7 @@ interface PlannedPlaythrough {
   reactionsToTrigger: { personId: string; triggerPinId: string }[];
   pinsToCollect: { sourceId: string; pinId: string }[];
   findingsToSubmit: {
-    pinIds: [string, string];
+    pinIds: string[];
     claimPartId: string;
     evidencePartId: string;
     impactPartId: string;
@@ -126,9 +128,30 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     return null;
   };
 
-  const perFindingPairs: [PinAcquisition, PinAcquisition][][] = solution.findings.map((sf) => {
+  /** One acquisition from each list, once for each set of actions that it takes. */
+  const combine = (lists: PinAcquisition[][][]) =>
+    lists.reduce<PinAcquisition[][]>((sets, options) => {
+      const byActions = new Map<string, PinAcquisition[]>();
+      for (const set of sets.flatMap((a) => options.map((b) => [...a, ...b]))) {
+        const key = [...new Set(set.flatMap((acq) => acq.actions))].sort().join();
+        if (!byActions.has(key)) byActions.set(key, set);
+      }
+      return [...byActions.values()];
+    }, [[]]);
+
+  const perFindingPairs: PinAcquisition[][][] = solution.findings.map((sf) => {
+    if (sf.proof) {
+      return combine(
+        sf.proof.filter((part) => !part.optional).map((part) =>
+          part.routes.flatMap((route) =>
+            combine(route.map((line) => line.flatMap((id) => { const acq = resolvePin(id); return acq ? [[acq]] : []; })))
+          )
+        )
+      );
+    }
     const groupBest: PinAcquisition[] = [];
-    for (const grp of sf.evidenceGroups) {
+    // One line is enough from a source without pairs.
+    for (const grp of sf.evidenceGroups.filter((g) => !g.pairs)) {
       for (const pid of grp.pinIds) {
         const acq = resolvePin(pid);
         if (acq) {
@@ -137,7 +160,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
         }
       }
     }
-    const pairs: [PinAcquisition, PinAcquisition][] = [];
+    const pairs: PinAcquisition[][] = [];
     for (let i = 0; i < groupBest.length; i++) {
       for (let j = i + 1; j < groupBest.length; j++) {
         if (groupBest[i].sourceId !== groupBest[j].sourceId) {
@@ -149,7 +172,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   });
 
   let bestCost = Number.POSITIVE_INFINITY;
-  let bestChoice: [PinAcquisition, PinAcquisition][] = [];
+  let bestChoice: PinAcquisition[][] = [];
 
   const costOf = (acts: Set<string>) => {
     let total = 0;
@@ -160,7 +183,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const search = (
     idx: number,
     chosenActions: Set<string>,
-    chosenPairs: [PinAcquisition, PinAcquisition][]
+    chosenPairs: PinAcquisition[][]
   ) => {
     const c = costOf(chosenActions);
     if (c >= bestCost) return;
@@ -171,8 +194,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     }
     for (const pair of perFindingPairs[idx]) {
       const nextActs = new Set(chosenActions);
-      for (const a of pair[0].actions) nextActs.add(a);
-      for (const a of pair[1].actions) nextActs.add(a);
+      for (const a of pair.flatMap((acq) => acq.actions)) nextActs.add(a);
       chosenPairs.push(pair);
       search(idx + 1, nextActs, chosenPairs);
       chosenPairs.pop();
@@ -188,8 +210,8 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   const reactionsMap = new Map<string, { personId: string; triggerPinId: string }>();
   const pinsMap = new Map<string, { sourceId: string; pinId: string }>();
 
-  for (const [a, b] of bestChoice) {
-    for (const acq of [a, b]) {
+  for (const chosen of bestChoice) {
+    for (const acq of chosen) {
       for (const act of acq.actions) allActions.add(act);
       if (acq.reaction) {
         const { personId } = acq.reaction;
@@ -229,7 +251,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
   }
 
   const findingsToSubmit = solution.findings.map((sf, idx) => ({
-    pinIds: [bestChoice[idx][0].pinId, bestChoice[idx][1].pinId] as [string, string],
+    pinIds: [...new Set(bestChoice[idx].map((acq) => pinRegistry.get(acq.pinId)!.pinId))],
     claimPartId: sf.claimPartId,
     evidencePartId: sf.evidencePartId,
     impactPartId: sf.impactPartId,
@@ -680,11 +702,9 @@ for (const width of [375, 1280]) {
     await chooseVerdict(page);
     await fileReport(page);
     const score = await readScore(page);
-    const total = decodeCaseSolution(caseDef.encodedSolution).findings.length;
     const expected = [
       `PaperMint: ${caseDef.title}`,
       `Score: ${score} / 100`,
-      `Problems caught: 0 of ${total}`,
       'Wrong accusations: 0',
       'https://nn1rae.github.io/papermint/',
     ].join('\n');
@@ -870,6 +890,58 @@ async function patchSave(page: Page, caseId: string, patch: Record<string, unkno
 }
 
 for (const width of [360, 1280]) {
+  test(`${width}px wide: rapid case switches keep mail out of its own replay`, async ({ page }) => {
+    const [replay, next] = CASE_POOL.filter((c) =>
+      !c.isShort && decodeCaseSolution(c.encodedSolution).aftermath &&
+      c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
+    );
+    const { approve } = decodeCaseSolution(replay.encodedSolution).aftermath!;
+    const tile = (id: string) => page.locator(`[data-case-id="${id}"]`);
+    const bar = page.locator('.aftermath-bar');
+    const mail = page.locator('.inbox-list button');
+    const spend = async (id: string) => {
+      await tile(id).click();
+      await startWork(page);
+      for (let i = 0; i < 3; i++) await requestFile(page);
+    };
+
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate((id) => {
+      const tally = { heldUp: 0, total: 0 };
+      localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify([id]));
+      localStorage.setItem('papermint:case-results:v1', JSON.stringify({
+        [id]: {
+          score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0, verdict: 'approve',
+          confidence: { hunch: tally, likely: tally, certain: tally },
+        },
+      }));
+    }, replay.id);
+    await page.reload();
+    await spend(replay.id);
+    await expect(bar).toHaveCount(0);
+    await leaveCase(page);
+    await expect(tile(next.id)).toBeVisible();
+    await expect(mail).toHaveCount(0);
+
+    // Leave as soon as the delivery-triggering request completes.
+    await spend(next.id);
+    await leaveCase(page);
+    await tile(replay.id).click();
+    await expect(deskHeading(page)).toBeVisible();
+    await expect(bar).toHaveCount(0);
+    await leaveCase(page);
+    await tile(next.id).click();
+    await expect(bar).toContainText(approve.subject);
+    await bar.getByRole('button', { name: 'Later' }).click();
+    await leaveCase(page);
+    await page.reload();
+    await expect(mail).toHaveCount(1);
+    await expect(mail).toContainText(approve.subject);
+    await expect(mail).toContainText('Unread');
+  });
+
   test(`${width}px wide: someone leaves midweek, and an aftermath email waits its turn`, async ({
     page,
   }) => {
@@ -877,9 +949,10 @@ for (const width of [360, 1280]) {
     const event = caseDef.midweek!;
     if (event.kind !== 'departure') throw new Error('unreachable');
     const person = caseDef.people.find((p) => p.id === event.personId)!;
-    const earlier = CASE_POOL.find(
+    // Queue in reverse registry order so the oldest report must win.
+    const [newer, earlier] = CASE_POOL.filter(
       (c) => c.id !== caseDef.id && decodeCaseSolution(c.encodedSolution).aftermath
-    )!;
+    );
     const { approve } = decodeCaseSolution(earlier.encodedSolution).aftermath!;
     const bar = page.locator('.aftermath-bar');
     const visitor = page.locator('.visitor', { hasText: person.name });
@@ -890,30 +963,21 @@ for (const width of [360, 1280]) {
     await page.goto('/');
     await page.locator(`[data-case-id="${caseDef.id}"]`).click();
     await startWork(page);
-    await page.evaluate(
-      ([id]) =>
-        window.localStorage.setItem(
-          'papermint:case-results:v1',
-          JSON.stringify({
-            [id]: {
-              score: 0,
-              caught: 0,
-              totalFindings: 0,
-              wronglyAccused: 0,
-              confidence: {
-                hunch: { heldUp: 0, total: 0 },
-                likely: { heldUp: 0, total: 0 },
-                certain: { heldUp: 0, total: 0 },
-              },
-              verdict: 'approve',
-            },
-          })
-        ),
-      [earlier.id]
-    );
+    await page.evaluate(([first, second]) => {
+      const tally = { heldUp: 0, total: 0 };
+      const result = {
+        score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0,
+        confidence: { hunch: tally, likely: tally, certain: tally },
+        verdict: 'approve',
+      };
+      localStorage.setItem('papermint:case-results:v1', JSON.stringify({ [first]: result, [second]: result }));
+    }, [earlier.id, newer.id]);
     await patchSave(page, caseDef.id, { slotsSpent: 5 });
 
     await expect(bar).toHaveCount(0);
+    await openTab(page, 'Interviews');
+    await expect(visitor).not.toContainText('Leaves');
+    await openTab(page, 'Desk');
     await requestFile(page);
     await expect(bar).toHaveCount(1);
     await expect(bar).toContainText(event.email.subject);
@@ -929,6 +993,12 @@ for (const width of [360, 1280]) {
     await expect(bar).toHaveCount(0);
 
     await openTab(page, 'Interviews');
+    await expect(visitor).toContainText(/Leaves Wednesday, \d slots?/);
+    const role = (await visitor.locator('.visitor__role').boundingBox())!;
+    const state = (await visitor.locator('.visitor__state').boundingBox())!;
+    expect(state.y).toBeGreaterThanOrEqual(role.y + role.height);
+    expect((await visitor.locator('.visitor__name').boundingBox())!.x).toBe(role.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await visitor.click();
     await expect(room).toContainText('Can be booked until the end of Wednesday.');
     await expect(meet).toBeEnabled();
@@ -947,6 +1017,8 @@ for (const width of [360, 1280]) {
 
     // The put-off email about the earlier case waits unread in the inbox.
     await leaveCase(page);
+    await expect(page.locator('.inbox-list button')).toHaveCount(1);
+    await expect(page.locator('.inbox-list button')).toContainText('Unread');
     await page.locator('.inbox-list').getByRole('button', { name: approve.subject }).click();
     await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   });
@@ -1187,11 +1259,11 @@ test('on a phone, a string that reached a problem nobody wrote down is shown and
   const { caseDef, ends } = CASE_POOL.filter((c) => c.isShort)
     .flatMap((caseDef) => {
       const registry = buildPinRegistry(caseDef);
-      return decodeCaseSolution(caseDef.encodedSolution).findings.map(({ evidenceGroups }) => ({
+      return decodeCaseSolution(caseDef.encodedSolution).findings.map((sf) => ({
         caseDef,
-        ends: evidenceGroups
-          .filter((g) => caseDef.initialDocumentIds.includes(g.sourceId))
-          .map((g) => registry.get(g.pinIds[0])!),
+        // One line from each source, because a string within one file joins nothing.
+        ends: [...new Map(linesToPin(caseDef, sf).map((l) => [l.sourceId, registry.get(l.rawPinId)!])).values()]
+          .filter((meta) => caseDef.initialDocumentIds.includes(meta.sourceId)),
       }));
     })
     .find(({ ends }) => ends.length > 1)!;
@@ -1713,7 +1785,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: findings are judged one at a time, then the next case is offered`, async ({
     page,
   }) => {
-    const [first, second, third] = CASE_POOL.filter((c) => c.isShort);
+    const [first, second] = CASE_POOL.filter((c) => c.isShort);
     const [sf] = decodeCaseSolution(second.encodedSolution).findings;
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [first.id]);
@@ -1764,10 +1836,16 @@ for (const width of [360, 1280]) {
     await review.getByRole('button', { name: 'See your score' }).click();
 
     await expect(page.getByTestId('debrief-career')).toContainText('New on your desk: File search.');
+    const scoreText = (await page.getByTestId('debrief-score').textContent()) ?? '';
+    const expectedScore = Number(/Score:\s*(\d+)/.exec(scoreText)![1]);
+    const expectedNext = pickNextCase(CASE_POOL, second, [first.id, second.id], expectedScore)!;
     const next = page.locator('#next-case');
-    await expect(next).toContainText(third.briefLeadText);
+    await expect(next).toContainText(expectedNext.briefLeadText);
     await fits(page);
-    await expect(next.locator(`[data-case-id="${third.id}"]`)).toBeVisible();
+    await expect(next.locator(`[data-case-id="${expectedNext.id}"]`)).toBeVisible();
+    // Reloading the debrief never rerolls the offered Next case.
+    await page.reload();
+    await expect(page.locator('#next-case').locator(`[data-case-id="${expectedNext.id}"]`)).toBeVisible();
     await page.getByRole('button', { name: 'Next case' }).click();
     await expect(page.locator('.case-opening')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -1814,6 +1892,41 @@ for (const width of [360, 1280]) {
     await beside.getByRole('button', { name: 'Put back' }).click();
     await expect(beside).toHaveCount(0);
   });
+
+  for (const done of [1, 5]) {
+    test(`${width}px wide: after ${done} finished, two files open together in ${done < 5 ? 'full cases only' : 'every case'}`, async ({ page }) => {
+      const short = CASE_POOL.filter((c) => c.isShort);
+      const cases = [CASE_POOL.find((c) => !c.isShort)!, short[done]];
+      await page.setViewportSize({ width, height: 800 });
+      await finishCases(page, short.slice(0, done).map((c) => c.id));
+      await page.goto('/');
+      for (const caseDef of cases) {
+        await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+        await startWork(page);
+        const [firstId, secondId] = caseDef.initialDocumentIds;
+        const select = page.getByLabel('Open another file beside this one');
+        await page.locator(`[data-doc-id="${firstId}"]`).click();
+        await expect(page.locator('.white-sheet')).toHaveCount(1);
+        await expect(select).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await page.locator(`[data-doc-id="${secondId}"]`).click();
+        await expect(page.locator('.white-sheet')).toHaveCount(1);
+        if (caseDef.isShort && done < 5) {
+          await expect(select).toHaveCount(0);
+        } else {
+          await select.selectOption(firstId);
+          await expect(page.locator('.white-sheet')).toHaveCount(2);
+          for (const sheet of await page.locator('.white-sheet').all()) {
+            await sheet.locator('[data-pin-id]').first().click();
+            await expect(sheet.locator('[aria-pressed="true"]')).toHaveCount(1);
+          }
+          await fits(page);
+        }
+        await page.keyboard.press('Escape');
+        await leaveCase(page);
+      }
+    });
+  }
 
   test(`${width}px wide: the intake tray adds rules, ends after three mistakes and keeps the best`, async ({
     page,
@@ -1929,6 +2042,32 @@ test('the light follows the working day, and a new day shows its card', async ({
   await page.reload();
   await expect(room).toHaveAttribute('data-light', 'evening');
 });
+
+for (const isLast of [false, true]) {
+  test(`a meeting that ends ${isLast ? 'the last day' : 'a day'} is not covered, and the card comes on leaving it`, async ({ page }) => {
+    const caseDef = CASE_POOL.find((c) => !c.isShort && c.people[0].slotCost === 1)!;
+    const { days, slotsPerDay } = caseDef.schedule;
+    const card = page.locator('.day-card');
+    await pinCaseInStorage(page, caseDef.id);
+    await page.goto('/');
+    await startWork(page);
+    await patchSave(page, caseDef.id, { slotsSpent: (isLast ? days.length : 1) * slotsPerDay - 1 });
+    await openTab(page, 'Interviews');
+    await bookMeeting(page, caseDef.people[0].name);
+    // Longer than the 700 ms before a card.
+    await page.waitForTimeout(1200);
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: caseDef.people[0].questions[0].prompt }).click();
+
+    await openTab(page, isLast ? 'Report' : 'Desk');
+    await expect(card).toContainText(isLast ? 'Time is up' : days[1], { ignoreCase: true });
+    await page.keyboard.press('Enter');
+    await expect(card).toHaveCount(0);
+    await openTab(page, 'Interviews');
+    await openTab(page, 'Board');
+    await expect(card).toHaveCount(0);
+  });
+}
 
 test('the tea lasts for five papers that bring out nothing, and the next day brings a fresh cup', async ({
   page,
@@ -2125,7 +2264,7 @@ for (const width of [360, 1280]) {
   test(`${width}px wide: souvenirs can be clicked, thrown and introduced to each other`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await finishCases(page, [
-      'varnwick-claimflow-2026',
+      'clatterfield-thrum-2026',
       'fettlemere-2027',
       'tansy-row-limebox-2027',
       'whiskerlight-suites-2027',
@@ -2139,11 +2278,11 @@ for (const width of [360, 1280]) {
     };
     await expect(shelf).toContainText(`Friends found: 0 of ${FRIENDS.length}`);
 
-    await souvenir(/reading glass/).click();
-    await expect(shelf.getByRole('status')).toContainText('pay her');
-    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'true');
-    await souvenir(/reading glass/).click();
-    await expect(souvenir(/reading glass/)).toHaveAttribute('aria-pressed', 'false');
+    await souvenir(/Gerald, the big goat/).click();
+    await expect(shelf.getByRole('status')).toContainText('eaten your ticket');
+    await expect(souvenir(/Gerald, the big goat/)).toHaveAttribute('aria-pressed', 'true');
+    await souvenir(/Gerald, the big goat/).click();
+    await expect(souvenir(/Gerald, the big goat/)).toHaveAttribute('aria-pressed', 'false');
     await souvenir(/Vicar/).focus();
     const before = await middle(/Vicar/);
     await page.keyboard.press('ArrowUp');
@@ -2165,6 +2304,17 @@ for (const width of [360, 1280]) {
 
     await page.reload();
     await expect(shelf).toContainText(`Friends found: 1 of ${FRIENDS.length}`);
+
+    // Opening the Curio cabinet reveals the Friends notes record and lets players curate the shelf.
+    await shelf.getByRole('button', { name: /Curio cabinet/ }).click();
+    const cabinet = page.getByRole('dialog', { name: 'Curio cabinet' });
+    await expect(cabinet).toBeVisible();
+    await cabinet.getByRole('tab', { name: /Friends notes/ }).click();
+    await expect(cabinet).toContainText('He is stuffed, thank you.');
+    await cabinet.getByRole('tab', { name: /Cabinet & ledge/ }).click();
+    await cabinet.getByRole('button', { name: /Remove .*Gerald, the big goat.* from your shelf/i }).click();
+    await cabinet.getByRole('button', { name: 'Close' }).click();
+    await expect(shelf.getByRole('list', { name: 'Souvenirs from your clients' }).getByRole('listitem')).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -2179,8 +2329,8 @@ function watchCaseFiles(page: Page): string[] {
   return files;
 }
 
-/** The case in `case/case02.ts` */
-const CASE_02_ID = 'keldmoor-weirpulse-2026';
+/** The case in `case/case04.ts` */
+const CASE_04_ID = 'clatterfield-thrum-2026';
 
 test('the case list needs no case files, and opening a case downloads only that one', async ({ page }) => {
   const files = watchCaseFiles(page);
@@ -2199,24 +2349,43 @@ test('the case list needs no case files, and opening a case downloads only that 
   await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
-  await expect(page.locator('.souvenir-shelf').getByRole('listitem')).toHaveCount(CASE_POOL.length);
+  await expect(
+    page.getByRole('list', { name: 'Souvenirs from your clients' }).getByRole('listitem')
+  ).toHaveCount(4);
+  await page.locator('.souvenir-shelf').getByRole('button', { name: /Curio cabinet/ }).click();
+  await expect(
+    page.getByRole('list', { name: 'All collected souvenirs' }).getByRole('listitem')
+  ).toHaveCount(CASE_POOL.length);
+  await page.keyboard.press('Escape');
   await expect(page.locator('.inbox-list').getByRole('listitem')).toHaveCount(told.length);
+  await page.waitForLoadState('networkidle');
+  expect(files).toEqual([]);
+
+  // Opening a letter with a review fetches only that case's chunk on demand.
   await page.locator('.inbox-list').getByRole('button').last().click();
   const { approve } = decodeCaseSolution(told[0].encodedSolution).aftermath!;
   await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
-  expect(files).toEqual([]);
+  expect(files).toEqual(['case15']);
 
-  await page.locator(`[data-case-id="${CASE_02_ID}"]`).click();
+  // The papers brought in by the letter can still be opened without a connection.
+  await page.context().setOffline(true);
+  await page.locator(`[data-case-id="${told[0].id}"]`).press('Enter');
+  await page.keyboard.press('Escape');
   await expect(page.locator('.brief__words')).toBeVisible();
-  expect(files).toEqual(['case02']);
+  await leaveCase(page);
+  await page.context().setOffline(false);
+
+  await page.locator(`[data-case-id="${CASE_04_ID}"]`).click();
+  await expect(page.locator('.brief__words')).toBeVisible();
+  expect(files).toEqual(['case15', 'case04']);
 });
 
 test('a case that does not load can be left or tried again, and a reload resumes it', async ({ page }) => {
-  const caseDef = CASE_POOL.find((c) => c.id === CASE_02_ID)!;
+  const caseDef = CASE_POOL.find((c) => c.id === CASE_04_ID)!;
   const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
-  const caseFile = '**/assets/case02-*.js';
+  const caseFile = '**/assets/case04-*.js';
   const failed = page.getByRole('alert').filter({ hasText: 'This case did not load.' });
   await page.route(caseFile, (route) => route.abort());
   await page.goto('/');

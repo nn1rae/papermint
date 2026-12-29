@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { markAftermathRead, readInbox } from '../engine/aftermath';
-import { soundEngine } from '../engine/audio';
+import { REPLAY_LOADERS } from '../../case/index';
+import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
 import { DESK_TOOLS, formatPounds, latestNote, readCareer } from '../engine/career';
 import {
   caseNumber,
@@ -13,12 +13,12 @@ import {
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadIntakeBest } from '../engine/intake';
-import { loadSavedGame } from '../engine/storage';
+import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
-import { AftermathEmail, EmailDialog } from './AftermathEmail';
+import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CoverPicture } from './CoverPicture';
@@ -28,13 +28,15 @@ import { MintLogo } from './MintIcons';
 import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
-import { Souvenirs } from './Souvenirs';
+import { SouvenirDisplay } from './SouvenirDisplay';
 import { Welcome, WelcomeLetter } from './Welcome';
 
 interface CaseSelectProps {
   cases: readonly CaseSummary[];
   /** The player followed a link to a case that does not exist. */
   badLink: boolean;
+  /** The case last opened during this session, so “Pick one for me” avoids handing it straight back. */
+  lastCaseId?: string | null;
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
@@ -43,6 +45,7 @@ interface CaseSelectProps {
 export const CaseSelect: React.FC<CaseSelectProps> = ({
   cases,
   badLink,
+  lastCaseId,
   onShowSettings,
   onChooseCase,
   onOpenIntake,
@@ -50,15 +53,24 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
   const [inbox, setInbox] = useState(() => readInbox(cases));
-  const [readingId, setReadingId] = useState<string | null>(null);
   // Decided once per visit, so the list does not move when its last unread email is opened.
-  const [hasNews] = useState(() => inbox.some((email) => !email.read));
-  const reading = inbox.find((email) => email.caseDef.id === readingId);
+  const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
+  React.useEffect(() => {
+    if (deliverOutstandingMail(cases)) {
+      setInbox(readInbox(cases));
+      setHasNews(true);
+    }
+  }, [cases]);
 
-  const { tiles, completedIds, record, career, note } = useMemo(() => {
+  const { tiles, completedIds, lastScore, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
     const results = loadCaseResults();
-    const caseTiles = cases.map((caseDef) => readTile(cases, caseDef, completed, results));
+    const caseTiles = cases.map((caseDef) => ({
+      ...readTile(cases, caseDef, completed, results),
+      fresh: readFreshTile(cases, caseDef, completed, results),
+    }));
+    const latestCompletedId = completed.at(-1) ?? Object.keys(results).at(-1);
+    const latestScore = latestCompletedId ? results[latestCompletedId]?.score : undefined;
 
     const played = caseTiles.flatMap((t) => (t.result ? [t.result] : []));
     const sum = (pick: (r: (typeof played)[number]) => number) =>
@@ -70,6 +82,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     return {
       tiles: caseTiles,
       completedIds: completed,
+      lastScore: latestScore,
       career: readCareer(cases, results),
       note: latestNote(cases, results),
       record:
@@ -90,7 +103,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     };
   }, [cases]);
 
-  const onDesk = tiles.filter((t) => t.inProgress);
+  // Both boards can be in progress. Only published folders count towards a career or a draw.
+  const onDesk = tiles.flatMap((tile) => {
+    const open: CaseTile[] = tile.inProgress ? [tile] : [];
+    if (tile.fresh?.inProgress) open.push(tile.fresh);
+    return open;
+  });
   const isNew = !record && onDesk.length === 0;
   const firstCase = cases.find((c) => c.isShort) ?? cases[0];
   // Beside an open case there is room for them anyway.
@@ -99,32 +117,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const drawer = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
 
   const inboxSection = inbox.length > 0 && (
-    <section aria-labelledby="inbox-heading">
-      <h2 id="inbox-heading" className="section-title">
-        Emails from past clients
-      </h2>
-      <p className="section-subtitle">How your verdicts turned out.</p>
-      <ul className="inbox-list paper-surface kind--email">
-        {inbox.map(({ caseDef, news, read }) => (
-          <li key={caseDef.id}>
-            <button
-              type="button"
-              onClick={() => {
-                setReadingId(caseDef.id);
-                markAftermathRead(caseDef.id);
-                setInbox(readInbox(cases));
-              }}
-            >
-              <span className={read ? 'inbox-list__state' : 'inbox-list__state inbox-list__state--new'}>
-                {read ? 'Opened' : 'Unread'}
-              </span>
-              <strong>{news.subject}</strong>
-              <span>{caseDef.managerName}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ClientRegister
+      cases={cases}
+      inbox={inbox}
+      setInbox={setInbox}
+      drawerId={drawer.some(t => t.caseDef.isShort) ? '#drawer-quick' : drawer.length ? '#drawer-case' : undefined}
+    />
   );
 
   const pickOne = (
@@ -132,7 +130,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       <button
         type="button"
         className="btn-slate"
-        onClick={() => onChooseCase(pickRandomCase(cases, { completedIds }))}
+        onClick={() =>
+          onChooseCase(
+            pickRandomCase(cases, {
+              completedIds,
+              excludeCaseId: lastCaseId,
+              lastScore,
+              inProgressIds: tiles.filter((t) => t.inProgress).map((t) => t.caseDef.id),
+            })
+          )
+        }
       >
         Pick one for me
       </button>
@@ -193,8 +200,9 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               <p className="section-subtitle">Carry on where you stopped.</p>
               <ul className="case-drawer case-drawer--desk">
                 {onDesk.map((tile) => (
-                  <li key={tile.caseDef.id} data-lean="13">
+                  <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
                     <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+                    {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
                   </li>
                 ))}
               </ul>
@@ -255,6 +263,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                 </ul>
               </div>
             )}
+            <SouvenirDisplay caseIds={completedIds} />
           </div>
         </section>
       )}
@@ -263,23 +272,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
-      {reading && (
-        <EmailDialog
-          labelledBy="aftermath-subject"
-          note="A copy is kept with its debrief."
-          onClose={() => {
-            soundEngine.playSheetClose();
-            setReadingId(null);
-          }}
-        >
-          <AftermathEmail caseDef={reading.caseDef} verdict={reading.verdict} news={reading.news} />
-        </EmailDialog>
-      )}
-
       <CaseDrawer
         id="quick"
         heading="Five-minute cases"
-        about="One day, two slots, a few files. Something is missing from every one of them."
+        about="One day, two slots, a few files. See whether the paperwork holds up."
         tiles={drawer.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
@@ -305,7 +301,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      {record && <Souvenirs caseIds={completedIds} />}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />
@@ -323,9 +318,21 @@ interface CaseTile {
   progress?: string;
   result?: CaseResult;
   folder: FolderColour;
+  fresh?: CaseTile;
 }
 
 const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+
+export function readFreshTile(
+  cases: readonly CaseSummary[],
+  original: CaseSummary,
+  completedIds: readonly string[],
+  results: Record<string, CaseResult>
+): CaseTile | undefined {
+  if (!completedIds.includes(original.id) && !results[original.id]) return;
+  const replay = REPLAY_LOADERS.find((r) => r.caseId === original.id);
+  if (replay) return readTile(cases, { ...original, replayVersion: replay.version }, completedIds, results);
+}
 
 export function readTile(
   cases: readonly CaseSummary[],
@@ -333,26 +340,36 @@ export function readTile(
   completedIds: readonly string[],
   results: Record<string, CaseResult>
 ): CaseTile {
-  const saved = loadSavedGame(caseDef.id);
+  const saved = loadSavedGame(caseDef.id, caseDef.replayVersion);
   const started =
     saved &&
-    (saved.hasCompletedIntro || saved.openedDocumentIds.length > 0 || saved.slotsSpent > 0);
+    (saved.hasCompletedIntro || saved.openedDocumentIds?.length > 0 || saved.slotsSpent > 0);
   const inProgress = Boolean(started && !saved.submission);
   // Only the caption needs these, and an old or damaged save can lack them.
   const when = saved?.timelineLog?.at(-1)?.timestampLabel;
   return {
     caseDef,
     number: caseNumber(cases, caseDef) + 1,
-    done: completedIds.includes(caseDef.id),
+    done: caseDef.replayVersion ? Boolean(saved?.submission) : completedIds.includes(caseDef.id),
     inProgress,
     progress:
       saved && inProgress && when
         ? `${readableTime(when)}. ${count(saved.pins.length, 'pin')}, ${count(saved.findings?.length ?? 0, 'finding')}.`
         : undefined,
-    result: results[caseDef.id],
+    result: caseDef.replayVersion ? undefined : results[caseDef.id],
     folder: folderColour(cases, caseDef),
   };
 }
+
+export const FreshVersionButton: React.FC<{
+  tile: CaseTile;
+  onChooseCase: (caseDef: CaseSummary) => void;
+}> = ({ tile, onChooseCase }) => (
+  <button type="button" className="btn-slate fresh-version" onClick={() => onChooseCase(tile.caseDef)}>
+    {tile.done ? 'Fresh version debrief' : tile.inProgress ? 'Continue fresh version' : 'Try a fresh version'}
+    <span className="visually-hidden"> of {tile.caseDef.title}</span>
+  </button>
+);
 
 const CaseDrawer: React.FC<{
   id: string;
@@ -365,7 +382,7 @@ const CaseDrawer: React.FC<{
   if (tiles.length === 0) return null;
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="section-title">
+      <h2 id={headingId} tabIndex={-1} className="section-title">
         {heading}
       </h2>
       <p className="section-subtitle">
@@ -375,6 +392,7 @@ const CaseDrawer: React.FC<{
         {tiles.map((tile) => (
           <li key={tile.caseDef.id} data-lean="13">
             <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+            {tile.fresh && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
           </li>
         ))}
       </ul>
@@ -394,11 +412,11 @@ const PenMark: React.FC<{ score?: number }> = ({ score }) => (
 export const CaseFolder: React.FC<{
   tile: CaseTile;
   onChooseCase: (caseDef: CaseSummary) => void;
-}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder }, onChooseCase }) => (
+}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder, fresh }, onChooseCase }) => (
   <button
     type="button"
     className="case-folder"
-    data-case-id={caseDef.id}
+    data-case-id={caseSlot(caseDef.id, caseDef.replayVersion)}
     onClick={() => onChooseCase(caseDef)}
   >
     <span className={`case-folder__body color-tile--${folder}`}>
@@ -412,6 +430,8 @@ export const CaseFolder: React.FC<{
       <span className="case-folder__words">
         <span className="case-folder__title">{caseDef.title}</span>
         <span className="case-folder__client">{caseDef.clientOrganisation}</span>
+        {caseDef.replayVersion && <span className="ink">Fresh version</span>}
+        {fresh && <span className="case-folder__progress">Original version</span>}
         {inProgress && <span className="ink">In progress</span>}
         {progress && <span className="case-folder__progress">{progress}</span>}
       </span>

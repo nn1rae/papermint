@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { CASE_POOL } from './case/all';
-import { summariseCase } from './src/engine/caseSummary';
+import { summariseCase, withoutReviewText } from './src/engine/caseSummary';
 
 /** Puts a short summary of every case in the main script, so the cases can load one at a time. */
 const caseSummaries: Plugin = {
@@ -9,7 +9,7 @@ const caseSummaries: Plugin = {
   resolveId: (id) => (id === 'virtual:case-summaries' ? `\0${id}` : undefined),
   load: (id) =>
     id === '\0virtual:case-summaries'
-      ? `export default ${JSON.stringify(CASE_POOL.map(summariseCase))}`
+      ? `export default ${JSON.stringify(CASE_POOL.map((c) => withoutReviewText(summariseCase(c))))}`
       : undefined,
 };
 

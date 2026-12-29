@@ -6,11 +6,11 @@ export const REAL_CASE: CaseDefinition = {
   "clientOrganisation": "Wrenbrook Pension Master Trust",
   "clientSector": "UK Occupational Pensions & Financial Services",
   "supplierName": "Varnwick Digital Systems Ltd",
-  "proposedService": "Cloud bereavement & ill-health claim intake SaaS (ClaimFlow v4.8) with on-premise BACS payout sync daemon (vw-bacs-syncd)",
-  "dataHeldSummary": "312,000 UK scheme members: NI numbers, BACS payout bank details, ID scans, and UK GDPR Art. 9 Special Category GP/occupational medical reports",
-  "contractValueSummary": "£420,000 / year (4-year term · £1.68m total)",
-  "decisionDeadlineSummary": "Friday 16 Oct 2026, 17:00 BST (5 working days · 15 slots)",
-  "briefLeadText": "Transformation wants Varnwick Digital Systems signed by Friday 17:00 so we can clear our 19-day bereavement and ill-health claim backlog before The Pensions Regulator’s November review. Their SAQ, ISO 27001 certificate, and vulnerability summary look squeaky clean. Dig past the cover sheets, spend your fifteen slots carefully, and give the Risk Committee a call that survives scrutiny.",
+  "proposedService": "ClaimFlow v4.8 takes bereavement and ill-health claims online. A connector in Leeds collects approved payment instructions for Bacs.",
+  "dataHeldSummary": "312,000 UK scheme members’ National Insurance numbers, bank details, identity scans and medical reports",
+  "contractValueSummary": "£420,000 a year for four years (£1.68m)",
+  "decisionDeadlineSummary": "Friday 16 October 2026, 17:00 BST (5 working days · 15 slots)",
+  "briefLeadText": "We promise families a decision in five working days. We’re taking nineteen. By the time we pay out, some have already had to borrow for the funeral. Crispin Hathersage wants the new claims service signed off by Friday, before The Pensions Regulator’s November review. I need your advice before I go in to see the trustees.",
   "managerName": "Sorcha Duncombe",
   "managerRole": "Head of Operational Risk & Third-Party Assurance",
   "schedule": {
@@ -78,8 +78,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "brief",
       "id": "doc-01",
       "code": "MEMO-01",
-      "title": "TPRM Assessment Instruction — Varnwick Digital Systems Ltd",
-      "subtitle": "Pre-Contract Due Diligence Brief for Trustee Risk Committee",
+      "title": "Varnwick Digital Systems Ltd — claims service",
+      "subtitle": "For the Trustee Risk Committee · 16 October",
       "categoryLabel": "ENGAGEMENT BRIEF",
       "date": "12 Oct 2026",
       "author": "Sorcha Duncombe",
@@ -99,7 +99,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m02",
             "contextLabel": "MEMO-01 · In-Scope Service",
-            "text": "ClaimFlow SaaS v4.8 (member bereavement & ill-health intake portal + automated OCR triage) and vw-bacs-syncd on-premise BACS payout sync daemon"
+            "text": "ClaimFlow v4.8 reads uploaded claims by optical character recognition (OCR). The Bacs connector (vw-bacs-syncd) runs on our premises."
           }
         },
         {
@@ -107,7 +107,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m03",
             "contextLabel": "MEMO-01 · Data & Volume",
-            "text": "312,000 UK scheme members — NI numbers, BACS sort codes/account numbers, ID documents, and UK GDPR Art. 9 Special Category GP/occupational medical evidence"
+            "text": "312,000 UK scheme members. National Insurance numbers, sort codes, account numbers, identity documents and medical evidence (special category data under Article 9 of the UK GDPR)."
           }
         },
         {
@@ -115,7 +115,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m04",
             "contextLabel": "MEMO-01 · Resilience Target",
-            "text": "Tier-1 Important Business Service under TPR General Code: maximum 2-hour RTO / 15-minute RPO across dual UK regions"
+            "text": "Tier 1 important business service under the Pensions Regulator’s General Code. Two UK regions. Restore service within two hours (RTO) with at most 15 minutes of data loss (RPO)."
           }
         },
         {
@@ -123,7 +123,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m05",
             "contextLabel": "MEMO-01 · UAT Sandbox Note",
-            "text": "Wrenbrook Leeds UAT test harness (egress IP 192.0.2.88) has been running nightly 50,000-row synthetic BACS load batches (dummy NI prefix ZZ9999**) since 28 Sep 2026; zero live Wrenbrook member data transferred to date"
+            "text": "Since 28 September our Leeds acceptance test system (192.0.2.88) has run 50,000 dummy Bacs records each night. Test NI numbers start ZZ9999. We have sent no live member data."
           }
         },
         {
@@ -131,7 +131,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d01-m06",
             "contextLabel": "MEMO-01 · Committee Deadline",
-            "text": "Friday 16 October 2026 at 17:00 BST: the Trustee Risk Committee can approve or reject on the day. A conditional approval is outside its powers and goes to the full Trustee Board, which next meets on 10 December 2026. Live cutover is booked for 23 November 2026, and the next free cutover date is 15 March 2027."
+            "text": "Friday 16 October 2026, 17:00 BST. The Committee may approve or reject. Only the full Trustee Board can attach conditions. It next sits on 10 December. We have a migration slot on 23 November. The next is 15 March 2027."
           }
         }
       ],
@@ -139,17 +139,17 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d01-p01",
           "contextLabel": "MEMO-01 · §1 Operational Driver",
-          "text": "Manual processing of bereavement lump-sum and ill-health early retirement claims is currently averaging 19 working days against our 5-day Trustee service pledge. About 40 bereaved families are waiting on any given day, and some have borrowed to pay for the funeral. Transformation Director Crispin Hathersage has selected Varnwick Digital Systems Ltd (£420,000/yr, four-year term) following a three-vendor commercial tender."
+          "text": "About forty bereaved families are waiting for a lump sum on any given day. Some have borrowed to cover the funeral. Across these claims and ill-health early retirements we average nineteen working days against a pledge of five. Crispin Hathersage, our Transformation Director, chose Varnwick from three bids at £420,000 a year for four years."
         },
         {
           "pinId": "d01-p02",
           "contextLabel": "MEMO-01 · §2 Technical Footprint",
-          "text": "Under the proposed architecture, claimants and GPs upload identity scans, death certificates, and medical reports into Varnwick’s hosted ClaimFlow portal. Once a claim is adjudicated, Varnwick’s compiled daemon (vw-bacs-syncd) running inside our Leeds BACS payout staging VLAN pulls approved disbursement batches and fetches signed agent updates from sync.claimflow.varnwick.example."
+          "text": "Claimants and GPs would send identity scans, death certificates and medical reports through Varnwick’s portal. The connector, vw-bacs-syncd, runs inside our Bacs staging network in Leeds. It collects approved payment batches and fetches signed updates from sync.claimflow.varnwick.example."
         },
         {
           "pinId": "d01-p03",
           "contextLabel": "MEMO-01 · §3 Initial Pack & Budget",
-          "text": "Varnwick’s bid team uploaded their signed SAQ-2026, production security standard, topology schematic, UKAS ISO/IEC 27001:2022 certificate, org chart, Article 28 sub-processor schedule, and September vulnerability scan summary. You have fifteen half-shift slots across Monday to Friday to pull underlying telemetry, governance filings, and stakeholder interviews before submitting your recommendation: Approve, Approve with Conditions, or Reject."
+          "text": "The bid file includes the signed questionnaire (SAQ-2026), production standard, network plan, ISO 27001 certificate, organisation chart, Article 28 schedule and September scan. You have fifteen slots this week for interviews and further records. Tell the Committee what you could verify and what you recommend."
         }
       ]
     },
@@ -157,10 +157,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "questionnaire",
       "id": "doc-02",
       "code": "SAQ-2026",
-      "title": "Third-Party Security & Data Protection Self-Assessment",
-      "subtitle": "Completed for Wrenbrook Pension Master Trust Onboarding",
+      "title": "Security and data protection questionnaire",
+      "subtitle": "ClaimFlow v4.8 · Wrenbrook Pension Master Trust",
       "categoryLabel": "QUESTIONNAIRE",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Alistair Kelloway (VP Commercial & Enterprise Bids)",
       "respondentOrg": "Varnwick Digital Systems Ltd",
       "attestationPin": {
@@ -176,7 +176,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r01-q",
             "contextLabel": "SAQ-2026 [GV-01] Question",
-            "text": "Does a current UKAS-accredited ISO/IEC 27001:2022 certificate cover the software engineering, build pipelines, and live cloud production operations of the proposed ClaimFlow SaaS platform?"
+            "text": "Does current UKAS-accredited ISO/IEC 27001:2022 certification cover ClaimFlow software engineering, build pipelines and live cloud operations?"
           },
           "answerPin": {
             "pinId": "d02-r01-a",
@@ -186,7 +186,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r01-c",
             "contextLabel": "SAQ-2026 [GV-01] Commentary",
-            "text": "Varnwick Digital Systems Ltd holds active UKAS-accredited ISO/IEC 27001:2022 certification issued by Blythegate Certification Ltd (Cert No. BLY-27001-2025-4419, valid through November 2028) providing end-to-end ISMS assurance for our ClaimFlow enterprise SaaS service."
+            "text": "Blythegate Certification Ltd issued our UKAS-accredited ISO/IEC 27001:2022 certificate BLY-27001-2025-4419, valid through November 2028. It covers information security management across the entire ClaimFlow service."
           }
         },
         {
@@ -196,7 +196,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r02-q",
             "contextLabel": "SAQ-2026 [GV-02] Question",
-            "text": "Is the supplier wholly UK-controlled, free of foreign corporate control covenants, and restricted strictly to UK-resident vetted staff for all privileged cloud administration?"
+            "text": "Is the company wholly UK-controlled and free of foreign control covenants? Is privileged cloud access restricted to vetted UK residents?"
           },
           "answerPin": {
             "pinId": "d02-r02-a",
@@ -206,7 +206,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r02-c",
             "contextLabel": "SAQ-2026 [GV-02] Commentary",
-            "text": "100% of issued ordinary voting shares are held by UK-domiciled founders. No non-UK entity exercises operational control or budget veto rights, and 100% of privileged production administrators are UK-resident employees cleared to BS7858."
+            "text": "UK-domiciled founders hold all ordinary voting shares. No overseas entity has operational control or a budget veto. All privileged production administrators are UK-resident employees vetted to BS 7858."
           }
         },
         {
@@ -256,7 +256,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r05-q",
             "contextLabel": "SAQ-2026 [DP-03] Question",
-            "text": "Are 100% of claim documents—including handwritten Special Category medical reports—processed and OCR-extracted exclusively within the UK without non-UK sub-processors?"
+            "text": "Are all claim documents, including handwritten special category medical reports, processed and read by OCR entirely in the UK, without overseas sub-processors?"
           },
           "answerPin": {
             "pinId": "d02-r05-a",
@@ -266,7 +266,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r05-c",
             "contextLabel": "SAQ-2026 [DP-03] Commentary",
-            "text": "All OCR text extraction and claim classification execute locally on ocr-triage-prod inside Tarnbrook uk-lon-1. Zero personal or medical data ever leaves the United Kingdom, and all sub-processors are declared on Schedule REG-07."
+            "text": "The ocr-triage-prod service in Tarnbrook uk-lon-1 extracts text and classifies claims. No personal or medical data leaves the UK. REG-07 lists all sub-processors."
           }
         },
         {
@@ -276,7 +276,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r06-q",
             "contextLabel": "SAQ-2026 [SD-04] Question",
-            "text": "Are all on-premise vw-bacs-syncd connector binaries cryptographically signed in isolated CI pipelines and signature-verified by client agents prior to installation?"
+            "text": "Are all vw-bacs-syncd binaries cryptographically signed in isolated build pipelines? Do client agents check the signature before installation?"
           },
           "answerPin": {
             "pinId": "d02-r06-a",
@@ -286,7 +286,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r06-c",
             "contextLabel": "SAQ-2026 [SD-04] Commentary",
-            "text": "Every release built on ci-runner-brs01 is signed using HSM-backed Cosign keys before promotion, and vw-bacs-syncd agents enforce mandatory signature verification before applying any auto-update."
+            "text": "Every release on ci-runner-brs01 is signed with HSM-backed Cosign keys before promotion. The connector verifies the signature before applying any automatic update."
           }
         },
         {
@@ -296,7 +296,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r07-q",
             "contextLabel": "SAQ-2026 [VM-05] Question",
-            "text": "Does automated scanning cover all internet-facing gateways and document-parsing workloads, including third-party libraries, and are they free of unresolved Critical or High vulnerabilities (CVSS >= 7.0) older than 14 days?"
+            "text": "Do automated scans cover every internet-facing gateway and document worker, including third-party libraries? Are all free of unresolved Critical or High issues (CVSS ≥ 7.0) older than 14 days?"
           },
           "answerPin": {
             "pinId": "d02-r07-a",
@@ -316,7 +316,7 @@ export const REAL_CASE: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-r08-q",
             "contextLabel": "SAQ-2026 [BC-06] Question",
-            "text": "Do you maintain an independent warm-standby UK recovery site proven via full failover testing within the past 6 months to meet a 2-hour RTO and 15-minute RPO?"
+            "text": "Do you have an independent UK warm standby? Has a full failover in the past six months met both recovery targets (2 hours for service, 15 minutes for data loss)?"
           },
           "answerPin": {
             "pinId": "d02-r08-a",
@@ -346,7 +346,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r09-c",
             "contextLabel": "SAQ-2026 [AC-07] Commentary",
-            "text": "Shared accounts are technically disabled across all interfaces. All support staff authenticate via named FIDO2 SSO identities and view redacted NINO/BACS tokens only, with bulk CSV export disabled."
+            "text": "Shared logins are disabled on every interface. Support agents sign in individually with FIDO2 keys and single sign-on. National Insurance numbers and Bacs details are masked. Bulk CSV export is disabled."
           }
         },
         {
@@ -366,7 +366,7 @@ export const REAL_CASE: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-r10-c",
             "contextLabel": "SAQ-2026 [LG-08] Commentary",
-            "text": "100% of bastion, IAM, database, and support-console events stream continuously via siem-forwarder-lon01 into immutable WORM-locked UK log storage retained for 365 days."
+            "text": "All bastion, identity, database and support console events stream via siem-forwarder-lon01 to UK storage. Records are locked against alteration (WORM) for 365 days."
           }
         }
       ]
@@ -469,8 +469,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "diagram",
       "id": "doc-04",
       "code": "ARCH-04",
-      "title": "ClaimFlow v4.8 Production & Standby Network Topology (Rev 3.1)",
-      "subtitle": "Tarnbrook Sovereign Cloud Logical Schematic",
+      "title": "ClaimFlow v4.8 network plan",
+      "subtitle": "Tarnbrook Cloud · Production and standby sites · Rev 3.1",
       "categoryLabel": "NETWORK DIAGRAM",
       "date": "14 Sep 2026",
       "author": "R. Pendlebury (Principal Platform Architect)",
@@ -793,10 +793,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "orgchart",
       "id": "doc-06",
       "code": "ORG-06",
-      "title": "Varnwick Digital Systems — Governance & Site Operating Structure",
+      "title": "Varnwick Digital Systems — organisation chart",
       "subtitle": "Headcount, Site Split & Reporting Lines (Q4 2026)",
       "categoryLabel": "ORG CHART",
-      "date": "01 Oct 2026",
+      "date": "1 Oct 2026",
       "author": "Imogen Hatherley (Company Secretary)",
       "entityHeaderPin": {
         "pinId": "d06-hdr",
@@ -990,8 +990,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "brief",
       "id": "doc-08",
       "code": "MEMO-08",
-      "title": "DPIA Legal Thresholds & Trustee Procurement Checklist",
-      "subtitle": "Wrenbrook Legal & Data Protection Counsel Advisory Note",
+      "title": "Trustee procurement checks",
+      "subtitle": "Legal advice on the data protection impact assessment (DPIA)",
       "categoryLabel": "LEGAL & DPIA NOTE",
       "date": "12 Oct 2026",
       "author": "Devika Ellershaw (DPO & Senior Legal Counsel)",
@@ -1019,7 +1019,7 @@ export const REAL_CASE: CaseDefinition = {
           "valuePin": {
             "pinId": "d08-m03",
             "contextLabel": "MEMO-08 · Commercial Admin Status",
-            "text": "Routine checks PASSED: Modern Slavery Act statement, £10m Cyber & PI insurance certificates (valid to Sep 2027), and ICO fee registration verified by Procurement"
+            "text": "Procurement verified the Modern Slavery Act statement, ICO fee registration and £10m cyber and professional indemnity cover (valid to September 2027)."
           }
         }
       ],
@@ -1027,17 +1027,17 @@ export const REAL_CASE: CaseDefinition = {
         {
           "pinId": "d08-p01",
           "contextLabel": "MEMO-08 · §1 Special Category & International Transfer Red Line",
-          "text": "Because ill-health early retirement claims contain GP and occupational physician diagnostic reports (UK GDPR Article 9 Special Category data), our Trustee Trust Deed strictly prohibits onboarding any processor that transmits unredacted claim files outside the UK without prior written Trustee Board approval, an executed UK International Data Transfer Agreement (IDTA), and a Transfer Risk Assessment."
+          "text": "An ill-health file includes reports from GPs and occupational physicians. These are special category data under Article 9 of the UK GDPR. Under our trust deed we cannot appoint a processor that sends unredacted files abroad without written Board approval, a signed UK International Data Transfer Agreement (IDTA) and a transfer risk assessment."
         },
         {
           "pinId": "d08-p02",
           "contextLabel": "MEMO-08 · §2 Foreign Compulsion & Step-In Governance",
-          "text": "Following this summer’s regulatory guidance on third-party concentration and FOCI exposure, please verify not merely ordinary share ownership on paper, but also any venture-debt debentures, investor step-in covenants, or offshore shared-service root accounts that could subject UK member records to non-UK administrative control."
+          "text": "Please check who can exercise control over member records from abroad. The ordinary share register will only take you so far. I also need you to check the terms of any secured borrowing, investors’ rights to step in and any administrator accounts held by overseas service teams."
         },
         {
           "pinId": "d08-p03",
           "contextLabel": "MEMO-08 · §3 Routine Commercial Boilerplate Note",
-          "text": "No action is required from GRC on Varnwick’s employers’ liability insurance, ICO fee renewal, or Modern Slavery Act statement; my paralegal verified those filings this morning. Varnwick has also signed our standard contract schedules without changes. They bind every supplier: any recovery test more than six months old is repeated before go-live, any component that a scanner cannot read is reviewed by hand each quarter, and certificates are extended to every site we rely on within twelve months. If a schedule is missed, we may walk away without a fee."
+          "text": "My paralegal checked employers’ liability cover, the ICO renewal and the slavery statement. Varnwick signed our standard schedules unamended. All suppliers must repeat recovery tests over six months old before go-live. Components the scanner cannot read get a quarterly manual review. Certification must cover every site we rely on within twelve months. A missed schedule lets us leave without a fee."
         }
       ]
     },
@@ -1045,15 +1045,15 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-09",
       "code": "REG-09",
-      "title": "Monthly Automated Vulnerability & Perimeter Scan Summary",
-      "subtitle": "Varnwick SecOps Executive Compliance Extract — September / October 2026",
+      "title": "September vulnerability scan",
+      "subtitle": "Security Operations · Monthly summary for clients",
       "categoryLabel": "VULNERABILITY SUMMARY",
-      "date": "02 Oct 2026",
+      "date": "2 Oct 2026",
       "author": "Brynley Ashworth (SecOps & Compliance Analyst)",
       "headerNotePin": {
         "pinId": "d09-hdr",
         "contextLabel": "REG-09 · Scanner Profile Header",
-        "text": "Engine: OpenVAS / Trivy Enterprise v0.56 · Profile: vw-prod-nvd-v4 (Run: 30 Sep 2026 23:00 UTC). Tuning Note: Internal suffixed build packages (*-vw) are suppressed from automated NVD CPE matching pending manual quarterly SBOM review."
+        "text": "OpenVAS / Trivy Enterprise v0.56 · 30 Sep 2026, 23:00 UTC · Profile vw-prod-nvd-v4. Automatic matching against the National Vulnerability Database excludes packages ending in -vw. These go to quarterly manual review."
       },
       "columns": [
         "ASSET / TARGET",
@@ -1219,7 +1219,7 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-10",
       "code": "REG-10",
-      "title": "Companies House Mortgage, Charge & Governance Filing Extract",
+      "title": "Companies House — charges and filings",
       "subtitle": "Registry Search — Varnwick Digital Systems Ltd (Company No. 19294038)",
       "categoryLabel": "CORPORATE REGISTRY",
       "date": "12 Oct 2026",
@@ -1367,8 +1367,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "log",
       "id": "doc-11",
       "code": "LOG-11",
-      "title": "London uk-lon-1 Outbound NAT & Ingress Gateway Telemetry (7-Day Extract)",
-      "subtitle": "Flow & Proxy Event Export from egress-nat-lon01 & bacs-sync-gw01",
+      "title": "London gateway traffic · 7-day extract",
+      "subtitle": "uk-lon-1 · Flow and proxy events from egress-nat-lon01 and bacs-sync-gw01",
       "categoryLabel": "NETWORK & API LOGS",
       "date": "12 Oct 2026",
       "author": "Exported by R. Pendlebury (Tarnbrook Flow Collector)",
@@ -1451,8 +1451,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "log",
       "id": "doc-12",
       "code": "LOG-12",
-      "title": "Bastion, Cloud IAM & Support Console Audit Log Extract",
-      "subtitle": "Privileged Session, KMS Quorum & Log Daemon Events (uk-lon-1)",
+      "title": "Bastion, cloud access and helpdesk logs",
+      "subtitle": "uk-lon-1 · Privileged sessions, key rotation and log forwarding",
       "categoryLabel": "IAM & AUDIT LOGS",
       "date": "12 Oct 2026",
       "author": "Exported by B. Ashworth (Central Audit Index)",
@@ -1546,8 +1546,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "notes",
       "id": "doc-13",
       "code": "NOTES-13",
-      "title": "Regional Failover Exercise Review (uk-lon-1 → uk-man-2)",
-      "subtitle": "Internal Bristol SRE Engineering Review — Exercise Date 26 March 2026",
+      "title": "London to Manchester recovery exercise",
+      "subtitle": "Bristol engineering review · 26 March 2026 · uk-lon-1 to uk-man-2",
       "categoryLabel": "DR POST-MORTEM",
       "date": "27 Mar 2026",
       "author": "Rohan Pendlebury (Principal Platform Architect)",
@@ -1616,8 +1616,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "policy",
       "id": "doc-14",
       "code": "POL-14",
-      "title": "ISMS Statement of Applicability (v3.1) & Scope Boundary Annex",
-      "subtitle": "Controlled Governance Annex Referenced by Certificate BLY-27001-2025-4419",
+      "title": "Statement of Applicability v3.1 and scope annex",
+      "subtitle": "ISO 27001 · Certificate BLY-27001-2025-4419",
       "categoryLabel": "SOA & ISMS SCOPE",
       "date": "24 Oct 2025",
       "author": "Imogen Hatherley (Head of Governance, Legal & CoSec)",
@@ -1687,7 +1687,7 @@ export const REAL_CASE: CaseDefinition = {
       "title": "RE: Handwriting Trial TR-412 — Bractonparse",
       "subtitle": "Exported Internal Thread (Bristol Engineering / Legal / Commercial)",
       "categoryLabel": "EMAIL THREAD",
-      "date": "02 Oct 2026",
+      "date": "2 Oct 2026",
       "author": "Elowen Stannard / Imogen Hatherley / Alistair Kelloway",
       "messages": [
         {
@@ -1695,12 +1695,12 @@ export const REAL_CASE: CaseDefinition = {
           "from": "Elowen Stannard <e.stannard@varnwick.example>",
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "cc": "Alistair Kelloway <a.kelloway@varnwick.example>",
-          "sentAt": "01 Oct 2026, 16:12 BST",
+          "sentAt": "1 Oct 2026, 16:12 BST",
           "subject": "Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m01-h",
             "contextLabel": "MAIL-15 · Msg 01 Header",
-            "text": "From Elowen Stannard to Imogen Hatherley, Cc Alistair Kelloway (01 Oct 2026 16:12 BST)"
+            "text": "From Elowen Stannard to Imogen Hatherley, Cc Alistair Kelloway (1 Oct 2026 16:12 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1725,12 +1725,12 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m15-02",
           "from": "Imogen Hatherley <i.hatherley@varnwick.example>",
           "to": "Elowen Stannard <e.stannard@varnwick.example>; Alistair Kelloway <a.kelloway@varnwick.example>",
-          "sentAt": "02 Oct 2026, 09:28 BST",
+          "sentAt": "2 Oct 2026, 09:28 BST",
           "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m02-h",
             "contextLabel": "MAIL-15 · Msg 02 Header",
-            "text": "From Imogen Hatherley to Elowen Stannard & Alistair Kelloway (02 Oct 2026 09:28 BST)"
+            "text": "From Imogen Hatherley to Elowen Stannard & Alistair Kelloway (2 Oct 2026 09:28 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1745,12 +1745,12 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m15-03",
           "from": "Alistair Kelloway <a.kelloway@varnwick.example>",
           "to": "Imogen Hatherley <i.hatherley@varnwick.example>; Elowen Stannard <e.stannard@varnwick.example>",
-          "sentAt": "02 Oct 2026, 10:05 BST",
+          "sentAt": "2 Oct 2026, 10:05 BST",
           "subject": "RE: Handwriting Trial TR-412 — Bractonparse",
           "headerPin": {
             "pinId": "d15-m03-h",
             "contextLabel": "MAIL-15 · Msg 03 Header",
-            "text": "From Alistair Kelloway to Imogen Hatherley & Elowen Stannard (02 Oct 2026 10:05 BST)"
+            "text": "From Alistair Kelloway to Imogen Hatherley & Elowen Stannard (2 Oct 2026 10:05 BST)"
           },
           "bodyParagraphs": [
             {
@@ -1900,10 +1900,10 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-18",
       "code": "REG-18",
-      "title": "ClaimFlow v4.8 Software Bill of Materials (SBOM) & Provenance Register",
-      "subtitle": "CycloneDX Component & Release Integrity Inventory — October 2026",
+      "title": "ClaimFlow v4.8 software bill of materials (SBOM)",
+      "subtitle": "CycloneDX · Component origins and release checks · October 2026",
       "categoryLabel": "SBOM & PROVENANCE",
-      "date": "06 Oct 2026",
+      "date": "6 Oct 2026",
       "author": "Elowen Stannard (Release Engineering)",
       "headerNotePin": {
         "pinId": "d18-hdr",
@@ -1912,7 +1912,7 @@ export const REAL_CASE: CaseDefinition = {
       },
       "columns": [
         "COMP ID",
-        "ARTIFACT / LIBRARY",
+        "ARTEFACT / LIBRARY",
         "DEPLOYED IN",
         "VERSION & LINEAGE",
         "PROVENANCE & CVE STATUS"
@@ -2104,38 +2104,38 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "email",
       "id": "doc-19",
       "code": "MAIL-19",
-      "title": "Cragmoor CREST Penetration Test Closeout & Internal CVE Triage",
-      "subtitle": "External Tester Sign-Off & SecOps Follow-Up Thread",
+      "title": "Cragmoor test report and follow-up",
+      "subtitle": "External gateway and tenant isolation tests · October 2026",
       "categoryLabel": "EMAIL THREAD",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Darius Oakhurst (Cragmoor) / Brynley Ashworth (Varnwick)",
       "messages": [
         {
           "messageId": "m19-01",
           "from": "Darius Oakhurst <d.oakhurst@cragmoor-sec.example>",
           "to": "Brynley Ashworth <b.ashworth@varnwick.example>; Rohan Pendlebury <r.pendlebury@varnwick.example>",
-          "sentAt": "09 Oct 2026, 11:20 BST",
-          "subject": "Closeout Summary — Varnwick External Ingress & Tenant RLS Test (ROE-CRG-2026-108)",
+          "sentAt": "9 Oct 2026, 11:20 BST",
+          "subject": "Gateway and tenant tests · ROE-CRG-2026-108",
           "headerPin": {
             "pinId": "d19-m01-h",
             "contextLabel": "MAIL-19 · Msg 01 Header",
-            "text": "From Darius Oakhurst (Cragmoor Security Testing Ltd) to B. Ashworth & R. Pendlebury (09 Oct 2026 11:20)"
+            "text": "From Darius Oakhurst (Cragmoor Security Testing Ltd) to B. Ashworth & R. Pendlebury (9 Oct 2026 11:20)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-m01-p01",
               "contextLabel": "MAIL-19 · Msg 01 ¶01",
-              "text": "Hi Brynley, Rohan — confirming completion of our two-day black-box ingress assessment from our dedicated Cheltenham scanner rig (203.0.113.44). All 340 malformed, expired, and replayed mTLS client-certificate attempts against bacs-sync-gw01 (198.51.100.18) were cleanly rejected at TLS handshake."
+              "text": "Hi Brynley and Rohan, we’ve finished the two days of black-box testing from Cheltenham (203.0.113.44). The Bacs gateway bacs-sync-gw01 (198.51.100.18) rejected all 340 attempts with malformed, expired or replayed client certificates at the TLS handshake."
             },
             {
               "pinId": "d19-m01-p02",
               "contextLabel": "MAIL-19 · Msg 01 ¶02",
-              "text": "Across our two seeded test pension tenants on claimflow-api-prod, all 140 horizontal privilege-escalation, JWT tampering, and SQL Row-Level Security bypass checks passed with zero cross-tenant bleed."
+              "text": "On claimflow-api-prod we ran 140 checks across the two test pension schemes. We tried switching users’ privileges, altering tokens (JWTs) and bypassing SQL row-level security. Neither scheme could read the other’s records."
             },
             {
               "pinId": "d19-m01-p03",
               "contextLabel": "MAIL-19 · Msg 01 ¶03",
-              "text": "Finally, we verified legacy hostname portal-v3-retired.varnwick.example returns NXDOMAIN across public resolvers with no reachable IP listener behind the expired May 2026 CT-log certificate. Scope note: per ROE-CRG-2026-108, white-box dependency review and parser fuzzing of back-end document workers were excluded from this two-day engagement."
+              "text": "Public DNS returns NXDOMAIN for portal-v3-retired.varnwick.example. We found no live endpoint for the certificate that expired in May. Under ROE-CRG-2026-108 the two days excluded white-box dependency review and parser fuzzing on the document workers."
             }
           ],
           "signature": "Darius Oakhurst · Principal CREST Consultant · Cragmoor Security Testing Ltd"
@@ -2144,23 +2144,23 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m19-02",
           "from": "Brynley Ashworth <b.ashworth@varnwick.example>",
           "to": "Elowen Stannard <e.stannard@varnwick.example>; Rohan Pendlebury <r.pendlebury@varnwick.example>",
-          "sentAt": "09 Oct 2026, 12:04 BST",
-          "subject": "FW: Closeout Summary — Varnwick External Ingress & Tenant RLS Test (ROE-CRG-2026-108)",
+          "sentAt": "9 Oct 2026, 12:04 BST",
+          "subject": "FW: Gateway and tenant tests · ROE-CRG-2026-108",
           "headerPin": {
             "pinId": "d19-m02-h",
             "contextLabel": "MAIL-19 · Msg 02 Header",
-            "text": "From Brynley Ashworth to Elowen Stannard & Rohan Pendlebury (09 Oct 2026 12:04)"
+            "text": "From Brynley Ashworth to Elowen Stannard & Rohan Pendlebury (9 Oct 2026 12:04)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-m02-p01",
               "contextLabel": "MAIL-19 · Msg 02 ¶01",
-              "text": "Good news on the mTLS edge and RLS checks—we can close off the 203.0.113.44 gateway alerts from Thursday’s test run. Note Darius’s final line on scoping, though."
+              "text": "Elowen, Rohan, I’ll close Thursday’s alerts for 203.0.113.44. The gateway and tenant checks passed."
             },
             {
               "pinId": "d19-m02-p02",
               "contextLabel": "MAIL-19 · Msg 02 ¶02",
-              "text": "With PDF parser fuzzing and white-box dependency review kept outside Cragmoor’s two-day scope, nobody outside has looked at our own C++ PDF library inside ocr-triage-prod (ticket SEC-419). We fixed the June flaw in it by hand. Our standard monthly scan profile skips internal branches, so I’ve put the next hand review of all three in the diary for 28 October."
+              "text": "I’m leaving SEC-419 in the diary for 28 October. Cragmoor haven’t examined the C++ PDF library in ocr-triage-prod. We put the June fix in ourselves. The monthly scan skips our own branches, so all three are due for a manual review."
             }
           ],
           "signature": "Brynley Ashworth · Security Operations & Compliance Analyst"
@@ -2171,8 +2171,8 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "register",
       "id": "doc-20",
       "code": "REG-20",
-      "title": "Q3 2026 Internal IAM Entitlement & SIEM Log Health Inventory",
-      "subtitle": "Varnwick SecOps Quarterly Operations Reconciliation",
+      "title": "Access rights and audit logs · Q3 2026",
+      "subtitle": "Security Operations · Quarterly reconciliation",
       "categoryLabel": "IAM & SIEM AUDIT",
       "date": "29 Sep 2026",
       "author": "Brynley Ashworth (SecOps & Compliance Analyst)",
@@ -2315,33 +2315,33 @@ export const REAL_CASE: CaseDefinition = {
       "kind": "email",
       "id": "doc-21",
       "code": "MAIL-21",
-      "title": "RE: Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
-      "subtitle": "Wrenbrook PMO & Varnwick Implementation Coordination Thread",
+      "title": "Leeds test run and steering group visit",
+      "subtitle": "Wrenbrook and Varnwick · Implementation correspondence",
       "categoryLabel": "EMAIL THREAD",
-      "date": "09 Oct 2026",
+      "date": "9 Oct 2026",
       "author": "Yasmin Darvill / Crispin Hathersage",
       "messages": [
         {
           "messageId": "m21-01",
           "from": "Yasmin Darvill <y.darvill@varnwick.example>",
           "to": "Crispin Hathersage <c.hathersage@wrenbrook-pensions.example>",
-          "sentAt": "09 Oct 2026, 08:45 BST",
-          "subject": "Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
+          "sentAt": "9 Oct 2026, 08:45 BST",
+          "subject": "Leeds next week · overnight run",
           "headerPin": {
             "pinId": "d21-m01-h",
             "contextLabel": "MAIL-21 · Msg 01 Header",
-            "text": "From Yasmin Darvill (Varnwick Implementation Lead) to Crispin Hathersage (09 Oct 2026 08:45)"
+            "text": "From Yasmin Darvill (Varnwick Implementation Lead) to Crispin Hathersage (9 Oct 2026 08:45)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d21-m01-p01",
               "contextLabel": "MAIL-21 · Msg 01 ¶01",
-              "text": "Morning Crispin — quick operational check before next week’s steering meeting in Leeds. Please let reception know I’m gluten-free for the sandwich platter, and remind me if visitor parking at Aire Quay still needs a registration plate 24 hours ahead (mine is BD24 VNW)."
+              "text": "Morning Crispin, does Aire Quay still need a day’s notice for the car park? BD24 VNW if so. Could you put me down for gluten-free sandwiches at the steering group?"
             },
             {
               "pinId": "d21-m01-p02",
               "contextLabel": "MAIL-21 · Msg 01 ¶02",
-              "text": "On the technical side: your Leeds UAT test runner (192.0.2.88) completed its scheduled 02:14 UTC throughput pull of BATCH_BACS_DUMP_50K.csv (all 50,000 Faker-generated synthetic records with dummy ZZ9999 NI prefixes) from the isolated uat-sandbox tenant in 11.4 seconds, with zero schema errors."
+              "text": "Your Leeds test server (192.0.2.88) collected BATCH_BACS_DUMP_50K.csv from uat-sandbox at 02:14 UTC. All 50,000 rows in 11.4 seconds. No schema errors. Same Faker data as last night, NI numbers starting ZZ9999."
             }
           ],
           "signature": "Yasmin Darvill · Customer Implementation & Support Lead · Birmingham HQ"
@@ -2350,18 +2350,18 @@ export const REAL_CASE: CaseDefinition = {
           "messageId": "m21-02",
           "from": "Crispin Hathersage <c.hathersage@wrenbrook-pensions.example>",
           "to": "Yasmin Darvill <y.darvill@varnwick.example>",
-          "sentAt": "09 Oct 2026, 09:12 BST",
-          "subject": "RE: Wrenbrook UAT Nightly Synthetic Batch & Steering Group Catering",
+          "sentAt": "9 Oct 2026, 09:12 BST",
+          "subject": "RE: Leeds next week · overnight run",
           "headerPin": {
             "pinId": "d21-m02-h",
             "contextLabel": "MAIL-21 · Msg 02 Header",
-            "text": "From Crispin Hathersage to Yasmin Darvill (09 Oct 2026 09:12)"
+            "text": "From Crispin Hathersage to Yasmin Darvill (9 Oct 2026 09:12)"
           },
           "bodyParagraphs": [
             {
               "pinId": "d21-m02-p01",
               "contextLabel": "MAIL-21 · Msg 02 ¶01",
-              "text": "Brilliant news on the 50k synthetic nightly job—our ledger integration team confirmed 192.0.2.88 ingested the dummy ZZ9999 file cleanly into our isolated UAT staging harness. Bay 14 is booked for your car and gluten-free lunch is sorted. Now we just need Operational Risk sign-off by Friday afternoon so we can start real migration prep for 23 November!"
+              "text": "Ledger team have checked the other end. The ZZ9999 file landed cleanly in test on 192.0.2.88. If Risk signs off next Friday we can start getting the real files ready for 23 November. You’re in bay 14. Reception will put your name on the gluten-free lunch."
             }
           ],
           "signature": "Crispin Hathersage · Pension Operations Transformation Director · Wrenbrook"
@@ -2892,97 +2892,97 @@ export const REAL_CASE: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-10",
-      "title": "Companies House Charges & Governance Extract (Co. 19294038)",
+      "title": "Companies House filings (19294038)",
       "providerName": "Wrenbrook Legal Registry Desk",
-      "description": "Full mortgage, debenture charge, confirmation statement, and covenant filings for Varnwick Digital Systems Ltd.",
+      "description": "Charges, loan covenants and confirmation statements for Varnwick Digital Systems Ltd.",
       "slotCost": 1
     },
     {
       "id": "req-02",
       "documentId": "doc-11",
-      "title": "7-Day uk-lon-1 Outbound NAT & Ingress Gateway Telemetry",
+      "title": "London gateway traffic · 7 days",
       "providerName": "Varnwick Platform Ops",
-      "description": "NetFlow and HTTPS proxy logs for bacs-sync-gw01 (198.51.100.18) and egress-nat-lon01 (198.51.100.29).",
+      "description": "Flow and proxy logs for bacs-sync-gw01 (198.51.100.18) and egress-nat-lon01 (198.51.100.29).",
       "slotCost": 2
     },
     {
       "id": "req-03",
       "documentId": "doc-12",
-      "title": "Bastion, Cloud IAM & Support Console Audit Log Extract",
+      "title": "Bastion, cloud access and helpdesk logs",
       "providerName": "Varnwick SecOps",
-      "description": "Raw authentication, role, HSM rotation, and data-export events from uk-lon-1 production.",
+      "description": "Logins, roles, key rotations and data exports in the London production region (uk-lon-1).",
       "slotCost": 2
     },
     {
       "id": "req-04",
       "documentId": "doc-13",
-      "title": "Manchester (uk-man-2) DR Failover Exercise Review",
+      "title": "Manchester recovery exercise",
       "providerName": "Varnwick Platform Ops",
-      "description": "Engineering review minutes and timings from the latest London-to-Manchester regional failover test.",
+      "description": "Minutes and timings from the latest test of switching the service from London to Manchester (uk-man-2).",
       "slotCost": 1
     },
     {
       "id": "req-05",
       "documentId": "doc-14",
-      "title": "ISO 27001 Statement of Applicability (v3.1) & Scope Boundary Annex",
+      "title": "ISO 27001 scope and Statement of Applicability",
       "providerName": "Varnwick Governance & Legal",
-      "description": "Controlled SoA v3.1 document defining physical sites, cloud boundaries, and exclusions behind Cert BLY-27001-2025-4419.",
+      "description": "Sites, cloud services and exclusions in v3.1 of the annex to certificate BLY-27001-2025-4419.",
       "slotCost": 1
     },
     {
       "id": "req-06",
       "documentId": "doc-15",
-      "title": "Internal Legal & Engineering Correspondence on OCR Triage",
+      "title": "Handwriting recognition correspondence",
       "providerName": "Varnwick Acting DPO Disclosure",
-      "description": "Pre-bid correspondence regarding handwritten medical scan extraction accuracy, third-party APIs, and UK GDPR transfer terms.",
+      "description": "Legal and Engineering discuss reading medical scans, external services and terms for transferring data abroad.",
       "slotCost": 2
     },
     {
       "id": "req-07",
       "documentId": "doc-16",
-      "title": "September Infrastructure, Budget & Board Observer Minutes",
+      "title": "September committee minutes",
       "providerName": "Varnwick Company Secretary",
-      "description": "Governance committee minutes covering FY2026 cloud infrastructure spending, the exercise calendar and questions from the investor observer.",
+      "description": "Cloud spending, the exercise calendar and questions from the investor observer.",
       "slotCost": 2
     },
     {
       "id": "req-08",
       "documentId": "doc-17",
-      "title": "Bristol CI/CD Runner & vw-bacs-syncd Release Pipeline Logs",
+      "title": "Bristol release log for vw-bacs-syncd",
       "providerName": "Varnwick Release Engineering",
-      "description": "Buildkite and artifact promotion logs from ci-runner-brs01 (172.24.8.15) for recent vw-bacs-syncd production versions.",
+      "description": "Buildkite jobs and releases from ci-runner-brs01 (172.24.8.15).",
       "slotCost": 1
     },
     {
       "id": "req-09",
       "documentId": "doc-18",
-      "title": "ClaimFlow v4.8 CycloneDX SBOM & Binary Provenance Register",
+      "title": "ClaimFlow v4.8 software bill of materials",
       "providerName": "Varnwick Release Engineering",
-      "description": "Full component lineage, fork versions, CVE patch status, and signature verification table for ClaimFlow and vw-bacs-syncd.",
+      "description": "Component origins, local versions, patches and signature checks for ClaimFlow and vw-bacs-syncd (CycloneDX).",
       "slotCost": 2
     },
     {
       "id": "req-10",
       "documentId": "doc-19",
-      "title": "Cragmoor CREST Pen-Test Closeout & SecOps Triage Thread",
+      "title": "Cragmoor test report and follow-up",
       "providerName": "Varnwick SecOps",
-      "description": "Independent tester sign-off memo (ROE-CRG-2026-108) and internal SecOps follow-up on out-of-scope components.",
+      "description": "The testers’ sign-off (ROE-CRG-2026-108) and internal correspondence on the limits of the work.",
       "slotCost": 2
     },
     {
       "id": "req-11",
       "documentId": "doc-20",
-      "title": "Q3 2026 Internal IAM Entitlement & SIEM Health Audit Tracker",
+      "title": "Quarterly access and logging review",
       "providerName": "Varnwick SecOps",
-      "description": "Quarterly internal operations inventory covering production accounts, masking flags, and log forwarding status.",
+      "description": "Production accounts, masking settings and log forwarding in Q3 2026.",
       "slotCost": 1
     },
     {
       "id": "req-12",
       "documentId": "doc-21",
-      "title": "Wrenbrook PMO UAT Sandbox Seeding & Steering Logistics Thread",
+      "title": "Leeds test runs and steering group visit",
       "providerName": "Wrenbrook Programme PMO",
-      "description": "Implementation emails covering Leeds UAT nightly batch runs (192.0.2.88) and steering committee arrangements.",
+      "description": "Arrangements for the visit and the nightly acceptance tests at 192.0.2.88.",
       "slotCost": 1
     },
     {
@@ -3023,20 +3023,20 @@ export const REAL_CASE: CaseDefinition = {
       "look": { "skin": 1, "hair": "side", "tone": "grey", "top": "suit", "colour": "navy", "lines": true },
       "slotCost": 1,
       "bio": "Signed SAQ-2026 on Varnwick’s behalf. Leads commercial growth and enterprise pension bids from St Paul’s Square.",
-      "openingLine": "Delighted to get you anything you need before Friday’s committee. We built ClaimFlow around UK pension trustees—fire away.",
-      "defaultPinReaction": "That reflects our standard enterprise operating model. Happy to add clarifying wording in the contract schedules if Legal wants belt and braces.",
+      "openingLine": "I’ve kept Friday afternoon clear for your committee. If you need anything in writing before then, it can go out over my signature.",
+      "defaultPinReaction": "I’d have to take that away. If it’s a matter of wording I can get Legal to look at the schedule.",
       "questions": [
         {
           "id": "p01-q01",
-          "prompt": "Did Bristol engineering and Legal sign off every YES answer in SAQ-2026 before you attested it?",
+          "prompt": "Did Bristol and Legal check every answer before you signed SAQ-2026?",
           "response": "We run from an approved bid-response library so sales doesn’t bottleneck engineering every week. I had two answers read over by Bristol and ticked the rest from the library. If a date or a detail has moved on since, tell me and I will correct it in writing.",
           "responsePinId": "p01-q01-pin",
           "responseContextLabel": "INT · Alistair Kelloway on SAQ-2026 Sign-Off"
         },
         {
           "id": "p01-q02",
-          "prompt": "Does Certificate BLY-27001-2025-4419 actually audit the Bristol software team or the live ClaimFlow cloud?",
-          "response": "Blythegate certified Varnwick Digital Systems Ltd as a UK legal entity out of our Birmingham headquarters. Extending site sampling down to Bristol is purely a routine surveillance formality.",
+          "prompt": "Did Blythegate audit the Bristol team and the live service for BLY-27001-2025-4419?",
+          "response": "It’s Varnwick Digital Systems Ltd on the certificate. That’s the company you’d be contracting with. They came to us here in Birmingham. Taking in Bristol on a later visit is a formality.",
           "responsePinId": "p01-q02-pin",
           "responseContextLabel": "INT · Alistair Kelloway on ISO 27001 Scope"
         },
@@ -3089,7 +3089,7 @@ export const REAL_CASE: CaseDefinition = {
             "d14-rn01",
             "d14-s01-c01"
           ],
-          "reaction": "Every growing SaaS vendor certifies HQ governance first and rolls R&D hubs into later cycles. Our Bristol engineers still follow the same company policies.",
+          "reaction": "We started with head office. That gets you through the first round of tenders while the other sites wait their turn. Bristol works to exactly the same policies.",
           "reactionPinId": "p01-r02-pin",
           "reactionContextLabel": "INT · Alistair Kelloway shown ISO Scope",
           "early": {
@@ -3122,14 +3122,14 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Birmingham HQ, UK",
       "look": { "skin": 1, "hair": "bob", "tone": "auburn", "top": "blazer", "colour": "black", "specs": "square", "extra": "pearls" },
       "slotCost": 2,
-      "bio": "Solicitor serving simultaneously as Company Secretary, Head of Legal, and acting DPO since March 2026.",
-      "openingLine": "I’ll answer strictly from our executed filings and statutory registers—I have no interest in stretching representations that could come back on me personally as DPO.",
+      "bio": "Company Secretary and Head of Legal. Has also covered the data protection officer’s post since March 2026.",
+      "openingLine": "I keep the signed copies in here. The drafts live in a different cupboard. It saves quite a lot of correspondence.",
       "defaultPinReaction": "I have nothing to add on that item. The document will have to speak for itself.",
       "questions": [
         {
           "id": "p02-q01",
-          "prompt": "What exact activities and locations are covered by your ISO/IEC 27001:2022 certificate?",
-          "response": "Strictly corporate IT, HR, finance, and first-line telephone call-logging here at St Paul’s Square in Birmingham. Both the Bristol engineering hub and Tarnbrook live cloud tenants were explicitly excluded in Statement of Applicability v3.1 so we could obtain an initial certificate in time for winter tenders.",
+          "prompt": "What does your ISO 27001 certificate cover?",
+          "response": "Corporate IT, HR, finance and first-line call logging here at St Paul’s Square. We excluded the Bristol engineers and the live Tarnbrook service in version 3.1 of the Statement of Applicability. That gave us time to get the certificate for the winter tenders.",
           "responsePinId": "p02-q01-pin",
           "responseContextLabel": "INT · Imogen Hatherley on ISO 27001 Scope Boundary"
         },
@@ -3160,7 +3160,7 @@ export const REAL_CASE: CaseDefinition = {
             "d14-s02-c02",
             "d14-s01-c01"
           ],
-          "reaction": "Alistair did not show me SAQ-2026 [GV-01] before signing. Claiming BLY-27001-2025-4419 covers ClaimFlow software engineering or cloud hosting directly contradicts Section 2 of our own Statement of Applicability.",
+          "reaction": "I didn’t see GV-01 before Mr Kelloway signed it. Put it alongside section 2 of our Statement of Applicability. We expressly excluded both the engineers and the hosting he says are covered.",
           "reactionPinId": "p02-r01-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown ISO 27001 SAQ / Cert Pin"
         },
@@ -3181,7 +3181,7 @@ export const REAL_CASE: CaseDefinition = {
             "d15-m02-p01",
             "d02-r05-a"
           ],
-          "reaction": "I know those entries. The scope field says synthetic, and I checked the file myself. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
+          "reaction": "I checked the trial file myself. We marked the scope as synthetic. If a real medical report had gone to Virginia, you would have heard it from me and so would the ICO.",
           "reactionPinId": "p02-r03-pin",
           "reactionContextLabel": "INT · Imogen Hatherley shown Bractonparse Transfer Pin"
         }
@@ -3195,28 +3195,28 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Bristol Hub, UK",
       "look": { "skin": 4, "hair": "short", "tone": "black", "top": "jumper", "colour": "green", "specs": "round" },
       "slotCost": 2,
-      "bio": "Designed Varnwick’s Tarnbrook Cloud topology, HSM key hierarchy, and DR runbooks out of Bristol.",
-      "openingLine": "I’ve got half an hour before a kernel maintenance window. Ask me about the actual plumbing—I don’t do sales gloss.",
-      "defaultPinReaction": "I’ve nothing to add on that one. Ask me about the plumbing and I’ll give you a straight answer.",
+      "bio": "Designed the Tarnbrook network, its key stores and the procedures for recovering ClaimFlow in Manchester.",
+      "openingLine": "I’ve got half an hour before we patch the kernel. Have you got the network drawing handy? I can take you round it from here.",
+      "defaultPinReaction": "That’s outside my bit of the system. I’d be guessing.",
       "questions": [
         {
           "id": "p03-q01",
-          "prompt": "Can Manchester (uk-man-2) genuinely recover ClaimFlow within 2 hours if London (uk-lon-1) goes offline?",
+          "prompt": "If London goes down, can Manchester take over within two hours?",
           "response": "Yes. When we did it for real we were back in one hour 46. Manchester has its own warm nodes, and its own HSM partition, so it can open the keys without London. It was a cold morning and I had promised everyone bacon rolls. I’m itching to do it again, but Tarnbrook has the floor up in Manchester until November.",
           "responsePinId": "p03-q01-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on Manchester DR & HSM Quorum"
         },
         {
           "id": "p03-q02",
-          "prompt": "Who holds administrative privileges on adm-bastion-lon01 and the uk-lon-1 production cluster outside your Bristol team?",
+          "prompt": "Who outside Bristol can administer adm-bastion-lon01 or the London production cluster?",
           "response": "Nobody. Eleven of us in Bristol, each with a hardware key. The lender’s man can open the board papers folder, and that box can’t even see the production network.",
           "responsePinId": "p03-q02-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on Ostervik Access"
         },
         {
           "id": "p03-q03",
-          "prompt": "How are tenant encryption keys managed inside your primary London uk-lon-1 vault?",
-          "response": "That part I’m genuinely proud of. Primary storage uses dedicated per-tenant AES-256-GCM envelope keys anchored in a FIPS 140-3 Level 3 HSM cluster in Docklands (hsm-kms-lon01), rotating every 90 days under 2-of-3 UK custodian quorum.",
+          "prompt": "How do you look after each scheme’s keys in London?",
+          "response": "A separate set of envelope keys per scheme. AES-256-GCM, with the root in our Docklands hardware security modules, hsm-kms-lon01. They’re rated FIPS 140-3 Level 3. Every ninety days we rotate the wrapping keys. There are three UK custodians and it takes two of them to do it.",
           "responsePinId": "p03-q03-pin",
           "responseContextLabel": "INT · Rohan Pendlebury on London FIPS 140-3 HSM"
         }
@@ -3256,13 +3256,13 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Bristol Hub, UK",
       "look": { "skin": 1, "hair": "plait", "tone": "auburn", "top": "jumper", "colour": "mustard" },
       "slotCost": 2,
-      "bio": "Maintains the Bristol CI/CD build enclave, SBOM manifests, OCR worker pipeline, and vw-bacs-syncd client binary.",
-      "openingLine": "Hi. If you’re asking about build pipelines, binaries, or OCR workers, I keep exact logs so nobody can rewrite history later.",
+      "bio": "Looks after the Bristol build system, component lists, document reader and the vw-bacs-syncd connector.",
+      "openingLine": "If it’s a release you’re after, give me the version number. I can tell you who built it and who was there when it went out.",
       "defaultPinReaction": "I’ve nothing to add on that one. If it was built or released here, it will be in my logs.",
       "questions": [
         {
           "id": "p04-q01",
-          "prompt": "Are live vw-bacs-syncd connector updates currently signed with Cosign and verified by client daemons?",
+          "prompt": "Do you sign each vw-bacs-syncd update with Cosign? What does the client check?",
           "response": "Yes, all of them. The signing certificate was due to run out on 23 August, so I renewed it the same night. The client refuses anything unsigned. I test that with a bad file before every release, because it is the only fun part.",
           "responsePinId": "p04-q01-pin",
           "responseContextLabel": "INT · Elowen Stannard on BACS Connector Signing"
@@ -3310,7 +3310,7 @@ export const REAL_CASE: CaseDefinition = {
             "d11-e06",
             "d02-r05-a"
           ],
-          "reaction": "That’s the trial set. Look at the scope: ocr-lab-synthetic. The one on the 11th is a job that I forgot to switch off. The firewall had already shut, so it sent nothing.",
+          "reaction": "I ran the trial under ocr-lab-synthetic. I forgot to switch off a job and it ran again on the 11th. The firewall had already shut, so it sent nothing.",
           "reactionPinId": "p04-r02-pin",
           "reactionContextLabel": "INT · Elowen Stannard shown OCR Egress / Bractonparse Pin"
         },
@@ -3338,21 +3338,21 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Leeds HQ, UK",
       "look": { "skin": 2, "hair": "fringe", "tone": "grey", "top": "blazer", "colour": "violet", "face": "long", "lines": true },
       "slotCost": 1,
-      "bio": "Internal executive sponsor at Wrenbrook pushing to replace manual bereavement and ill-health paper queues before November.",
-      "openingLine": "Thanks for squeezing me in—The Pensions Regulator is breathing down my neck on our 19-day bereavement turnaround, so tell me straight where we stand.",
-      "defaultPinReaction": "From an operational workflow perspective that matches what Varnwick pitched us, though cyber diligence is obviously your call.",
+      "bio": "Chose Varnwick in the commercial tender. Responsible for the claims backlog and the November changeover.",
+      "openingLine": "I get the age of the oldest claim on my desk every morning. The regulator will want the average in November. Nineteen days. I’d like to be able to tell them when that’s going to change.",
+      "defaultPinReaction": "I recognise that from the bid. I can tell you what it would mean for Payments, if that helps.",
       "questions": [
         {
           "id": "p05-q01",
-          "prompt": "If we uncover serious control gaps, how much time exists between Friday’s decision and live member data transfer?",
+          "prompt": "How long after Friday would we have before the first live records move?",
           "response": "Contract signature is slated for Friday 16 October, and live migration for 23 November. If it is safe, I need a yes. A yes with conditions has to go to the full Board on 10 December, and then we have lost the slot and it is March. Our Trustees won’t sign over something that can’t be fixed, and they would be right.",
           "responsePinId": "p05-q01-pin",
           "responseContextLabel": "INT · Crispin Hathersage on Migration Timeline & Appetite"
         },
         {
           "id": "p05-q02",
-          "prompt": "Do you recognise the 02:14 UTC bulk downloads of 50,000 BACS rows to IP 192.0.2.88?",
-          "response": "Oh, completely—192.0.2.88 is our own Leeds UAT integration server! My ledger team runs an automated 02:14 UTC nightly stress-pull of 50,000 synthetic Faker records (all dummy ZZ9999 NI numbers) from Varnwick’s isolated UAT sandbox. Not a single real member record is in there.",
+          "prompt": "Do you recognise the 50,000 Bacs records going to 192.0.2.88 at 02:14 UTC?",
+          "response": "That’s Leeds. The ledger team pull a night’s worth from Varnwick’s test system at 02:14 UTC. Fifty thousand rows made up with Faker. Look at the National Insurance numbers. They all start ZZ9999. There isn’t a member in that file.",
           "responsePinId": "p05-q02-pin",
           "responseContextLabel": "INT · Crispin Hathersage on 192.0.2.88 Synthetic UAT Job"
         }
@@ -3366,7 +3366,7 @@ export const REAL_CASE: CaseDefinition = {
             "d21-m01-p02",
             "d21-m02-p01"
           ],
-          "reaction": "Yes, that’s 100% our Leeds UAT harness on 192.0.2.88 pulling the dummy ZZ9999 test seed—false alarm, nothing live has left Wrenbrook.",
+          "reaction": "That’s our test server, 192.0.2.88. The test numbers all start ZZ9999. We haven’t sent them any live records.",
           "reactionPinId": "p05-r01-pin",
           "reactionContextLabel": "INT · Crispin Hathersage shown 192.0.2.88 Bulk Pull Log"
         }
@@ -3380,9 +3380,9 @@ export const REAL_CASE: CaseDefinition = {
       "location": "Birmingham HQ, UK",
       "look": { "skin": 2, "hair": "crop", "tone": "brown", "top": "polo", "colour": "black", "extra": "lanyard", "face": "round" },
       "slotCost": 2,
-      "bio": "Runs Varnwick’s vulnerability scanner, internal IAM compliance tracker, and external pen-test coordination.",
-      "openingLine": "Look, I’ve only been here seven months, and I write everything down in REG-20 so nobody can say SecOps hid anything.",
-      "defaultPinReaction": "That log line or scan record is genuine—pulled straight from our tooling without edits.",
+      "bio": "Runs the vulnerability scans, keeps the access register and books the independent security tests.",
+      "openingLine": "I started seven months ago. I’ve kept the dates in REG-20 ever since. People tend to remember the day they asked for something to be done.",
+      "defaultPinReaction": "I’ve nothing against that in my notes. I’d have to go back to the team who supplied it.",
       "questions": [
         {
           "id": "p06-q01",
@@ -3393,7 +3393,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "id": "p06-q02",
-          "prompt": "Does your \"0 Critical / 0 High\" scan table in REG-09 cover custom-forked packages inside ocr-triage-prod?",
+          "prompt": "Does the zero in REG-09 include the libraries you’ve changed in ocr-triage-prod?",
           "response": "No, and I put that in the header because I didn’t want anybody to think so. The profile leaves out anything ending in -vw. That’s three packages, and one of them reads every PDF. We check those by hand each quarter. The fix for this year’s flaw is in, and I tried the bad file myself.",
           "responsePinId": "p06-q02-pin",
           "responseContextLabel": "INT · Brynley Ashworth on the Scan Filter"
@@ -3401,7 +3401,7 @@ export const REAL_CASE: CaseDefinition = {
         {
           "id": "p06-q03",
           "prompt": "What caused the 340 rejected mTLS connection attempts from 203.0.113.44 on 8 October?",
-          "response": "That was Cragmoor Security Testing’s Cheltenham rig running our scheduled CREST ingress assessment under ROE-CRG-2026-108. bacs-sync-gw01 blocked every forged and replayed cert cleanly, and their RLS tenant-isolation checks passed too.",
+          "response": "Cragmoor’s rig in Cheltenham. I booked it under ROE-CRG-2026-108. The gateway refused every forged or replayed certificate. They also tried getting from one test pension scheme into the other and got nowhere.",
           "responsePinId": "p06-q03-pin",
           "responseContextLabel": "INT · Brynley Ashworth on 203.0.113.44 Cragmoor Pen Test"
         }
@@ -3447,7 +3447,7 @@ export const REAL_CASE: CaseDefinition = {
             "d09-r05-c05",
             "d19-m02-p01"
           ],
-          "reaction": "203.0.113.44 is definitely Cragmoor’s authorised CREST scanner, and Darius also confirmed portal-v3-retired is completely sinkholed—neither of those is a real breach.",
+          "reaction": "I’ve got 203.0.113.44 down for Cragmoor. Darius checked the old portal as well. The name doesn’t resolve and there’s nothing listening at the other end.",
           "reactionPinId": "p06-r03-pin",
           "reactionContextLabel": "INT · Brynley Ashworth shown Cragmoor / Retired Domain Pin"
         }
@@ -3771,5 +3771,5 @@ export const REAL_CASE: CaseDefinition = {
       ]
     }
   },
-  "encodedSolution": "dd1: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"
+  "encodedSolution": "dd1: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"
 };

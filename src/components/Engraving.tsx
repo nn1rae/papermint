@@ -2,11 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { engrave, engraveForm, KIND_STEP, type Grain } from '../engine/engrave';
 import { engraveFormGpu } from '../engine/engraveGpu';
 import { prefersLowGraphics } from '../engine/motion';
-import { KINDS, SHADES } from './artKit';
+import { KINDS, readDrawing, SHADES, type Drawing } from './artKit';
 
 interface EngravingProps {
   /** SVG shapes in greys. SHADES has the gradients they can use. */
-  art: string;
+  art: Drawing;
   /** The part of the drawing that always shows. A wider or taller frame shows more around it. */
   viewBox: string;
   /** The slope of the lines, in degrees. The grains of a head have their own. */
@@ -136,44 +136,35 @@ function releaseDecodeSlot() {
   if (next) next();
 }
 
-/** Serializes the final synchronous render/blit step (shared GL context / CPU workbench) and yields on bursts. */
+const PRINT_BUDGET_MS = 10;
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** Yield before the next print even if a single engraving used the whole budget. */
 let renderTail = Promise.resolve();
 let burstStart = 0;
 
 function scheduleRender(fn: () => void): Promise<void> {
-  renderTail = renderTail
-    .then(
-      () =>
-        new Promise<void>((resolve) => {
-          const now = performance.now();
-          if (burstStart && now - burstStart > 10) {
-            burstStart = 0;
-            setTimeout(() => {
-              burstStart = performance.now();
-              fn();
-              resolve();
-            }, 0);
-          } else {
-            if (!burstStart) burstStart = now;
-            fn();
-            if (performance.now() - burstStart > 10) burstStart = 0;
-            resolve();
-          }
-        })
-    )
-    .catch(() => {});
+  renderTail = renderTail.then(async () => {
+    if (burstStart && performance.now() - burstStart > PRINT_BUDGET_MS) {
+      await nextTask();
+      burstStart = 0;
+    }
+    if (!burstStart) burstStart = performance.now();
+    fn();
+  }).catch(() => {});
   return renderTail;
 }
 
 async function print(
   canvas: HTMLCanvasElement,
-  { art, viewBox, turn = 4, foil = false, grains }: EngravingProps,
+  { art: drawing, viewBox, turn = 4, foil = false, grains }: EngravingProps,
+  width: number,
+  height: number,
+  sharpness: number,
   isGone: () => boolean
 ) {
-  const sharpness = getSharpness();
-  const width = Math.round(canvas.clientWidth * sharpness);
-  const height = Math.round(canvas.clientHeight * sharpness);
   if (!width || !height) return;
+  const art = readDrawing(drawing);
   const colour = getComputedStyle(canvas).color;
   const key = [width, height, sharpness, turn, foil, colour, viewBox, art].join('|');
   const ready = recallPrint(key);
@@ -251,6 +242,84 @@ async function print(
   });
 }
 
+// A jump down the drawer can bring a dozen stamps into printing distance at
+// once. Queue the drawing and SVG decode too, so the first stamp can paint
+// before we start the next. The moving folder and portraits never wait here.
+const drawer = new Map<Element, () => Promise<void>>();
+let printing = false;
+
+async function printDrawer() {
+  printing = true;
+  let start = 0;
+  while (drawer.size) {
+    // Cached stamps can share a turn. A fresh engraving usually needs its own.
+    if (!start || performance.now() - start > PRINT_BUDGET_MS) {
+      await nextTask();
+      start = performance.now();
+    }
+    // Recheck after yielding: the player may already have scrolled elsewhere.
+    let next: Element | undefined;
+    let nearest = Infinity;
+    for (const canvas of drawer.keys()) {
+      const { top, bottom } = canvas.getBoundingClientRect();
+      const distance = Math.max(0, top - window.innerHeight, -bottom);
+      if (distance < nearest) {
+        next = canvas;
+        nearest = distance;
+      }
+      if (!distance) break;
+    }
+    if (!next) break;
+    const draw = drawer.get(next)!;
+    drawer.delete(next);
+    await draw();
+  }
+  printing = false;
+}
+
+// The drawer can have two canvases per stamp. Share the observers and watch
+// for size changes only within printing distance.
+const updates = new Map<Element, () => void>();
+const nearby = new Set<Element>();
+let approach: IntersectionObserver | undefined;
+let resize: ResizeObserver | undefined;
+
+function refreshNearby() {
+  for (const canvas of nearby) updates.get(canvas)?.();
+}
+
+function watch(canvas: HTMLCanvasElement, update: () => void) {
+  resize ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) updates.get(target)?.();
+  });
+  approach ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!updates.has(target)) continue;
+      if (isIntersecting) {
+        nearby.add(target);
+        resize?.observe(target);
+        updates.get(target)?.();
+      } else {
+        drawer.delete(target);
+        nearby.delete(target);
+        resize?.unobserve(target);
+      }
+    }
+  }, { rootMargin: '700px' });
+  // Zooming can change the sharpness without changing the CSS size.
+  if (!updates.size) window.addEventListener('resize', refreshNearby);
+  updates.set(canvas, update);
+  approach.observe(canvas);
+  return () => {
+    approach?.unobserve(canvas);
+    resize?.unobserve(canvas);
+    drawer.delete(canvas);
+    nearby.delete(canvas);
+    updates.delete(canvas);
+    if (!updates.size) window.removeEventListener('resize', refreshNearby);
+  };
+}
+
 /** A picture cut in lines, like the ones on a banknote. It prints in its own text colour. */
 export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, grains, className = '' }) => {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -258,32 +327,31 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || typeof IntersectionObserver === 'undefined') return;
-    let near = false;
     let gone = false;
-    let printed = '';
-    const update = () => {
-      const size = `${canvas.clientWidth} ${canvas.clientHeight} ${getSharpness()}`;
-      if (!near || size === printed) return;
-      printed = size;
-      void print(canvas, { art, viewBox, turn, foil, grains }, () => gone).catch(() => {});
-    };
-    const approach = new IntersectionObserver(
-      ([entry]) => {
-        near = entry.isIntersecting;
-        update();
-      },
-      { rootMargin: '700px' }
-    );
-    const resize = new ResizeObserver(update);
-    approach.observe(canvas);
-    resize.observe(canvas);
-    // Zooming in changes the sharpness, and can leave the size as it was.
-    window.addEventListener('resize', update);
+    const inDrawer = canvas.closest('.case-drawer');
+    let wanted = '';
+    let started = false;
+    const stop = watch(canvas, () => {
+      const sharpness = getSharpness();
+      const width = Math.round(canvas.clientWidth * sharpness);
+      const height = Math.round(canvas.clientHeight * sharpness);
+      const size = `${width} ${height} ${sharpness}`;
+      // Leaving the margin drops a queued stamp. It still needs a turn on return.
+      if (size === wanted && (started || drawer.has(canvas))) return;
+      wanted = size;
+      started = false;
+      const draw = () => {
+        started = true;
+        const stale = () => gone || wanted !== size;
+        return print(canvas, { art, viewBox, turn, foil, grains }, width, height, sharpness, stale).catch(() => {});
+      };
+      if (!inDrawer) return void draw();
+      drawer.set(canvas, draw);
+      if (!printing) void printDrawer();
+    });
     return () => {
       gone = true;
-      approach.disconnect();
-      resize.disconnect();
-      window.removeEventListener('resize', update);
+      stop();
     };
   }, [art, viewBox, turn, foil, grains]);
 

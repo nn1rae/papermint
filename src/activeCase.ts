@@ -1,5 +1,5 @@
 import CASE_SUMMARIES from 'virtual:case-summaries';
-import { CASE_LOADERS } from '../case/index';
+import { CASE_LOADERS, REPLAY_LOADERS } from '../case/index';
 import type { CaseSummary } from './engine/caseSummary';
 import type { CaseDefinition } from './engine/types';
 
@@ -9,6 +9,16 @@ import type { CaseDefinition } from './engine/types';
  */
 export const PLAYABLE_CASES: readonly CaseSummary[] = CASE_SUMMARIES;
 
-/** Downloads a case in full. The summaries are in the same order as the loaders. */
-export const loadCase = (caseId: string): Promise<CaseDefinition> =>
-  CASE_LOADERS[PLAYABLE_CASES.findIndex((c) => c.id === caseId)]();
+/** Links, career records and client letters always use the published edition. */
+export async function loadCase(caseId: string, replayVersion?: number): Promise<CaseDefinition> {
+  const index = PLAYABLE_CASES.findIndex((c) => c.id === caseId);
+  const load = replayVersion === undefined
+    ? CASE_LOADERS[index]
+    : REPLAY_LOADERS.find((r) => r.caseId === caseId && r.version === replayVersion)?.load;
+  if (index < 0 || !load) throw new Error('Case version unavailable');
+  const papers = await load();
+  if (papers.id !== caseId || papers.replayVersion !== replayVersion) {
+    throw new Error('Unexpected case version');
+  }
+  return papers;
+}

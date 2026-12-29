@@ -4,14 +4,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { CommitteeReview } from '../../src/components/CommitteeReview';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
+import { claimAftermath, readAftermath, readInbox, saveReview } from '../../src/engine/aftermath';
+import { summariseCase } from '../../src/engine/caseSummary';
 import { noteAbout } from '../../src/engine/career';
-import { loadCaseResults, recordFirstResult } from '../../src/engine/caseSelector';
+import { loadCaseResults, recordFirstResult, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { createInitialGameState } from '../../src/engine/storage';
 import type {
   CaseDefinition,
   CaseSolution,
+  ClientEnquiry,
   PlayerFinding,
   PlayerSubmission,
   VerdictChoice,
@@ -57,7 +60,107 @@ const file = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission =>
 const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
   evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
 
+// Structural placeholders only. No published evidence or outcomes.
+const letter = { subject: 'Subject', body: ['Paragraph'] };
+const record = (id: string) => ({ source: id, text: id, feedback: id });
+const question = {
+  request: 'Request', claim: 'Claim',
+  evidence: { A: record('A'), B: record('B'), C: record('C') },
+  actions: { close: 'Action 1', more: 'Action 2' },
+  replies: { close: 'Reply 1', more: 'Reply 2' },
+};
+const enquiry: ClientEnquiry = {
+  approve: { ...letter, question },
+  approve_with_conditions: letter,
+  reject: letter,
+};
+
 describe('Clean supplier', () => {
+  it('delivers the original verdict’s enquiry without inferring a fault or signed terms', () => {
+    const summary = summariseCase(withSolution({ enquiry: {
+      ...enquiry,
+      approve_with_conditions: { ...letter, subject: 'Conditional', question },
+      reject: { ...letter, subject: 'Rejected' },
+    } }));
+    expect(summary.encodedAftermath).toMatch(/^dd1:/);
+    expect(decodeCaseSolution(summary.encodedAftermath!).findings).toBeUndefined();
+    const tally = { heldUp: 0, total: 0 };
+    const result: CaseResult = {
+      score: 0, caught: 0, totalFindings: 0, wronglyAccused: 0, raised: [],
+      confidence: { hunch: tally, likely: tally, certain: tally },
+    };
+    const read = (patch: Partial<CaseResult>) => readAftermath(summary, { ...result, ...patch });
+    expect(read({})).toBeNull();
+    expect(read({ verdict: 'reject' })).toEqual({ ...letter, subject: 'Rejected' });
+    const approved = read({ verdict: 'approve', clauseIds: [CLAUSES[0].id], conditionNote: 'Note' });
+    expect(approved?.review?.actions).toEqual(question.actions);
+    expect(approved?.review?.conditions).toBeUndefined();
+    expect(approved?.review?.conditionNote).toBeUndefined();
+    const conditional = { verdict: 'approve_with_conditions' as const, conditionNote: 'Note' };
+    expect(read(conditional)?.review?.conditions).toBeUndefined();
+    expect(read({ ...conditional, clauseIds: [] })?.review?.conditions).toEqual([]);
+
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    try {
+      saveCaseResult(summary.id, { ...result, ...conditional, clauseIds: ['unknown', CLAUSES[1].id] });
+      expect(claimAftermath([summary], 'another')).toBe(summary.id);
+      const [mail] = readInbox([summary]);
+      expect(mail.news).toMatchObject({
+        subject: 'Conditional',
+        review: { ...question, conditions: [CLAUSES[1].text], conditionNote: 'Note' },
+      });
+      expect(mail.news.raised).toBeUndefined();
+      expect(mail.news.covered).toBeUndefined();
+      expect(saveReview(summary, { citation: 'A' })).toEqual({ citation: 'A' });
+      saveCaseResult(summary.id, { ...result, aftermathTold: true, verdict: 'reject' });
+      expect(saveReview(summary, { citation: 'A' })).toBeNull();
+
+      const handover = summariseCase(withSolution({ enquiry: {
+        ...enquiry, reject: { ...letter, question },
+      } }));
+      for (const citation of ['A', 'B', 'C'] as const) {
+        for (const decision of ['close', 'more'] as const) {
+          const original = { ...result, aftermathTold: true, verdict: 'reject' as const };
+          saveCaseResult(handover.id, original);
+          expect(saveReview(handover, { citation })).toEqual({ citation });
+          const filed = { citation, decision, filed: true };
+          expect(saveReview(handover, filed)).toEqual(filed);
+          expect(readInbox([handover])[0].news.review).toMatchObject({ ...question, progress: filed });
+          expect(loadCaseResults()[handover.id]).toEqual({ ...original, aftermathRead: true, review: filed });
+        }
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('validates an independent evidence question without weakening finding-based checks', () => {
+    expect(validateCase(withSolution({ enquiry })).errors).toEqual([]);
+    const invalid = (patch: Partial<ClientEnquiry>) =>
+      expect(validateCase(withSolution({ enquiry: { ...enquiry, ...patch } })).errors)
+        .toContain('CLIENT_ENQUIRY_INVALID');
+    invalid({ reject: undefined });
+    invalid({ approve_with_conditions: { ...letter, body: [] } });
+    invalid({ approve: letter });
+    for (const change of [
+      { request: '  ' },
+      { evidence: { ...question.evidence, B: { ...record('B'), feedback: '' } } },
+      { actions: { ...question.actions, more: question.actions.close } },
+      { replies: { ...question.replies, close: '' } },
+    ]) invalid({ approve: { ...letter, question: { ...question, ...change } } });
+
+    const aftermath = {
+      findingId: 'missing', approve: letter, conditionsRaised: letter, conditionsMissed: letter, reject: letter,
+    };
+    expect(validateCase(withSolution({ enquiry, aftermath })).errors).toEqual(expect.arrayContaining([
+      'CLIENT_MAIL_AMBIGUOUS', 'AFTERMATH_FINDING_UNKNOWN', 'AFTERMATH_WITHOUT_CLAUSE',
+    ]));
+  });
+
   it('pays in full for approving with no findings, and most of it for conditions', () => {
     expect(grade(file('approve'))).toMatchObject({ normalizedScore: 100, missed: [] });
     // Neither the limit for catching nothing nor the unneeded clauses punish an arguable verdict.

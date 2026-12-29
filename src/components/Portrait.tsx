@@ -10,7 +10,7 @@ export const Portrait: React.FC<{ look: Look; foil?: boolean }> = ({ look, foil 
   <Engraving
     grains={useMemo(() => grainsOf(look), [look])}
     className="portrait"
-    art={portraitGround(look) + portraitArt(look)}
+    art={useMemo(() => portraitGround(look) + portraitArt(look), [look])}
     viewBox="32 25 136 165"
     foil={foil}
   />
@@ -57,6 +57,10 @@ export const Sitter: React.FC<{
 }> = ({ look, mood, said }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [seated, nodding] = useMemo(() => [false, true].map((nods) => grainsOf(look, nods, SEAT)), [look]);
+  const faces = useMemo(() => POSES.map((pose) => ({
+    pose,
+    art: `${WALL}<g transform="translate(${SEAT[0]} ${SEAT[1]}) scale(${SEAT[2]})">${portraitArt(look, { pose })}</g>${TABLE}`,
+  })), [look]);
 
   useEffect(() => {
     if (!mood || prefersReducedMotion()) return;
@@ -77,11 +81,11 @@ export const Sitter: React.FC<{
 
   return (
     <div ref={ref} className="sitter" aria-hidden="true">
-      {POSES.map((pose) => (
+      {faces.map(({ pose, art }) => (
         <Engraving
           key={pose}
           className={`sitter__face sitter__face--${pose}`}
-          art={`${WALL}<g transform="translate(${SEAT[0]} ${SEAT[1]}) scale(${SEAT[2]})">${portraitArt(look, { pose })}</g>${TABLE}`}
+          art={art}
           viewBox="132 0 280 214"
           grains={pose === 'read' ? nodding : seated}
         />

@@ -1,16 +1,16 @@
 # PaperMint
 
-[![“Fully compliant. On paper. Prove it.” beside three cases, for an NHS trust, a water company and a pension fund, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
+[![“Fully compliant. On paper. Prove it.” beside three cases, a museum with a cat on its payroll, a crazy golf course and a haunted house, drawn as postage stamps, each with a piece cut out](public/share.jpg)](https://nn1rae.github.io/papermint/)
 
-**The certificate is valid. The questionnaire is perfect. Something is missing.**
+**The certificate is valid. The questionnaire is perfect. Does it hold up?**
 
-Every case starts with a supplier who wants a contract. Its paperwork looks clean, and some of it may be untrue.
+Every case starts with a supplier who wants a contract. Its paperwork looks clean. Some gaps can be fixed before anyone signs, and others mean walking away.
 
 PaperMint is a single-player browser game about third-party cyber risk. You are the new analyst at PaperMint, a small UK firm that people hire before they sign with a supplier. For each client you have five working days (or just one, in the short cases) to read the evidence, question people and decide: approve, approve with conditions, or reject.
 
 **[Play it in your browser](https://nn1rae.github.io/papermint/)**. There is nothing to install and no account.
 
-![The opening brief for a case about an NHS trust and its patients’ test results, with its first files stacked beside it](docs/opening.png)
+![The opening brief for a case about a haunted house with one ghost too many, with its first files stacked beside it](docs/opening.png)
 
 ## How it plays
 
@@ -29,13 +29,13 @@ The office starts each day in daylight and ends it by lamplight. **Settings** ca
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.
 
-![The desk with a planner for the week and ten unread files](docs/desk.png)
+![The desk with a planner for the week and nine unread files](docs/desk.png)
 
-Promotions bring tools for your desk: a file search, then a side-by-side view, then a timeline of every date. They only cover files you have already opened, so they save effort without giving hints.
+In a full case you can read two files side by side. Promotions bring more for your desk: a file search, then the side-by-side view in five-minute cases, then a timeline of every date. These tools only cover files you have already opened, so they save effort without giving hints.
 
 Between cases there is **the intake tray**, an endless pile of one-page forms. Pass the good ones and select the line that breaks a house rule in the bad ones. A new rule arrives every four files, and three mistakes end the shift.
 
-Choose any of the sixteen full cases or eighteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a water utility, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
+Choose any of the thirteen full cases or sixteen five-minute ones from the opening screen, which also keeps your track record and names the mistakes you repeat. Only your first run of a case counts. Each finished case brings a raise, a souvenir and, in time, a better job title, and past clients email you to say how your verdict turned out. The souvenirs open to show how each case turned out. They stand on a shelf where you can throw and stack them, and each one has a friend to find. The settings include a haunted house, a music festival, a whisky distillery and a pigeon racing union. Every company and person in them is fictional.
 
 To send someone a case, select **Share a case** at the bottom of the case list and choose it. This copies its link. The [facilitator guide](docs/FACILITATOR_GUIDE.md) has a session plan and discussion questions for teachers and security teams.
 
@@ -87,7 +87,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Every person in it needs a `look`, which is how the game draws them. Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
-4. For a five-minute case, set `isShort`: one day, four to six documents and one finding.
+4. For a five-minute case, set `isShort`: one day, four to six documents and up to one finding.
 5. Add one line for the case to `CASE_LOADERS` in [case/index.ts](case/index.ts). The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 

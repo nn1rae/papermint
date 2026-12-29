@@ -5,10 +5,11 @@ import {
 } from './caseSelector';
 import { downloadFile } from './download';
 import { CSF_FUNCTION_NAMES } from './frameworks';
-import { FRIENDS_KEY } from './friends';
+import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
 import { SECRETS_KEY } from './secrets';
-import { LAST_SEEN_KEY, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS } from './types';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 
 const APP = 'papermint';
@@ -122,12 +123,18 @@ const gameState = shape(
     draftClauseIds: list(text),
     aftermathCaseId: text,
     aftermathRead: flag,
+    aftermathLater: flag,
     midweek: oneOf('pending', 'unread', 'read'),
     hasTea: flag,
   }
 );
 
 const tally = shape({ heldUp: num, total: num });
+const reviewChoices = { citation: oneOf(...REVIEW_CITATIONS), decision: oneOf(...REVIEW_DECISIONS) };
+const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
+const reviewFiled = shape({ ...reviewChoices, filed: oneOf(true) });
+const alignment = oneOf('recommended', 'arguable', 'misaligned');
+const findingStatus = oneOf('caught', 'misjudged', 'wrong');
 const caseResult = shape(
   {
     score: num,
@@ -138,12 +145,28 @@ const caseResult = shape(
   },
   {
     verdict,
+    verdictAlignment: alignment,
+    clauseGaps: num,
+    incompleteProof: num,
+    capped: flag,
     raised: list(shape({ findingId: text }, { confidence })),
     clauseIds: list(text),
+    conditionNote: text,
+    rationale: text,
+    firstFindings: list(
+      shape(
+        { claimPartId: text, evidencePartId: text, pinIds: list(text), status: findingStatus },
+        { findingId: text, confidence }
+      )
+    ),
     aftermathTold: flag,
     aftermathRead: flag,
+    review: (v) => reviewDraft(v) || reviewFiled(v),
+    laterTold: flag,
+    laterRead: flag,
     judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
     strings: num,
+    linkedIssueMissed: flag,
   }
 );
 
@@ -162,8 +185,9 @@ const wholeNumber = (raw: string) => /^\d+$/.test(raw);
 const KEYS = new Map<string, (raw: string) => boolean>([
   [CASE_RESULTS_STORAGE_KEY, json(mapOf(caseResult))],
   [COMPLETED_CASES_STORAGE_KEY, json(list(text))],
-  [ACTIVE_CASE_STORAGE_KEY, () => true],
+  [ACTIVE_CASE_STORAGE_KEY, (raw) => parseCaseSlot(raw) !== null],
   [FRIENDS_KEY, json(list(text))],
+  [SHELF_DISPLAY_KEY, json(list(text))],
   [SECRETS_KEY, json(list(text))],
   [INTAKE_BEST_KEY, wholeNumber],
   [LAST_SEEN_KEY, wholeNumber],
@@ -194,8 +218,9 @@ export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key);
 
 function isReadable(key: string, raw: string): boolean {
   if (!isCaseKey(key)) return KEYS.get(key)!(raw);
-  const belongsHere: Check = (v) => isObject(v) && v.caseId === key.slice(STORAGE_PREFIX.length);
-  return json((v) => gameState(v) && belongsHere(v))(raw);
+  const slot = parseCaseSlot(key.slice(STORAGE_PREFIX.length));
+  return slot !== null && json((v) => isObject(v) && v.caseId === slot.caseId &&
+    v.replayVersion === slot.replayVersion && gameState(v))(raw);
 }
 
 function readSaved(): SavedData {

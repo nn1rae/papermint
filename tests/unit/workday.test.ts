@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { CASE_POOL } from '../../case/all';
+import { formatSlotTimestamp, getTotalSlots } from '../../src/engine/storage';
 import { clockAt, lightAt, planWeek, readableTime, shortTime } from '../../src/engine/workday';
 import type { TimelineLogEntry } from '../../src/engine/types';
 
@@ -33,6 +35,28 @@ describe('the working day', () => {
       'Tuesday, deadline',
       'Fri afternoon',
     ]);
+  });
+
+  it('keeps the clock, header and log together on a shorter last day', () => {
+    const schedule = { ...WEEK, finalDayLabels: ['08:00 START', '10:00 TEA', '11:30 POST'] };
+    expect(shortTime(schedule, 2)).toBe('Mon 16:30');
+    expect(shortTime(schedule, 5)).toBe('Tue 11:30');
+    expect(formatSlotTimestamp(schedule, 5)).toBe('TUESDAY · 11:30 POST');
+    expect(clockAt(schedule, 5)).toEqual({ hours: 11, minutes: 30 });
+    expect(clockAt(schedule, 6, 'Tuesday, 12:00 (6 slots)')).toEqual({ hours: 12, minutes: 0 });
+  });
+
+  it('starts every last-day slot before the advertised deadline, in order', () => {
+    for (const { schedule, decisionDeadlineSummary: deadline, title } of CASE_POOL) {
+      const end = getTotalSlots(schedule);
+      let previous = -1;
+      for (let slot = end - schedule.slotsPerDay; slot <= end; slot++) {
+        const { hours, minutes } = clockAt(schedule, slot, deadline);
+        const time = hours * 60 + minutes;
+        expect(time, title).toBeGreaterThan(previous);
+        previous = time;
+      }
+    }
   });
 
   it('files each piece of work under the day on which it began', () => {

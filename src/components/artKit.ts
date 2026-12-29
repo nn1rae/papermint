@@ -6,10 +6,24 @@ import type { Grain } from '../engine/engrave';
 export const KINDS = ['ground', 'skin', 'hair', 'beard', 'moustache', 'cloth', 'wood', 'metal', 'paper', 'stone'] as const;
 export type Kind = (typeof KINDS)[number];
 
+/** Draw a cover when it first approaches the window. Its stamp and missing piece share the SVG. */
+export type Drawing = string | (() => string);
+const drawings = new WeakMap<() => string, string>();
+
+export function readDrawing(art: Drawing): string {
+  if (typeof art === 'string') return art;
+  let svg = drawings.get(art);
+  if (svg === undefined) {
+    svg = art();
+    drawings.set(art, svg);
+  }
+  return svg;
+}
+
 /** The picture on a case */
 export interface Cover {
   /** A drawing in greys, on a frame of 300 by 226 */
-  art: string;
+  art: Drawing;
   /**
    * What is cut out of the picture until the case is solved: x, y, width, height and turn.
    * It is chosen for the picture alone, and says nothing about the case.
@@ -64,24 +78,22 @@ export const SHADES = `<defs>
 <radialGradient id="shine">${stops([[0, '#fff', 0.75], [1, '#fff', 0]])}</radialGradient>
 </defs>`;
 
-const curve = (points: number, at: (turn: number) => [number, number]) =>
-  `M${Array.from({ length: points + 1 }, (_, i) =>
-    at((i / points) * Math.PI * 2)
-      .map((v) => v.toFixed(1))
-      .join(' ')
-  ).join('L')}`;
-
-/** The rosette of a banknote, around 0 0: one wavy ring, turned a little for each line. */
-export const rosette = (radius: number, lines: number, lobes: number, depth: number, paint: string, points = 220) =>
-  Array.from({ length: lines }, (_, line) => {
+/** A rosette shares the same angles across every line of the printing plate. */
+export const rosette = (radius: number, lines: number, lobes: number, depth: number, paint: string, points = 220) => {
+  const angles = Array.from({ length: points + 1 }, (_, i) => {
+    const t = (i / points) * Math.PI * 2;
+    return { t, x: Math.cos(t), y: Math.sin(t) };
+  });
+  return Array.from({ length: lines }, (_, line) => {
     const turn = (line / lines) * ((Math.PI * 2) / lobes);
-    const ring = curve(points, (t) => {
+    const ring = angles.map(({ t, x, y }) => {
       const wave = Math.cos(lobes * (t + turn)) + 0.45 * Math.cos(lobes * 2 * (t - turn));
       const r = radius * (1 - depth + depth * wave);
-      return [r * Math.cos(t), r * Math.sin(t)];
+      return `${(r * x).toFixed(1)} ${(r * y).toFixed(1)}`;
     });
-    return `<path d="${ring}" ${paint}/>`;
+    return `<path d="M${ring.join('L')}" ${paint}/>`;
   }).join('');
+};
 
 /** A band of waves that cross each other, from the left to the right */
 export const band = (length: number, height: number, lines: number, waves: number, paint: string) =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { readDrawing } from '../../src/components/artKit';
 import { COVERS } from '../../src/components/covers';
 import { portraitArt } from '../../src/components/portraitArt';
 import { engrave, engraveForm } from '../../src/engine/engrave';
@@ -63,9 +64,18 @@ describe('Engraved pictures', () => {
     expect(inkOn(0, { foil: true })).toBeLessThan(0.05);
   });
 
+  it('draws a stamp once for the drawer, the brief and the restored piece', () => {
+    let calls = 0;
+    const draw = () => `<path id="line-${++calls}"/>`;
+    expect(readDrawing(draw)).toBe('<path id="line-1"/>');
+    expect(readDrawing(draw)).toBe('<path id="line-1"/>');
+    expect(calls).toBe(1);
+  });
+
   it('has a picture for every case, with the missing piece inside its frame', () => {
     expect(Object.keys(COVERS).sort()).toEqual(CASE_POOL.map((c) => c.id).sort());
-    for (const { piece: [x, y, width, height] } of Object.values(COVERS)) {
+    for (const { art, piece: [x, y, width, height] } of Object.values(COVERS)) {
+      expect(readDrawing(art)).toContain('<path');
       expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
       expect(x + width).toBeLessThanOrEqual(300);
       expect(y + height).toBeLessThanOrEqual(226);

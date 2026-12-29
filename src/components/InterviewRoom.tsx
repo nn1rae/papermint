@@ -10,12 +10,13 @@ import { readable } from '../engine/workday';
 import { Hologram } from './Hologram';
 import { Pinnable } from './Pinnable';
 import { Portrait, Sitter } from './Portrait';
-import { Tray, usePinStrips } from './Tray';
+import { Tray, usePinStrips, type TrayPlace } from './Tray';
 import { TypedText } from './TypedText';
 
 /** Everybody takes this long to read a paper. Must match the reading face in Portrait.tsx. */
 const READ_MS = 900;
-/** The line starts as the room comes back. Must match room-hush in theme.css. */
+/** The words count from render, but animationstart follows the 700ms room-hush delay. */
+const HUSH_DELAY_MS = 700;
 const HUSH_MS = 1500;
 
 const slotCount = (n: number) => `${n} slot${n === 1 ? '' : 's'}`;
@@ -44,6 +45,7 @@ interface InterviewRoomProps {
   caseDef: CaseDefinition;
   state: GameState;
   activePersonId: string | null;
+  highlightPinId?: string | null;
   onSelectPerson: (personId: string) => void;
   onBookInterview: (personId: string) => void;
   onAskQuestion: (personId: string, questionId: string) => void;
@@ -55,6 +57,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   caseDef,
   state,
   activePersonId,
+  highlightPinId,
   onSelectPerson,
   onBookInterview,
   onAskQuestion,
@@ -93,7 +96,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const sips = sipsLeft(schedule, state, person.id);
 
   // Only what is said while this screen is open types out.
-  const [heardBefore] = useState(
+  const [heardBefore, setHeardBefore] = useState(
     () =>
       new Set([
         ...state.unlockedPersonIds,
@@ -105,6 +108,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
   const roomRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const recordPagesRef = useRef<HTMLDivElement>(null);
+  const trayPlace = useRef<TrayPlace>({});
   // Wait a frame, so that the newly opened room has rendered.
   const jumpToRoom = () => {
     requestAnimationFrame(() => {
@@ -119,34 +124,56 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
     });
   };
 
-  const lastEntryRef = useRef<HTMLDivElement>(null);
-  // The record scrolls by itself, and on a phone it lies below the papers.
-  const showReply = () => {
-    requestAnimationFrame(() => {
-      lastEntryRef.current?.scrollIntoView({
-        block: 'nearest',
+  // Scroll to and focus a cited interview pin when jumping from the Board.
+  useEffect(() => {
+    if (!highlightPinId) return;
+    const frame = requestAnimationFrame(() => {
+      const target = roomRef.current?.querySelector<HTMLElement>(
+        `[data-pin-id="${CSS.escape(highlightPinId)}"]`
+      );
+      if (!target) {
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      target.scrollIntoView({
+        block: 'center',
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlightPinId, person.id]);
+
+  const lastEntryRef = useRef<HTMLDivElement>(null);
+  // The record scrolls by itself on wide screens; on phones it lies below the papers.
+  const showReply = (byPointer = false) => {
+    requestAnimationFrame(() => {
+      const pages = recordPagesRef.current;
+      const entry = lastEntryRef.current;
+      if (!entry) return;
+      const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+      const sideBySide =
+        pages && ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY);
+      if (sideBySide) {
+        entry.scrollIntoView({ block: 'nearest', behavior });
+        return;
+      }
+      // On narrow stacked layouts, keep keyboard focus in view; for pointer/touch taps, move focus with the scroll.
+      if (!byPointer) return;
+      entry.scrollIntoView({ block: 'nearest', behavior });
+      entry.tabIndex = -1;
+      entry.focus({ preventScroll: true });
     });
   };
 
   const tableRef = useRef<HTMLDivElement>(null);
   const flight = useRef<DOMRect>(undefined);
-  const tableHandleRef = useRef<ScheduledCue | null>(null);
   const replyHandlesRef = useRef<ScheduledCue[]>([]);
   const cancelReplyAudio = () => {
     for (const h of replyHandlesRef.current) h.cancel();
     replyHandlesRef.current = [];
-    soundEngine.stopInterviewVoice();
   };
-  useEffect(() => {
-    return () => {
-      tableHandleRef.current?.cancel();
-      tableHandleRef.current = null;
-      cancelReplyAudio();
-    };
-  }, []);
-  const present = (pinId: string, strip?: HTMLElement) => {
+  const present = (pinId: string, strip?: HTMLElement, byPointer = false) => {
     const pin = state.pins.find((p) => p.pinId === pinId);
     if (!pin || !isBooked || sips === 0 || state.submission) return;
     if (strip && !prefersReducedMotion()) {
@@ -157,7 +184,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       soundEngine.playTablePaperLand();
     }
     onPresentPin(person.id, pin);
-    showReply();
+    showReply(byPointer);
   };
   useLayoutEffect(() => {
     const from = flight.current;
@@ -168,24 +195,23 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       soundEngine.playTablePaperLand();
       return;
     }
-    tableHandleRef.current?.cancel();
-    tableHandleRef.current = soundEngine.scheduleOnAnimation(
+    const landing = soundEngine.scheduleOnAnimation(
       anim,
       flyContactMs(),
       () => soundEngine.playTablePaperLand(),
       'InterviewRoom:table-paper'
     );
-  }, [onTable?.id]);
+    return () => {
+      landing.cancel();
+      anim.cancel();
+    };
+  }, [person.id, onTable?.id]);
 
   // Reply & voice sounds (synced to openingLine, question reply, READ_MS, or HUSH_MS; cancelled on switch/leave).
-  const soundedSpeechId = useRef<string | undefined>(undefined);
+  const { id: replyId, response, presentedPinId, responsePinId } = lastEntry ?? {};
   useEffect(() => {
     if (!isBooked || !isFresh) return;
-    const speechId = lastEntry ? lastEntry.id : `open:${person.id}`;
-    if (soundedSpeechId.current === speechId) return;
-    soundedSpeechId.current = speechId;
-    cancelReplyAudio();
-
+    const reduced = prefersReducedMotion();
     const speak = (text: string) =>
       soundEngine.playInterviewVoice({
         profile: voiceProfile,
@@ -194,66 +220,56 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       });
 
     // Opening line when a meeting is first booked (TypedText delayMs = 400).
-    if (!lastEntry) {
-      if (prefersReducedMotion()) {
-        speak(person.openingLine);
-        return;
-      }
+    if (response === undefined) {
       replyHandlesRef.current.push(
-        soundEngine.schedule(400, () => speak(person.openingLine), {
+        soundEngine.schedule(reduced ? 0 : 400, () => speak(person.openingLine), {
           label: 'InterviewRoom:voice-opening',
         })
       );
-      return () => cancelReplyAudio();
-    }
-
-    // Question reply (TypedText delayMs = 0).
-    if (!lastEntry.presentedPinId) {
-      speak(lastEntry.response);
-      return () => cancelReplyAudio();
+      return cancelReplyAudio;
     }
 
     // Paper on table that brings out a new pinnable statement (room-hush -> HUSH_MS).
-    if (lastEntry.responsePinId) {
-      if (prefersReducedMotion()) {
-        soundEngine.playNewStatement();
-        speak(lastEntry.response);
+    if (presentedPinId && responsePinId) {
+      if (reduced) {
+        replyHandlesRef.current.push(
+          soundEngine.schedule(0, () => {
+            soundEngine.playNewStatement();
+            speak(response);
+          }, { label: 'InterviewRoom:statement' })
+        );
       }
-      return () => cancelReplyAudio();
+      return cancelReplyAudio;
     }
 
-    // Paper on table with normal reply (READ_MS reading pause).
-    if (prefersReducedMotion()) {
-      soundEngine.playNoteTaking();
-      speak(lastEntry.response);
-      return;
-    }
+    // A question gets an immediate reply. A paper takes a moment to read.
+    const reading = presentedPinId && !reduced;
     replyHandlesRef.current.push(
-      soundEngine.schedule(READ_MS, () => {
+      soundEngine.schedule(reading ? READ_MS : 0, () => {
         soundEngine.playNoteTaking();
-        speak(lastEntry.response);
+        speak(response);
       }, {
         label: 'InterviewRoom:note-taking',
       })
     );
-    if (state.hasTea) {
+    if (state.hasTea && reading) {
       replyHandlesRef.current.push(
         soundEngine.schedule(READ_MS, () => soundEngine.playTeaClink(), {
           label: 'InterviewRoom:tea-sip',
         })
       );
     }
-    return () => cancelReplyAudio();
+    return cancelReplyAudio;
   }, [
     isBooked,
     isFresh,
     person.id,
     person.openingLine,
     voiceProfile,
-    lastEntry?.id,
-    lastEntry?.presentedPinId,
-    lastEntry?.responsePinId,
-    lastEntry?.response,
+    replyId,
+    presentedPinId,
+    responsePinId,
+    response,
     state.hasTea,
   ]);
 
@@ -300,7 +316,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               ),
               soundEngine.scheduleFromAnimationEvent(
                 e,
-                HUSH_MS,
+                HUSH_MS - HUSH_DELAY_MS,
                 () =>
                   soundEngine.playInterviewVoice({
                     profile: voiceProfile,
@@ -333,7 +349,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     aria-pressed={p.id === person.id}
                     onClick={() => {
                       if (p.id !== person.id) {
-                        cancelReplyAudio();
+                        // Returning to the record should not type or voice old replies again.
+                        if (isBooked && isFresh) {
+                          setHeardBefore(new Set([...heardBefore, person.id, ...transcript.map((e) => e.id)]));
+                        }
                         soundEngine.playVisitorSelect();
                       }
                       onSelectPerson(p.id);
@@ -349,13 +368,16 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     </span>
                     <span className="visitor__name">{p.name}</span>
                     <span className="visitor__role">{p.role}</span>
-                    <span className="visitor__state">
+                    <span className={`visitor__state ${leaves === 'leaving' ? 'visitor__state--leaving' : ''}`}>
                       {state.unlockedPersonIds.includes(p.id) ? (
                         <span className="ink">Met</span>
                       ) : leaves === 'left' ? (
                         <span className="ink ink--dull">Has left</span>
                       ) : (
-                        slotCount(p.slotCost)
+                        <>
+                          {leaves === 'leaving' && `Leaves ${readable(schedule.days[2])}, `}
+                          <span className="visitor__cost">{slotCount(p.slotCost)}</span>
+                        </>
                       )}
                     </span>
                   </button>
@@ -461,10 +483,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                       className="ask__question"
                       // Not `disabled`, which would drop the focus of the player who just asked.
                       aria-disabled={isAsked}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (isAsked) return;
                         onAskQuestion(person.id, q.id);
-                        showReply();
+                        showReply(e.detail > 0);
                       }}
                     >
                       {isAsked && <span className="ink ask__done">Asked</span>}
@@ -495,9 +517,10 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   <>
                     <Tray
                       title="Put a paper on the table"
+                      place={trayPlace.current}
                       strips={pinStrips}
                       usedIn={(id) => shown.has(id) && 'Already shown'}
-                      onChoose={present}
+                      onChoose={(id, strip) => present(id, strip, !strip.matches(':focus-visible'))}
                     />
                     <p className="show__rule">
                       What you show can change what they say next.
@@ -511,7 +534,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
           )}
 
           <div className="record paper-surface">
-            <div className="record__pages">
+            <div ref={recordPagesRef} className="record__pages">
               <h4>Interview record</h4>
               <p className="record__about">
                 {person.organisation}, {person.location}. {person.bio}
@@ -560,6 +583,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         <Pinnable
                           pinId={entry.responsePinId}
                           isPinned={pinned.has(entry.responsePinId)}
+                          isJumpTarget={highlightPinId === entry.responsePinId}
                           onTogglePin={onTogglePin}
                           className="said"
                         >

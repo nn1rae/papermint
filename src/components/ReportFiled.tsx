@@ -35,34 +35,29 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   const [skipped, setSkipped] = useState(prefersReducedMotion);
   const skippedRef = useRef(prefersReducedMotion());
   const pendingRef = useRef<ScheduledCue[]>([]);
-  const stampExpectedAtRef = useRef<number>(Infinity);
-  const stampPlayedOnSkipRef = useRef(false);
+  const stampRef = useRef<ScheduledCue | null>(null);
 
   const cancelPending = useCallback(() => {
     for (const h of pendingRef.current) h.cancel();
     pendingRef.current = [];
+    const stamped = stampRef.current?.hasStarted();
+    if (!stamped) stampRef.current?.cancel();
+    stampRef.current = null;
+    return stamped;
   }, []);
 
   const skipSequence = useCallback(() => {
     if (skippedRef.current) return;
     skippedRef.current = true;
-    cancelPending();
-    const stampAlreadyHit =
-      stampPlayedOnSkipRef.current || performance.now() >= stampExpectedAtRef.current;
-    if (!stampAlreadyHit) {
-      stampPlayedOnSkipRef.current = true;
-      soundEngine.playVerdictStamp();
-    }
+    const stamped = cancelPending();
+    if (!stamped) soundEngine.playVerdictStamp();
     setSkipped(true);
   }, [cancelPending]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (prefersReducedMotion()) {
-      stampPlayedOnSkipRef.current = true;
-      soundEngine.playVerdictStamp();
-    }
-    return cancelPending;
+    if (prefersReducedMotion()) soundEngine.playVerdictStamp();
+    return () => { cancelPending(); };
   }, [cancelPending]);
 
   useEffect(() => {
@@ -93,15 +88,12 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           'ReportFiled:filing-shut'
         )
       );
-    } else if (e.animationName === 'filing-stamp') {
-      stampExpectedAtRef.current = performance.now() + STAMP_CONTACT_MS;
-      pendingRef.current.push(
-        soundEngine.scheduleFromAnimationEvent(
-          e,
-          STAMP_CONTACT_MS,
-          () => soundEngine.playVerdictStamp(),
-          'ReportFiled:filing-stamp'
-        )
+    } else if (e.animationName === 'filing-stamp' && !stampRef.current) {
+      stampRef.current = soundEngine.scheduleFromAnimationEvent(
+        e,
+        STAMP_CONTACT_MS,
+        () => soundEngine.playVerdictStamp(),
+        'ReportFiled:filing-stamp'
       );
     }
   };

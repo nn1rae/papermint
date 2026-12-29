@@ -1238,4 +1238,286 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'brindlecombe-howdo-2028': {
+    name: 'Clive’s hat box from Mabberley’s',
+    sound: 'soft',
+    line: 'There is no hat, and there never was. There is only Clive, in wax, and he is wearing the lid.',
+    size: [78, 82],
+    art: (
+      <>
+        <ellipse cx="39" cy="35" rx="33" ry="8" fill="#2a1638" />
+        <Shown>
+          <path d="M29 20h20v20H29z" fill="#d9a184" />
+          <path d="M20 0c-5 0-5 11 1 12zM58 0c5 0 5 11-1 12z" fill="#e8b596" />
+          <path d="M20-6c0-19 38-19 38 0 1 21-5 36-19 36S19 15 20-6z" fill="#ffe3cc" />
+          <path d="M50-18c5 3 8 7 8 12 1 21-5 36-19 36 9-6 14-24 11-48z" fill="#e8b596" />
+          <path d="M19 2c-3-14 2-24 20-24S62-12 59 2c-2-5-3-9-6-13H25c-3 4-4 8-6 13z" fill="#3a2110" />
+          <circle cx="31" cy="4" r="4.6" fill="#fff" /><circle cx="47" cy="4" r="4.6" fill="#fff" />
+          <circle cx="32.5" cy="4" r="2.3" fill="#121615" /><circle cx="48.5" cy="4" r="2.3" fill="#121615" />
+          <path d="M42-3c3-3 7-3 10-1" stroke="#3a2110" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <path d="M24 17c0-3 2-6 5-7" stroke="#3a2110" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <path d="M39 5l-2 8h4" stroke="#c98a6a" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M39 15c4-2 9 0 12 5-5 1-9 1-12-1-3 2-7 2-12 1 3-5 8-7 12-5z" fill="#3a2110" />
+          <path d="M35 24c3 2 6 2 9 0" stroke="#a85a4a" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        </Shown>
+        <path d="M6 35c4 10 62 10 66 0v38c-4 11-62 11-66 0z" fill="#6b3fa0" />
+        <path d="M6 35c1 3 6 5 12 6v39c-6-1-11-4-12-7zM28 42.3h11v38.9c-4 0-8-.3-11-.9zM50 42c4 0 8-1 11-2v39c-3 1-7 2-11 2z" fill="#f0dcff" />
+        <path d="M61 40c6-1 10-3 11-5v38c-1 4-5 6-11 7z" fill="#432468" />
+        <path d="M14 50h50v23H14z" fill="#8a5a2b" /><path d="M13 49h50v23H13z" fill="#fbf8f1" />
+        <Gone>
+          <Lettering x={38} y={59} size={9}>1 HAT</Lettering><Lettering x={38} y={68.5} size={7.6}>FOR CLIVE</Lettering>
+        </Gone>
+        <Shown>
+          <Lettering x={38} y={59} size={9}>SORRY</Lettering><Lettering x={38} y={68.5} size={8}>LOVE, M.</Lettering>
+        </Shown>
+        <Part open="translateY(-47px) rotate(-9deg)" at="39px 30px">
+          <path d="M3 26v9c4 11 68 11 72 0v-9z" fill="#c98a1b" /><path d="M3 26v9c2 5 15 7.6 31 8.2v-9C18 33.6 6 31 3 26z" fill="#ffe08a" />
+          <ellipse cx="39" cy="26" rx="36" ry="8.5" fill="#ffc93c" /><path d="M8 24c6-7 32-8 46-5-16 0-34 2-46 5z" fill="#fff3c4" />
+          <path d="M33 18h11v24.5H33z" fill="#b52a45" /><path d="M33 18h4v24.5h-4z" fill="#f0708a" />
+          <path d="M38 19c-4-12-20-13-19-5 1 6 12 7 19 5zM39 19c4-12 20-13 19-5-1 6-12 7-19 5z" fill="#d63a58" />
+          <path d="M36 17c-4-6-12-8-13-4s7 5 13 4zM41 17c4-6 12-8 13-4s-7 5-13 4z" fill="#7a1a30" />
+          <circle cx="38.5" cy="18" r="4" fill="#f0708a" />
+        </Part>
+      </>
+    ),
+  },
+  'bellstock-pullcord-2028': {
+    name: 'A belfry handbell from Spindlebeck',
+    sound: 'bell',
+    line: 'It chimes once, sharp on six o’clock. Inside the rim is a tiny tag: “G-07 expired. Spectacles inside.”',
+    size: [68, 84],
+    art: (
+      <>
+        <Shown>
+          <path d="M12 10l-6-4M56 10l6-4M10 22l-7-1M58 22l7-1" stroke="#ffc93c" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M10 68h48v16H10z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.5" />
+          <Lettering x={34} y={79} size={9} fill="#2a35a0">18:00</Lettering>
+        </Shown>
+        <Part open="rotate(-14deg) translate(2px, -8px)" at="34px 20px">
+          <path d="M30 4h8v24h-8z" fill="#7c3f22" />
+          <path d="M30 4h3v24h-3z" fill="#c47a48" />
+          <ellipse cx="34" cy="4" rx="5" ry="3" fill="#4a2110" />
+          <path d="M27 25h14v5H27z" fill="#c98a1b" />
+          <path d="M26 30c-10 2-15 16-20 34h56c-5-18-10-32-20-34z" fill="#d99a26" />
+          <path d="M26 30c-10 2-15 16-20 34h12c3-16 7-28 12-34z" fill="#ffe08a" />
+          <path d="M42 30c5 6 9 18 12 34h8c-5-18-10-32-20-34z" fill="#9a6412" />
+          <ellipse cx="34" cy="64" rx="28" ry="5" fill="#7a4c0c" />
+          <circle cx="34" cy="66" r="5" fill="#c5cfcb" />
+          <circle cx="32.5" cy="64.5" r="1.8" fill="#fff" />
+        </Part>
+      </>
+    ),
+  },
+  'cobbletrack-laneslip-2028': {
+    name: 'A twine-tied parcel of books from Brimswold',
+    sound: 'wood',
+    line: 'Three large-print mysteries, tied in brown twine. Tucked under the knot is a laminated route card—and no ginger biscuits.',
+    size: [78, 76],
+    art: (
+      <>
+        <Shown>
+          <path d="M12-10h54v34H12z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.8" />
+          <Lettering x={39} y={5} size={8.5} fill="#125943">LOCAL</Lettering>
+          <Lettering x={39} y={16} size={8} fill="#125943">0 OUT</Lettering>
+        </Shown>
+        <path d="M4 52h70v22H4z" fill="#2f55c4" />
+        <path d="M4 52h14v22H4z" fill="#1e388a" />
+        <path d="M58 55h14v16H58z" fill="#fbf8f1" />
+        <path d="M7 32h64v20H7z" fill="#c94a3c" />
+        <path d="M7 32h13v20H7z" fill="#8f2d22" />
+        <path d="M56 35h13v14H56z" fill="#fbf8f1" />
+        <Part open="translate(0px, -12px) rotate(-5deg)" at="39px 22px">
+          <path d="M10 14h58v18H10z" fill="#189370" />
+          <path d="M10 14h12v18H10z" fill="#0f664d" />
+          <path d="M54 17h12v12H54z" fill="#fbf8f1" />
+          <path d="M36 14h6v60h-6z" fill="#d9966a" />
+          <path d="M39 14c-8-10-16-4-10 2M39 14c8-10 16-4 10 2" fill="none" stroke="#d9966a" strokeWidth="3" strokeLinecap="round" />
+        </Part>
+        <Gone>
+          <path d="M48 40h22v14H48z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.2" />
+          <path d="M52 45h14M52 49h9" stroke="#5d6a66" strokeWidth="1.5" />
+        </Gone>
+      </>
+    ),
+  },
+  'cisternwick-weirtally-2028': {
+    name: 'A warm-pool thermometer from Keldstowe',
+    sound: 'spark',
+    line: 'The shiny AV9 sticker peels back at the corner. Underneath it says AV-4B, and the water is still thirty-four and a half.',
+    size: [72, 86],
+    art: (
+      <>
+        <path d="M8 10h56v72H8z" fill="#189370" />
+        <path d="M8 10h10v72H8z" fill="#5fc27c" />
+        <path d="M56 10h8v72h-8z" fill="#0f664d" />
+        <path d="M16 18h40v22H16z" fill="#12343f" />
+        <Lettering x={36} y={33} size={11} fill="#ffe08a">34.5°</Lettering>
+        <path d="M16 48h40v24H16z" fill="#97a19d" stroke="#27302d" strokeWidth="1.5" />
+        <Shown>
+          <Lettering x={36} y={64} size={9.5} fill="#121615">AV-4B</Lettering>
+          <path d="M4 4l6 4M68 4l-6 4M36 0v6" stroke="#ffc93c" strokeWidth="2.4" strokeLinecap="round" />
+        </Shown>
+        <Part open="translate(14px, -10px) rotate(18deg)" at="56px 48px">
+          <path d="M16 48h40v24H16z" fill="#fbf8f1" stroke="#2f55c4" strokeWidth="1.6" />
+          <Lettering x={36} y={64} size={10} fill="#2f55c4">AV9</Lettering>
+        </Part>
+      </>
+    ),
+  },
+  'brimwick-pouchtally-2028': {
+    name: 'Yellow pouch W-114 from Tarnstowe',
+    sound: 'soft',
+    line: 'You slip out the reversible card. There is no name on the plastic, only a barcode, a USB stick and one wrapped peppermint.',
+    size: [84, 72],
+    art: (
+      <>
+        <Shown>
+          <path d="M20-10h44v26H20z" fill="#fbf8f1" stroke="#5d6a66" strokeWidth="1.5" />
+          <Lettering x={42} y={3} size={7.5} fill="#125943">0 NAMES</Lettering>
+          <Lettering x={42} y={12} size={7} fill="#2f55c4">W-114</Lettering>
+          <circle cx="70" cy="4" r="6" fill="#ff8fb3" stroke="#fff" strokeWidth="1.5" />
+          <path d="M62 4l3-3v6zM78 4l-3-3v6z" fill="#ffd0e0" />
+        </Shown>
+        <path d="M6 16h72v52H6z" fill="#e8a51e" />
+        <path d="M6 16h10v52H6z" fill="#ffd95a" />
+        <path d="M70 16h8v52h-8z" fill="#b8780b" />
+        <Part open="scaleY(-0.55)" at="42px 16px">
+          <path d="M6 16h72l-6 18H12z" fill="#ffc93c" stroke="#b8780b" strokeWidth="1.4" />
+        </Part>
+        <path d="M16 38h52v14H16z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.3" />
+        <Gone>
+          <path d="M22 43h28M22 48h20" stroke="#5d6a66" strokeWidth="1.6" />
+        </Gone>
+        <Shown>
+          <Lettering x={42} y={48} size={7.5} fill="#121615">LOCAL ONLY</Lettering>
+        </Shown>
+        <path d="M16 56h26v8H16z" fill="#fbf8f1" />
+        <path d="M19 57v6M22 57v6M26 57v6M29 57v6M33 57v6M37 57v6" stroke="#121615" strokeWidth="1.3" />
+        <Lettering x={58} y={63} size={8} fill="#3a2606">W-114</Lettering>
+      </>
+    ),
+  },
+  'whinshaw-spokeward-2028': {
+    name: 'The 4G failover router from Whinshaw Depot',
+    sound: 'spark',
+    line: 'The green light blinks from fibre to standby. At 03:18 the encrypted bundle slips home to the safe, and nobody wakes Nora.',
+    size: [84, 78],
+    art: (
+      <>
+        <path d="M18 40V10M66 40V10" stroke="#27302d" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="18" cy="9" r="3.5" fill="#5d6a66" />
+        <circle cx="66" cy="9" r="3.5" fill="#5d6a66" />
+        <Shown>
+          <path d="M11 6c-3 2-3 6 0 8M25 6c3 2 3 6 0 8M59 6c-3 2-3 6 0 8M73 6c3 2 3 6 0 8" stroke="#3cffd0" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <path d="M22-6h40v24H22z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.6" />
+          <Lettering x={42} y={5} size={7.5} fill="#125943">SIM-02</Lettering>
+          <Lettering x={42} y={14} size={7} fill="#2a35a0">03:18 OK</Lettering>
+        </Shown>
+        <path d="M6 38h72v34H6z" fill="#3f4a55" />
+        <path d="M6 38h10v34H6z" fill="#74818f" />
+        <path d="M70 38h8v34h-8z" fill="#232b33" />
+        <path d="M14 45h56v12H14z" fill="#121615" />
+        <Gone>
+          <circle cx="24" cy="51" r="3" fill="#ff8a5c" />
+          <circle cx="36" cy="51" r="3" fill="#5d6a66" />
+          <circle cx="48" cy="51" r="3" fill="#5d6a66" />
+        </Gone>
+        <Shown>
+          <circle cx="24" cy="51" r="3" fill="#5d6a66" />
+          <circle cx="36" cy="51" r="3" fill="#3cffd0" />
+          <circle cx="48" cy="51" r="3" fill="#ffd95a" />
+        </Shown>
+        <path d="M16 61h52v8H16z" fill="#fbf8f1" />
+        <Lettering x={42} y={67.5} size={7.5} fill="#121615">198.51.100.44</Lettering>
+      </>
+    ),
+  },
+  'oatshaw-cofferwick-2028': {
+    name: 'Mr Marmot’s passbook from Oatshaw Credit Union',
+    sound: 'wood',
+    line: 'Inside the front cover it says £9,999 and “UAT-SEED-14”. Tucked behind the blotting paper are four thousand Class B votes nobody mentioned.',
+    size: [74, 86],
+    art: (
+      <>
+        <Shown>
+          <g transform="translate(4 -8) rotate(6 37 12)">
+            <path d="M10 0h54v28H10z" fill="#fff0c9" stroke="#c1121f" strokeWidth="1.6" />
+            <Lettering x={37} y={11} size={7.5} fill="#a80f1b">CLASS B</Lettering>
+            <Lettering x={37} y={21} size={8} fill="#121615">80% VOTES</Lettering>
+          </g>
+        </Shown>
+        <path d="M8 14h58v70H8z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.5" />
+        <Lettering x={41} y={36} size={8.5} fill="#125943">£9,999</Lettering>
+        <Lettering x={41} y={49} size={7} fill="#3f4a55">MARMOT</Lettering>
+        <Lettering x={41} y={62} size={6.5} fill="#2a35a0">UAT-14</Lettering>
+        <Part open="scaleX(-0.24)" at="8px 49px">
+          <path d="M8 14h58v70H8z" fill="#189370" />
+          <path d="M8 14h8v70H8z" fill="#0f664d" />
+          <path d="M16 14h50v3H19v67h-3z" fill="#5fc27c" />
+          <path d="M22 28h36v20H22z" fill="#fbf8f1" />
+          <Lettering x={40} y={37} size={6.5} fill="#121615">OATSHAW</Lettering>
+          <Lettering x={40} y={45} size={6} fill="#189370">000014</Lettering>
+          <path d="M24 58h32v3H24zM28 66h24v3H28z" fill="#ffd95a" />
+        </Part>
+      </>
+    ),
+  },
+  'marrowbeck-cradlebell-2028': {
+    name: 'The red pendant hub from Marrowbeck',
+    sound: 'bell',
+    line: 'You slide the SIM tray open. Inside sits a CrossFell roaming card, a signed v3.1.4 stamp and no EU-West wire at all.',
+    size: [84, 80],
+    art: (
+      <>
+        <path d="M64 30V8" stroke="#27302d" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="64" cy="7" r="3.5" fill="#5d6a66" />
+        <Shown>
+          <path d="M56 5c-3 2-3 6 0 8M72 5c3 2 3 6 0 8" stroke="#3cffd0" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <g transform="translate(8 -10)">
+            <path d="M6 0h44v24H6z" fill="#e6f5ee" stroke="#189370" strokeWidth="1.6" />
+            <Lettering x={28} y={10} size={7.5} fill="#125943">ROAM SIM</Lettering>
+            <Lettering x={28} y={19} size={7} fill="#2a35a0">v3.1.4 OK</Lettering>
+          </g>
+        </Shown>
+        <path d="M8 28h68l4 46H4z" fill="#fbf8f1" stroke="#8a5a2b" strokeWidth="1.6" />
+        <path d="M14 34h56M14 39h56" stroke="#c5cfcb" strokeWidth="1.8" />
+        <circle cx="34" cy="56" r="13" fill="#c1121f" />
+        <circle cx="34" cy="56" r="10" fill="#e02936" />
+        <Lettering x={34} y={59} size={8} fill="#fff">11s</Lettering>
+        <Part open="translateX(12px)" at="62px 56px">
+          <path d="M52 46h22v20H52z" fill="#ffd95a" stroke="#7a520a" strokeWidth="1.4" />
+          <Gone><Lettering x={63} y={59} size={6.5} fill="#3a2606">SIM</Lettering></Gone>
+          <Shown><Lettering x={63} y={59} size={6} fill="#125943">ROAM</Lettering></Shown>
+        </Part>
+      </>
+    ),
+  },
+  'woldshire-mootfolio-2028': {
+    name: 'Malcolm’s green-ink table box from Briggstowe',
+    sound: 'wood',
+    line: 'The divider stays shut between A and B. Out from the middle slot slides one signed sheet: six feet of leylandii, and not a word from either side’s notes.',
+    size: [86, 82],
+    art: (
+      <>
+        <Part open="translateY(-22px)" at="43px 34px">
+          <path d="M18 14h50v30H18z" fill="#fffaf0" stroke="#189370" strokeWidth="1.6" />
+          <Lettering x={43} y={26} size={7.5} fill="#125943">HEDGE: 6 FT</Lettering>
+          <Lettering x={43} y={36} size={7} fill="#2a35a0">SIGNED #412</Lettering>
+        </Part>
+        <path d="M4 30h78v48H4z" fill="#8a4a26" />
+        <path d="M4 30h78v4H4z" fill="#c47a48" />
+        <path d="M8 36h31v38H8z" fill="#2f55c4" />
+        <path d="M47 36h31v38H47z" fill="#189370" />
+        <path d="M39 30h8v48h-8z" fill="#4a2110" />
+        <path d="M14 44h19v16H14zM53 44h19v16H53z" fill="#fbf8f1" />
+        <Lettering x={23.5} y={55.5} size={10} fill="#121615">A</Lettering>
+        <Lettering x={62.5} y={55.5} size={10} fill="#121615">B</Lettering>
+        <path d="M18 66h11v4H18zM57 66h11v4H57z" fill="#ffd95a" />
+        <Shown>
+          <path d="M10 74h66v6H10z" fill="#125943" />
+          <Lettering x={43} y={79.2} size={6.5} fill="#e6f5ee">CAUCUS RLS LOCKED</Lettering>
+        </Shown>
+      </>
+    ),
+  },
 };

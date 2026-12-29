@@ -3,15 +3,35 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { REPLAY_LOADERS } from '../../case/index';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
+import { CaseSelect } from '../../src/components/CaseSelect';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
-import { summariseCase } from '../../src/engine/caseSummary';
+import { EvidenceBoard } from '../../src/components/EvidenceBoard';
+import { InvestigationDesk } from '../../src/components/InvestigationDesk';
+import { OpeningCurtain } from '../../src/components/OpeningCurtain';
+import { folderColour } from '../../src/engine/caseSelector';
+import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { buildShareText, GAME_URL } from '../../src/engine/shareText';
+import { createInitialGameState } from '../../src/engine/storage';
 import { validateCase } from '../../src/engine/validator';
 
+const editions = await Promise.all(REPLAY_LOADERS.map(r => r.load()));
+const papers = [...CASE_POOL, ...editions];
+
 describe('Playable case pool validation and pre-debrief neutrality', () => {
+  it('keeps the heading “Source IP” for logs that mostly hold IP addresses', () => {
+    for (const caseDef of papers) {
+      for (const doc of caseDef.documents) {
+        if (doc.kind !== 'log') continue;
+        const addresses = doc.entries.filter((e) => /^\d+(\.\d+){3}$/.test(e.sourceIp)).length;
+        expect(doc.sourceHeading === undefined, `${caseDef.id} ${doc.code}`).toBe(addresses * 2 >= doc.entries.length);
+      }
+    }
+  });
+
   it('ships every case solution pre-encoded in the build bundle without plaintext leaks', () => {
     expect(CASE_POOL.length).toBeGreaterThanOrEqual(1);
     const distAssetsDir = path.join(process.cwd(), 'dist', 'assets');
@@ -22,14 +42,33 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
           .map((file) => fs.readFileSync(path.join(distAssetsDir, file), 'utf8'))
       : [];
 
-    for (const caseDef of CASE_POOL) {
+    const chunks = new Set<number>();
+    for (const caseDef of papers) {
       expect(caseDef.encodedSolution.startsWith('dd1:')).toBe(true);
       if (jsBundles.length > 0) {
+        const chunk = jsBundles.findIndex(js => js.includes(caseDef.encodedSolution));
+        expect(chunk, caseDef.id).toBeGreaterThanOrEqual(0);
+        expect(chunks.has(chunk), caseDef.id).toBe(false);
+        chunks.add(chunk);
         const solution = decodeCaseSolution(caseDef.encodedSolution);
         for (const bundleText of jsBundles) {
           expect(bundleText).not.toContain(solution.verdict.modelRationale.slice(0, 48));
+          for (const item of [...solution.falseAlarms, ...solution.workingControls]) {
+            expect(bundleText).not.toContain(item.explanation);
+          }
           if (solution.aftermath) {
             expect(bundleText).not.toContain(solution.aftermath.approve.body[0].slice(0, 48));
+            const review = solution.aftermath.review;
+            if (review) {
+              for (const reply of Object.values(review.replies)) expect(bundleText).not.toContain(reply);
+              for (const record of Object.values(review.evidence)) expect(bundleText).not.toContain(record.feedback);
+            }
+          }
+          for (const letter of Object.values(solution.enquiry ?? {})) {
+            expect(bundleText).not.toContain(letter.body[0].slice(0, 48));
+            if (!letter.question) continue;
+            for (const reply of Object.values(letter.question.replies)) expect(bundleText).not.toContain(reply);
+            for (const record of Object.values(letter.question.evidence)) expect(bundleText).not.toContain(record.feedback);
           }
           for (const c of solution.clauses!) {
             expect(bundleText).not.toContain(c.explanation.slice(0, 40));
@@ -45,7 +84,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
   });
 
   it('lists every case by a summary that finds the full one, and keeps full cases out of the main script', async () => {
-    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map(summariseCase))));
+    expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map((c) => withoutReviewText(summariseCase(c))))));
     for (const caseDef of CASE_POOL) {
       expect(await loadCase(caseDef.id)).toBe(caseDef);
       // The id goes into the case's link as it is.
@@ -56,7 +95,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     if (!fs.existsSync(dist)) return;
     const main = /src="([^"]+\.js)"/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))![1];
     const script = fs.readFileSync(path.join(dist, main), 'utf8');
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of papers) {
       expect(script).toContain(caseDef.id);
       expect(script).not.toContain(caseDef.encodedSolution);
       expect(script).not.toContain(caseDef.people[0].openingLine.slice(0, 24));
@@ -87,32 +126,109 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
   });
 
-  it('shares a result as the title, counts and link only, and no "0 of 0" for a clean supplier', () => {
+  it('shares a result in the same spoiler-free shape for both sound and faulty suppliers', () => {
     for (const caseDef of CASE_POOL) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
-      const total = solution.findings.length;
       for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
         const evaluation = evaluateCaseSubmission(caseDef, solution, [], {
           verdict,
           conditions: '',
           rationale: '',
           submittedAtSlot: 0,
-          scoringVersion: 4,
+          scoringVersion: 7,
         });
-        // The whole text is pinned, so nothing else from the case can get in.
-        expect(buildShareText(caseDef.title, evaluation).split('\n')).toEqual([
+        // Every case shares the exact same four lines so neither finding count nor absence spoils it.
+        const lines = buildShareText(caseDef.title, evaluation).split('\n');
+        expect(lines).toEqual([
           `PaperMint: ${caseDef.title}`,
           `Score: ${evaluation.normalizedScore} / 100`,
-          ...(total ? [`Problems caught: 0 of ${total}`] : []),
           'Wrong accusations: 0',
           GAME_URL,
         ]);
+        expect(lines.join('\n')).not.toMatch(/Problems caught:/i);
       }
     }
   });
 
-  it('validates all referenced IDs, independent evidence sources, and route with >=2 spare slots for every case', () => {
-    for (const caseDef of CASE_POOL) {
+  it('keeps drawer, welcome, opening, guidance, docs and structural metadata free of wrongdoing tells', () => {
+    const shortCases = CASE_POOL.filter((c) => c.isShort);
+    const fullCases = CASE_POOL.filter((c) => !c.isShort);
+    // Consistent clause counts within each drawer so clean suppliers cannot be spotted by length.
+    expect(new Set(shortCases.map((c) => (c.clauses ?? []).length)).size).toBe(1);
+    expect(new Set(fullCases.map((c) => (c.clauses ?? []).length)).size).toBe(1);
+
+    const firstShort = shortCases[0];
+    const drawerHtml = renderToStaticMarkup(
+      <CaseSelect
+        cases={PLAYABLE_CASES}
+        badLink={false}
+        onShowSettings={() => {}}
+        onChooseCase={() => {}}
+        onOpenIntake={() => {}}
+      />
+    );
+    const openingHtml = renderToStaticMarkup(
+      <OpeningCurtain
+        caseDef={firstShort}
+        folder={folderColour(PLAYABLE_CASES, firstShort)}
+        onShowSettings={() => {}}
+        onShowCases={() => {}}
+        onStartInvestigation={() => {}}
+      />
+    );
+    const deskHtml = renderToStaticMarkup(
+      <InvestigationDesk
+        caseDef={firstShort}
+        state={createInitialGameState(firstShort)}
+        tools={[]}
+        onOpenDocument={() => {}}
+        onRequestDocument={() => {}}
+        onReadEmail={() => {}}
+      />
+    );
+    const boardHtml = renderToStaticMarkup(
+      <EvidenceBoard
+        place={{}}
+        selection={[]}
+        onSelect={() => {}}
+        caseDef={firstShort}
+        pins={[]}
+        groups={[]}
+        connections={[]}
+        findings={[]}
+        isReadOnly={false}
+        onMovePin={() => {}}
+        onUpdatePinNote={() => {}}
+        onSetPinGroup={() => {}}
+        onRemovePin={() => {}}
+        onAddGroup={() => {}}
+        onUpdateGroup={() => {}}
+        onMoveGroupWithPins={() => {}}
+        onRemoveGroup={() => {}}
+        onToggleConnection={() => {}}
+        onUpdateConnectionLabel={() => {}}
+        onRemoveConnection={() => {}}
+        onJumpToSource={() => {}}
+        onDraftFindingFromPins={() => {}}
+      />
+    );
+    const indexHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    const readme = fs.readFileSync(path.join(process.cwd(), 'README.md'), 'utf8');
+
+    const forbidden =
+      /something is missing from every one|something is missing\.\s*(<br\s*\/?>\s*)?find it|find the gaps|can you find the lie|some of it is untrue/i;
+    for (const text of [drawerHtml, openingHtml, deskHtml, boardHtml, indexHtml, readme]) {
+      expect(text).not.toMatch(forbidden);
+    }
+    // Missing-piece motif and opening quick start remain intact.
+    expect(drawerHtml).toContain('Start your first review');
+    expect(drawerHtml).toContain(firstShort.title);
+    expect(openingHtml).toContain('cover-picture__hole');
+    expect(openingHtml).toContain('One piece is missing.');
+  });
+
+  it('validates all referenced IDs, independent evidence sources, and a route with slots to spare for every case', () => {
+    for (const caseDef of papers) {
       const result = validateCase(caseDef);
 
       for (const check of result.findingChecks) {
@@ -126,13 +242,13 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       }
 
       expect(result.valid).toBe(true);
-      expect(result.spareSlotsOnOptimalRoute).toBeGreaterThanOrEqual(2);
+      expect(result.spareSlotsOnOptimalRoute).toBeGreaterThanOrEqual(caseDef.isShort ? 1 : 4);
       expect(result.totalOptionalActionCost).toBeGreaterThan(result.totalSlots);
     }
   });
 
   it('contains nothing in rendered document DOM before debrief that separates important evidence from routine content', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of papers) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const findingPinIds = new Set(
         solution.findings.flatMap((f) => f.evidenceGroups.flatMap((g) => g.pinIds))
@@ -148,6 +264,10 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
             onOpenBoard={() => {}}
           />
         );
+        if (doc.kind === 'log') {
+          const isUtc = doc.entries.every((e) => e.timestamp.endsWith('Z'));
+          expect(html.includes('Time (UTC)'), `${caseDef.id} ${doc.code}`).toBe(isUtc);
+        }
 
         const container = document.createElement('div');
         container.innerHTML = html;

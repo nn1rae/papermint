@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+import { chooseVerdict, fileReport, leaveCase, readScore, startWork } from './play';
+
+test('a missing case room leaves the drawer usable and a loaded room works offline', async ({ page, context }) => {
+  const room = '**/assets/CaseRoom-*.js';
+  let requests = 0;
+  await page.route(room, (route) => {
+    requests++;
+    return route.abort();
+  });
+  await page.goto('/');
+  const folder = page.locator('.case-drawer .case-folder').first();
+  await expect(folder).toBeVisible();
+  expect(requests).toBe(0);
+
+  await folder.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alert')).toContainText('This case did not load');
+  expect(requests).toBeGreaterThan(0);
+  await leaveCase(page);
+  await expect(folder).toBeVisible();
+
+  // A browser may remember a failed import until reload.
+  await page.unroute(room);
+  await page.reload();
+  await folder.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.brief .engraving.is-printed')).toBeVisible();
+  await context.setOffline(true);
+  await startWork(page);
+  await chooseVerdict(page);
+  await fileReport(page);
+  await readScore(page);
+  await leaveCase(page);
+
+  const piece = page.locator('.case-drawer .cover-picture__piece');
+  await piece.scrollIntoViewIfNeeded();
+  await expect(piece.locator('.engraving.is-printed')).toBeVisible();
+  await page.getByRole('button', { name: 'Start a shift' }).click();
+  await expect(page.getByRole('heading', { name: 'House rules' })).toBeVisible();
+});
+
+test('the opening title has its own lettering even when the reading fonts cannot load', async ({ page }) => {
+  await page.route('**/assets/newsreader-*.woff2', (route) => route.abort());
+  await page.goto('/#intro');
+  await expect(page.locator('.startup__sprig')).toBeVisible();
+  const title = page.locator('.startup__word');
+  expect(await title.evaluate(async (word) => {
+    const style = getComputedStyle(word);
+    const faces = await document.fonts.load(`600 1em ${style.fontFamily.split(',')[0]}`, 'PAPERMINT');
+    return faces.some((face) => face.status === 'loaded');
+  })).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.startup')).toHaveCount(0);
+});
+
+test('stamps still print after leaving a busy drawer and returning offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.welcome .is-printed')).toHaveCount(3);
+  await context.setOffline(true);
+  const full = page.locator('#drawer-case');
+  const covers = page.locator('[aria-labelledby="drawer-case"] .cover-picture > canvas');
+  await full.evaluate((heading) => heading.scrollIntoView());
+  await expect(covers.first()).toHaveClass(/is-printed/);
+  await page.locator('#drawer-quick').evaluate((heading) => heading.scrollIntoView());
+  await page.getByText('Go to the full cases', { exact: true }).press('Enter');
+  await expect(full).toBeFocused();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await full.evaluate((heading) => heading.scrollIntoView());
+    await expect.poll(() => covers.evaluateAll((items) => items.slice(0, 6).every((item) =>
+      item instanceof HTMLCanvasElement && item.classList.contains('is-printed') &&
+      item.width === Math.round(item.clientWidth * devicePixelRatio)
+    ))).toBe(true);
+  }
+});

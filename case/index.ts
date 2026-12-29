@@ -6,7 +6,7 @@ import type { CaseDefinition } from '../src/engine/types';
  * the build makes their summaries, and unit tests automatically validate every entry.
  * The titles that most make people want to click come first. A new player starts with the first short case,
  * and Welcome.tsx says in one line what it is about.
- * The share picture shows case03, case02 and realCase, because they show best what the game is about.
+ * The share picture shows short18, short06 and case15. If one leaves this list, make the picture again.
  */
 export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case15').then((m) => m.CASE_15),
@@ -20,13 +20,11 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./case08').then((m) => m.CASE_08),
   () => import('./case10').then((m) => m.CASE_10),
   () => import('./case04').then((m) => m.CASE_04),
-  () => import('./case03').then((m) => m.CASE_03),
   () => import('./case12').then((m) => m.CASE_12),
-  () => import('./realCase').then((m) => m.REAL_CASE),
-  () => import('./case02').then((m) => m.CASE_02),
   () => import('./case11').then((m) => m.CASE_11),
-  () => import('./short18').then((m) => m.SHORT_18),
   () => import('./short13').then((m) => m.SHORT_13),
+  () => import('./short18').then((m) => m.SHORT_18),
+  () => import('./short25').then((m) => m.SHORT_25),
   () => import('./short05').then((m) => m.SHORT_05),
   () => import('./short07').then((m) => m.SHORT_07),
   () => import('./short02').then((m) => m.SHORT_02),
@@ -37,10 +35,14 @@ export const CASE_LOADERS: readonly (() => Promise<CaseDefinition>)[] = [
   () => import('./short04').then((m) => m.SHORT_04),
   () => import('./short12').then((m) => m.SHORT_12),
   () => import('./short08').then((m) => m.SHORT_08),
-  () => import('./short15').then((m) => m.SHORT_15),
   () => import('./short11').then((m) => m.SHORT_11),
   () => import('./short17').then((m) => m.SHORT_17),
-  () => import('./short14').then((m) => m.SHORT_14),
-  () => import('./short01').then((m) => m.SHORT_01),
   () => import('./short03').then((m) => m.SHORT_03),
 ];
+
+/** One optional, separately loaded edition per case. Never reuse a version for different papers. */
+export const REPLAY_LOADERS: readonly {
+  caseId: string;
+  version: number;
+  load: () => Promise<CaseDefinition>;
+}[] = [];

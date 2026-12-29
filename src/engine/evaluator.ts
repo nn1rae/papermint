@@ -8,18 +8,60 @@ import type {
   Confidence,
   GameState,
   PlayerFinding,
+  NistCsfFunction,
   PlayerSubmission,
+  ProofPart,
   RiskLevel,
+  SolutionEvidenceGroup,
   SolutionFinding,
   StatementOption,
   VerdictChoice,
 } from './types';
+
+type PinRegistry = ReturnType<typeof buildPinRegistry>;
+
+export interface CaughtDeductions {
+  /** Points below MAX_FINDING_POINTS because confidence was 'likely' or 'hunch'. */
+  confidence: number;
+  /** Points lost for 'It matters because' not matching (0 or 2). */
+  impactStatement: number;
+  /** Points lost for NIST CSF function mismatch (0 or 2). */
+  csfFunction: number;
+  /** Likelihood steps off (0 or 1 on a caught finding). */
+  likelihoodDistance: number;
+  /** Impact steps off (0 or 1 on a caught finding). */
+  impactDistance: number;
+  /** Total points lost for rating distance (0 or 1 on v1–v3; 0, 3 or 6 on v4+). */
+  ratingPoints: number;
+  /** Points attributable to likelihood alone (0 on v1–v3 when both ratings were off by 1). */
+  likelihoodPoints: number;
+  /** Points attributable to impact alone (0 on v1–v3 when both ratings were off by 1). */
+  impactPoints: number;
+}
 
 export interface CaughtFindingResult {
   solutionFinding: SolutionFinding;
   playerFinding: PlayerFinding;
   pointsAwarded: number;
   notes: string[];
+  deductions: CaughtDeductions;
+}
+
+export interface MisjudgedBreakdown {
+  claimMatch: boolean;
+  evidencePartMatch: boolean;
+  impactPartMatch: boolean;
+  matchedGroupCount: number;
+  /** Whether the pins were enough for the whole problem. */
+  proven: boolean;
+  /** Facts that the pins did show. Always 0 where the case does not list them. */
+  factsShown: number;
+  likelihoodDistance: number;
+  impactDistance: number;
+  csfExact: boolean;
+  ratingCost: number;
+  creditBeforeConfidence: number;
+  confidenceCut: number;
 }
 
 export interface MisjudgedFindingResult {
@@ -27,6 +69,7 @@ export interface MisjudgedFindingResult {
   playerFinding: PlayerFinding;
   pointsAwarded: number;
   issues: string[];
+  breakdown: MisjudgedBreakdown;
 }
 
 export interface WrongAccusationResult {
@@ -34,12 +77,28 @@ export interface WrongAccusationResult {
   penaltyPoints: number;
   reason: string;
   matchedFalseAlarmTitle?: string;
+  matchedWorkingControlTitle?: string;
+  kind: 'false_alarm' | 'working_control' | 'unsupported';
 }
 
 /** A second finding about a problem that another finding already reported. Costs nothing. */
 export interface DuplicateFindingResult {
   solutionFinding: SolutionFinding;
   playerFinding: PlayerFinding;
+}
+
+export interface EvaluationScoring {
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  isClean: boolean;
+  rawPoints: number;
+  flooredAtZero: boolean;
+  uncappedScore: number;
+  baseVerdictPoints: number;
+  clauseDeduction: number;
+  strongClausesPicked?: number;
+  weakClausesPicked?: number;
+  missingClausesCount?: number;
+  unsupportedVerdictCut: number;
 }
 
 export interface DebriefEvaluation {
@@ -56,6 +115,7 @@ export interface DebriefEvaluation {
   missed: SolutionFinding[];
   wronglyAccused: WrongAccusationResult[];
   duplicates: DuplicateFindingResult[];
+  scoring: EvaluationScoring;
 }
 
 /**
@@ -122,6 +182,157 @@ function riskDistance(a: RiskLevel, b: RiskLevel): number {
   return Math.abs(RISK_ORDER[a] - RISK_ORDER[b]);
 }
 
+/** The functions that earn full marks, the best fit first. */
+export const acceptedFunctions = (sf: SolutionFinding, version: number): NistCsfFunction[] => [
+  sf.csfFunction,
+  ...(version >= 6 ? (sf.acceptedCsf ?? []).map((a) => a.csfFunction) : []),
+];
+
+/**
+ * The pins that make a source count, or none. Lines that touch a source with pairs can still fall
+ * short, and the second line of a pair may come from another source.
+ */
+function provingLines(grp: SolutionEvidenceGroup, pinIds: readonly string[], version: number): string[] {
+  const among = (ids: readonly string[]) => pinIds.filter((id) => ids.includes(id));
+  return version >= 6 && grp.pairs
+    ? among(grp.pairs.filter((pair) => pair.every((side) => among(side).length > 0)).flat(2))
+    : among(grp.pinIds);
+}
+
+const cellsOf = (pinRegistry: PinRegistry, pinId: string) => pinRegistry.get(pinId)?.cellIds ?? [pinId];
+
+/** What some pins prove about a problem. Marks, the debrief and the board all go by this. */
+interface ProofJudgement {
+  proven: boolean;
+  /** Lines that count. */
+  support: string[];
+  /** Lines that belong to something that is not shown yet. */
+  leads: { pinIds: string[]; text?: string }[];
+  matchedGroups: SolutionEvidenceGroup[];
+  leadGroups: SolutionEvidenceGroup[];
+  /** Facts in the sentence that the pins show, and those that they do not. Empty where a case lists none. */
+  shown: ProofPart[];
+  open: ProofPart[];
+}
+
+/** The rule that marks a problem, if it lists the facts in the sentence that was chosen. */
+const partsOf = (sf: SolutionFinding, version: number, sentenceId = sf.evidencePartId) =>
+  version >= 7 && sf.proof ? sf.altProof?.[sentenceId] ?? sf.proof : undefined;
+
+/** Whether an evidence sentence is right for a problem. */
+const fitsEvidence = (sf: SolutionFinding, sentenceId: string, version: number) =>
+  sentenceId === sf.evidencePartId ||
+  (sf.acceptableAltEvidencePartIds?.includes(sentenceId) === true &&
+    (version < 7 || !sf.proof || sf.altProof?.[sentenceId] !== undefined));
+
+function judgeProof(
+  sf: SolutionFinding,
+  pinIds: readonly string[],
+  version: number,
+  sentenceId?: string
+): ProofJudgement {
+  const among = (ids: readonly string[]) => pinIds.filter((id) => ids.includes(id));
+  const parts = partsOf(sf, version, sentenceId);
+  if (!parts) {
+    const lines = sf.evidenceGroups.map((grp) => ({ grp, proving: provingLines(grp, pinIds, version) }));
+    const matchedGroups = lines.filter((l) => l.proving.length > 0).map((l) => l.grp);
+    const leadGroups = lines
+      .filter((l) => !l.proving.length && among(l.grp.pinIds).length > 0)
+      .map((l) => l.grp);
+    return {
+      proven: matchedGroups.length >= 2,
+      support: lines.flatMap((l) => l.proving),
+      leads: leadGroups.map((grp) => ({ pinIds: among(grp.pinIds), text: grp.lead })),
+      matchedGroups,
+      leadGroups,
+      shown: [],
+      open: [],
+    };
+  }
+
+  const judged = parts.map((part) => ({
+    part,
+    lines: among(part.routes.filter((route) => route.every((line) => among(line).length > 0)).flat(2)),
+  }));
+  const shown = judged.filter((j) => j.lines.length > 0);
+  const open = judged.filter((j) => !j.lines.length && !j.part.optional).map((j) => j.part);
+  const support = shown.flatMap((j) => j.lines);
+  const leads = open
+    .map((part) => ({
+      pinIds: among(part.routes.flat(2)).filter((id) => !support.includes(id)),
+      text: `Not enough to show that ${part.shows}.`,
+    }))
+    .filter((lead) => lead.pinIds.length > 0);
+  const touchedBy = (ids: readonly string[]) =>
+    sf.evidenceGroups.filter((grp) => grp.pinIds.some((id) => ids.includes(id)));
+  const matchedGroups = touchedBy(support);
+  return {
+    proven: open.length === 0,
+    support,
+    leads,
+    matchedGroups,
+    leadGroups: touchedBy(leads.flatMap((lead) => lead.pinIds)).filter((grp) => !matchedGroups.includes(grp)),
+    shown: shown.map((j) => j.part),
+    open,
+  };
+}
+
+/** What each pin did for a problem, by the rule that marked it. For reports from version 6 on. */
+export function sortPins(
+  pinRegistry: PinRegistry,
+  finding: SolutionFinding,
+  pinIds: readonly string[],
+  version: number,
+  sentenceId?: string
+): { support: string[]; leads: { pinIds: string[]; text?: string }[]; background: string[]; rest: string[] } {
+  const cells = pinIds.flatMap((id) => cellsOf(pinRegistry, id));
+  const touching = (ids: readonly string[]) =>
+    pinIds.filter((id) => cellsOf(pinRegistry, id).some((cell) => ids.includes(cell)));
+  const judged = judgeProof(finding, cells, version, sentenceId);
+  const support = touching(judged.support);
+  const leads = judged.leads.map((lead) => ({ ...lead, pinIds: touching(lead.pinIds) }));
+  const named = [...support, ...leads.flatMap((lead) => lead.pinIds)];
+  const others = pinIds.filter((id) => !named.includes(id));
+  const parts = partsOf(finding, version, sentenceId);
+  const known = parts
+    ? touching([
+        ...finding.evidenceGroups.flatMap((grp) => grp.pinIds),
+        ...parts.flatMap((part) => part.routes.flat(2)),
+        ...(finding.background ?? []),
+      ])
+    : [];
+  return {
+    support,
+    leads,
+    background: others.filter((id) => known.includes(id)),
+    rest: others.filter((id) => !known.includes(id)),
+  };
+}
+
+/** A set of these pins that proves the problem on its own, if they were enough. */
+export function findProof(
+  pinRegistry: PinRegistry,
+  finding: SolutionFinding,
+  pinIds: readonly string[],
+  version: number
+): string[] | undefined {
+  const cells = pinIds.flatMap((id) => cellsOf(pinRegistry, id));
+  const judged = judgeProof(finding, cells, version);
+  if (!judged.proven) return undefined;
+  const held = (line: readonly string[]) => cells.find((id) => line.includes(id));
+  const shortest = (routes: string[][][]) =>
+    routes.filter((route) => route.every(held)).sort((a, b) => a.length - b.length)[0];
+  const routes = partsOf(finding, version)
+    ? judged.shown.filter((part) => !part.optional).map((part) => shortest(part.routes))
+    : judged.matchedGroups.slice(0, 2).map((grp) =>
+        version >= 6 && grp.pairs ? shortest(grp.pairs) : [grp.pinIds]
+      );
+  return [...new Set(routes.flat().map((line) => {
+    const id = held(line)!;
+    return pinRegistry.get(id)?.pinId ?? id;
+  }))];
+}
+
 export function evaluateCaseSubmission(
   caseDef: CaseDefinition,
   solution: CaseSolution,
@@ -146,14 +357,13 @@ export function evaluateCaseSubmission(
     evidencePartMatch: boolean;
     impactPartMatch: boolean;
     matchedGroupCount: number;
-    /** The last source that counted. With one match, it is the only one. */
-    matchedSource?: string;
+    judged: ProofJudgement;
   }
 
   const pinRegistry = buildPinRegistry(caseDef);
   const pinIdsOf = (pf: PlayerFinding) =>
     version >= 3
-      ? pf.pinIds.flatMap((id) => pinRegistry.get(id)?.cellIds ?? [id])
+      ? pf.pinIds.flatMap((id) => cellsOf(pinRegistry, id))
       : pf.pinIds;
 
   const candidates: CandidateMatch[] = [];
@@ -162,25 +372,18 @@ export function evaluateCaseSubmission(
     `“${label}” does not fit this problem. The right choice was: “${parts.find((p) => p.id === rightId)?.text}”`;
 
   playerFindings.forEach((pf, pIdx) => {
+    const pinIds = pinIdsOf(pf);
     solution.findings.forEach((sf, sIdx) => {
       const claimMatch =
         pf.claimPartId === sf.claimPartId ||
         (sf.acceptableAltClaimPartIds?.includes(pf.claimPartId) ?? false);
-      const evidencePartMatch =
-        pf.evidencePartId === sf.evidencePartId ||
-        (sf.acceptableAltEvidencePartIds?.includes(pf.evidencePartId) ?? false);
+      const evidencePartMatch = fitsEvidence(sf, pf.evidencePartId, version);
       const impactPartMatch =
         pf.impactPartId === sf.impactPartId ||
         (sf.acceptableAltImpactPartIds?.includes(pf.impactPartId) ?? false);
 
-      let matchedGroupCount = 0;
-      let matchedSource: string | undefined;
-      for (const grp of sf.evidenceGroups) {
-        if (pinIdsOf(pf).some((pid) => grp.pinIds.includes(pid))) {
-          matchedGroupCount++;
-          matchedSource = pinRegistry.get(grp.pinIds[0])?.sourceTitle;
-        }
-      }
+      const judged = judgeProof(sf, pinIds, version, pf.evidencePartId);
+      const matchedGroupCount = judged.matchedGroups.length;
 
       const affinity =
         (claimMatch ? 4 : 0) +
@@ -188,8 +391,8 @@ export function evaluateCaseSubmission(
         (impactPartMatch ? 2 : 0) +
         matchedGroupCount * 3;
 
-      // Require substantive connection (either statement match or >=2 matching evidence groups)
-      if (claimMatch || evidencePartMatch || matchedGroupCount >= 2) {
+      // Require substantive connection (either statement match or >=2 evidence groups, leads included)
+      if (claimMatch || evidencePartMatch || matchedGroupCount + judged.leadGroups.length >= 2) {
         candidates.push({
           pIdx,
           sIdx,
@@ -198,7 +401,7 @@ export function evaluateCaseSubmission(
           evidencePartMatch,
           impactPartMatch,
           matchedGroupCount,
-          matchedSource,
+          judged,
         });
       }
     });
@@ -224,12 +427,21 @@ export function evaluateCaseSubmission(
     if (!cand.impactPartMatch) {
       issues.push(wrongPart('It matters because', impacts, sf.impactPartId));
     }
-    if (cand.matchedGroupCount < 2) {
+    const { proven, shown, open, matchedGroups, leadGroups } = cand.judged;
+    if (open.length > 0) {
+      const facts = (parts: ProofPart[], joint: string) => parts.map((p) => `that ${p.shows}`).join(joint);
+      if (shown.length) issues.push(`Your pins show ${facts(shown, ', and ')}.`);
+      issues.push(`${shown.length ? 'They' : 'Your pins'} do not yet show ${facts(open, ', or ')}. As filed, that is an inference.`);
+      issues.push(...open.flatMap((part) => part.lead ?? []));
+    } else if (!proven) {
       issues.push(
         cand.matchedGroupCount === 0
-          ? 'Nothing you pinned supports this problem. You need two separate sources that do.'
-          : `Only one source among your pins supports this problem: “${cand.matchedSource}”. Your other pins do not add a second one, and you need two.`
+          ? `Nothing you pinned ${leadGroups.length ? 'proves this problem yet' : 'supports this problem'}. You need two separate sources that do.`
+          : `Only one source among your pins supports this problem: “${pinRegistry.get(matchedGroups[0].pinIds[0])?.sourceTitle}”. Your other pins do not add a second one, and you need two.`
       );
+      for (const { pinIds: [line], lead } of leadGroups) {
+        issues.push(`“${pinRegistry.get(line)?.sourceTitle}” gave you a lead, not proof. ${lead}`);
+      }
     }
 
     const lDist = riskDistance(pf.likelihood, sf.likelihood);
@@ -247,34 +459,50 @@ export function evaluateCaseSubmission(
     const ratingCost = version >= 4 ? (lDist + iDist) * RATING_STEP_COST : 0;
     const ratingNote = `−${ratingCost}: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}, and each step off costs ${RATING_STEP_COST}.`;
 
-    const csfExact = pf.csfFunction === sf.csfFunction;
+    const accepted = acceptedFunctions(sf, version);
+    const csfExact = accepted.includes(pf.csfFunction);
+    const bestCsf = accepted.map((code) => CSF_FUNCTION_NAMES[code]).join(' or ');
 
     const isCaught =
       cand.claimMatch &&
       cand.evidencePartMatch &&
-      cand.matchedGroupCount >= 2 &&
+      proven &&
       lDist <= 1 &&
       iDist <= 1;
 
     if (isCaught) {
       let pts = stakesFor(pf).right;
+      const confidenceDeduction = MAX_FINDING_POINTS - pts;
+      let impactStatementDeduction = 0;
+      let csfFunctionDeduction = 0;
+      let ratingPoints = 0;
+      let likelihoodPoints = 0;
+      let impactPoints = 0;
       const notes: string[] = [];
       if (pts < MAX_FINDING_POINTS) {
         notes.push(`−${MAX_FINDING_POINTS - pts}: you said ${pf.confidence}. Only “certain” pays in full.`);
       }
       if (!cand.impactPartMatch) {
         pts -= 2;
+        impactStatementDeduction = 2;
         notes.push('−2: “It matters because” was not the best match for this problem.');
       }
       if (!csfExact) {
         pts -= 2;
-        notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`);
+        csfFunctionDeduction = 2;
+        notes.push(`−2: you chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${bestCsf} fits better.`);
       }
       if (ratingCost > 0) {
         pts -= ratingCost;
+        ratingPoints = ratingCost;
+        likelihoodPoints = lDist * RATING_STEP_COST;
+        impactPoints = iDist * RATING_STEP_COST;
         notes.push(ratingNote);
       } else if (lDist === 1 || iDist === 1) {
         pts -= 1;
+        ratingPoints = 1;
+        if (lDist === 1 && iDist === 0) likelihoodPoints = 1;
+        if (iDist === 1 && lDist === 0) impactPoints = 1;
         notes.push(
           `−1: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}.`
         );
@@ -284,19 +512,30 @@ export function evaluateCaseSubmission(
         playerFinding: pf,
         pointsAwarded: pts,
         notes,
+        deductions: {
+          confidence: confidenceDeduction,
+          impactStatement: impactStatementDeduction,
+          csfFunction: csfFunctionDeduction,
+          likelihoodDistance: lDist,
+          impactDistance: iDist,
+          ratingPoints,
+          likelihoodPoints,
+          impactPoints,
+        },
       });
     } else {
       if (!csfExact) {
-        issues.push(
-          `You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${CSF_FUNCTION_NAMES[sf.csfFunction]} fits better.`
-        );
+        issues.push(`You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${bestCsf} fits better.`);
       }
       // Charged here too, or a rating two steps off could pay more than one that is one step off.
       if (ratingCost > 0) issues.push(ratingNote);
       const credit = Math.max(0, Math.max(4, Math.min(11, cand.affinity)) - ratingCost);
       const least = version >= 5 ? Math.min(credit, MIN_PARTIAL_POINTS) : 0;
+      // A right sentence with a real discovery behind it is short of proof, not a guess.
+      const discovered =
+        cand.claimMatch && cand.evidencePartMatch && !proven && shown.some((part) => part.discovery);
       const pts =
-        version >= 2 ? Math.max(least, credit - partialCreditCut(pf)) : credit;
+        version >= 2 ? Math.max(least, credit - partialCreditCut(pf) / (discovered ? 2 : 1)) : credit;
       if (pts < credit) {
         issues.push(
           `You were ${pf.confidence}, so this partly right finding earned ${pts} instead of ${credit} points.`
@@ -307,6 +546,20 @@ export function evaluateCaseSubmission(
         playerFinding: pf,
         pointsAwarded: pts,
         issues,
+        breakdown: {
+          claimMatch: cand.claimMatch,
+          evidencePartMatch: cand.evidencePartMatch,
+          impactPartMatch: cand.impactPartMatch,
+          matchedGroupCount: cand.matchedGroupCount,
+          proven,
+          factsShown: shown.length,
+          likelihoodDistance: lDist,
+          impactDistance: iDist,
+          csfExact,
+          ratingCost,
+          creditBeforeConfidence: credit,
+          confidenceCut: Math.max(0, credit - pts),
+        },
       });
     }
   }
@@ -315,11 +568,12 @@ export function evaluateCaseSubmission(
 
   for (const pf of playerFindings) {
     if (usedPlayerIds.has(pf.id)) continue;
-    // Only a fully correct statement counts, or guessing at variations would be free.
+    // Only a fully correct statement counts, or guessing at variations would be free. A sentence that
+    // now belongs to another problem is still true, so it is no accusation.
     const repeated =
       version >= 2 &&
       candidates.find(
-        (c) => playerFindings[c.pIdx] === pf && c.claimMatch && c.evidencePartMatch
+        (c) => playerFindings[c.pIdx] === pf && c.claimMatch && fitsEvidence(solution.findings[c.sIdx], pf.evidencePartId, 6)
       );
     if (repeated) {
       duplicates.push({ solutionFinding: solution.findings[repeated.sIdx], playerFinding: pf });
@@ -335,10 +589,13 @@ export function evaluateCaseSubmission(
     );
 
     let reason = 'What you pinned does not show that anything is wrong here.';
+    let kind: WrongAccusationResult['kind'] = 'unsupported';
     if (matchedAlarm) {
       reason = `False alarm (${matchedAlarm.title}): ${matchedAlarm.explanation}`;
+      kind = 'false_alarm';
     } else if (matchedControl) {
       reason = `Misread a working control (${matchedControl.title}): ${matchedControl.explanation}`;
+      kind = 'working_control';
     }
 
     wronglyAccused.push({
@@ -346,6 +603,8 @@ export function evaluateCaseSubmission(
       penaltyPoints: stakesFor(pf).wrong,
       reason,
       matchedFalseAlarmTitle: matchedAlarm?.title,
+      matchedWorkingControlTitle: !matchedAlarm ? matchedControl?.title : undefined,
+      kind,
     });
   }
 
@@ -366,6 +625,12 @@ export function evaluateCaseSubmission(
     verdictAlignment = 'misaligned';
   }
 
+  const baseVerdictPoints = verdictPoints;
+  let clauseDeduction = 0;
+  let strongClausesPicked: number | undefined;
+  let weakClausesPicked: number | undefined;
+  let missingClausesCount: number | undefined;
+
   // Reports filed before clauses were scored have no clauseIds and keep their points.
   // No clause can be strong when nothing needs fixing, so a clean supplier is not marked on them.
   // Where conditions are the wrong verdict there are no points left to lose.
@@ -378,16 +643,26 @@ export function evaluateCaseSubmission(
     const strong = solution.clauses?.filter(
       (c) => c.findingId && submission.clauseIds?.includes(c.clauseId)
     );
-    verdictPoints -= CLAUSE_STAKE * (MAX_CLAUSES - (strong?.length ?? 0));
+    const weak = solution.clauses?.filter(
+      (c) => !c.findingId && submission.clauseIds?.includes(c.clauseId)
+    );
+    strongClausesPicked = strong?.length ?? 0;
+    weakClausesPicked = weak?.length ?? 0;
+    missingClausesCount = Math.max(0, MAX_CLAUSES - submission.clauseIds.length);
+    clauseDeduction = CLAUSE_STAKE * (MAX_CLAUSES - strongClausesPicked);
+    verdictPoints -= clauseDeduction;
   }
 
   // Only award full verdict credit if backed by at least one caught or misjudged finding
+  let unsupportedVerdictCut = 0;
   if (
     !isClean &&
     caught.length === 0 &&
     misjudged.length === 0
   ) {
-    verdictPoints = Math.min(verdictPoints, 3);
+    const capped = Math.min(verdictPoints, 3);
+    unsupportedVerdictCut = Math.max(0, verdictPoints - capped);
+    verdictPoints = capped;
   }
 
   const rawPoints =
@@ -418,11 +693,69 @@ export function evaluateCaseSubmission(
     missed,
     wronglyAccused,
     duplicates,
+    scoring: {
+      version,
+      isClean,
+      rawPoints,
+      flooredAtZero: rawPoints < 0,
+      uncappedScore,
+      baseVerdictPoints,
+      clauseDeduction,
+      strongClausesPicked,
+      weakClausesPicked,
+      missingClausesCount,
+      unsupportedVerdictCut,
+    },
   };
 }
 
 /** Only the last strings tied are paid for. The same number in every case, so it is no hint. */
 export const STRINGS_READ = 5;
+
+function stringTests(caseDef: CaseDefinition, version: number) {
+  const pinRegistry = buildPinRegistry(caseDef);
+  const touches = (pinId: string, ids: readonly string[]) =>
+    cellsOf(pinRegistry, pinId).some((id) => ids.includes(id));
+  const proves = ({ fromPinId, toPinId }: BoardConnection, problem: SolutionFinding) => {
+    if (partsOf(problem, version)) {
+      const ends = [fromPinId, toPinId];
+      const [from, to] = ends.map((id) => pinRegistry.get(id)?.sourceId);
+      return from !== to && [problem.proof!, ...Object.values(problem.altProof ?? {})].some((parts) => {
+        const lines = parts.flatMap((part) => part.routes.flat(2));
+        return (
+          ends.some((id) => touches(id, lines)) &&
+          ends.every((id) => touches(id, [...lines, ...(problem.promises ?? [])]))
+        );
+      });
+    }
+    const [from, to] = [fromPinId, toPinId].map((id) =>
+      problem.evidenceGroups.findIndex((g) => touches(id, g.pinIds))
+    );
+    // Each group is one source, so this asks for two sources, as a finding does.
+    return from >= 0 && to >= 0 && from !== to;
+  };
+  return { touches, proves };
+}
+
+/** Pay also covers false alarms and partial findings. Only a linked real issue tests follow-through. */
+export function linkedIssueMissed(
+  caseDef: CaseDefinition,
+  evaluation: DebriefEvaluation,
+  connections: readonly BoardConnection[]
+): boolean | undefined {
+  if (!connections.length) return undefined;
+  const { proves } = stringTests(caseDef, evaluation.scoring.version);
+  const raised = [...evaluation.caught, ...evaluation.misjudged];
+  let linked = false;
+  for (const line of connections) {
+    if (raised.some((f) => proves(line, f.solutionFinding))) {
+      linked = true;
+    } else if (evaluation.missed.some((problem) => proves(line, problem))) {
+      return true;
+    }
+  }
+  return linked ? false : undefined;
+}
 
 /**
  * What the strings on the board reached and the report did not settle: real problems that it missed
@@ -435,16 +768,7 @@ export function followStrings(
   evaluation: DebriefEvaluation,
   connections: readonly BoardConnection[]
 ): Map<string, BoardConnection> {
-  const pinRegistry = buildPinRegistry(caseDef);
-  const touches = (pinId: string, ids: readonly string[]) =>
-    (pinRegistry.get(pinId)?.cellIds ?? [pinId]).some((id) => ids.includes(id));
-  const proves = ({ fromPinId, toPinId }: BoardConnection, { evidenceGroups }: SolutionFinding) => {
-    const [from, to] = [fromPinId, toPinId].map((id) =>
-      evidenceGroups.findIndex((g) => touches(id, g.pinIds))
-    );
-    // Each group is one source, so this asks for two sources, as a finding does.
-    return from >= 0 && to >= 0 && from !== to;
-  };
+  const { touches, proves } = stringTests(caseDef, evaluation.scoring.version);
   const { caught, misjudged, missed, wronglyAccused, duplicates } = evaluation;
   // Two problems can share their proof. A string that the report was paid for says nothing about the other.
   const open = connections.filter((c) => !caught.some((f) => proves(c, f.solutionFinding)));
@@ -517,6 +841,7 @@ export function exportInvestigationMarkdown(
     '',
     `# Third-Party Risk Assessment Notes: ${caseDef.supplierName}`,
     '',
+    ...(caseDef.replayVersion ? [`- **Fresh version:** ${caseDef.replayVersion}`] : []),
     `- **Assessed Supplier:** ${caseDef.supplierName}`,
     `- **Client Organisation:** ${caseDef.clientOrganisation}`,
     `- **Proposed Service:** ${caseDef.proposedService}`,

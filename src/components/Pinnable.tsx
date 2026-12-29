@@ -1,4 +1,5 @@
 import React from 'react';
+import { InsidePinnableContext } from './Glossary';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
 
 /**
@@ -26,6 +27,7 @@ export const pinProps = (
     onKeyDown: (e: React.KeyboardEvent<Element>) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
+      if (e.repeat) return;
       const box = e.currentTarget.getBoundingClientRect();
       toggle(box.left + box.width / 2, box.top + box.height / 2);
     },
@@ -60,7 +62,7 @@ export const Pinnable: React.FC<PinnableProps> = ({
       .filter(Boolean)
       .join(' ')}
   >
-    {children}
+    <InsidePinnableContext value={true}>{children}</InsidePinnableContext>
     {/* A paper flag at the edge of the page */}
     <span className="pin-badge-affordance" aria-hidden="true" />
   </div>

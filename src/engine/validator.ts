@@ -1,9 +1,9 @@
-import { CSF_GUIDE } from './frameworks';
+import { CSF_FUNCTION_NAMES, CSF_GUIDE } from './frameworks';
 import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import type { CaseDefinition, CaseSolution } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -19,6 +19,57 @@ export interface CaseValidationResult {
   spareSlotsOnOptimalRoute: number;
   findingChecks: FindingValidationSummary[];
   errors: string[];
+}
+
+const filled = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+function validRecords(review: Pick<RemediationReview, 'evidence' | 'replies'>): boolean {
+  if (Object.keys(review.evidence ?? {}).length !== REVIEW_CITATIONS.length) return false;
+  return REVIEW_DECISIONS.every(id => filled(review.replies?.[id])) &&
+    REVIEW_CITATIONS.every(id => {
+      const record = review.evidence[id];
+      return filled(record?.source) && filled(record?.text) && filled(record?.feedback);
+    });
+}
+
+function validActions(actions?: EvidenceQuestion['actions']): boolean {
+  return REVIEW_DECISIONS.every(id => filled(actions?.[id])) && actions!.close.trim() !== actions!.more.trim();
+}
+
+function validEnding(ending?: AftermathEnding): boolean {
+  return !!ending && filled(ending.subject) &&
+    Array.isArray(ending.body) && ending.body.length > 0 && ending.body.every(filled);
+}
+
+function validLater(later?: FollowUpLetters): boolean {
+  if (later === undefined) return true;
+  if (!REVIEW_DECISIONS.every(id => validEnding(later[id]))) return false;
+  return later.close.subject.trim() !== later.more.subject.trim() ||
+    later.close.body.join('\n').trim() !== later.more.body.join('\n').trim();
+}
+
+function validReview(review: RemediationReview): boolean {
+  const { noTerms, requests, claim, actions, later } = review;
+  return validRecords(review) && filled(claim) && validEnding(noTerms) &&
+    (['approve', 'conditionsRaised', 'conditionsMissed', 'noTerms'] as const).every(id => filled(requests?.[id])) &&
+    // A question after rejection cannot be about a supplier’s fix, so it needs the client’s own actions.
+    (requests.reject === undefined || (filled(requests.reject) && actions !== undefined)) &&
+    (actions === undefined || validActions(actions)) &&
+    validLater(later);
+}
+
+function validEnquiry(enquiry: ClientEnquiry): boolean {
+  let hasQuestion = false;
+  for (const verdict of ['approve', 'approve_with_conditions', 'reject'] as const) {
+    const letter = enquiry?.[verdict];
+    if (!validEnding(letter)) return false;
+    const q = letter.question;
+    if (q === undefined) continue;
+    if (!filled(q?.request) || !filled(q?.claim)) return false;
+    if (!validRecords(q) || !validActions(q.actions) || !validLater(q.later)) return false;
+    hasQuestion = true;
+  }
+  return hasQuestion;
 }
 
 const SUSPICIOUS_ID_TOKEN =
@@ -173,7 +224,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         }
         if (
           solution.findings.some((f) =>
-            f.evidenceGroups.some((g) => g.pinIds.includes(r.early!.reactionPinId))
+            [...f.evidenceGroups.map((g) => g.pinIds), ...[f.proof ?? [], ...Object.values(f.altProof ?? {})].flat().flatMap((part) => part.routes.flat())]
+              .some((ids) => ids.includes(r.early!.reactionPinId))
           )
         ) {
           errors.push(`EARLY_REPLY_USED_AS_EVIDENCE:${person.id}:${r.id}`);
@@ -246,6 +298,15 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     errors.push('AFTERMATH_FINDING_UNKNOWN');
   }
 
+  if (solution.aftermath?.review && !validReview(solution.aftermath.review)) {
+    errors.push('AFTERMATH_REVIEW_INVALID');
+  }
+
+  if (solution.enquiry !== undefined) {
+    if (solution.aftermath) errors.push('CLIENT_MAIL_AMBIGUOUS');
+    if (!validEnquiry(solution.enquiry)) errors.push('CLIENT_ENQUIRY_INVALID');
+  }
+
   // A clean supplier has no findings, so approval must be right and conditions arguable.
   const isClean = solution.findings.length === 0;
   if (
@@ -301,6 +362,13 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       if (!impactSet.has(alt)) fErrors.push('MISSING_ALT_IMPACT_PART');
     }
 
+    if (f.acceptedCsf) {
+      const functions = [f.csfFunction, ...f.acceptedCsf.map((a) => a.csfFunction)];
+      if (functions.some((code) => !Object.hasOwn(CSF_FUNCTION_NAMES, code))) fErrors.push('UNKNOWN_ACCEPTED_CSF');
+      if (new Set(functions).size !== functions.length) fErrors.push('REPEATED_ACCEPTED_CSF');
+      if (!filled(f.csfReason) || !f.acceptedCsf.every((a) => filled(a.reason))) fErrors.push('MISSING_CSF_REASON');
+    }
+
     if (f.evidenceGroups.length < 2) {
       fErrors.push('FEWER_THAN_TWO_EVIDENCE_GROUPS');
     }
@@ -321,7 +389,24 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         } else if (meta.sourceId !== grp.sourceId) {
           fErrors.push('MISMATCHED_EVIDENCE_SOURCE');
         } else {
-          groupPinOptions.push(...actionsForPin(pid));
+          if (!grp.pairs) groupPinOptions.push(...actionsForPin(pid));
+        }
+      }
+      if (grp.pairs) {
+        if (!filled(grp.lead)) fErrors.push('MISSING_LEAD_TEXT');
+        if (grp.pairs.length === 0) fErrors.push('EMPTY_EVIDENCE_PAIR');
+        const allLines = f.evidenceGroups.flatMap((g) => g.pinIds);
+        for (const [first, second] of grp.pairs) {
+          if (!first.length || !second.length) fErrors.push('EMPTY_EVIDENCE_PAIR');
+          if (first.some((id) => !grp.pinIds.includes(id))) fErrors.push('MISMATCHED_EVIDENCE_PAIR');
+          if (second.some((id) => !allLines.includes(id))) fErrors.push('MISSING_PAIR_PIN');
+          // One line on both sides would be a pair by itself.
+          if (first.some((id) => second.includes(id))) fErrors.push('OVERLAPPING_EVIDENCE_PAIR');
+          for (const a of first.flatMap((id) => actionsForPin(id))) {
+            for (const b of second.flatMap((id) => actionsForPin(id))) {
+              groupPinOptions.push(Array.from(new Set([...a, ...b])));
+            }
+          }
         }
       }
       if (groupPinOptions.length > 0) {
@@ -333,9 +418,51 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       fErrors.push('NON_DISTINCT_EVIDENCE_SOURCES');
     }
 
+    /** Every way to take one choice from each list, without those that cost more than another. */
+    const combine = (choices: string[][][]) =>
+      choices.reduce<string[][]>((sets, options) => {
+        const all = sets.flatMap((a) => options.map((b) => Array.from(new Set([...a, ...b]))));
+        all.sort((a, b) => a.length - b.length);
+        return all.reduce<string[][]>(
+          (kept, set) => (kept.some((k) => k.every((act) => set.includes(act))) ? kept : [...kept, set]),
+          []
+        );
+      }, [[]]);
+
+    let findingCombos: string[][] = [];
+    if (f.proof) {
+      const missing = (ids: string[] = []) => ids.some((id) => !pinRegistry.has(id));
+      if (missing(f.background) || missing(f.promises)) fErrors.push('MISSING_PROOF_PIN');
+      if (Object.keys(f.altProof ?? {}).some((id) => !f.acceptableAltEvidencePartIds?.includes(id))) {
+        fErrors.push('ALT_PROOF_WITHOUT_SENTENCE');
+      }
+      for (const parts of [f.proof, ...Object.values(f.altProof ?? {})]) {
+        const needed = parts.filter((part) => !part.optional);
+        if (needed.length === 0) fErrors.push('NO_PROOF_PART');
+        if (parts.some((part) => !filled(part.shows))) fErrors.push('MISSING_PROOF_TEXT');
+        if (parts.some(({ routes }) => !routes.length || routes.some((r) => !r.length || r.some((line) => !line.length)))) {
+          fErrors.push('EMPTY_PROOF_ROUTE');
+        }
+        const lines = parts.flatMap((part) => part.routes.flat(2));
+        if (missing(lines)) fErrors.push('MISSING_PROOF_PIN');
+        // The report asks for two sources, so no source may be able to show every part.
+        const sources = new Set(lines.map((id) => pinRegistry.get(id)?.sourceId));
+        for (const source of sources) {
+          const alone = (line: string[]) => line.some((id) => pinRegistry.get(id)?.sourceId === source);
+          if (needed.every((part) => part.routes.some((route) => route.every(alone)))) {
+            fErrors.push('PROOF_FROM_ONE_SOURCE');
+          }
+        }
+      }
+      findingCombos = combine(
+        f.proof.filter((part) => !part.optional).map((part) =>
+          part.routes.flatMap((route) => combine(route.map((line) => line.flatMap((id) => actionsForPin(id)))))
+        )
+      );
+    }
+
     // Build all 2-group combinations for reaching this finding
-    const findingCombos: string[][] = [];
-    for (let i = 0; i < groupActionChoices.length; i++) {
+    for (let i = 0; !f.proof && i < groupActionChoices.length; i++) {
       for (let j = i + 1; j < groupActionChoices.length; j++) {
         for (const optA of groupActionChoices[i]) {
           for (const optB of groupActionChoices[j]) {
@@ -457,7 +584,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
   }
 
   const spareSlotsOnOptimalRoute = totalSlots - minOptimalSlotCost;
-  if (spareSlotsOnOptimalRoute < 2) {
+  // A quick case has two slots in all, so there one wasted slot is the most that it can allow.
+  if (spareSlotsOnOptimalRoute < Math.min(2, totalSlots - 1)) {
     errors.push(`INSUFFICIENT_SPARE_SLOTS:spare=${spareSlotsOnOptimalRoute}`);
   }
 
@@ -482,12 +610,14 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
 
     // The latest arrival: the dearest action, started one slot before the event is due.
     const latestArrival = getMidweekSlot(caseDef.schedule) - 1 + Math.max(...actionCostMap.values());
-    // Every finding must still fit if all the work before the event was wasted.
+    // Every finding must still fit if all the work before the event was wasted. A case whose proof takes
+    // most of the week cannot allow that, so there the usual two spare slots must do, still without the target.
+    const wasted = minOptimalSlotCost > totalSlots / 2 ? 2 : latestArrival;
     const routeWithoutTarget = cheapestRoute(
       optionsWithoutSearch.map((options) => options.filter((acts) => !acts.includes(action)))
     );
-    if (routeWithoutTarget > totalSlots - latestArrival) {
-      errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - latestArrival}`);
+    if (routeWithoutTarget > totalSlots - wasted) {
+      errors.push(`MIDWEEK_ROUTE_DOES_NOT_FIT:${routeWithoutTarget}>${totalSlots - wasted}`);
     }
     if (event.kind === 'departure' && latestArrival >= getDepartureSlot(caseDef.schedule)) {
       errors.push('MIDWEEK_NOTICE_TOO_SHORT');

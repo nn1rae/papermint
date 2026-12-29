@@ -29,6 +29,7 @@ const FULL: Record<string, string> = {
   'papermint:completed-case-ids:v1': JSON.stringify([first.id]),
   'papermint:active-case-id:v1': second.id,
   'papermint:friends:v1': '["light"]',
+  'papermint:shelf-display:v1': JSON.stringify([first.id]),
   'papermint:secrets:v1': '["cat"]',
   'papermint:intake-best:v1': '12',
   'papermint:last-seen:v1': '1766500000000',

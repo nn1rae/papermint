@@ -1,11 +1,13 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CASE_10 } from '../../case/case10';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../../src/engine/frameworks';
 import { createInitialGameState } from '../../src/engine/storage';
-import { buildPinRegistry, pinLabel } from '../../src/engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
 
 const demo = decodeCaseSolution(DEMO_CASE.encodedSolution);
@@ -46,20 +48,24 @@ const debrief = (
   verdict: VerdictChoice,
   clauseIds?: string[],
   findings = [caught],
-  tied: string[] = []
+  tied: string[] = [],
+  scoringVersion: 5 | 6 | 7 = 5,
+  pinned: string[] = []
 ) => {
+  const registry = buildPinRegistry(caseDef);
+  const pins = pinned.map((pinId) => ({ ...registry.get(pinId)!, pinId, x: 0, y: 0, groupId: '', note: '', pinnedAtSlot: 0 }));
   const connections = tied.length > 0 ? [{ id: 's', fromPinId: tied[0], toPinId: tied[1], label: '' }] : [];
   const page = document.createElement('div');
   const root = createRoot(page);
   const submission: PlayerSubmission = {
-    verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
+    verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
   };
   act(() =>
     root.render(
       <DebriefScreen
         cases={[caseDef]}
         caseDef={caseDef}
-        state={{ ...createInitialGameState(caseDef), findings, connections, submission }}
+        state={{ ...createInitialGameState(caseDef), findings, connections, pins, submission }}
         onExportMarkdown={() => {}}
         onShowTerms={() => {}}
         onRestartCase={() => {}}
@@ -76,6 +82,7 @@ const debrief = (
     notes: [...line.querySelectorAll('.marked__note')].map((n) => n.textContent),
     stamps: [...page.querySelectorAll('.marked__stamp')].map((s) => s.firstChild!.textContent),
     cover: page.querySelector('.cover__count')!.textContent,
+    others: [...page.querySelectorAll<HTMLDetailsElement>('.marked__others')].map((d) => [d.open, d.textContent]),
     career: page.querySelector('[data-testid="debrief-career"]')?.textContent,
     text: page.textContent,
     lastSection: page.querySelector('main')!.lastElementChild!.id,
@@ -136,6 +143,101 @@ describe('Verdict line in the debrief', () => {
       expect(plain.stamps).not.toContain('Spotted');
       expect(plain.text).not.toContain('You tied');
       expect(plain.cover).not.toContain('You spotted');
+    }
+  });
+
+  it('does not make one close problem sound like two', () => {
+    const close = { ...caught, evidencePartId: 'none' };
+    const single = caseWith('reject');
+    single.encodedSolution = encodeCaseSolution({
+      ...decodeCaseSolution(single.encodedSolution),
+      findings: [problem],
+    });
+    expect(debrief(single, 'reject', undefined, [close]).cover).toBe('You were close on the only problem. ');
+    expect(debrief(caseWith('reject'), 'reject', undefined, [close]).cover).toContain(
+      `You caught 0 of ${demo.findings.length} problems, and were close on 1 more.`
+    );
+  });
+
+  it('gives the reason for the function that the player chose, then the other view, from version 6 on', () => {
+    const accepts = caseWith('reject');
+    const other: PlayerFinding['csfFunction'] = problem.csfFunction === 'DE' ? 'PR' : 'DE';
+    accepts.encodedSolution = encodeCaseSolution({
+      ...decodeCaseSolution(accepts.encodedSolution),
+      findings: [{ ...problem, csfReason: 'FIRST.', acceptedCsf: [{ csfFunction: other, reason: 'SECOND.' }] }],
+    });
+    const shown = (csfFunction: PlayerFinding['csfFunction'], version: 5 | 6) =>
+      debrief(accepts, 'reject', undefined, [{ ...caught, csfFunction }], [], version).text!;
+    const [main, second] = [problem.csfFunction, other].map((code) => CSF_FUNCTION_NAMES[code]);
+
+    expect(shown(other, 6)).toMatch(new RegExp(`Why ${second}SECOND\\..*Also accepted: ${main}FIRST\\.`));
+    expect(shown(problem.csfFunction, 6)).toMatch(new RegExp(`Why ${main}FIRST\\..*Also accepted: ${second}SECOND\\.`));
+    expect(shown('RC', 6)).toContain(`${main} or ${second} fits better.`);
+    const old = shown(other, 5);
+    expect(old).toContain(`${main} fits better.`);
+    expect(old).toContain(`Why ${main}${CSF_GUIDE[problem.csfSubcategoryId].why}`);
+    expect(old).not.toMatch(/FIRST|SECOND|Also accepted/);
+  });
+
+  it('names the pins that held up and folds the others, from version 6 on', () => {
+    const reject = caseWith('reject');
+    const registry = buildPinRegistry(DEMO_CASE);
+    const ours = problem.evidenceGroups.flatMap((g) => g.pinIds);
+    const extra = [...registry.keys()].find((id) => !(registry.get(id)!.cellIds ?? [id]).some((c) => ours.includes(c)))!;
+    const place = (id: string) => `${registry.get(id)!.sourceCode}, ${pinPlace(registry.get(id)!)}`;
+    const finding = { ...caught, pinIds: [...caught.pinIds, extra] };
+
+    for (const f of [finding, { ...finding, evidencePartId: 'none' }]) {
+      const now = debrief(reject, 'reject', undefined, [f], [], 6);
+      expect(now.text).toContain(`What held up: ${caught.pinIds.map(place).join('; ')}.`);
+      expect(now.others).toEqual([[false, `Your other pins (1)They cost you nothing: ${place(extra)}.`]]);
+    }
+    const old = debrief(reject, 'reject', undefined, [finding], [], 5);
+    expect(old.text).not.toContain('What held up');
+    expect(old.others).toEqual([]);
+  });
+
+  it('says which facts the pins showed and which were inferred, and names a whole proof, from version 7 on', () => {
+    const cooling = decodeCaseSolution(CASE_10.encodedSolution).findings.find((f) => f.id === 'F5')!;
+    const filed: PlayerFinding = {
+      ...caught, ...cooling, id: 'pf-5', csfFunction: cooling.csfFunction,
+      pinIds: ['d12-p10', 'd22-p05', 'd08-p11', 'd04-p14'],
+    };
+    const gate = ['d18-p10', 'd07-p05'];
+    const shown = debrief(CASE_10, 'reject', undefined, [filed], [], 7, ['d11-p20', 'd11-p23', 'd16-p08', ...gate]);
+    expect(shown.text).toContain('Your pins show that the supplier’s owner chose to cool the house.');
+    expect(shown.text).toContain('They do not yet show that the supplier was paid for it');
+    expect(shown.text).toContain('5 of 20');
+    expect(shown.others[0]).toEqual([false, expect.stringMatching(
+      /^Your other pins \(2\)These fit the problem but proved no part of it: WHO-08, .*They cost you nothing: RULE-04, /
+    )]);
+    const registry = buildPinRegistry(CASE_10);
+    const [a, b, c] = ['d11-p20', 'd11-p23', 'd16-p08'].map((id) => pinLabel(registry.get(id)!));
+    expect(shown.text).toContain(`You pinned enough to prove this, including ${a}, ${b} and ${c}, but`);
+  });
+
+  it('says when a missed problem was proved on the board, unless a string already did', () => {
+    const reject = caseWith('reject');
+    const proof = problem.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]);
+    const count = (text: string | null, words: string) => text!.split(words).length - 1;
+    const shown = (version: 5 | 6, pinned: string[], tied: string[] = [], findings: PlayerFinding[] = []) =>
+      debrief(reject, 'reject', undefined, findings, tied, version, pinned);
+
+    const seen = shown(6, proof);
+    const [a, b] = proof.map((id) => pinLabel(buildPinRegistry(DEMO_CASE).get(id)!));
+    expect(seen.text).toContain(`You pinned enough to prove this, including ${a} and ${b}, but it never reached your report.`);
+    expect(count(seen.text, 'You had this.')).toBe(1);
+    expect(seen.stamps).not.toContain('Spotted');
+    expect(seen.text).toContain('0 of 20');
+
+    const string = shown(6, proof, proof);
+    expect(string.text).toContain('Good eye.');
+    // One source is not enough. Pins in any finding did reach the report. Older reports stay as they were.
+    const filed = { ...caught, id: 'pf-2', pinIds: proof, claimPartId: 'none', evidencePartId: 'none' };
+    const plain = [shown(6, proof.slice(0, 1)), shown(6, proof, [], [filed]), shown(5, proof), string];
+    for (const { text } of plain) {
+      expect(text).not.toContain('You pinned enough');
+      expect(text).not.toContain('You had this.');
     }
   });
 

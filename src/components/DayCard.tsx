@@ -21,16 +21,19 @@ const DAY_TEAR_DELAY_MS = 360;
 export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, gossip, slots, onDone }) => {
   const done = useRef(onDone);
   done.current = onDone;
-  const tearAtRef = useRef<number>(Infinity);
+  const finished = useRef(false);
   const tearHandleRef = useRef<ScheduledCue | null>(null);
 
   const finish = useCallback((skipped: boolean) => {
-    if (skipped && performance.now() < tearAtRef.current) {
-      tearHandleRef.current?.cancel();
-      tearHandleRef.current = null;
-      tearAtRef.current = 0;
-      soundEngine.playDayTear();
+    if (finished.current) return;
+    finished.current = true;
+    const tear = tearHandleRef.current;
+    if (!tear?.hasStarted()) {
+      tear?.cancel();
+      if (skipped) soundEngine.playDayTear();
     }
+    // Let a tear already in progress finish as the card leaves.
+    tearHandleRef.current = null;
     done.current();
   }, []);
 
@@ -58,7 +61,6 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
       onAnimationStart={(e) => {
         if (e.animationName !== 'day-card-in' || prefersReducedMotion()) return;
         if (tearHandleRef.current) return;
-        tearAtRef.current = performance.now() + DAY_TEAR_DELAY_MS;
         tearHandleRef.current = soundEngine.scheduleFromAnimationEvent(
           e,
           DAY_TEAR_DELAY_MS,

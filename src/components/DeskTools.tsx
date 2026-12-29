@@ -41,6 +41,16 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
             className="dd-input"
             placeholder="Search the files you have opened"
             value={query}
+            onFocus={(e) => {
+              // WebKit can scroll a focused input under the sticky header when the phone keyboard opens.
+              const el = e.currentTarget;
+              requestAnimationFrame(() => {
+                const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+                const clearance = headerBottom + 12;
+                const delta = el.getBoundingClientRect().top - clearance;
+                if (delta < 0) window.scrollBy({ top: delta, behavior: 'instant' });
+              });
+            }}
             onChange={(e) => {
               setQuery(e.target.value);
               if (e.target.value.trim().toLowerCase() === 'biscuit') findSecret('biscuit');

@@ -10,6 +10,12 @@ export function getTotalSlots(schedule: CaseSchedule): number {
   return schedule.days.length * schedule.slotsPerDay;
 }
 
+export function slotLabelAt(schedule: CaseSchedule, slotIndex: number): string {
+  const slot = slotIndex % schedule.slotsPerDay;
+  const finalDay = slotIndex >= getTotalSlots(schedule) - schedule.slotsPerDay;
+  return (finalDay && schedule.finalDayLabels?.[slot]) || schedule.slotLabels[slot] || `SLOT ${slot + 1}`;
+}
+
 export function formatSlotTimestamp(schedule: CaseSchedule, slotIndex: number): string {
   const total = getTotalSlots(schedule);
   if (slotIndex >= total) {
@@ -20,10 +26,8 @@ export function formatSlotTimestamp(schedule: CaseSchedule, slotIndex: number): 
     schedule.days.length - 1,
     Math.floor(slotIndex / schedule.slotsPerDay)
   );
-  const slotInDay = slotIndex % schedule.slotsPerDay;
   const dayName = schedule.days[dayIdx] ?? `DAY ${dayIdx + 1}`;
-  const slotLabel = schedule.slotLabels[slotInDay] ?? `SLOT ${slotInDay + 1}`;
-  return `${dayName} · ${slotLabel}`;
+  return `${dayName} · ${slotLabelAt(schedule, slotIndex)}`;
 }
 
 export function getDayIndex(schedule: CaseSchedule, slotIndex: number): number {
@@ -36,6 +40,7 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
   const startLabel = formatSlotTimestamp(caseDef.schedule, 0);
   return {
     caseId: caseDef.id,
+    ...(caseDef.replayVersion !== undefined && { replayVersion: caseDef.replayVersion }),
     hasCompletedIntro: false,
     slotsSpent: 0,
     unlockedDocumentIds: [...caseDef.initialDocumentIds],
@@ -82,15 +87,31 @@ const LISTS = [
 ] as const;
 const isList = (value: unknown) => Array.isArray(value) && value.every((item) => item != null);
 
+/** Keep original keys intact. The same suffix identifies the active folder and its board. */
+export function caseSlot(caseId: string, replayVersion?: number): string {
+  return replayVersion === undefined ? caseId : `${caseId}@${replayVersion}`;
+}
+
+export function parseCaseSlot(slot: string): Pick<GameState, 'caseId' | 'replayVersion'> | null {
+  const [caseId, version] = slot.split('@');
+  if (!caseId) return null;
+  if (version === undefined) return { caseId };
+  const replayVersion = Number(version);
+  if (!Number.isSafeInteger(replayVersion) || replayVersion <= 0 || slot !== caseSlot(caseId, replayVersion)) {
+    return null;
+  }
+  return { caseId, replayVersion };
+}
+
 /** The saved game of a case, or null when there is none that can be used. */
-export function loadSavedGame(caseId: string): GameState | null {
+export function loadSavedGame(caseId: string, replayVersion?: number): GameState | null {
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseId}`);
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseSlot(caseId, replayVersion)}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as GameState;
-    // Only what would crash the game counts as damage. `loadGameState` fills in missing parts.
+    // The papers must match. `loadGameState` can fill in other missing parts of an old save.
     const usable =
-      parsed?.caseId === caseId &&
+      parsed?.caseId === caseId && parsed.replayVersion === replayVersion &&
       isList(parsed.pins) &&
       LISTS.every((key) => parsed[key] === undefined || isList(parsed[key])) &&
       parsed.transcripts !== null;
@@ -101,10 +122,10 @@ export function loadSavedGame(caseId: string): GameState | null {
 }
 
 /** The save of a case as the browser stored it, when there is one that cannot be used. */
-export function readDamagedSave(caseId: string): string | null {
+export function readDamagedSave(caseId: string, replayVersion?: number): string | null {
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseId}`);
-    return raw && !loadSavedGame(caseId) ? raw : null;
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${caseSlot(caseId, replayVersion)}`);
+    return raw && !loadSavedGame(caseId, replayVersion) ? raw : null;
   } catch {
     return null;
   }
@@ -113,7 +134,7 @@ export function readDamagedSave(caseId: string): string | null {
 /** Fills in anything that the save is missing, or the case could not be opened at all. */
 export function loadGameState(caseDef: CaseDefinition): GameState {
   const fresh = createInitialGameState(caseDef);
-  const saved = loadSavedGame(caseDef.id);
+  const saved = loadSavedGame(caseDef.id, caseDef.replayVersion);
   // A save without `midweek` is from before events, and must not get one.
   return saved ? { ...fresh, midweek: undefined, ...saved } : fresh;
 }
@@ -121,7 +142,7 @@ export function loadGameState(caseDef: CaseDefinition): GameState {
 /** Returns false when the browser refuses to store the game, so the player can be warned. */
 export function saveGameState(state: GameState): boolean {
   try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${state.caseId}`, JSON.stringify(state));
+    window.localStorage.setItem(`${STORAGE_PREFIX}${caseSlot(state.caseId, state.replayVersion)}`, JSON.stringify(state));
     return true;
   } catch {
     return false;

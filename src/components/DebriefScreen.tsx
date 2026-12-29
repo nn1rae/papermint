@@ -6,11 +6,18 @@ import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/c
 import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
 import {
+  buildCommitteeNote,
+  markId,
+  type CommitteeJumpTarget,
+} from '../engine/committeeNote';
+import {
   evaluateCaseSubmission,
+  findProof,
   followStrings,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
+  sortPins,
   STRINGS_READ,
   tallyConfidence,
   VERDICT_LABELS,
@@ -21,9 +28,9 @@ import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
-import type { CaseDefinition, Confidence, GameState, PlayerFinding, VerdictChoice } from '../engine/types';
+import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
 import { AftermathEmail } from './AftermathEmail';
-import { CaseFolder, readTile } from './CaseSelect';
+import { CaseFolder, FreshVersionButton, readFreshTile, readTile } from './CaseSelect';
 import { Claim } from './Claim';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -32,7 +39,7 @@ import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
-import { NewSouvenir } from './Souvenirs';
+import { SouvenirDisplay } from './SouvenirDisplay';
 
 interface DebriefScreenProps {
   cases: readonly CaseSummary[];
@@ -96,9 +103,87 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const completedIds = loadCompletedCaseIds();
   const nextCase = pickNextCase(cases, caseDef, completedIds, normalizedScore);
   const firstResult = results[caseDef.id];
-  const step = readCareerStep(cases, results, caseDef.id);
+  const fresh = Boolean(caseDef.replayVersion);
+  const step = !fresh && readCareerStep(cases, results, caseDef.id);
   const summary = cases.find((c) => c.id === caseDef.id);
+  const otherVersion = summary && !fresh && readFreshTile(cases, summary, completedIds, results);
   const news = summary && firstResult?.aftermathTold ? readAftermath(summary, firstResult) : null;
+
+  const committeeNote = useMemo(
+    () =>
+      buildCommitteeNote({
+        solution,
+        findings: state.findings,
+        submission,
+        evaluation,
+        strings,
+        firstResult: fresh ? undefined : firstResult,
+      }),
+    [
+      solution,
+      state.findings,
+      submission,
+      evaluation,
+      strings,
+      firstResult,
+      fresh,
+    ]
+  );
+
+  const [openedJump, setOpenedJump] = useState<{
+    targetId: string;
+    triggerIndex: number;
+    scrollY: number;
+    openDetails: boolean;
+    seq: number;
+  } | null>(null);
+  const jumpBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const markedRefs = useRef<Record<string, HTMLLIElement | null>>({});
+
+  useEffect(() => {
+    setOpenedJump(null);
+  }, [caseDef.id, submission]);
+
+  useEffect(() => {
+    if (!openedJump) return;
+    const el = markedRefs.current[openedJump.targetId];
+    if (!el) return;
+    if (openedJump.openDetails) {
+      const fold = el.querySelector('details.fold');
+      if (fold instanceof HTMLDetailsElement) fold.open = true;
+    }
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    el.scrollIntoView?.({ block: 'start', behavior });
+    el.focus?.({ preventScroll: true });
+  }, [openedJump]);
+
+  const openMarkedItem = (jump: CommitteeJumpTarget, triggerIndex: number) => {
+    setOpenedJump((prev) => ({
+      targetId: jump.targetId,
+      triggerIndex,
+      scrollY: window.scrollY ?? 0,
+      openDetails: Boolean(jump.openDetails),
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  };
+
+  const returnToSummary = () => {
+    const current = openedJump;
+    setOpenedJump(null);
+    if (!current) return;
+    const btn = jumpBtnRefs.current[current.triggerIndex];
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    if (btn) {
+      btn.focus?.({ preventScroll: true });
+      btn.scrollIntoView?.({ block: 'center', behavior });
+    } else {
+      window.scrollTo?.({ top: current.scrollY, behavior });
+    }
+  };
+
+  const registerMarked = (id: string) => (el: HTMLLIElement | null) => {
+    markedRefs.current[id] = el;
+  };
 
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
   const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));
@@ -133,6 +218,43 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const string = strings.get(id);
     return string && `You tied ${card(string.fromPinId)} to ${card(string.toPinId)}`;
   };
+  const { version } = evaluation.scoring;
+  const places = (pinIds: readonly string[]) =>
+    pinIds
+      .map((id) => {
+        const meta = pinRegistry.get(id);
+        return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : id;
+      })
+      .join('; ');
+  /** What the player's pins did for a problem. `leadsTold` when the notes above explain the leads. */
+  const pinsSorted = (finding: SolutionFinding, { pinIds, evidencePartId }: PlayerFinding, leadsTold = false) => {
+    // Older reports had no such rule, so a line could look useless beside full marks.
+    if (version < 6) return null;
+    const { support, leads, background, rest } = sortPins(pinRegistry, finding, pinIds, version, evidencePartId);
+    return (
+      <>
+        {support.length > 0 && <p><strong>What held up:</strong> {places(support)}.</p>}
+        {leads.map((lead) => (
+          <p key={lead.pinIds[0]}>
+            <strong>Only a lead:</strong> {places(lead.pinIds)}. {!leadsTold && lead.text}
+          </p>
+        ))}
+        {background.length + rest.length > 0 && (
+          <details className="marked__others">
+            <summary>Your other pins ({background.length + rest.length})</summary>
+            {background.length > 0 && (
+              <p className="marked__pins">These fit the problem but proved no part of it: {places(background)}.</p>
+            )}
+            {rest.length > 0 && <p className="marked__pins">They cost you nothing: {places(rest)}.</p>}
+          </details>
+        )}
+      </>
+    );
+  };
+  // Two problems can share their proof. A pin that is in a finding did reach the report.
+  const unfiled = state.pins
+    .map((pin) => pin.pinId)
+    .filter((id) => !state.findings.some((finding) => finding.pinIds.includes(id)));
   const seen = missed.filter((finding) => strings.has(finding.id)).length;
 
   const wrongVerdict = evaluation.verdictAlignment === 'misaligned';
@@ -227,9 +349,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <div className="cover__words">
           <p className="cover__eyebrow">The committee has marked your report on {caseDef.supplierName}.</p>
           <h1 id="debrief-hero-title">{caseDef.title}</h1>
+          {fresh && <p><span className="ink">Fresh version</span> Your first report still counts towards your career.</p>}
           <p className="cover__count">
             {isClean
               ? 'There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.'
+              : solution.findings.length === 1 && misjudged.length === 1
+              ? 'You were close on the only problem.'
               : `You caught ${caught.length} of ${solution.findings.length} problem${solution.findings.length === 1 ? '' : 's'}${
                   misjudged.length > 0 ? `, and were close on ${misjudged.length} more` : ''
                 }.`}{' '}
@@ -251,52 +376,95 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               <dd>{VERDICT_LABELS[solution.verdict.recommended]}</dd>
             </div>
           </dl>
-          {evaluation.cappedFrom !== undefined && (
-            <p data-testid="score-cap" className="cover__cap">
-              <strong>Your score was capped at {MISALIGNED_CAP}.</strong> Your report earned{' '}
-              {evaluation.cappedFrom}, but the evidence does not support your verdict. The verdict is
-              what the client acts on, so a wrong one limits the whole report.
-            </p>
-          )}
         </div>
 
-        <div className="debrief-score" data-testid="debrief-score">
-          <span className="visually-hidden">
-            Score: {normalizedScore} / 100. {scoreGrade(normalizedScore)}
-          </span>
-          <span className="debrief-score__number" aria-hidden="true">
-            {shownScore}
-          </span>
-          <span className="debrief-score__total" aria-hidden="true">
-            of 100
-          </span>
-          <span
-            className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
-            aria-hidden="true"
-            onAnimationStart={(e) => {
-              if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
-              stampHandleRef.current?.cancel();
-              stampHandleRef.current = soundEngine.scheduleFromAnimationEvent(
-                e,
-                SCORE_STAMP_CONTACT_MS,
-                () => soundEngine.playScoreStamp(),
-                'DebriefScreen:score-stamp'
-              );
-            }}
+        <div className="cover__summary">
+          <div className="debrief-score" data-testid="debrief-score">
+            <span className="visually-hidden">
+              Score: {normalizedScore} / 100. {scoreGrade(normalizedScore)}
+            </span>
+            <span className="debrief-score__number" aria-hidden="true">
+              {shownScore}
+            </span>
+            <span className="debrief-score__total" aria-hidden="true">
+              of 100
+            </span>
+            <span
+              className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
+              aria-hidden="true"
+              onAnimationStart={(e) => {
+                if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
+                stampHandleRef.current?.cancel();
+                stampHandleRef.current = soundEngine.scheduleFromAnimationEvent(
+                  e,
+                  SCORE_STAMP_CONTACT_MS,
+                  () => soundEngine.playScoreStamp(),
+                  'DebriefScreen:score-stamp'
+                );
+              }}
+            >
+              {scoreGrade(normalizedScore)}
+            </span>
+          </div>
+
+          <aside
+            className={`committee-note${evaluation.cappedFrom !== undefined ? ' committee-note--capped' : ''}`}
+            aria-labelledby="committee-note-heading"
+            data-testid="committee-note"
           >
-            {scoreGrade(normalizedScore)}
-          </span>
+            <h2 id="committee-note-heading" className="committee-note__heading">
+              Committee note
+            </h2>
+            <p
+              className="committee-note__text"
+              data-testid={evaluation.cappedFrom !== undefined ? 'score-cap' : undefined}
+            >
+              {committeeNote.sentences.join(' ')}
+            </p>
+            {committeeNote.replayNote && (
+              <p className="committee-note__replay" data-testid="committee-note-replay">
+                {committeeNote.replayNote}
+              </p>
+            )}
+            {committeeNote.jumps.length > 0 && (
+              <div className="committee-note__jumps" role="group" aria-label="Open marked items">
+                {committeeNote.jumps.map((jump, i) => (
+                  <button
+                    key={jump.targetId}
+                    ref={(el) => {
+                      jumpBtnRefs.current[i] = el;
+                    }}
+                    type="button"
+                    className="committee-note__jump"
+                    onClick={() => openMarkedItem(jump, i)}
+                  >
+                    {jump.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
         </div>
 
         <div className="cover__actions">
           {nextCase && (
-            <button type="button" className="btn-mint" onClick={() => onChooseCase(nextCase)}>
+            <button
+              type="button"
+              className="btn-mint cover__next"
+              onClick={() => onChooseCase(nextCase)}
+            >
               Next case
             </button>
           )}
           <button type="button" className="btn-slate" onClick={onRestartCase}>
             Play again
           </button>
+          {otherVersion && <FreshVersionButton tile={otherVersion} onChooseCase={onChooseCase} />}
+          {fresh && summary && (
+            <button type="button" className="btn-slate" onClick={() => onChooseCase(summary)}>
+              Open original version
+            </button>
+          )}
           <span className="cover__papers">
             <button type="button" className="quiet-text-btn" onClick={() => window.print()}>
               Print or save the report (PDF)
@@ -307,7 +475,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             <button
               type="button"
               className="quiet-text-btn"
-              onClick={() => copy(buildShareText(caseDef.title, evaluation))}
+              onClick={() => copy(buildShareText(fresh ? `${caseDef.title} · Fresh version` : caseDef.title, evaluation))}
             >
               Copy my result
             </button>
@@ -323,7 +491,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
       {step && (
         <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
-          <ColleagueQuote note={step.note} />
+          <ColleagueQuote note={step.note} firstReport={Boolean(committeeNote.replayNote)} />
           <div className="payslip paper-surface">
             <h2 id="career-heading">
               {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
@@ -347,7 +515,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 {DESK_TOOLS[step.newTool].text}
               </p>
             )}
-            <NewSouvenir caseId={caseDef.id} />
+            <SouvenirDisplay caseId={caseDef.id} />
           </div>
         </section>
       )}
@@ -357,100 +525,147 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           Your report, marked
         </h2>
         <ul className="marks">
-          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes }) => (
-            <Marked
-              key={playerFinding.id}
-              mark="held"
-              points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
-              said={playerFinding.confidence}
-              title={solutionFinding.title}
-              exhibits={ownWords(playerFinding, true)}
-              notes={notes}
-            >
-              <Explained
-                finding={solutionFinding}
-                playerFinding={playerFinding}
-                verdict={submission.verdict}
-                sourceNames={sourceNames}
-              />
-            </Marked>
-          ))}
-          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues }) => (
-            <Marked
-              key={playerFinding.id}
-              mark="partly"
-              points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
-              said={playerFinding.confidence}
-              title={solutionFinding.title}
-              exhibits={ownWords(playerFinding)}
-              notes={
-                strings.has(solutionFinding.id)
-                  ? [...issues, `Good eye. ${tied(solutionFinding.id)}, and both belong to this problem.`]
-                  : issues
-              }
-            >
-              <Explained
-                finding={solutionFinding}
-                playerFinding={playerFinding}
-                verdict={submission.verdict}
-                sourceNames={sourceNames}
-              />
-            </Marked>
-          ))}
-          {missed.map((finding) => (
-            <Marked
-              key={finding.id}
-              mark={strings.has(finding.id) ? 'seen' : 'missed'}
-              points={outOf(0, MAX_FINDING_POINTS)}
-              title={finding.title}
-              notes={
-                strings.has(finding.id)
-                  ? [`Good eye. ${tied(finding.id)}, and both belong to this problem. Next time, put it in the report.`]
-                  : []
-              }
-              exhibits={
-                <>
-                  {told(finding.claimPartId)}
-                  <p className="hole hole--torn">
-                    This stayed empty. {evidenceMap.get(finding.evidencePartId)}
-                  </p>
-                </>
-              }
-            >
-              <Explained finding={finding} verdict={submission.verdict} sourceNames={sourceNames} />
-            </Marked>
-          ))}
-          {wronglyAccused.map(({ playerFinding, penaltyPoints, reason }) => (
-            <Marked
-              key={playerFinding.id}
-              mark="wrong"
-              points={`−${penaltyPoints}`}
-              said={playerFinding.confidence}
-              title={`Your finding ${state.findings.indexOf(playerFinding) + 1}`}
-              exhibits={ownWords(playerFinding)}
-            >
-              <p>{reason}</p>
-              <p className="marked__pins">
-                Your pins:{' '}
-                {playerFinding.pinIds
-                  .map((id) => {
-                    const meta = pinRegistry.get(id);
-                    return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : id;
-                  })
-                  .join('; ')}
-              </p>
-            </Marked>
-          ))}
-          {duplicates.map(({ solutionFinding, playerFinding }) => (
-            <Marked key={playerFinding.id} mark="again" points="0" title={solutionFinding.title}>
-              <p>
-                Another of your findings already covers this, so this one neither earned nor cost
-                points.
-              </p>
-            </Marked>
-          ))}
+          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes }) => {
+            const id = markId.caught(playerFinding.id);
+            return (
+              <Marked
+                key={playerFinding.id}
+                id={id}
+                itemRef={registerMarked(id)}
+                isJumpTarget={openedJump?.targetId === id}
+                onReturn={returnToSummary}
+                mark="held"
+                points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+                said={playerFinding.confidence}
+                title={solutionFinding.title}
+                exhibits={ownWords(playerFinding, true)}
+                notes={notes}
+              >
+                {pinsSorted(solutionFinding, playerFinding)}
+                <Explained
+                  finding={solutionFinding}
+                  playerFinding={playerFinding}
+                  verdict={submission.verdict}
+                  version={version}
+                  sourceNames={sourceNames}
+                />
+              </Marked>
+            );
+          })}
+          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues, breakdown }) => {
+            const id = markId.misjudged(playerFinding.id);
+            return (
+              <Marked
+                key={playerFinding.id}
+                id={id}
+                itemRef={registerMarked(id)}
+                isJumpTarget={openedJump?.targetId === id}
+                onReturn={returnToSummary}
+                mark="partly"
+                points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+                said={playerFinding.confidence}
+                title={solutionFinding.title}
+                exhibits={ownWords(playerFinding)}
+                notes={
+                  strings.has(solutionFinding.id)
+                    ? [...issues, `Good eye. ${tied(solutionFinding.id)}, and both belong to this problem.`]
+                    : issues
+                }
+              >
+                {pinsSorted(solutionFinding, playerFinding, !breakdown.proven)}
+                <Explained
+                  finding={solutionFinding}
+                  playerFinding={playerFinding}
+                  verdict={submission.verdict}
+                  version={version}
+                  sourceNames={sourceNames}
+                />
+              </Marked>
+            );
+          })}
+          {missed.map((finding) => {
+            const id = markId.missed(finding.id);
+            const proof =
+              version >= 6 && !strings.has(finding.id) && findProof(pinRegistry, finding, unfiled, version);
+            return (
+              <Marked
+                key={finding.id}
+                id={id}
+                itemRef={registerMarked(id)}
+                isJumpTarget={openedJump?.targetId === id}
+                onReturn={returnToSummary}
+                mark={strings.has(finding.id) ? 'seen' : 'missed'}
+                points={outOf(0, MAX_FINDING_POINTS)}
+                title={finding.title}
+                notes={
+                  strings.has(finding.id)
+                    ? [`Good eye. ${tied(finding.id)}, and both belong to this problem. Next time, put it in the report.`]
+                    : proof
+                      ? [`You pinned enough to prove this, including ${proof.slice(0, -1).map(card).join(', ')} and ${card(proof[proof.length - 1])}, but it never reached your report.`]
+                      : []
+                }
+                exhibits={
+                  <>
+                    {told(finding.claimPartId)}
+                    <p className="hole hole--torn">
+                      {proof ? 'You had this.' : 'This stayed empty.'} {evidenceMap.get(finding.evidencePartId)}
+                    </p>
+                  </>
+                }
+              >
+                <Explained finding={finding} verdict={submission.verdict} version={version} sourceNames={sourceNames} />
+              </Marked>
+            );
+          })}
+          {wronglyAccused.map(({ playerFinding, penaltyPoints, reason }) => {
+            const id = markId.wrong(playerFinding.id);
+            return (
+              <Marked
+                key={playerFinding.id}
+                id={id}
+                itemRef={registerMarked(id)}
+                isJumpTarget={openedJump?.targetId === id}
+                onReturn={returnToSummary}
+                mark="wrong"
+                points={`−${penaltyPoints}`}
+                said={playerFinding.confidence}
+                title={`Your finding ${state.findings.indexOf(playerFinding) + 1}`}
+                exhibits={ownWords(playerFinding)}
+              >
+                <p>{reason}</p>
+                <p className="marked__pins">
+                  Your pins:{' '}
+                  {places(playerFinding.pinIds)}
+                </p>
+              </Marked>
+            );
+          })}
+          {duplicates.map(({ solutionFinding, playerFinding }) => {
+            const id = markId.duplicate(playerFinding.id);
+            return (
+              <Marked
+                key={playerFinding.id}
+                id={id}
+                itemRef={registerMarked(id)}
+                isJumpTarget={openedJump?.targetId === id}
+                onReturn={returnToSummary}
+                mark="again"
+                points="0"
+                title={solutionFinding.title}
+              >
+                <p>
+                  Another of your findings already covers this, so this one neither earned nor cost
+                  points.
+                </p>
+              </Marked>
+            );
+          })}
 
           <Marked
+            id={markId.verdict()}
+            itemRef={registerMarked(markId.verdict())}
+            isJumpTarget={openedJump?.targetId === markId.verdict()}
+            onReturn={returnToSummary}
             mark={evaluation.verdictAlignment}
             points={outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints)}
             title={`Your verdict: ${VERDICT_LABELS[submission.verdict]}`}
@@ -530,12 +745,19 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </section>
       )}
 
-      {news && firstResult.verdict && (
+      {summary && news && firstResult.verdict && (
         <section aria-labelledby="aftermath-heading">
           <h2 id="aftermath-heading" className="section-title debrief__post">
             What happened after your first report
           </h2>
-          <AftermathEmail caseDef={caseDef} verdict={firstResult.verdict} news={news} />
+          <AftermathEmail
+            caseDef={summary}
+            verdict={firstResult.verdict}
+            news={news}
+            showComparison
+            isReplay={fresh || Boolean(committeeNote.replayNote)}
+            fullCase={fresh ? undefined : caseDef}
+          />
         </section>
       )}
 
@@ -650,6 +872,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
 /** One paper of the marked report: the stamp with the points, what was said and shown, and the reasons. */
 const Marked: React.FC<{
+  id?: string;
+  itemRef?: (el: HTMLLIElement | null) => void;
+  isJumpTarget?: boolean;
+  onReturn?: () => void;
   mark: keyof typeof MARKS;
   points: string;
   said?: Confidence;
@@ -657,8 +883,30 @@ const Marked: React.FC<{
   exhibits?: React.ReactNode;
   notes?: readonly string[];
   children?: React.ReactNode;
-}> = ({ mark, points, said, title, exhibits, notes = [], children }) => (
-  <li className="marked paper-surface">
+}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, title, exhibits, notes = [], children }) => (
+  <li
+    id={id}
+    ref={itemRef}
+    tabIndex={isJumpTarget ? -1 : undefined}
+    className={`marked paper-surface${isJumpTarget ? ' is-jump-target' : ''}`}
+    onKeyDown={
+      isJumpTarget && onReturn
+        ? (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onReturn();
+            }
+          }
+        : undefined
+    }
+  >
+    {isJumpTarget && onReturn && (
+      <div className="marked__return-bar">
+        <button type="button" className="quiet-text-btn marked__return" onClick={onReturn}>
+          ← Back to score summary
+        </button>
+      </div>
+    )}
     <header className="marked__head">
       <h3>{title}</h3>
       <span className={`ink marked__stamp marked__stamp--${mark}`}>
@@ -680,10 +928,23 @@ const Explained: React.FC<{
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
   playerFinding?: PlayerFinding;
   verdict: VerdictChoice;
+  version: number;
   sourceNames: ReadonlyMap<string, string>;
-}> = ({ finding, playerFinding, verdict, sourceNames }) => {
+}> = ({ finding, playerFinding, verdict, version, sourceNames }) => {
   const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
   const guide = CSF_GUIDE[finding.csfSubcategoryId];
+  const accepted = version >= 6 ? (finding.acceptedCsf ?? []) : [];
+  const views = [
+    {
+      csfFunction: finding.csfFunction,
+      reason: `${(accepted.length && finding.csfReason) || guide.why} (${finding.csfSubcategoryId}: ${finding.csfSubcategoryText})`,
+    },
+    ...accepted,
+  ];
+  // The player's own answer comes first, if it is one of them.
+  views.sort((a, b) =>
+    Number(b.csfFunction === playerFinding?.csfFunction) - Number(a.csfFunction === playerFinding?.csfFunction)
+  );
   return (
     <>
       <p>
@@ -716,12 +977,14 @@ const Explained: React.FC<{
               <Glossed text={finding.impactReason} />
             </dd>
           </div>
-          <div>
-            <dt>Why {CSF_FUNCTION_NAMES[finding.csfFunction]}</dt>
-            <dd>
-              {guide.why} ({finding.csfSubcategoryId}: {finding.csfSubcategoryText})
-            </dd>
-          </div>
+          {views.map(({ csfFunction, reason }, i) => (
+            <div key={csfFunction}>
+              <dt>
+                {i ? 'Also accepted:' : 'Why'} {CSF_FUNCTION_NAMES[csfFunction]}
+              </dt>
+              <dd>{reason}</dd>
+            </div>
+          ))}
           <div>
             <dt>
               Closest <Term name="ISO 27001">ISO 27001:2022</Term> controls

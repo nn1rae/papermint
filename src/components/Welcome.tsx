@@ -26,11 +26,11 @@ export const Welcome: React.FC<{
       </h2>
       <p>Every supplier says that it is safe. You check before your client signs.</p>
       <p>
-        <strong>Find the gaps · Rate the risk · Approve&nbsp;or&nbsp;reject</strong>
+        <strong>Check the claims · Weigh the risk · Approve&nbsp;or&nbsp;reject</strong>
       </p>
       <p className="welcome__first">
         Your first review, 5 minutes: <strong>{firstTitle}</strong>
-        A museum wants a supplier to run its pay.
+        A sanctuary wants a supplier to write for 64 sleeping tortoises.
       </p>
       <button type="button" className="btn-mint" onClick={onStart}>
         Start your first review

@@ -25,19 +25,23 @@ const CaseStamp: React.FC<{ caseId: string; folder: FolderColour }> = ({ caseId,
       </span>
     </span>
     <figcaption>
-      Something is missing. <br />
-      Find it.
+      One piece is missing. <br />
+      See what holds up.
     </figcaption>
   </figure>
 );
 
 /** The manager's words and the facts of the deal. */
-const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
+const BriefDetails: React.FC<React.PropsWithChildren<{ caseDef: CaseDefinition }>> = ({ caseDef, children }) => (
   <>
     <p className="brief__from">
       From <strong>{caseDef.managerName}</strong>, {caseDef.managerRole}
     </p>
+    {caseDef.replayVersion && (
+      <p><span className="ink">Fresh version</span> These papers are saved separately. Your first report still counts towards your career.</p>
+    )}
     <blockquote className="brief__words">“{caseDef.briefLeadText}”</blockquote>
+    {children}
     <dl className="brief__facts">
       <div>
         <dt>Your client</dt>
@@ -51,15 +55,17 @@ const BriefDetails: React.FC<{ caseDef: CaseDefinition }> = ({ caseDef }) => (
           {caseDef.supplierName}: {caseDef.proposedService}
         </dd>
       </div>
-      <div>
+      <div className="brief__data">
         <dt>Data they would hold</dt>
         <dd>{caseDef.dataHeldSummary}</dd>
       </div>
       <div>
+        <dt>Contract value</dt>
+        <dd>{caseDef.contractValueSummary}</dd>
+      </div>
+      <div>
         <dt>Decision due</dt>
-        <dd>
-          {caseDef.decisionDeadlineSummary}, {caseDef.contractValueSummary}
-        </dd>
+        <dd>{caseDef.decisionDeadlineSummary}</dd>
       </div>
     </dl>
   </>
@@ -80,7 +86,7 @@ export const BriefDialog: React.FC<{
   return (
     <dialog
       ref={ref}
-      className="aftermath-dialog paper-surface"
+      className="aftermath-dialog brief-dialog paper-surface"
       aria-label="Your brief"
       onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
@@ -145,17 +151,18 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
         <section className="dossier__letter paper-surface" aria-label="The brief">
           <CaseStamp caseId={caseDef.id} folder={folder} />
           <h1 id="opening-hero-title">{caseDef.title}</h1>
-          <BriefDetails caseDef={caseDef} />
-          <div className="dossier__start">
-            <button type="button" className="btn-mint" onClick={onStartInvestigation}>
-              Start work
-            </button>
-            <span>
-              {days.length === 1 ? 'One day' : `${days.length} working days`}, {totalSlots} slots.
-              Reading is free.
-            </span>
-            <InkSeal />
-          </div>
+          <BriefDetails caseDef={caseDef}>
+            <div className="dossier__start">
+              <button type="button" className="btn-mint" onClick={onStartInvestigation}>
+                Start work
+              </button>
+              <span>
+                {days.length === 1 ? 'One day' : `${days.length} working days`}, {totalSlots}&nbsp;slots.
+                Reading is free.
+              </span>
+              <InkSeal />
+            </div>
+          </BriefDetails>
         </section>
 
         <aside className="dossier__files" aria-label="Files and places">

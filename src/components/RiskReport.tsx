@@ -33,6 +33,7 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
     <article className="risk-report" data-testid="risk-report">
       <p className="risk-report__notice">Fictional company, created for a training game (PaperMint)</p>
       <h1>Third-Party Risk Assessment: {caseDef.supplierName}</h1>
+      {caseDef.replayVersion && <p>Fresh version · {caseDef.replayVersion}</p>}
       <p>
         <strong>Client:</strong> {caseDef.clientOrganisation}
         <br />

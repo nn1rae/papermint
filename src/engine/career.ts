@@ -1,13 +1,19 @@
 import type { CaseResult } from './caseSelector';
 import type { CaseSummary } from './caseSummary';
+import { selectMemoryNote, type ColleagueNoteOptions, type HabitId } from './colleagueMemory';
 import type { Look } from './types';
+import { listWeakSpotTopics } from './weakSpots';
 
 export type DeskTool = 'search' | 'compare' | 'timeline';
 
 /** Tools only sort what the player has already opened, so they save effort and never give hints. */
 export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
   search: { name: 'File search', text: 'Search the text of every file you have opened.' },
-  compare: { name: 'Side by side', text: 'Read two opened files next to each other.' },
+  // Full cases lend it from the start, so the promotion brings it to the short ones.
+  compare: {
+    name: 'Side by side in five-minute cases',
+    text: 'Read two opened files next to each other there too, as you can in full cases.',
+  },
   timeline: { name: 'Timeline', text: 'See every date in your opened files, in order.' },
 };
 
@@ -19,8 +25,8 @@ const JOBS: readonly { cases: number; title: string; raise: number; tool?: DeskT
   { cases: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
   { cases: 16, title: 'Principal Analyst', raise: 4_000 },
   { cases: 24, title: 'Partner', raise: 5_000 },
-  { cases: 29, title: 'Senior Partner', raise: 6_500 },
-  { cases: 34, title: 'Managing Partner', raise: 8_000 },
+  { cases: 26, title: 'Senior Partner', raise: 6_500 },
+  { cases: 29, title: 'Managing Partner', raise: 8_000 },
 ];
 
 const STARTING_SALARY = 26_000;
@@ -114,6 +120,8 @@ export const WILBUR: Colleague = {
 export interface ColleagueNote {
   from: Colleague;
   text: string;
+  kind?: 'improvement' | 'habit' | 'disagreement' | 'note';
+  topic?: HabitId;
 }
 
 const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', ColleagueNote[]> = {
@@ -126,6 +134,10 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
       from: SELWYN,
       text: 'One of your findings was not a problem at all. The supplier will remember that one longest. Look for the innocent reason before you write.',
     },
+    {
+      from: NOOR,
+      text: 'Once an unfounded accusation leaves the building, the client spends a week apologising instead of fixing the real risks. Keep the ink for what holds up.',
+    },
   ],
   missed: [
     {
@@ -136,18 +148,25 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
       from: NOOR,
       text: 'Selwyn has read your report and gone for a walk. He does that. There is tea, and there are eleven sorts of biscuit.',
     },
+    {
+      from: SELWYN,
+      text: 'The file had more to say than reached your pages. Go back to the supplier’s neatest reassurance and see which record quietly undid it.',
+    },
   ],
   excellent: [
     { from: SELWYN, text: 'I read your report twice, looking for something to add. I corrected a comma and put it back.' },
     { from: WILBUR, text: 'I had a pound on you missing one. It is on your desk, under the mug.' },
+    { from: NOOR, text: 'Clean, clear and something the client can actually act on before lunch. I have put the good biscuits back in the tin.' },
   ],
   solid: [
     { from: WILBUR, text: 'Good report. I would argue with one page of it, and Noor says that from me this is praise.' },
     { from: NOOR, text: 'The client rang to ask how you spell your name. That is usually a good sign. I spelled it slowly.' },
+    { from: SELWYN, text: 'A dependable piece of work. Ask yourself which single paragraph you would sharpen if the client’s board had only three minutes to read it.' },
   ],
   gaps: [
     { from: SELWYN, text: 'You were looking in the right place. Before the next folder, read where the points went. It is a short list, and I kept my first one.' },
     { from: NOOR, text: 'Selwyn made the face, but not the bad face. Your folder is back in the cabinet, and nobody has cried on it.' },
+    { from: WILBUR, text: 'My third report looked a lot like this. The findings were halfway there; the paperwork just needed one more check before the seal went on.' },
   ],
 };
 
@@ -164,14 +183,22 @@ function noteKind(result: CaseResult): keyof typeof NOTES {
           : 'gaps';
 }
 
+const CAST = { selwyn: SELWYN, noor: NOOR, wilbur: WILBUR };
+
 /**
  * A colleague's word on the last case in `finished`, which is in the order of finishing.
- * Notes of one kind take turns, so each is used before any comes back.
+ * Verified habits, improvements and arguable calls speak first; base notes take turns so
+ * each is used before any comes back.
  */
-export function noteAbout(finished: readonly CaseResult[]): ColleagueNote {
+export function noteAbout(
+  finished: readonly CaseResult[],
+  options?: ColleagueNoteOptions
+): ColleagueNote {
+  const memory = selectMemoryNote(finished, CAST, options);
+  if (memory) return memory;
   const kind = noteKind(finished[finished.length - 1]);
   const turn = finished.filter((r) => noteKind(r) === kind).length - 1;
-  return NOTES[kind][turn % NOTES[kind].length];
+  return { ...NOTES[kind][turn % NOTES[kind].length], kind: 'note' };
 }
 
 /** The latest word from a colleague, or null before the first report. */
@@ -182,7 +209,9 @@ export function latestNote(
   const finished = Object.values(results);
   if (finished.length === 0) return null;
   if (cases.every((c) => results[c.id])) {
-    return { from: NOOR, text: 'That was the last folder in the cabinet. I have checked behind it.' };
+    return { from: NOOR, text: 'That was the last folder in the cabinet. I have checked behind it.', kind: 'note' };
   }
-  return noteAbout(finished);
+  const played = cases.flatMap((c) => (results[c.id] ? [results[c.id]] : []));
+  const weakTopics = listWeakSpotTopics(played.flatMap((r) => r.judgements ?? []));
+  return noteAbout(finished, { excludeHabitTopics: weakTopics });
 }

@@ -1,60 +1,37 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadCase, PLAYABLE_CASES } from './activeCase';
+import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
-import { CaseOpening, liftFolder, type OpeningFolder } from './components/CaseOpening';
-import { CaseLoading } from './components/CaseLoading';
-import { CaseSelect, readTile } from './components/CaseSelect';
 import { CommitteeReview } from './components/CommitteeReview';
-import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
+import type { ConfirmRequest } from './components/ConfirmDialog';
 import { DamagedSave } from './components/DamagedSave';
 import { DayCard } from './components/DayCard';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
 import { DeskLines } from './components/DeskLines';
 import { DocumentSheet } from './components/DocumentSheet';
-import { EvidenceBoard } from './components/EvidenceBoard';
+import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
+import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
-import { GlossaryDialog, GlossaryTip } from './components/Glossary';
-import { IntakeTray } from './components/IntakeTray';
+import { GlossaryDialog } from './components/Glossary';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
 import { BriefDialog, OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
-import { SecretNote } from './components/Secrets';
-import { SettingsDialog } from './components/SettingsDialog';
-import { StartupLeaf } from './components/StartupLeaf';
-import { useScreenFocus } from './components/useScreenFocus';
+import { focusVisibleInMain, useScreenFocus } from './components/useScreenFocus';
 import { MintLogo, TeaMug } from './components/MintIcons';
-import {
-  emitFloatingChip,
-  emitMintBurst,
-  ReactiveWorldLayer,
-} from './components/ReactiveWorldLayer';
-import {
-  AFTERMATH_SLOT,
-  claimAftermath,
-  markAftermathRead,
-  readAftermath,
-} from './engine/aftermath';
+import { emitFloatingChip, emitMintBurst } from './components/ReactiveWorldLayer';
+import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from './engine/aftermath';
 import { soundEngine, type Paper } from './engine/audio';
 import { freePlace } from './engine/board';
-import { takeLinkedCaseId } from './engine/caseLink';
 import { readCareer } from './engine/career';
-import {
-  clearActiveCaseId,
-  folderColour,
-  loadActiveCase,
-  loadCaseResults,
-  markCaseCompleted,
-  recordFirstResult,
-  saveActiveCaseId,
-} from './engine/caseSelector';
+import { folderColour, loadCaseResults, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import {
   countPaidStrings,
+  linkedIssueMissed,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
 } from './engine/evaluator';
@@ -65,21 +42,15 @@ import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { gossipFor } from './engine/office';
 import {
-  clearSavedData,
-  createInitialGameState,
+  caseSlot,
   formatSlotTimestamp,
   getDayIndex,
   getTotalSlots,
-  isNewSession,
   loadGameState,
   loadSavedGame,
-  loadSettings,
-  markSeen,
   readDamagedSave,
   saveGameState,
-  saveSettings,
   STORAGE_PREFIX,
-  type Settings,
 } from './engine/storage';
 import { clockAt, lightAt, readable, readableTime, shortTime, type Light } from './engine/workday';
 import type {
@@ -110,32 +81,14 @@ const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
   register: 'stack',
 };
 
-/** What the open case asks for, and what the player has chosen instead. */
-const light: { day: Light; fixed?: Light } = { day: 'morning' };
-function showLight(change: Partial<typeof light>): void {
-  Object.assign(light, change);
-  const current = light.fixed ?? light.day;
-  document.documentElement.dataset.light = current;
-  soundEngine.setLight(current);
-}
-
-function applySettings(settings: Settings): void {
-  showLight({ fixed: settings.light === 'follow' ? undefined : settings.light });
-  soundEngine.setEnabled(settings.soundOn);
-  soundEngine.setVolume(settings.volume);
-  soundEngine.setAmbience(settings.ambience);
-  soundEngine.setInterviewVoices(settings.interviewVoices ?? true);
-  document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
-  document.documentElement.classList.toggle('large-text', settings.largeText);
-  document.documentElement.classList.toggle('low-graphics', settings.lowGraphics);
-}
-
 /** Keeps the score of a first report. Returns false when the browser refuses to store it. */
 function recordReport(
   caseDef: CaseDefinition,
   { findings, connections }: GameState,
   submission: PlayerSubmission
 ): boolean {
+  // A fresh version earns marks in its own debrief only, even if an old backup lacks results.
+  if (caseDef.replayVersion) return true;
   // The report is sealed, so the solution may be decoded.
   const solution = decodeCaseSolution(caseDef.encodedSolution);
   const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
@@ -143,7 +96,9 @@ function recordReport(
     caseDef.id,
     evaluation,
     submission,
-    countPaidStrings(caseDef, solution, evaluation, connections)
+    countPaidStrings(caseDef, solution, evaluation, connections),
+    PLAYABLE_CASES,
+    linkedIssueMissed(caseDef, evaluation, connections)
   );
   if (recorded) markCaseCompleted(caseDef.id);
   return recorded;
@@ -152,6 +107,7 @@ function recordReport(
 interface CaseRoomProps {
   caseDef: CaseDefinition;
   onAskFirst: (request: ConfirmRequest) => void;
+  onDayLight: (day: Light) => void;
   onSaveFailed: (failed: boolean) => void;
   onShowSettings: () => void;
   onShowCases: () => void;
@@ -164,6 +120,7 @@ interface CaseRoomProps {
 const CaseRoom: React.FC<CaseRoomProps> = ({
   caseDef,
   onAskFirst,
+  onDayLight,
   onSaveFailed,
   onShowSettings,
   onShowCases,
@@ -175,6 +132,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const totalSlots = getTotalSlots(caseDef.schedule);
 
   const [state, setState] = useState<GameState>(() => loadGameState(caseDef));
+  const boardPlace = useRef<BoardPlace>({});
+  const [selection, setSelection] = useState<string[]>([]);
+  const findingPlace = useRef(freshPage());
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('desk');
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
   const [highlightPinId, setHighlightPinId] = useState<string | null>(null);
@@ -185,19 +145,40 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [showBrief, setShowBrief] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   /** Moves focus out of the menu before it is hidden. On wide screens the button is hidden, so focus stays. */
-  const closeMenu = () => {
+  const closeMenu = useCallback(() => {
     moreButtonRef.current?.focus();
     setMenuOpen(false);
-  };
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMenu();
+      }
+    };
+    const dismissOutside = (e: Event) => {
+      if (e.target instanceof Node && (menuRef.current?.contains(e.target) || moreButtonRef.current?.contains(e.target))) return;
+      setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', dismissOutside, true);
+    document.addEventListener('focusin', dismissOutside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      document.removeEventListener('focusin', dismissOutside);
+    };
+  }, [menuOpen, closeMenu]);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
   useScreenFocus(
     !state.submission
       ? state.hasCompletedIntro
-        ? // An email that is read or put off takes its buttons with it.
-          `${activeTab} ${readingEmail} ${state.midweek} ${state.aftermathRead}`
+        ? activeTab
         : 'brief'
       : showSealTheatre
         ? 'filed'
@@ -223,9 +204,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       : 'morning'
     : lightAt(caseDef.schedule, state.hasCompletedIntro ? state.slotsSpent : 0);
   useEffect(() => {
-    showLight({ day: dayLight });
-    return () => showLight({ day: 'morning' });
-  }, [dayLight]);
+    onDayLight(dayLight);
+  }, [dayLight, onDayLight]);
+  // Only leaving the case brings back morning. A false sunrise also stops the rain.
+  useEffect(() => () => onDayLight('morning'), [onDayLight]);
 
   // The deadline counts as one more day.
   const day =
@@ -265,12 +247,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   // Without this, an old copy of the case would save itself over newer work, even a filed report.
   useEffect(() => {
     const adopt = () => {
-      if (unsaved.current || !loadSavedGame(caseDef.id)) return;
+      if (unsaved.current || !loadSavedGame(caseDef.id, caseDef.replayVersion)) return;
       adopted.current = loadGameState(caseDef);
       setState(adopted.current);
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === `${STORAGE_PREFIX}${caseDef.id}`) adopt();
+      if (e.key === `${STORAGE_PREFIX}${caseSlot(caseDef.id, caseDef.replayVersion)}`) adopt();
     };
     // The Back button can show a page again as it was when the player left it.
     const onShow = (e: PageTransitionEvent) => {
@@ -314,20 +296,51 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   };
 
   const goToTab = (tab: WorkspaceTab) => {
+    if (activeTab === 'board') boardPlace.current.top = window.scrollY;
     soundEngine.playSection(tab);
     setActiveTab(tab);
   };
 
   const switchTab = (tab: WorkspaceTab) => {
     if (tab !== activeTab) {
+      setHighlightPinId(null);
       goToTab(tab);
-      window.scrollTo({ top: 0 });
+      if (tab !== 'board') window.scrollTo({ top: 0 });
     }
+  };
+
+  const draftFromBoard = (pinIds: string[]) => {
+    const draft = state.draftFinding;
+    const start = (keep: boolean) => {
+      setSelection([]);
+      if (!keep) findingPlace.current = freshPage();
+      setState((prev) => {
+        const base = keep ? prev.draftFinding : undefined;
+        const available = new Set(prev.pins.map((pin) => pin.pinId));
+        const pins = [...new Set([...(base?.pinIds ?? []), ...pinIds])].filter((id) => available.has(id));
+        return { ...prev, draftFinding: { ...base, pinIds: pins } };
+      });
+      switchTab('findings');
+    };
+    if (!draft) return start(false);
+    const editing = state.findings.findIndex((f) => f.id === draft.id);
+    const count = pinIds.filter((id) => !draft.pinIds?.includes(id)).length;
+    onAskFirst({
+      title: editing < 0 ? 'You have an unfinished finding' : `You are changing finding ${editing + 1}`,
+      detail: (count
+        ? `${count} new pin${count === 1 ? '' : 's'} to clip to the draft.`
+        : 'All the selected pins are already on this draft.') +
+        ' Starting afresh keeps only the selected pins. Any saved pages stay in the report.',
+      cancel: 'Back to the board',
+      action: count ? 'Add to the draft' : 'Resume the draft',
+      onConfirm: () => start(true),
+      alternative: { action: 'Discard draft and start afresh', onConfirm: () => start(false) },
+    });
   };
 
   const handleExportMarkdown = useCallback(() => {
     const md = exportInvestigationMarkdown(caseDef, state);
-    downloadFile(`${caseDef.id}-assessment-notes.md`, md, 'text/markdown');
+    downloadFile(`${caseSlot(caseDef.id, caseDef.replayVersion)}-assessment-notes.md`, md, 'text/markdown');
   }, [caseDef, state]);
 
   const handleStartInvestigation = () => {
@@ -360,6 +373,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         const without = (pinIds: string[]) => pinIds.filter((id) => id !== pinId);
         const unpin = () => {
           soundEngine.playPin(false);
+          setSelection(without);
           setState((prev) => ({
             ...prev,
             pins: prev.pins.filter((p) => p.pinId !== pinId),
@@ -373,6 +387,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           }));
         };
         const losses = [
+          state.draftFinding?.pinIds?.includes(pinId) && 'Your unfinished finding will lose this evidence.',
           existing.note.trim() && 'Its note will be deleted.',
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
             'Its strings on the board will be deleted.',
@@ -413,7 +428,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         };
       });
     },
-    [pinRegistry, state.submission, state.pins, state.connections, state.findings, onAskFirst]
+    [pinRegistry, state.submission, state.pins, state.connections, state.findings, state.draftFinding, onAskFirst]
   );
 
   /**
@@ -444,9 +459,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       : [];
 
   const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
-    if (state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
+    if (caseDef.replayVersion || state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
     const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
-    return aftermathCaseId ? { aftermathCaseId } : {};
+    if (!aftermathCaseId) return {};
+    const aftermathLater = Boolean(loadCaseResults()[aftermathCaseId]?.laterTold) || undefined;
+    return { aftermathCaseId, ...(aftermathLater && { aftermathLater }) };
   };
 
   const handleRequestDocument = (requestId: string) => {
@@ -540,7 +557,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const q = person?.questions.find((item) => item.id === questionId);
     if (!person || !q) return;
 
-    soundEngine.playNoteTaking();
     setState((prev) => {
       if (prev.askedQuestionIds.includes(questionId)) return prev;
       const existing = prev.transcripts[personId] ?? [];
@@ -605,6 +621,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (pin.sourceId.startsWith('interview:')) {
       const pid = pin.sourceId.replace('interview:', '');
       setActivePersonId(pid);
+      setHighlightPinId(pin.pinId);
       setOpenDocumentId(null);
       goToTab('interviews');
       return;
@@ -627,11 +644,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 5,
+      scoringVersion: 7,
     };
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
-    if (!state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
+    if (!caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
@@ -659,6 +676,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const aftermathCase = PLAYABLE_CASES.find((c) => c.id === state.aftermathCaseId);
   const aftermathResult = aftermathCase && loadCaseResults()[aftermathCase.id];
   const aftermathNews = aftermathCase && readAftermath(aftermathCase, aftermathResult);
+  const aftermathUnread = state.aftermathLater
+    ? Boolean(aftermathNews?.later && !aftermathResult?.laterRead)
+    : Boolean(aftermathNews && !aftermathResult?.aftermathRead);
   const pinnedIdSet = useMemo(() => new Set(state.pins.map((p) => p.pinId)), [state.pins]);
 
   const dialogs = (
@@ -743,7 +763,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           onShowTerms={() => setShowTerms(true)}
           onRestartCase={() =>
             onAskFirst({
-              title: 'Play this case again?',
+              title: caseDef.replayVersion ? 'Play the fresh version again?' : 'Play this case again?',
               detail:
                 'This deletes your board, findings, notes and this debrief. Your first score stays in your track record. To keep your notes, export them first.',
               action: 'Delete and play again',
@@ -776,7 +796,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   return (
     <>
       {dialogs}
-      {newDay !== null && (
+      {/* It waits until the player leaves the meeting that ended the day. */}
+      {newDay !== null && activeTab !== 'interviews' && (
         <DayCard
           yesterday={readable(caseDef.schedule.days[newDay - 1])}
           slots={newDay < caseDef.schedule.days.length ? caseDef.schedule.slotsPerDay : 0}
@@ -825,12 +846,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             </nav>
           </div>
 
-          <div
-            className="header-utilities"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && menuOpen) closeMenu();
-            }}
-          >
+          <div className="header-utilities">
             <div
               className="slot-meter"
               role="group"
@@ -845,7 +861,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               >
                 <TeaMug size={20} />
               </button>
-              <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent)} />
+              <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent, caseDef.decisionDeadlineSummary)} />
               <span className="slot-meter__when">
                 {shortTime(caseDef.schedule, state.slotsSpent)}
               </span>
@@ -871,6 +887,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
             {/* On narrow screens these fold into the menu. Choosing one closes it. */}
             <div
+              ref={menuRef}
               id="header-menu"
               className={`header-menu${menuOpen ? ' header-menu--open' : ''}`}
               onClick={closeMenu}
@@ -888,7 +905,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button type="button" className="quiet-header-btn" onClick={handleExportMarkdown}>
                 Export
               </button>
-              <button type="button" className="quiet-header-btn" onClick={onShowSettings}>
+              <button id="desk-settings" type="button" className="quiet-header-btn" onClick={onShowSettings}>
                 Settings
               </button>
               <button type="button" className="quiet-header-btn" onClick={onShowCases}>
@@ -901,6 +918,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       <DeskLines pattern={activeTab} paused={covered} />
       <main className="workspace-container" inert={covered}>
+        {caseDef.replayVersion && (
+          <p className="replay-banner">
+            <span className="ink">Fresh version</span> {caseDef.title}
+          </p>
+        )}
         {activeTab === 'desk' && (
           <InvestigationDesk
             caseDef={caseDef}
@@ -914,6 +936,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'board' && (
           <EvidenceBoard
+            place={boardPlace.current}
+            selection={selection}
+            onSelect={setSelection}
             caseDef={caseDef}
             pins={state.pins}
             groups={state.groups}
@@ -1021,7 +1046,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                       id: `conn-${Date.now()}`,
                       fromPinId,
                       toPinId,
-                      label: 'These don’t agree',
+                      label: 'Compare these',
                     },
                   ],
                 };
@@ -1042,17 +1067,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               }))
             }
             onJumpToSource={handleJumpToSource}
-            onDraftFindingFromPins={(pinIds) => {
-              // Adds to an unfinished finding instead of replacing it.
-              setState((prev) => ({
-                ...prev,
-                draftFinding: {
-                  ...prev.draftFinding,
-                  pinIds: [...new Set([...(prev.draftFinding?.pinIds ?? []), ...pinIds])],
-                },
-              }));
-              goToTab('findings');
-            }}
+            onDraftFindingFromPins={draftFromBoard}
           />
         )}
 
@@ -1061,7 +1076,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             caseDef={caseDef}
             state={state}
             activePersonId={activePersonId}
-            onSelectPerson={setActivePersonId}
+            highlightPinId={highlightPinId}
+            onSelectPerson={(pid) => {
+              setHighlightPinId(null);
+              setActivePersonId(pid);
+            }}
             onBookInterview={handleBookInterview}
             onAskQuestion={handleAskQuestion}
             onPresentPin={handlePresentPin}
@@ -1071,6 +1090,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'findings' && (
           <FindingsAndVerdict
+            bookmark={findingPlace}
             caseDef={caseDef}
             state={state}
             onAskFirst={onAskFirst}
@@ -1105,7 +1125,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               draftRationale?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
-            onNeedPins={() => goToTab('desk')}
+            onNeedPins={() => switchTab('desk')}
           />
         )}
       </main>
@@ -1118,19 +1138,26 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           subject={midweekEvent.email.subject}
           onRead={() => setReadingEmail('midweek')}
           // The investigation log can open it again.
-          onDismiss={() => setState((prev) => ({ ...prev, midweek: 'read' }))}
+          onDismiss={() => {
+            setState((prev) => ({ ...prev, midweek: 'read' }));
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
         />
       ) : (
         aftermathNews &&
+        aftermathUnread &&
         !state.aftermathRead &&
         !readingEmail && (
           <EmailBar
             inert={covered}
-            kicker="Email about an earlier case"
-            subject={aftermathNews.subject}
+            kicker={state.aftermathLater ? 'Follow-up on an earlier case' : 'Email about an earlier case'}
+            subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
             onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
-            onDismiss={() => setState((prev) => ({ ...prev, aftermathRead: true }))}
+            onDismiss={() => {
+              setState((prev) => ({ ...prev, aftermathRead: true }));
+              requestAnimationFrame(() => focusVisibleInMain());
+            }}
           />
         )
       )}
@@ -1143,6 +1170,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             soundEngine.playSheetClose();
             setReadingEmail(null);
             setState((prev) => ({ ...prev, midweek: 'read' }));
+            requestAnimationFrame(() => focusVisibleInMain());
           }}
         >
           <MidweekEmail caseDef={caseDef} event={midweekEvent} />
@@ -1158,6 +1186,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             setReadingEmail(null);
             markAftermathRead(aftermathCase.id);
             setState((prev) => ({ ...prev, aftermathRead: true }));
+            requestAnimationFrame(() => focusVisibleInMain());
           }}
         >
           <AftermathEmail
@@ -1174,7 +1203,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           pinnedIds={pinnedIdSet}
           highlightPinId={highlightPinId}
           compareWith={
-            tools.includes('compare')
+            !caseDef.isShort || tools.includes('compare')
               ? caseDef.documents.filter(
                   (d) => d.id !== openDocument.id && state.openedDocumentIds.includes(d.id)
                 )
@@ -1203,8 +1232,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 };
 
 /** Opens the case, unless that would replace a save that cannot be read. */
-const CaseDoor: React.FC<CaseRoomProps> = (props) => {
-  const [damaged, setDamaged] = useState(() => readDamagedSave(props.caseDef.id));
+export const CaseDoor: React.FC<CaseRoomProps> = (props) => {
+  const [damaged, setDamaged] = useState(() => readDamagedSave(props.caseDef.id, props.caseDef.replayVersion));
   if (damaged === null) return <CaseRoom {...props} />;
   return (
     <DamagedSave
@@ -1214,290 +1243,5 @@ const CaseDoor: React.FC<CaseRoomProps> = (props) => {
       onStartAgain={() => setDamaged(null)}
       onShowCases={props.onShowCases}
     />
-  );
-};
-
-/** The case list and everything around the open case, which downloads when it is chosen. */
-export const App: React.FC = () => {
-  const [active, setActive] = useState<CaseSummary | null>(() => loadActiveCase(PLAYABLE_CASES));
-  const [caseDef, setCaseDef] = useState<CaseDefinition | null>(null);
-  const [loadFailed, setLoadFailed] = useState<boolean>(false);
-  /** Goes up each time a case is opened, so that its room starts afresh. */
-  const [visit, setVisit] = useState<number>(0);
-  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
-  const [saveFailed, setSaveFailed] = useState<boolean>(false);
-  const [sortingIntake, setSortingIntake] = useState<boolean>(false);
-  const [badLink, setBadLink] = useState<boolean>(false);
-  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
-  /** The page behind the opening folder is already the new case. */
-  const [folderIsOpen, setFolderIsOpen] = useState<boolean>(false);
-  const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [settings, setSettings] = useState<Settings>(() => {
-    const initial = loadSettings();
-    applySettings(initial);
-    return initial;
-  });
-  // After the settings, which can ask for less motion.
-  const [startingUp, setStartingUp] = useState<boolean>(
-    () => isNewSession() && !prefersReducedMotion()
-  );
-  // After the key that skipped it, or an Escape would also close a question that was waiting.
-  const endStartup = useCallback(() => void window.setTimeout(() => setStartingUp(false)), []);
-
-  useEffect(() => {
-    if (!markSeen()) setSaveFailed(true);
-    // Fires when the tab is left or closed, so the time away counts from then.
-    document.addEventListener('visibilitychange', markSeen);
-    return () => document.removeEventListener('visibilitychange', markSeen);
-  }, []);
-
-  useEffect(() => {
-    const scribble = (e: Event) => {
-      if (e.target instanceof HTMLElement && e.target.matches('textarea, input[type="text"]')) {
-        soundEngine.playScribble();
-      }
-    };
-    document.addEventListener('input', scribble);
-    return () => document.removeEventListener('input', scribble);
-  }, []);
-
-  useEffect(() => {
-    const title = document.title;
-    const callBack = () => {
-      document.title = document.hidden ? 'Your tea is going cold' : title;
-    };
-    document.addEventListener('visibilitychange', callBack);
-    return () => document.removeEventListener('visibilitychange', callBack);
-  }, []);
-
-  const activeId = active?.id;
-  useEffect(() => {
-    if (!activeId) return;
-    let wanted = true;
-    setLoadFailed(false);
-    loadCase(activeId).then(
-      (loaded) => wanted && setCaseDef(loaded),
-      () => wanted && setLoadFailed(true)
-    );
-    return () => {
-      wanted = false;
-    };
-  }, [activeId]);
-
-  useScreenFocus(
-    sortingIntake
-      ? 'intake'
-      : !active
-        ? 'cases'
-        : caseDef?.id === active.id
-          ? `case-${visit}`
-          : 'loading'
-  );
-
-  const handleChangeSettings = (patch: Partial<Settings>) => {
-    const next = { ...settings, ...patch };
-    setSettings(next);
-    applySettings(next);
-    saveSettings(next);
-    // The engravings print again at their new sharpness.
-    if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
-    if (patch.soundOn) soundEngine.playSoundReady();
-    if (patch.volume) soundEngine.playVolumeCheck();
-  };
-
-  const showCase = (next: CaseSummary) => {
-    setBadLink(false);
-    // Before the download, so that a reload comes back to this case.
-    saveActiveCaseId(next.id);
-    setActive(next);
-    setVisit((n) => n + 1);
-    window.scrollTo({ top: 0 });
-  };
-
-  const openCase = (next: CaseSummary) => {
-    soundEngine.playSheetOpen('card');
-    showCase(next);
-  };
-
-  const handleChooseCase = (next: CaseSummary) => {
-    const folder = prefersReducedMotion() ? null : liftFolder(next);
-    if (!folder) return openCase(next);
-    // The download starts now. If it fails, the case page asks again and says so.
-    loadCase(next.id).catch(() => undefined);
-    setFolderIsOpen(false);
-    setOpeningFolder(folder);
-  };
-
-  /** The page changes once, in the dark or when the player skips the opening. */
-  const showChosenCase = () => {
-    if (!openingFolder || folderIsOpen) return;
-    setFolderIsOpen(true);
-    showCase(openingFolder.next);
-  };
-
-  const handleShowCases = () => {
-    setOpeningFolder(null);
-    soundEngine.playControlTap();
-    clearActiveCaseId();
-    setBadLink(false);
-    setActive(null);
-    window.scrollTo({ top: 0 });
-  };
-
-  const handleOpenIntake = () => {
-    handleShowCases();
-    setSortingIntake(true);
-  };
-
-  const followLink = () => {
-    const linkedId = takeLinkedCaseId();
-    if (linkedId === null || (active && linkedId === active.id)) return;
-    const linked = PLAYABLE_CASES.find((c) => c.id === linkedId);
-    const follow = () => {
-      setConfirmRequest(null);
-      setShowSettings(false);
-      setSortingIntake(false);
-      setOpeningFolder(null);
-      if (linked) {
-        openCase(linked);
-      } else {
-        handleShowCases();
-        setBadLink(true);
-      }
-    };
-    const working = active && readTile(PLAYABLE_CASES, active, [], {}).inProgress;
-    if (active && (saveFailed || (working && linked))) {
-      setConfirmRequest({
-        title: 'Leave this case?',
-        detail: `${linked ? `The link opens “${linked.title}”.` : 'The link does not match any case.'} ${
-          saveFailed
-            ? `Your progress is not being saved, so you would lose your work on “${active.title}”.`
-            : `Your work on “${active.title}” stays saved, and you can return to it from the case list.`
-        }`,
-        action: 'Leave it',
-        onConfirm: follow,
-      });
-    } else {
-      follow();
-    }
-  };
-
-  // Every render, so that it knows the open case. A link pasted into an open game does not reload it.
-  useEffect(() => {
-    followLink();
-    window.addEventListener('hashchange', followLink);
-    return () => window.removeEventListener('hashchange', followLink);
-  });
-
-  const overlays = (
-    <>
-      {/* The key restarts the lamp when the motion setting changes. */}
-      <ReactiveWorldLayer key={String(settings.reduceMotion)} />
-      {startingUp && <StartupLeaf onDone={endStartup} />}
-      <GlossaryTip />
-      <SecretNote />
-      {showSettings && (
-        <SettingsDialog
-          settings={settings}
-          onChange={handleChangeSettings}
-          saveFailed={saveFailed}
-          onAskFirst={setConfirmRequest}
-          onClearData={() =>
-            setConfirmRequest({
-              title: 'Clear all your data?',
-              detail:
-                'This deletes every case in progress, your scores, your track record and your settings from this browser. You cannot undo it.',
-              action: 'Delete everything',
-              onConfirm: () => {
-                clearSavedData();
-                window.location.reload();
-              },
-            })
-          }
-          onClose={() => setShowSettings(false)}
-        />
-      )}
-      {openingFolder && !(folderIsOpen && loadFailed) && (
-        <CaseOpening
-          folder={openingFolder}
-          isReady={folderIsOpen && caseDef?.id === active?.id}
-          onDark={showChosenCase}
-          onDone={() => {
-            showChosenCase();
-            setOpeningFolder(null);
-          }}
-        />
-      )}
-      {saveFailed && (
-        <p role="alert" className="save-warning">
-          <strong>Your progress is not being saved.</strong> This browser’s storage is full or
-          blocked. Keep this tab open until you finish the case, and export your notes before you
-          close it.
-        </p>
-      )}
-      {/* A question from a link waits for the startup, which any key would skip. */}
-      {confirmRequest && !startingUp && (
-        <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
-      )}
-    </>
-  );
-
-  if (sortingIntake) {
-    return (
-      <>
-        {overlays}
-        <IntakeTray
-          onShowSettings={() => setShowSettings(true)}
-          onLeave={() => {
-            setSortingIntake(false);
-            handleShowCases();
-          }}
-        />
-      </>
-    );
-  }
-
-  if (!active) {
-    return (
-      <>
-        {overlays}
-        <CaseSelect
-          cases={PLAYABLE_CASES}
-          badLink={badLink}
-          onShowSettings={() => setShowSettings(true)}
-          onChooseCase={handleChooseCase}
-          onOpenIntake={handleOpenIntake}
-        />
-      </>
-    );
-  }
-
-  if (caseDef?.id !== active.id) {
-    return (
-      <>
-        {overlays}
-        <CaseLoading title={active.title} failed={loadFailed} onShowCases={handleShowCases} />
-      </>
-    );
-  }
-
-  return (
-    <>
-      {overlays}
-      <CaseDoor
-        key={visit}
-        caseDef={caseDef}
-        onAskFirst={setConfirmRequest}
-        onSaveFailed={setSaveFailed}
-        onShowSettings={() => setShowSettings(true)}
-        onShowCases={handleShowCases}
-        onChooseCase={handleChooseCase}
-        onRestartCase={() => {
-          saveGameState(createInitialGameState(caseDef));
-          openCase(active);
-        }}
-        onOpenIntake={handleOpenIntake}
-      />
-    </>
   );
 };

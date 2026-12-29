@@ -37,7 +37,7 @@ const links = count(15, (i) => {
   return [60 + 82 * u, 168 + 96 * u * (1 - u), 48 * (1 - 2 * u), i % 2] as const;
 });
 const damask = 'M0 -25C9 -17 10 -8 0 2C-10 -8 -9 -17 0 -25zM0 6C4 -2 14 -4 19 -12C21 -2 13 7 2 9V17C6 12 12 12 15 15C11 20 4 20 0 26C-4 20 -11 20 -15 15C-12 12 -6 12 -2 17V9C-13 7 -21 -2 -19 -12C-14 -4 -4 -2 0 6z';
-const alderman = [
+const alderman = () => [
   SOFT, ground(78),
   // The wallpaper
   `<g class="paper">${count(63, (i) => flat(damask, 128, `transform="translate(${-123 + (i % 9) * 68 + (Math.floor(i / 9) % 2) * 34} ${-46 + Math.floor(i / 9) * 46})"`)).join('')}</g>`,
@@ -114,7 +114,7 @@ const llamaEye = (x: number, side: 1 | -1) =>
   // The lashes hang too.
   cut(nib(13.6, -0.6, 16, 1.4, 17.4, 5, 0.9) + nib(11, -1.6, 13.6, 1.4, 14.8, 5.6, 0.8) + nib(8, -2.4, 10.4, 0.8, 11.4, 5, 0.8)) + '</g>' + bare(oval(x - 1.6, 95.6, 2.1, 1.9));
 const lockShade = [[84, 176, 92, 200, 84, 226, 6], [104, 150, 114, 176, 106, 204, 6], [124, 178, 132, 200, 124, 230, 5], [148, 184, 154, 206, 146, 232, 5], [172, 176, 180, 200, 172, 226, 6], [194, 152, 204, 176, 197, 206, 7], [214, 176, 222, 202, 216, 230, 7]] as const;
-const llama = [
+const llama = () => [
   SOFT, ground(74),
   // A curtain, in folds
   wash('soft5', [[count(34, (i) => `M${-398 + i * 41} -60h15v460h-15z`).join(''), 0.62]], [[count(34, (i) => `M${-376 + i * 41} -60h9v460h-9z`).join(''), 0.2]]), glow(120, 70, 130, 110, 0.32), dim(290, 190, 130, 150, 0.8),
@@ -176,7 +176,7 @@ const bank = 'M-400 196C-200 186 -60 206 40 190C96 180 128 200 190 196C240 192 2
 /** The feet of a wader that has just been to look */
 const track = (x: number, y: number, turn: number, size: number) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size} ${size * 0.62})">${cut(nib(0, 3, 0, -2, 0, -7, 1.6) + nib(0, 1, -3, -1, -5, -5, 1.5) + nib(0, 1, 3, -1, 5, -5, 1.5))}</g>`;
-const train = [
+const train = () => [
   SOFT, ground(58), glow(83, 52, 190, 130, 0.42), dim(300, 0, 160, 90, 0.6),
   PINES.map(pine).join(''),
   bare(flakes.map(([x, y, r]) => oval(x, y, r, r)).join('')),
@@ -246,7 +246,7 @@ const tulip = 'M241 134C240 150 230 157 229 171C228 183 236 189 246 190L245 196L
 const dram = 'M230.6 166C230 180 237 187.4 247 188H259C269 187.4 276 180 275.4 166Q253 172 230.6 166z';
 const feather = 'M-2 -25C4 -20 8 -12 8.6 -4C9 4 6 12 0 18C-6 15 -9.4 8 -9 0C-8.6 -9 -6 -18 -2 -25z';
 const caskHead = 'M46 103a72 74 0 1 0 144 0a72 74 0 1 0 -144 0z';
-const cask = [
+const cask = () => [
   SOFT, ground(48), glow(110, 60, 190, 130, 0.36), dim(300, 60, 120, 160, 0.8),
   // The neighbours, in the dark
   [-560, -340, -150, 420, 640, 860].map((x) => cut(oval(x, 106, 101, 101)) + flat(oval(x, 106, 100, 100), 74, 'class="metal"') + cutLine(oval(x, 106, 90, 90), 1.4) + flat(oval(x, 106, 80, 82), 84, 'class="wood"') + cutLine(oval(x, 106, 80, 82), 1.6)).join(''),
@@ -312,7 +312,7 @@ const neckDown: Run = (x, y) => Math.atan2(y - 78, x - 92) * 54 + 0.9 * Math.sin
 /** The small feathers of the shoulder. Each row lies on the one under it. */
 const plume = 'M-6.4 -12V1C-6.4 6 -3 9.4 0 9.4C3 9.4 6.4 6 6.4 1V-12z';
 const coverts = [5, 4, 3, 2, 1, 0].map((row) => count(8, (i) => `<g transform="translate(${118 + i * 11.6 + (row % 2) * 5.8} ${152 + row * 12 + 0.045 * (i * 11.6 - 46) ** 2 * 0.25}) rotate(${10 - i * 3})">${cutLine(plume, 1)}${flat(plume, 226, 'class="cloth"')}<path d="${plume}" fill="url(#side)" opacity="0.5"/></g>`).join('')).join('');
-const pigeon = [
+const pigeon = () => [
   SOFT, ground(128), glow(80, 40, 210, 150, 0.6), dim(290, 220, 190, 160, 0.9),
   // The coin: a rim, a ring of pearls, and the field
   wash('soft5', [[oval(159, 123, 108, 108), 0.8]]), cut(oval(150, 113, 109.4, 109.4)), flat(oval(150, 113, 108, 108), 226, 'class="metal"'), `<path d="${oval(150, 113, 108, 108)}" fill="url(#ball)" opacity="0.6"/>`,
@@ -365,7 +365,7 @@ const sail = cut('M-27 17L2.6 14V85L-27 81z') + bare('M-25.6 18.4L-2.6 16.2V81.8
 const sails = (part: string) => `<g transform="translate(140 74) rotate(38)">${[0, 90, 180, 270].map((turn) => `<g transform="rotate(${turn})">${part}</g>`).join('')}</g>`;
 const flag = 'M246 20C258 12 270 28 292 19V56C272 66 258 48 246 57z';
 const cloud = (x: number, y: number, size: number) => `<g transform="translate(${x} ${y}) scale(${size})">${flat('M-40 8C-44 0 -34 -6 -26 -3C-24 -14 -8 -16 -3 -8C4 -16 20 -12 20 -2C30 -6 42 0 38 8z', 250, 'class="paper"')}</g>`;
-const windmill = [
+const windmill = () => [
   SOFT, ground(150), glow(110, 150, 260, 110, 0.75), dim(150, -40, 420, 110, 0.5),
   cloud(44, 38, 0.9), cloud(226, 92, 0.8), cloud(300, 124, 0.7), cloud(-90, 80, 1.6), cloud(-240, 50, 2), cloud(420, 70, 1.8), cloud(590, 100, 2), cloud(780, 60, 2.2),
   // The volcano of the hole before
@@ -439,7 +439,7 @@ const waiting = (x: number, y: number, w: number, tall: number, tone: number) =>
   return cutLine(d, 1.4) + flat(d, tone, 'class="cloth"') + `<path d="${d}" fill="url(#side)"/>` + cutLine(oval(x, y - tall, w, 5), 1.2) + flat(oval(x, y - tall, w, 5), tone + 42, 'class="cloth"');
 };
 const shelf = (y: number, tone: number) => cut(`M-400 ${y - 1}H1000V${y + 8}H-400z`) + flat(`M-400 ${y}H1000V${y + 6.6}H-400z`, tone + 30, 'class="wood"');
-const cheese = [
+const cheese = () => [
   SOFT, ground(40),
   ...[[-8, 60], [44, 82], [92, 70]].map(([y, tone], row) => count(20, (i) => waiting(-390 + i * 68 + row * 27 + ((i * 7) % 5), y, 27 + ((i * 3) % 4), 20 + ((i * 5 + row) % 3) * 4, tone)).join('') + shelf(y, tone)),
   glow(150, 24, 150, 100, 0.55), dim(-20, 110, 130, 130, 0.9), dim(330, 100, 120, 130, 0.9),

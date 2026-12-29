@@ -1,6 +1,6 @@
 import type { Run } from '../../engine/engrave';
 import { dim, flat, glow, ground, stroke, type Cover } from '../artKit';
-import { bare, cut, cutLine, grainsOf, nib, portraitArt, SOFT, strands, wash } from '../portraitArt';
+import { bare, cut, cutLine, nib, SOFT, strands, wash } from '../portraitArt';
 import { grainsFor, mirror } from './kit';
 
 /** Three bedsheet ghosts in a line-up. The third one wears boots. */
@@ -19,7 +19,7 @@ const ghostStare = cut('M-20 27.6C-19.6 20 -15 18 -11.4 18.4C-6.4 19 -3.8 23 -4.
 /** A work boot from the front, with the toe out to the left */
 const workBoot = flat('M-10 -44H10C10 -30 12 -14 13 -4H-33C-35 -14 -28 -19 -20 -20C-14 -22 -11 -28 -10 -36z', 92, 'class="metal"') + wash('soft1', [['M2 -44H12L14 -4H4zM-34 -9H14V-4H-34z', 0.7]], [['M-30 -12C-28 -17 -21 -19 -17 -17C-20 -13 -25 -11 -30 -12z', 0.8]]) +
   cutLine('M-10 -44H10C10 -30 12 -14 13 -4H-33C-35 -14 -28 -19 -20 -20C-14 -22 -11 -28 -10 -36z', 1.3) + cut('M-36 -5H14V4H4V1H-3V4H-32C-35 3 -36 0 -36 -5z') + bare('M-34 -4H13V-2.8H-34z') + cutLine('M-19 -19C-14 -15 -13 -9 -15 -5', 1.2) + cutLine('M-11 -23L6 -25M-10 -29L7 -31M-9 -35L8 -37', 3) + bare('M-11 -23.6L6 -25.6V-24.2L-11 -22.2zM-10 -29.6L7 -31.6V-30.2L-10 -28.2zM-9 -35.6L8 -37.6V-36.2L-9 -34.2z');
-const ghosts = [
+const ghosts = () => [
   SOFT, ground(92), glow(130, 60, 190, 130, 0.3), dim(300, 40, 110, 200, 0.5), dim(0, 0, 80, 120, 0.4),
   // The wall that shows how tall a suspect is
   cutLine([-46, -16, 14, 44, 74, 104, 134].map((y) => `M-400 ${y}H1000`).join(''), 1.1), cutLine(Array.from({ length: 30 }, (_, i) => `M96 ${8 + i * 6}h${i % 5 === 1 ? 9 : 5}M193 ${8 + i * 6}h${i % 5 === 1 ? 9 : 5}`).join(''), 1),
@@ -66,7 +66,7 @@ const crease = ([x, y, x2, y2, sag, wide]: number[]) => `M${x} ${y}Q${(x + x2) /
 const creases = [[97, 135, 170, 146, 12, 4], [206, 126, 142, 157, 11, 4], [100, 157, 164, 168, 9, 4], [209, 147, 138, 177, 8, 4], [100, 179, 168, 187, 6, 4], [213, 169, 142, 197, 6, 4], [96, 202, 166, 207, 3, 4], [217, 191, 138, 216, 3, 4], [91, 223, 164, 226, 0, 4]].map(crease).join('');
 const tortoiseEye = (x: number, y: number, size: number) =>
   `<g transform="translate(${x} ${y}) scale(${size})">${bare('M-14 0C-8 -7 8 -9 15 -3C10 8 -7 10 -14 0z')}${cut('M-6.6 -0.4a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0z')}${bare('M-4.4 -2.8a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z')}${cut('M-17 1.6C-10 -8.6 8 -12.4 18 -2.6C9 -7.6 -7 -5.8 -17 1.6z')}${cutLine('M-14 0C-7 10 10 8 15 -3', 0.9)}</g>`;
-const tortoise = [
+const tortoise = () => [
   SOFT, ground(56), glow(70, 60, 150, 130, 0.34), dim(300, 0, 120, 90, 0.6),
   // The shell behind the head
   flat('M-8 262C4 170 70 66 206 64C330 66 420 150 420 262V400H-8z', 150, 'class="stone"'), wash('soft5', [['M200 60C330 66 430 150 420 262V300H290C300 200 280 120 200 60z', 0.5], ['M84 70C96 50 200 56 214 100V230H90z', 0.6]], [['M40 170C60 130 80 116 104 110C98 140 90 170 60 196z', 0.4], ['M262 104L318 112L340 136C310 130 280 124 258 132z', 0.4]]),
@@ -94,79 +94,6 @@ const tortoiseGrains = grainsFor({
   skin: [(x, y) => (y - 92) * (0.86 + 0.12 * ((x - 142) / 60) ** 2) - Math.min(1, Math.max(0.4, y * 0.01)) * 9 * ((x - 150) / 58) ** 2, (x, y) => (x - 142) * (0.8 + 0.1 * ((y - 88) / 45) ** 2) + y * 0.18],
   stone: [(x, y) => Math.hypot(x - 190, y - 260) * 0.86, (x, y) => Math.atan2(x - 190, 400 - y) * 230],
   cloth: [(x, y) => Math.atan2(x - 155, 330 - y) * 150],
-});
-
-/** One great firework over a village on a hill, and once more in the water. */
-const [fireX, fireY] = [138, 80];
-/** Sparks fly out from the middle, get brighter, and begin to fall. The last one burns with a point of light. */
-const sparks = (count: number, first: number, from: number, to: number, wide: number, drop: number, star = 0) =>
-  Array.from({ length: count }, (_, i) => {
-    const turn = ((i + first) / count) * Math.PI * 2;
-    const [c, s, long] = [Math.cos(turn), Math.sin(turn), 1 - ((i * 7) % 5) * 0.045];
-    const at = (r: number) => [fireX + r * c, fireY + r * s + drop * (r / to) ** 2] as const;
-    const [[x0, y0], [x1, y1], [x2, y2]] = [at(from * long), at(((from + to) / 2) * long), at(to * long)];
-    // The point in the middle of a curve is half way to its corner.
-    const spark = nib(x0, y0, 2 * x1 - (x0 + x2) / 2, 2 * y1 - (y0 + y2) / 2, x2, y2, wide);
-    return star ? `${spark}M${x2 - star} ${y2}a${star} ${star} 0 1 0 ${star * 2} 0a${star} ${star} 0 1 0 ${-star * 2} 0z` : spark;
-  }).join('');
-const cottage = (x: number, y: number, wide: number) =>
-  `<g transform="translate(${x} ${y})">${cut(`M${-wide / 2} 30V0H${wide / 2}V30zM${wide * 0.18} -4V-15h5V-4z`)}${flat(`M${-wide / 2 - 2} 1L${-wide / 2 + 3} -9H${wide / 2 - 3}L${wide / 2 + 2} 1z`, 196, 'class="wood"')}${cutLine(`M${-wide / 2 - 2} 1L${-wide / 2 + 3} -9H${wide / 2 - 3}L${wide / 2 + 2} 1z`, 1)}${bare(`M${-wide * 0.32} 4h4v5h-4zM${wide * 0.12} 4h4v5h-4z`)}</g>`;
-/** Light on water: x, y and half the length of each glint */
-const waterGlints = [[140, 181, 15], [124, 185, 8], [153, 186, 9], [140, 190, 21], [108, 191, 4], [172, 190, 4], [119, 195, 11], [152, 196, 13], [181, 195, 4], [137, 201, 25], [98, 201, 6], [180, 201, 8], [114, 207, 13], [153, 208, 17], [192, 207, 6], [86, 207, 4], [136, 214, 28], [182, 215, 10], [92, 214, 9], [116, 222, 17], [160, 223, 20], [74, 222, 8], [204, 222, 9], [140, 231, 34]];
-const hills = 'M-400 118C-200 120 -60 124 0 138C34 146 62 160 92 178H-400zM1000 108C500 114 340 122 294 132C250 142 214 160 186 178H1000z';
-const firework = [
-  SOFT, ground(36), glow(fireX, 82, 112, 96, 0.5), dim(0, 10, 150, 130, 0.5), dim(300, 10, 150, 130, 0.6),
-  bare('M18 22a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM40 58a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0zM262 20a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM282 58a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0zM8 92a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0 -1.6 0z'),
-  bare(sparks(34, 0, 12, 106, 2.3, 30, 1.8) + sparks(34, 0.5, 30, 80, 1.7, 17, 1.3) + sparks(17, 0.5, 9, 54, 2, 7)), glow(fireX, fireY, 34, 34, 1), bare(`M${fireX - 8} ${fireY}a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z`),
-  flat(hills, 40, 'class="wood"'), wash('soft2', [], [['M40 146C62 154 84 166 104 180L92 182C74 170 54 158 36 150zM236 146C214 154 198 164 180 180L190 182C206 168 222 158 240 150z', 0.4]]), cutLine('M-400 118C-200 120 -60 124 0 138C34 146 62 160 92 178M186 178C214 160 250 142 294 132C340 122 500 114 1000 108', 1.4),
-  cottage(-14, 128, 22), cottage(16, 138, 20), cottage(42, 150, 20), cottage(68, 163, 19), cottage(212, 162, 21), cottage(292, 132, 24),
-  // The church, with the light on one side of its spire
-  cut('M240 172V114H262V172z'), flat('M237 116L251 76V116z', 236, 'class="wood"'), cut('M251 74L266 117H251z'), cutLine('M236 116.6L251 74', 1.2), bare(nib(251.4, 74, 258, 94, 266, 117, 0.7) + 'M250.5 66H251.7V74H250.5zM248.6 68.6H253.6V69.8H248.6zM261.4 118H262.2V170H261.4z'), bare('M248.5 122h5v8h-5zM248.5 138h5v8h-5z'),
-  flat('M-400 176H1000V400H-400z', 26, 'class="metal"'), glow(fireX, 214, 130, 60, 0.6), cut('M-400 175H1000V176.8H-400z'),
-  bare(waterGlints.map(([x, y, half]) => `M${x - half} ${y}Q${x} ${y - 2.4} ${x + half} ${y}Q${x} ${y + 2.4} ${x - half} ${y}z`).join('')), bare('M69 184h2v9h-2zM61 186h2v6h-2zM249.4 184h3v14h-3zM210 184h2v8h-2z', 0.8),
-].join('');
-const fireworkGrains = grainsFor({
-  // The light goes out from the burst in rings, through the smoke.
-  ground: [(x, y) => Math.hypot(x - fireX, y - fireY), (x, y) => Math.hypot(x - fireX, y + 420)],
-  wood: [(x, y) => y + 0.4 * Math.abs(x - fireX)],
-  metal: [(x, y) => y + 0.5 * Math.sin(x / 9 + y / 4), (x, y) => (x - fireX) / (0.4 + (y - 150) / 80)],
-});
-
-/** A tuba from the front. It has a band cap, and it is watching you. */
-const tubaRing = (x: number, y: number, rx: number, ry: number) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
-/** A tube of polished metal along a line: dark edges, and one long light */
-const tubaTube = (line: string, wide: number) =>
-  `<path d="${line}" fill="none" stroke="#00f" stroke-width="${wide}"/><g class="metal">${stroke(line, 150, wide - 2.4)}</g>${stroke(line, 235, wide * 0.5, 'transform="translate(-1.5 -1)"')}<path d="${line}" fill="none" stroke="#f00" stroke-width="${wide * 0.14}" transform="translate(${-wide * 0.16} -1)"/>`;
-const bandLook = { skin: 1, hair: 'crop', tone: 'black', top: 'uniform', colour: 'navy' } as const;
-const capTop = 'M72 27C74 8 112 2 150 2C188 2 226 8 228 27C227 35 214 38 205 40H95C86 38 73 35 72 27z';
-const tuba = [
-  SOFT, ground(60), glow(130, 40, 190, 120, 0.34), dim(300, 40, 100, 160, 0.5), dim(0, 200, 90, 120, 0.5),
-  flat('M-60 262C-40 190 10 142 92 122H208C290 142 340 190 360 262V420H-60z', 60, 'class="cloth"'),
-  tubaTube('M60 118C26 120 10 142 10 176V420', 26), tubaTube('M290 420V120', 17), tubaTube('M270 420V112', 17), cutLine('M270 98V112M290 106V120', 5), bare('M269 98H271V112H269zM289 106H291V120H289z'),
-  cutLine('M264 97H276M284 105H296', 6), bare('M263 95.4H277V98.4H263zM283 103.4H297V106.4H283z'),
-  // The cap covers the rest of the hair.
-  '<clipPath id="undercap"><path d="M-60 24H360V420H-60z"/></clipPath><g clip-path="url(#undercap)"><g transform="translate(9 -62) scale(1.41)">', portraitArt(bandLook, { glance: -3 }), '</g></g>',
-  wash('soft2', [['M92 44H208V62C180 54 120 54 92 62z', 0.8]]),
-  `<clipPath id="cap"><path d="${capTop}"/></clipPath><g clip-path="url(#cap)">`, flat(capTop, 128, 'class="stone"'), wash('soft5', [['M170 0H240V44H150C196 40 206 20 170 0z', 0.6]], [['M78 24C86 8 124 3 152 5C130 14 104 20 88 32z', 0.75]]), '</g>', cutLine(capTop, 1.8), bare(nib(82, 20, 104, 6, 144, 4.6, 1)),
-  cut('M94 30H206L204 46H96z'), bare('M95 31H205V33H95zM96 41.6H204V42.8H96z'),
-  // A lyre, as every band has
-  cutLine('M150 28C139 28 135 22 138 16C140 12 142 9 138 5M150 28C161 28 165 22 162 16C160 12 158 9 162 5M139 13H161M147 13V27M153 13V27', 4), '<path d="M150 28C139 28 135 22 138 16C140 12 142 9 138 5M150 28C161 28 165 22 162 16C160 12 158 9 162 5M139 13H161M147 13V27M153 13V27" fill="none" stroke="#f00" stroke-width="1.7" stroke-linecap="round"/>',
-  cut('M93 44C112 38 188 38 207 44C211 53 204 58 193 56C173 49 127 49 107 56C96 58 89 53 93 44z'), bare(nib(106, 47.6, 140, 41, 178, 45.4, 1.6)),
-  // The bell: a rolled rim, a wide flare and the dark throat
-  cut(tubaRing(150, 178, 126, 98)), flat(tubaRing(150, 178, 124, 96), 248, 'class="metal"'), `<clipPath id="bell"><path d="${tubaRing(150, 178, 124, 96)}"/></clipPath><g clip-path="url(#bell)">`, wash('soft2', [['M214 92C262 116 284 158 272 206C268 226 258 242 246 256H290V80z', 0.6]]), '</g>', cutLine(tubaRing(150, 179.6, 118, 91), 2),
-  `<clipPath id="flare"><path d="${tubaRing(150, 180, 117, 90)}"/></clipPath><g clip-path="url(#flare)">`, flat(tubaRing(150, 180, 118, 91), 222, 'class="metal"'),
-  wash('soft5', [['M24 200C20 120 90 80 158 84C100 98 62 140 62 200C62 236 74 262 92 280H24z', 0.66], ['M100 210C96 164 124 146 150 146C178 146 204 164 202 210C202 250 190 280 150 280C110 280 100 250 100 210z', 0.72]], [['M206 110C246 128 262 164 252 214C246 236 234 252 218 262C238 214 234 156 192 116z', 0.9]]),
-  bare('M98 208C86 172 106 146 142 139.6C114 151 98 176 98 208zM203 158C221 178 223 206 208 230C214 204 214 180 203 158zM218 116C252 138 265 178 246 214C253 178 243 144 218 116z'),
-  '</g>',
-  cut(tubaRing(150, 216, 32, 44)), cutLine('M120 200a30 40 0 0 1 60 0', 1), bare(nib(126, 196, 130, 180, 146, 177, 1.6)),
-].join('');
-const [, tubaSkin, tubaHair] = grainsOf(bandLook, false, [9, -62, 1.41]);
-const tubaGrains = grainsFor({
-  skin: tubaSkin!, hair: tubaHair!,
-  cloth: [(x, y) => Math.hypot(x - 330, y + 60) * 0.8, (x, y) => Math.hypot(x + 30, y + 60) * 0.8],
-  // Spun metal: rings round the throat, and light that runs out to the rim. The tubes stand beside it.
-  metal: [(x, y) => Math.hypot(x - 150, (y - 190) * 1.28) * 0.92, (x, y) => Math.atan2(x - 150, 190 - y) * 84],
-  stone: [(x, y) => y + 0.0022 * (x - 150) ** 2, (x, y) => (x - 150) * 0.8 + y * 0.3],
 });
 
 /** A garden fork in a lawn, with the earth cut open. One earthworm down there holds a glass to the metal. */
@@ -206,7 +133,7 @@ const grassBlades = (x0: number, step: number, tall: number) =>
     return `M${x - 2.2} 56Q${x - 1} ${54 - h * 0.6} ${x + lean} ${54 - h}Q${x + 2} ${54 - h * 0.5} ${x + 2.4} 56z`;
   }).join('');
 const forkHead = 'M-6 56C-6 33 13 20 38 20H68C93 20 112 33 112 56H97C96 46 89 39 78 37V56H62V37H44V56H28V37C17 39 10 46 9 56z';
-const worm = [
+const worm = () => [
   SOFT, ground(250), wash('soft5', [['M-400 34H1000V60H-400z', 0.3]]),
   flat('M-400 52H1000V400H-400z', 62, 'class="cloth"'), wash('soft5', [['M-400 50H1000V74H-400z', 0.7], ['M-400 190H60V400H-400z', 0.4]], [['M130 60C200 70 290 90 330 130V240H140C120 180 116 110 130 60z', 0.14]]),
   soilStone(18, 206, 10), soilStone(53, 118, 6), soilStone(134, 172, 11), soilStone(88, 208, 8), soilStone(246, 92, 9), soilStone(288, 112, 6), soilStone(170, 208, 8), soilStone(301, 212, 9),
@@ -252,7 +179,7 @@ const maneTongue = (x: number, y: number, tx: number, ty: number, w: number) => 
 /** Parts of clean paper, each with an outline and a few creases */
 const crisp = (shape: string, creases = '') => cutLine(shape, 2.6) + bare(shape) + cut(creases);
 const dragonMane = [maneTongue(30, 2, 74, -4, 8), maneTongue(30, 14, 76, 16, 9), maneTongue(26, 24, 66, 38, 9)];
-const dragon = [
+const dragon = () => [
   SOFT, ground(34), glow(130, 84, 190, 110, 0.36), dim(300, 0, 130, 90, 0.6),
   // The far bank, and the river
   flat('M-400 146C-60 148 -20 140 6 142C20 136 40 144 60 146H250C262 140 280 134 296 138C320 134 400 146 1000 144V400H-400z', 26, 'class="stone"'), cut('M-400 152H1000V153.6H-400z'), flat('M-400 153H1000V400H-400z', 40, 'class="stone"'), glow(156, 204, 170, 44, 0.5),
@@ -346,7 +273,7 @@ const wound = (turn: number, from: number, to: number, bow: number) => {
 const tail = 'M214 216C204 224 190 222 184 214C178 206 186 200 190 206C194 213 182 222 172 217';
 
 /** The cat of the string museum: a tabby with a white bib, a staff badge, and one paw on the ball of string. */
-const cat = [
+const cat = () => [
   SOFT, ground(66), glow(130, 86, 210, 170, 0.3), dim(300, 120, 130, 230, 0.7), dim(0, 230, 120, 150, 0.7), dim(0, 0, 90, 90, 0.5),
   // The coat, the bib and the shadow of the head
   `<clipPath id="coat"><path d="${catCoat}${strands(catCoat, (x, y) => coatFur(x, y, 1) * 0.5)}"/></clipPath><g clip-path="url(#coat)">`,
@@ -404,8 +331,6 @@ const catGrains = grainsFor({
 export const COVERS: Record<string, Cover> = {
   'dapplemere-beckon-2028': { art: ghosts, piece: [200, 28, 92, 32, 3], grains: ghostGrains },
   'featherfrank-2028': { art: tortoise, piece: [68, 53, 130, 34, -2], grains: tortoiseGrains },
-  'vesperline-skystave-2028': { art: firework, piece: [84, 58, 108, 44, -3], grains: fireworkGrains },
-  'tuttiwell-standlight-2028': { art: tuba, piece: [92, 50, 116, 32, 2], grains: tubaGrains },
   'tuftally-2028': { art: worm, piece: [106, 70, 88, 48, -3], grains: wormGrains },
   'osierworks-paperfleet-2028': { art: dragon, piece: [16, 38, 114, 42, -3], grains: dragonGrains },
   'wickersedge-2028': { art: cat, piece: [90, 62, 114, 36, -3], grains: catGrains },

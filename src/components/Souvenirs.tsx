@@ -1,12 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
-import { findFriends, FRIENDS, loadMet, saveMet } from '../engine/friends';
+import {
+  findFriends,
+  friendOf,
+  FRIENDS,
+  loadMet,
+  loadShelfDisplay,
+  MAX_LEDGE,
+  resolveLedge,
+  saveMet,
+  saveShelfDisplay,
+  toggleShelfPin,
+  type Friends,
+  type FriendsId,
+} from '../engine/friends';
 import { prefersReducedMotion } from '../engine/motion';
 import { findSecret } from '../engine/secrets';
 import {
   CALM_STEPS,
   isCalm,
-  layOut,
   settle,
   STEP_MS,
   stepShelf,
@@ -15,12 +27,13 @@ import {
 } from '../engine/shelf';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { SOUVENIRS } from './souvenirArt';
+import { useCardDialog } from './useCardDialog';
 
 export const souvenirName = (caseId: string): string | undefined => SOUVENIRS[caseId]?.name;
 
-/** On a narrow screen they are smaller, so that the shelf does not fill it. */
-const NARROW = 500;
-const NARROW_SCALE = 0.75;
+/** On a narrow screen they are smaller, so that the single-row ledge never crowds. */
+const NARROW = 520;
+const NARROW_SCALE = 0.76;
 const CLICKS_FOR_NOOR = 5;
 const HOP_SPEED = 4.6;
 const NUDGE_SPEED = 3.5;
@@ -60,7 +73,7 @@ const Souvenir: React.FC<SouvenirProps> = ({ id, open, onToggle, ignoreClick, ..
   );
 };
 
-/** Every souvenir is cast in gold: this turns the light and dark of its colours into metal. */
+/** Every resting souvenir is cast in gold: this turns the light and dark of its colours into metal. */
 const GoldCast: React.FC = () => (
   <svg width="0" height="0" className="gold-cast" aria-hidden="true">
     <filter id="gold-cast" colorInterpolationFilters="sRGB">
@@ -87,24 +100,80 @@ export const NewSouvenir: React.FC<{ caseId: string }> = ({ caseId }) => {
   );
 };
 
-/** The shelf: souvenirs can be picked up, thrown and stacked, and some of them know each other. */
-export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds }) => {
+interface LedgeHandle {
+  /** Gently slides two souvenirs on the ledge towards each other so they physically meet. */
+  slideTogether: (aId: string, bId: string) => void;
+}
+
+interface PhysicsLedgeProps {
+  ids: readonly string[];
+  ariaLabel: string;
+  helpId?: string;
+  compact?: boolean;
+  emptyText?: string;
+  openIds: readonly string[];
+  onToggle: (id: string) => void;
+  onInteract?: (id: string) => void;
+  onFriendsMeet: (friends: Friends, aId: string, bId: string, burst?: { x: number; y: number }) => void;
+  ledgeRef?: React.Ref<LedgeHandle>;
+}
+
+/** A single breathable brass-edged ledge: up to MAX_LEDGE keepsakes with room to open, toss, stack and meet. */
+const PhysicsLedge: React.FC<PhysicsLedgeProps> = ({
+  ids,
+  ariaLabel,
+  helpId,
+  compact = false,
+  emptyText,
+  openIds,
+  onToggle,
+  onInteract,
+  onFriendsMeet,
+  ledgeRef,
+}) => {
   const shelf = useRef<HTMLUListElement>(null);
   const things = useRef(new Map<string, Thing>());
   const wake = useRef(() => {});
   const grip = useRef({ x: 0, y: 0, dx: 0, dy: 0, moved: false });
   /** What the player has moved since everything last lay still. Only these can meet a friend. */
   const touched = useRef(new Set<string>());
-  const [met, setMet] = useState(loadMet);
-  const [openIds, setOpenIds] = useState<readonly string[]>([]);
-  const [line, setLine] = useState('');
+  const onFriendsMeetRef = useRef(onFriendsMeet);
+  onFriendsMeetRef.current = onFriendsMeet;
 
-  const owned = caseIds.filter(souvenirName);
-  const ownedKey = owned.join();
+  const idsKey = ids.join();
+
+  useImperativeHandle(
+    ledgeRef,
+    () => ({
+      slideTogether: (aId: string, bId: string) => {
+        const a = things.current.get(aId);
+        const b = things.current.get(bId);
+        if (!a || !b) return;
+        touched.current.add(aId);
+        touched.current.add(bId);
+        if (prefersReducedMotion()) {
+          const mid = (a.x + b.x) / 2;
+          a.x = Math.max(0, mid - a.w * 0.45);
+          b.x = a.x + a.w * 0.9;
+        } else {
+          const dir = a.x <= b.x ? 1 : -1;
+          a.vx = dir * 5.8;
+          b.vx = -dir * 5.8;
+          a.vy = -2.2;
+          b.vy = -2.2;
+        }
+        wake.current();
+      },
+    }),
+    []
+  );
 
   useEffect(() => {
-    const list = shelf.current!;
-    const items = new Map([...list.children].map((li) => [(li as HTMLElement).dataset.souvenir!, li as HTMLElement]));
+    const list = shelf.current;
+    if (!list) return;
+    const items = new Map(
+      [...list.children].map((li) => [(li as HTMLElement).dataset.souvenir!, li as HTMLElement])
+    );
     const all = [...items.keys()].map((id): Thing => {
       const [w, h] = SOUVENIRS[id].size;
       return { id, x: 0, y: 0, w, h, vx: 0, vy: 0, held: null };
@@ -139,21 +208,17 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
         touched.current.delete(b.id);
         soundEngine.playSouvenir(SOUVENIRS[a.id].sound);
         pendingAudio.push(soundEngine.schedule(70, () => soundEngine.playSouvenir(SOUVENIRS[b.id].sound)));
-        setOpenIds((ids) => [...new Set([...ids, a.id, b.id])]);
-        setLine(friends.text);
-        const known = loadMet();
-        if (known.includes(friends.id)) continue;
-        saveMet([...known, friends.id]);
-        setMet(loadMet());
-        pendingAudio.push(soundEngine.schedule(150, () => soundEngine.playSecretFound()));
         const at = list.getBoundingClientRect();
-        emitMintBurst(at.left + (a.x + a.w / 2 + b.x + b.w / 2) / 2, at.top + Math.min(a.y, b.y), 'spark');
+        const burst = {
+          x: at.left + (a.x + a.w / 2 + b.x + b.w / 2) / 2,
+          y: at.top + Math.min(a.y, b.y),
+        };
+        onFriendsMeetRef.current(friends, a.id, b.id, burst);
       }
     };
 
     const tick = (now: number) => {
       frame = 0;
-      // After a pause, go on from here instead of catching up.
       last = Math.max(last, now - 50);
       while (now - last >= STEP_MS && calm < CALM_STEPS) {
         last += STEP_MS;
@@ -179,23 +244,46 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
     };
 
     const arrange = () => {
-      if (list.clientWidth === width) return;
-      width = list.clientWidth;
-      const scale = width < NARROW ? NARROW_SCALE : 1;
+      const nextWidth = list.clientWidth;
+      if (nextWidth <= 0 || nextWidth === width) return;
+      width = nextWidth;
+
+      if (all.length === 0) {
+        height = compact ? 116 : 156;
+        list.style.height = `${height}px`;
+        return;
+      }
+
+      const baseScale = width < NARROW ? NARROW_SCALE : compact ? 0.86 : 1;
+      const minGap = 10;
+      const rawTotal = all.reduce((sum, t) => sum + SOUVENIRS[t.id].size[0] * baseScale, 0);
+      const avail = Math.max(60, width - 20 - Math.max(0, all.length - 1) * minGap);
+      const fitScale = rawTotal > avail ? baseScale * (avail / rawTotal) : baseScale;
+
       for (const t of all) {
-        [t.w, t.h] = SOUVENIRS[t.id].size.map((side) => side * scale);
+        [t.w, t.h] = SOUVENIRS[t.id].size.map((side) => Math.round(side * fitScale));
         const svg = items.get(t.id)!.querySelector('svg')!;
         svg.setAttribute('width', String(t.w));
         svg.setAttribute('height', String(t.h));
       }
-      const rows = Math.ceil(all.reduce((sum, t) => sum + t.w + 8, 0) / width);
-      // One row more than they need, to throw them about in.
-      height = (rows + 1) * Math.max(...all.map((t) => t.h));
+
+      const tallest = Math.max(...all.map((t) => t.h));
+      // Generous vertical headroom so opened lids and tossed keepsakes never clip.
+      height = Math.max(compact ? 124 : 162, tallest + (compact ? 48 : 74));
       list.style.height = `${height}px`;
-      layOut(all, width, height);
+
+      const sumW = all.reduce((sum, t) => sum + t.w, 0);
+      const gap = Math.min(compact ? 24 : 36, Math.max(minGap, Math.floor((width - sumW) / (all.length + 1))));
+      const rowW = sumW + gap * Math.max(0, all.length - 1);
+      let x = Math.max(8, Math.floor((width - rowW) / 2));
+      for (const t of all) {
+        Object.assign(t, { x, y: height - t.h, vx: 0, vy: 0, held: null });
+        x += t.w + gap;
+      }
       settle(all, width, height);
       draw();
     };
+
     arrange();
     const observer = new ResizeObserver(arrange);
     observer.observe(list);
@@ -205,7 +293,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
       for (const h of pendingAudio) h.cancel();
       pendingAudio.length = 0;
     };
-  }, [ownedKey]);
+  }, [idsKey, compact]);
 
   const drop = (id: string) => {
     const thing = things.current.get(id);
@@ -219,35 +307,33 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
     if (!thing || !['ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     touched.current.add(id);
+    onInteract?.(id);
     if (e.key === 'ArrowLeft') thing.vx = -NUDGE_SPEED;
     else if (e.key === 'ArrowRight') thing.vx = NUDGE_SPEED;
     else if (Math.abs(thing.vy) < 1) thing.vy = -HOP_SPEED;
     wake.current();
   };
 
-  const canMeet = FRIENDS.some((f) => !met.includes(f.id) && f.pair.every((id) => owned.includes(id)));
-
   return (
-    <div className="souvenir-shelf">
-      <GoldCast />
-      <ul ref={shelf} aria-label="Souvenirs from your clients">
-        {owned.map((id) => (
+    <div className={compact ? 'souvenir-ledge' : 'souvenir-ledge souvenir-ledge--stage'}>
+      <ul ref={shelf} aria-label={ariaLabel} className="souvenir-ledge__track">
+        {ids.map((id) => (
           <li key={id} data-souvenir={id}>
             <Souvenir
               id={id}
               open={openIds.includes(id)}
               onToggle={() => {
-                const open = openIds.includes(id);
-                setOpenIds(open ? openIds.filter((other) => other !== id) : [...openIds, id]);
-                setLine(open ? SOUVENIRS[id].name : SOUVENIRS[id].line);
+                onInteract?.(id);
+                onToggle(id);
               }}
               ignoreClick={() => grip.current.moved}
-              aria-describedby="souvenir-help"
+              aria-describedby={helpId}
               onKeyDown={(e) => nudge(e, id)}
               onPointerDown={(e) => {
                 const thing = things.current.get(id);
                 if (e.button !== 0 || !thing) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
+                onInteract?.(id);
                 grip.current = {
                   x: e.clientX,
                   y: e.clientY,
@@ -274,18 +360,513 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
           </li>
         ))}
       </ul>
-      <p role="status">
+      {ids.length === 0 && emptyText && <p className="souvenir-ledge__empty">{emptyText}</p>}
+    </div>
+  );
+};
+
+/** Miniature SVG preview for pigeonholes and Friends Notes cards. */
+const SouvenirThumb: React.FC<{ id: string; maxSide?: number; coloured?: boolean }> = ({
+  id,
+  maxSide = 58,
+  coloured = false,
+}) => {
+  const { size, art } = SOUVENIRS[id];
+  const scale = Math.min(1, maxSide / Math.max(size[0], size[1]));
+  const w = Math.round(size[0] * scale);
+  const h = Math.round(size[1] * scale);
+  return (
+    <svg
+      viewBox={`0 0 ${size[0]} ${size[1]}`}
+      width={w}
+      height={h}
+      className={coloured ? 'curio-thumb curio-thumb--coloured' : 'curio-thumb'}
+      aria-hidden="true"
+    >
+      {art}
+    </svg>
+  );
+};
+
+type CabinetFilter = 'all' | 'waiting' | 'met' | 'shelf';
+
+interface CurioCabinetProps {
+  owned: readonly string[];
+  pinned: readonly string[];
+  met: readonly FriendsId[];
+  canMeet: boolean;
+  onTogglePin: (id: string) => void;
+  onRecordMet: (friends: Friends) => void;
+  onClose: () => void;
+}
+
+const CurioCabinet: React.FC<CurioCabinetProps> = ({
+  owned,
+  pinned,
+  met,
+  canMeet,
+  onTogglePin,
+  onRecordMet,
+  onClose,
+}) => {
+  const dialogRef = useCardDialog();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const ledgeRef = useRef<LedgeHandle>(null);
+
+  const [tab, setTab] = useState<'cabinet' | 'notes'>('cabinet');
+  const [filter, setFilter] = useState<CabinetFilter>('all');
+  const [stageIds, setStageIds] = useState<string[]>(() => pinned.slice(0, MAX_LEDGE));
+  const [openIds, setOpenIds] = useState<readonly string[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(() => pinned[0] ?? owned[0] ?? null);
+  const [line, setLine] = useState('');
+
+  useEffect(() => {
+    dialogRef.current?.scrollTo(0, 0);
+    titleRef.current?.focus({ preventScroll: true });
+  }, [dialogRef]);
+
+  // If the player interacts with a souvenir whose unintroduced friend they also own, that cubby gently stirs.
+  const stirringId = useMemo(() => {
+    const candidates = [activeId, ...stageIds].filter((id): id is string => Boolean(id));
+    for (const id of candidates) {
+      const pair = friendOf(id);
+      if (pair && !met.includes(pair.friends.id) && owned.includes(pair.other)) {
+        return pair.other;
+      }
+    }
+    return null;
+  }, [activeId, stageIds, met, owned]);
+
+  // Check if an unintroduced pair is standing together on the play ledge right now.
+  const pairOnStage = useMemo(() => {
+    for (let i = 0; i < stageIds.length; i++) {
+      for (let j = i + 1; j < stageIds.length; j++) {
+        const match = findFriends(stageIds[i], stageIds[j]);
+        if (match && !met.includes(match.id)) return [stageIds[i], stageIds[j]] as const;
+      }
+    }
+    return null;
+  }, [stageIds, met]);
+
+  const handleFriendsMeet = useCallback(
+    (friends: Friends, aId: string, bId: string, burst?: { x: number; y: number }) => {
+      setOpenIds((ids) => [...new Set([...ids, aId, bId])]);
+      setLine(friends.text);
+      const isNew = !loadMet().includes(friends.id);
+      onRecordMet(friends);
+      if (isNew && burst) emitMintBurst(burst.x, burst.y, 'spark');
+    },
+    [onRecordMet]
+  );
+
+  const toggleOnStage = (id: string) => {
+    setActiveId(id);
+    if (stageIds.includes(id)) {
+      soundEngine.playControlTap();
+      setStageIds((ids) => ids.filter((other) => other !== id));
+      setOpenIds((ids) => ids.filter((other) => other !== id));
+      setLine(`${SOUVENIRS[id].name} — put back in its cubby.`);
+      return;
+    }
+    soundEngine.playSouvenirPickup();
+    const next = [...stageIds, id].slice(-MAX_LEDGE);
+    setStageIds(next);
+    const pair = friendOf(id);
+    if (pair && next.includes(pair.other) && !met.includes(pair.friends.id)) {
+      setLine('These two look familiar. Slide them together on the ledge.');
+    } else {
+      setLine(SOUVENIRS[id].name);
+    }
+  };
+
+  const isMetOwned = useCallback(
+    (id: string) => {
+      const pair = friendOf(id);
+      return Boolean(pair && met.includes(pair.friends.id));
+    },
+    [met]
+  );
+
+  const isWaitingOwned = useCallback(
+    (id: string) => {
+      const pair = friendOf(id);
+      return Boolean(pair && !met.includes(pair.friends.id) && owned.includes(pair.other));
+    },
+    [met, owned]
+  );
+
+  const filteredOwned = useMemo(() => {
+    if (filter === 'waiting') return owned.filter(isWaitingOwned);
+    if (filter === 'met') return owned.filter(isMetOwned);
+    if (filter === 'shelf') return owned.filter((id) => pinned.includes(id));
+    return owned;
+  }, [filter, owned, pinned, isWaitingOwned, isMetOwned]);
+
+  const waitingCount = useMemo(() => owned.filter(isWaitingOwned).length, [owned, isWaitingOwned]);
+  const metOwnedCount = useMemo(() => owned.filter(isMetOwned).length, [owned, isMetOwned]);
+  const metEntries = useMemo(() => FRIENDS.filter((f) => met.includes(f.id)), [met]);
+
+  const stageStatus =
+    line ||
+    (pairOnStage
+      ? 'These two look familiar. Slide them together on the ledge.'
+      : canMeet
+        ? 'Two of your souvenirs would like to meet. Pick one up and watch for a cubby that stirs.'
+        : 'Click any keepsake on the ledge to open it, or choose which favourites sit on your home shelf.');
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="curio-dialog"
+      aria-labelledby="curio-cabinet-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dialogRef.current?.close();
+      }}
+    >
+      <div className="curio-dialog__head">
+        <div className="curio-dialog__title-row">
+          <div>
+            <h2 id="curio-cabinet-title" ref={titleRef} tabIndex={-1} className="curio-dialog__title">
+              Curio cabinet
+            </h2>
+            <p className="curio-dialog__meta">
+              {owned.length} keepsake{owned.length === 1 ? '' : 's'} ·{' '}
+              <strong>
+                Friends found: {met.length} of {FRIENDS.length}.
+              </strong>
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-slate"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="curio-tabs" role="tablist" aria-label="Curio cabinet views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'cabinet'}
+            className={tab === 'cabinet' ? 'curio-tab curio-tab--active' : 'curio-tab'}
+            onClick={() => {
+              soundEngine.playControlTap();
+              setTab('cabinet');
+            }}
+          >
+            Cabinet &amp; ledge
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'notes'}
+            className={tab === 'notes' ? 'curio-tab curio-tab--active' : 'curio-tab'}
+            onClick={() => {
+              soundEngine.playControlTap();
+              setTab('notes');
+            }}
+          >
+            Friends notes ({met.length})
+          </button>
+        </div>
+      </div>
+
+      <div className="curio-dialog__body">
+        {tab === 'cabinet' ? (
+          <>
+            <section className="curio-stage" aria-labelledby="curio-stage-heading">
+              <div className="curio-stage__bar">
+                <h3 id="curio-stage-heading">Play ledge</h3>
+                <div className="curio-stage__actions">
+                  {pairOnStage && (
+                    <button
+                      type="button"
+                      className="btn-mint curio-stage__btn"
+                      onClick={() => ledgeRef.current?.slideTogether(pairOnStage[0], pairOnStage[1])}
+                    >
+                      Slide together
+                    </button>
+                  )}
+                  {stageIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn-slate curio-stage__btn"
+                      onClick={() => {
+                        soundEngine.playControlTap();
+                        setStageIds([]);
+                        setOpenIds([]);
+                        setActiveId(null);
+                        setLine('');
+                      }}
+                    >
+                      Tidy ledge
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <PhysicsLedge
+                ids={stageIds}
+                ariaLabel="Play ledge"
+                helpId="curio-stage-help"
+                emptyText="The ledge is clear. Pick keepsakes from the cubbies below to open, toss, or introduce them."
+                openIds={openIds}
+                onInteract={setActiveId}
+                onToggle={(id) => {
+                  const isOpen = openIds.includes(id);
+                  setOpenIds(isOpen ? openIds.filter((other) => other !== id) : [...openIds, id]);
+                  setLine(isOpen ? SOUVENIRS[id].name : SOUVENIRS[id].line);
+                }}
+                onFriendsMeet={handleFriendsMeet}
+                ledgeRef={ledgeRef}
+              />
+
+              <p role="status" className="curio-slip paper-surface">
+                {stageStatus}
+              </p>
+              <p id="curio-stage-help" className="curio-stage__help">
+                Click a keepsake to open it, drag or throw it, or nudge it with the arrow keys.
+              </p>
+            </section>
+
+            <section className="curio-collection" aria-labelledby="curio-collection-heading">
+              <div className="curio-collection__head">
+                <h3 id="curio-collection-heading">Pigeonholes</h3>
+                {owned.length > MAX_LEDGE && (
+                  <div className="curio-filters" role="group" aria-label="Filter keepsakes">
+                    {(
+                      [
+                        ['all', `All (${owned.length})`],
+                        ...(waitingCount > 0 ? ([['waiting', `Ready to meet (${waitingCount})`]] as const) : []),
+                        ...(metOwnedCount > 0 ? ([['met', `Friends met (${metOwnedCount})`]] as const) : []),
+                        ['shelf', `On shelf (${pinned.length})`],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={filter === key}
+                        className={filter === key ? 'curio-filter curio-filter--active' : 'curio-filter'}
+                        onClick={() => {
+                          soundEngine.playControlTap();
+                          setFilter(key);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <ul className="curio-grid" aria-label="All collected souvenirs">
+                {filteredOwned.map((id) => {
+                  const info = SOUVENIRS[id];
+                  const onStage = stageIds.includes(id);
+                  const isPinned = pinned.includes(id);
+                  const metPair = isMetOwned(id);
+                  const stirs = stirringId === id && !onStage;
+                  return (
+                    <li
+                      key={id}
+                      data-cubby={id}
+                      className={`curio-cubby${onStage ? ' curio-cubby--on-ledge' : ''}${
+                        stirs ? ' curio-cubby--stirs' : ''
+                      }`}
+                    >
+                      <div className="curio-cubby__top">
+                        <span className="curio-cubby__tag">
+                          {metPair ? 'Met' : stirs ? 'Stirs' : onStage ? 'On ledge' : ''}
+                        </span>
+                        <button
+                          type="button"
+                          className={isPinned ? 'curio-pin curio-pin--on' : 'curio-pin'}
+                          aria-pressed={isPinned}
+                          aria-label={
+                            isPinned
+                              ? `Remove ${info.name} from your shelf`
+                              : `Display ${info.name} on your shelf`
+                          }
+                          title={isPinned ? 'Displayed on your home shelf' : 'Pin to your home shelf'}
+                          onClick={() => {
+                            soundEngine.playControlTap();
+                            onTogglePin(id);
+                          }}
+                        >
+                          {isPinned ? '★' : '☆'}
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="curio-cubby__pick"
+                        aria-pressed={onStage}
+                        onClick={() => toggleOnStage(id)}
+                      >
+                        <span className="curio-cubby__art">
+                          <SouvenirThumb id={id} coloured={onStage || metPair} />
+                        </span>
+                        <span className="curio-cubby__name">{info.name}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </>
+        ) : (
+          <section className="curio-notes" aria-label="Friends notes">
+            {metEntries.length === 0 ? (
+              <div className="curio-notes__empty paper-surface">
+                <p>
+                  No souvenirs have been introduced yet. Set two keepsakes onto the play ledge and
+                  slide them together—when a cubby stirs, it recognises whoever you just picked up.
+                </p>
+              </div>
+            ) : (
+              <>
+                <p className="curio-notes__lead">
+                  {canMeet
+                    ? 'More of your souvenirs know each other. Open the cabinet ledge to introduce them.'
+                    : 'Every meeting you have witnessed so far, kept on file.'}
+                </p>
+                <ul className="curio-notes__list">
+                  {metEntries.map((entry) => {
+                    const [aId, bId] = entry.pair;
+                    return (
+                      <li key={entry.id} className="curio-note paper-surface">
+                        <div className="curio-note__pair">
+                          {SOUVENIRS[aId] && <SouvenirThumb id={aId} maxSide={46} coloured />}
+                          {SOUVENIRS[bId] && <SouvenirThumb id={bId} maxSide={46} coloured />}
+                        </div>
+                        <div className="curio-note__copy">
+                          <p className="curio-note__names">
+                            {SOUVENIRS[aId]?.name} &amp; {SOUVENIRS[bId]?.name}
+                          </p>
+                          <p className="curio-note__quote">“{entry.text}”</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
+      </div>
+    </dialog>
+  );
+};
+
+/** The curated home desk ledge (up to 4 favourites) + slide-open Curio Cabinet for the full collection. */
+export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds }) => {
+  const owned = useMemo(() => caseIds.filter(souvenirName), [caseIds]);
+  const [savedPins, setSavedPins] = useState<string[] | null>(loadShelfDisplay);
+  const [met, setMet] = useState<FriendsId[]>(loadMet);
+  const [openIds, setOpenIds] = useState<readonly string[]>([]);
+  const [line, setLine] = useState('');
+  const [cabinetOpen, setCabinetOpen] = useState(false);
+
+  const ledgeIds = useMemo(() => resolveLedge(owned, savedPins), [owned, savedPins]);
+  const canMeet = useMemo(
+    () => FRIENDS.some((f) => !met.includes(f.id) && f.pair.every((id) => owned.includes(id))),
+    [met, owned]
+  );
+
+  const recordMet = useCallback((friends: Friends) => {
+    const known = loadMet();
+    if (known.includes(friends.id)) return;
+    saveMet([...known, friends.id]);
+    setMet(loadMet());
+    soundEngine.schedule(150, () => soundEngine.playSecretFound());
+  }, []);
+
+  const handleLedgeFriendsMeet = useCallback(
+    (friends: Friends, aId: string, bId: string, burst?: { x: number; y: number }) => {
+      setOpenIds((ids) => [...new Set([...ids, aId, bId])]);
+      setLine(friends.text);
+      const isNew = !loadMet().includes(friends.id);
+      recordMet(friends);
+      if (isNew && burst) emitMintBurst(burst.x, burst.y, 'spark');
+    },
+    [recordMet]
+  );
+
+  const handleTogglePin = useCallback(
+    (id: string) => {
+      const next = toggleShelfPin(owned, ledgeIds, id);
+      saveShelfDisplay(next);
+      setSavedPins(next);
+    },
+    [owned, ledgeIds]
+  );
+
+  if (owned.length === 0) return null;
+
+  return (
+    <section className="souvenir-shelf" aria-labelledby="souvenir-ledge-title">
+      <GoldCast />
+      <div className="souvenir-shelf__head">
+        <div className="souvenir-shelf__label">
+          <h3 id="souvenir-ledge-title">On your shelf</h3>
+          <span className="souvenir-shelf__count">
+            {owned.length > ledgeIds.length
+              ? `${ledgeIds.length} of ${owned.length}`
+              : `${owned.length} keepsake${owned.length === 1 ? '' : 's'}`}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn-slate souvenir-shelf__open"
+          onClick={() => setCabinetOpen(true)}
+        >
+          {canMeet && <span className="souvenir-glint" aria-hidden="true" />}
+          Curio cabinet{owned.length > 1 ? ` (${owned.length})` : ''}
+        </button>
+      </div>
+
+      <PhysicsLedge
+        compact
+        ids={ledgeIds}
+        ariaLabel="Souvenirs from your clients"
+        helpId="souvenir-help"
+        openIds={openIds}
+        onToggle={(id) => {
+          const isOpen = openIds.includes(id);
+          setOpenIds(isOpen ? openIds.filter((other) => other !== id) : [...openIds, id]);
+          setLine(isOpen ? SOUVENIRS[id].name : SOUVENIRS[id].line);
+        }}
+        onFriendsMeet={handleLedgeFriendsMeet}
+      />
+
+      <p role="status" className="souvenir-shelf__status">
         {line ||
           (canMeet
             ? 'Two of your souvenirs would like to meet.'
-            : 'More cases bring more souvenirs, and some of them know each other.')}
+            : owned.length > ledgeIds.length
+              ? `Open the cabinet to browse all ${owned.length} keepsakes or swap your shelf.`
+              : 'Click one to open it, or drag it along the shelf.')}
       </p>
       <p id="souvenir-help" className="souvenir-shelf__help">
-        Click one to open it, and again to put it back. Drag it, throw it, or move it with the arrow keys.{' '}
+        Click to open, drag or nudge with arrow keys.{' '}
         <strong>
           Friends found: {met.length} of {FRIENDS.length}.
         </strong>
       </p>
-    </div>
+
+      {cabinetOpen && (
+        <CurioCabinet
+          owned={owned}
+          pinned={ledgeIds}
+          met={met}
+          canMeet={canMeet}
+          onTogglePin={handleTogglePin}
+          onRecordMet={recordMet}
+          onClose={() => setCabinetOpen(false)}
+        />
+      )}
+    </section>
   );
 };

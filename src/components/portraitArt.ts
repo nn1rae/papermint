@@ -128,7 +128,9 @@ export function strands(d: string, run: Run): string {
     for (let t = 0; t < 1; t += 0.08) {
       const [a, b, c, e] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
       const [x, y] = [0, 1].map((k) => a * n[i + k] + b * n[i + 2 + k] + c * n[i + 4 + k] + e * n[i + 6 + k]);
-      const [across, down] = [run(x + 0.1, y, 1) - run(x, y, 1), run(x, y + 0.1, 1) - run(x, y, 1)];
+      const centre = run(x, y, 1);
+      const across = run(x + 0.1, y, 1) - centre;
+      const down = run(x, y + 0.1, 1) - centre;
       const reach = (1.7 + 0.9 * Math.sin(hairs.length * 2.4)) / Math.hypot(across, down);
       hairs.push(nib(x - down * reach, y + across * reach, x, y, x + down * reach, y - across * reach, thick));
     }
@@ -429,7 +431,7 @@ function eye(pose: Pose, glance: number, id: string, far: boolean, lit: number, 
 }
 
 /** Many small hairs, laid in rows along the bone. Light hair has fewer. */
-const brow = (far: boolean, rows: number, w: number, arch: number) =>
+export const brow = (far: boolean, rows: number, w: number, arch: number) =>
   Array.from({ length: 12 * rows }, (_, i) => {
     const row = i % rows;
     const t = Math.floor(i / rows) / 11 + row * 0.03;
@@ -521,11 +523,11 @@ function mouth(pose: Pose): string {
 
 /**
  * A person from the waist up, on a frame of 200 by 222. `over` goes on top of the face.
- * Two people in one picture each need their own `id`.
+ * Two people in one picture each need their own `id`. With `oneBrow`, the near eyebrow has gone.
  */
 export function portraitArt(
   look: Look,
-  { pose = 'still', glance, over = '', id = 'face' }: { pose?: Pose; glance?: number; over?: string; id?: string } = {}
+  { pose = 'still', glance, over = '', id = 'face', oneBrow = false }: { pose?: Pose; glance?: number; over?: string; id?: string; oneBrow?: boolean } = {}
 ): string {
   if (look.hair === 'badger') return badger(pose);
   const skin = SKIN[look.skin];
@@ -565,7 +567,7 @@ export function portraitArt(
     eye(pose, gaze, id, false, look.skin >= 5 ? 0.8 : 0.9, lids),
     eye(pose, gaze, id, true, look.skin >= 5 ? 0.7 : 0.75, lids),
     wash('soft1', [['M97 88.6C92 84 84 82.6 78.4 87.4 84 84.6 92 86 97.6 90z', hair > 140 ? 0.25 : 0.55], ['M109.6 88.6C114 84 120 82.8 124.6 87.4 120 84.8 114 86 109.4 90z', hair > 140 ? 0.3 : 0.6]]) +
-      cut([false, true].map((far) => brow(far, hair > 140 ? 2 : 3, 0.6 + 0.12 * own(look, 4), 3.2 + own(look, 9))).join('')),
+      cut([false, true].slice(oneBrow ? 1 : 0).map((far) => brow(far, hair > 140 ? 2 : 3, 0.6 + 0.12 * own(look, 4), 3.2 + own(look, 9))).join('')),
     look.specs ? spectacles(look.specs, l, r) : '',
     front ? under(lock(look.hair, front, hair, `${id}h`)) : '',
     look.hat ? woven(hat(look.hat, CLOTH[look.colour])) : '',

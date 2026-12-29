@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CaseSchedule, TimelineLogEntry } from '../engine/types';
 import { planWeek } from '../engine/workday';
+import { slotLabelAt } from '../engine/storage';
 import { HiddenButton } from './Secrets';
 
 interface PlannerProps {
@@ -33,7 +34,7 @@ export const Planner: React.FC<PlannerProps> = ({
   onReadEmail,
 }) => {
   const columns = planWeek(schedule, slotsSpent, log);
-  const nowLabel = schedule.slotLabels[slotsSpent % schedule.slotsPerDay] ?? '';
+  const nowLabel = slotLabelAt(schedule, slotsSpent);
 
   return (
     <section className="planner" aria-labelledby="planner-heading">
@@ -82,13 +83,13 @@ export const Planner: React.FC<PlannerProps> = ({
                 {isNow && /^\d/.test(nowLabel) && (
                   <p className="planner__now">{nowLabel.toLowerCase().replace(/(\d) /, '$1, ')}</p>
                 )}
-                {!isLast && work.length === 0 && free > 0 && <p>{free} free</p>}
-                {isLast && (
-                  <p className="planner__deadline">
-                    Due {deadline.replace(/ \([^)]*\)$/, '').replace(`${name.split(' ')[0]} `, '')}
-                  </p>
-                )}
+                {work.length === 0 && free > 0 && <p className="planner__free">{free} free</p>}
               </div>
+              {isLast && (
+                <p className="planner__deadline">
+                  Due {deadline.replace(/ \([^)]*\)/, '')}
+                </p>
+              )}
               {work.length > 0 && (
                 <ul className="planner__entries" data-day={name.replace(/^([A-Z][a-z]{2})[a-z]*day/, '$1')}>
                   {work.map((entry) => (

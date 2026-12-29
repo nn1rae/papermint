@@ -137,6 +137,8 @@ export interface LogDocument {
   author: string;
   systemName: string;
   queryWindowPin: PinnableTextUnit;
+  /** The heading over `sourceIp`, when that column does not hold IP addresses. */
+  sourceHeading?: string;
   entries: LogEntryRow[];
 }
 
@@ -389,6 +391,8 @@ export interface CaseSchedule {
   days: string[];
   slotsPerDay: number;
   slotLabels: string[];
+  /** A shorter working day before the deadline, with the same number of slots. */
+  finalDayLabels?: string[];
 }
 
 /** Something that happens partway through the week. Its text is public, so it must stay neutral. */
@@ -399,6 +403,8 @@ export type MidweekEvent = { email: { subject: string; body: string[] } } & (
 
 export interface CaseDefinition {
   id: string;
+  /** Stable edition of a fresh replay. Published cases have no version tag. */
+  replayVersion?: number;
   isDemo?: boolean;
   /** A one-day case with a handful of papers, for a quick game. */
   isShort?: boolean;
@@ -440,6 +446,27 @@ export interface SolutionEvidenceGroup {
   sourceId: string;
   pinIds: string[];
   explanation: string;
+  /**
+   * From scoring version 6 on, a source with pairs counts only when the pins include a line from
+   * each side of one of them. The first side is from this source. The second may be from another.
+   */
+  pairs?: [string[], string[]][];
+  /** Why these lines are only a lead without the rest of a pair. */
+  lead?: string;
+}
+
+/** One fact that a finding's sentence states. */
+export interface ProofPart {
+  /** The fact in plain words, to follow “that”. */
+  shows: string;
+  /** Ways to show it. Each way is a list of lines to have, and any id in a line's list will do. */
+  routes: string[][][];
+  /** Earns credit for a right sentence even when the rest of it is not shown. */
+  discovery?: true;
+  /** Not in the sentence, so never needed. */
+  optional?: true;
+  /** Why the likely near misses fall short. */
+  lead?: string;
 }
 
 export interface SolutionFinding {
@@ -457,12 +484,30 @@ export interface SolutionFinding {
   csfFunction: NistCsfFunction;
   csfSubcategoryId: string;
   csfSubcategoryText: string;
+  /** Why `csfFunction` fits this case. Needed when `acceptedCsf` offers another view. */
+  csfReason?: string;
+  /** Other functions that a careful analyst could defend. They earn full marks from scoring version 6 on. */
+  acceptedCsf?: { csfFunction: NistCsfFunction; reason: string }[];
   /** One sentence each on why the reference rating is what it is. */
   likelihoodReason: string;
   impactReason: string;
   /** The UK GDPR rules that the problem touches, when it involves personal data. */
   ukGdpr?: string;
   evidenceGroups: SolutionEvidenceGroup[];
+  /**
+   * From scoring version 7 on, every part that is not optional must be shown for full marks. Without
+   * it, a line from each of two sources is enough. No single source may be able to show them all.
+   */
+  proof?: ProofPart[];
+  /**
+   * The same for each alternate evidence sentence. Where `proof` is set, an alternate without a list here
+   * is not accepted from version 7 on, because the sentence belongs to another problem.
+   */
+  altProof?: Record<string, ProofPart[]>;
+  /** Lines outside the evidence groups that fit the problem and prove no part of it. */
+  background?: string[];
+  /** The supplier's words that the sentence answers. No proof, but a good end for a string from a line that is. */
+  promises?: string[];
   debriefNarrative: string;
 }
 
@@ -493,6 +538,50 @@ export interface AftermathEnding {
   body: string[];
 }
 
+// Version 1 saves use these keys within a case's first verdict. Never renumber
+// records to match their display order, or reuse a key for a different record.
+export const REVIEW_CITATIONS = ['A', 'B', 'C'] as const;
+export const REVIEW_DECISIONS = ['close', 'more'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+export type ReviewCitation = (typeof REVIEW_CITATIONS)[number];
+
+export interface ReviewProgress {
+  citation?: ReviewCitation;
+  decision?: ReviewDecision;
+  filed?: boolean;
+}
+
+/** A second letter sent after further play, depending on the player's review decision. */
+export type FollowUpLetters = Record<ReviewDecision, AftermathEnding>;
+
+/** A second question from the client, kept inside the encoded email. */
+export interface RemediationReview {
+  /** A conditional verdict with no recorded clauses cannot establish an agreement. */
+  noTerms: AftermathEnding;
+  /** A rejected supplier is only reviewed when the client’s own next step still needs checking. */
+  requests: Record<'approve' | 'conditionsRaised' | 'conditionsMissed' | 'noTerms', string> & { reject?: string };
+  claim: string;
+  evidence: Record<ReviewCitation, { source: string; text: string; feedback: string }>;
+  replies: Record<ReviewDecision, string>;
+  /** The client’s own choices, when the question is not whether a supplier’s fix holds. */
+  actions?: Record<ReviewDecision, string>;
+  /** A second letter sent after further play, once this review is filed. */
+  later?: FollowUpLetters;
+  /** Copied from the case at build time so an email can quote the player's picks. */
+  conditions?: StatementOption[];
+}
+
+/** A new question about the client's next step, independent of any original finding. */
+export interface EvidenceQuestion extends Pick<RemediationReview, 'claim' | 'evidence' | 'replies' | 'later'> {
+  request: string;
+  actions: Record<ReviewDecision, string>;
+  /** Added only to the conditional letter when building the drawer summary. */
+  conditions?: StatementOption[];
+}
+
+/** Conditional letters must make sense even if the original terms were never recorded. */
+export type ClientEnquiry = Record<VerdictChoice, AftermathEnding & { question?: EvidenceQuestion }>;
+
 /** An email about this case that arrives while the player works on a later one. */
 export interface CaseAftermath {
   /** The finding behind what went wrong. */
@@ -501,6 +590,7 @@ export interface CaseAftermath {
   conditionsRaised: AftermathEnding;
   conditionsMissed: AftermathEnding;
   reject: AftermathEnding;
+  review?: RemediationReview;
 }
 
 export interface CaseSolution {
@@ -518,6 +608,7 @@ export interface CaseSolution {
   };
   clauses?: SolutionClause[];
   aftermath?: CaseAftermath;
+  enquiry?: ClientEnquiry;
 }
 
 /* ---------- Player Runtime & Persistence Types ---------- */
@@ -606,13 +697,18 @@ export interface PlayerSubmission {
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
-   * that a rating is off. Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
+   * that a rating is off. 5 never lets confidence wipe out partial credit. 6 accepts a second NIST
+   * function where a case lists one, and asks some sources for a pair of lines. 7 asks for every fact in
+   * the sentence where a case lists them, and halves the confidence cut for a discovery that falls short.
+   * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7;
 }
 
 export interface GameState {
   caseId: string;
+  /** Identifies the papers, independently of the submission's scoring rules. */
+  replayVersion?: number;
   hasCompletedIntro: boolean;
   slotsSpent: number;
   unlockedDocumentIds: string[];
@@ -638,6 +734,8 @@ export interface GameState {
   /** The earlier case whose aftermath arrived during this one. */
   aftermathCaseId?: string;
   aftermathRead?: boolean;
+  /** True when the email delivered during this case is the follow-up rather than the first letter. */
+  aftermathLater?: boolean;
   /** Missing in cases without an event, and in cases started before events existed. */
   midweek?: 'pending' | 'unread' | 'read';
   /** People stop looking at papers when their tea is gone. Missing in cases started before that rule. */

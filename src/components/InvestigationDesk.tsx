@@ -200,8 +200,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           <h2 id="first-steps-heading">Your first case, in three steps</h2>
           <ol>
             <li>
-              <strong>Read and pin.</strong> Open the files below and look for places where they
-              disagree. Select a line to pin it to your board.
+              <strong>Read and pin.</strong> Open the files below and check whether the claims match
+              the records. Select a line to pin it to your board.
             </li>
             <li>
               <strong>Spend your slots.</strong> Extra files and interviews cost time slots, and you
@@ -209,7 +209,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             </li>
             <li>
               <strong>Write your report.</strong> Under Report, join two or more pins from different
-              sources into a finding. Then choose a verdict. You file once.
+              sources into a finding if you prove a gap. Then choose a verdict. You file once.
             </li>
           </ol>
           <p className="signature">Noor</p>
