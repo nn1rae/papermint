@@ -85,6 +85,8 @@ const LISTS = [
   'findings',
   'timelineLog',
   'mugRings',
+  'pinHoles',
+  'rubbedOut',
 ] as const;
 const isList = (value: unknown) => Array.isArray(value) && value.every((item) => item != null);
 

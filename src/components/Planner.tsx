@@ -1,10 +1,30 @@
 import React from 'react';
 import type { CaseSchedule, TimelineLogEntry } from '../engine/types';
-import { planWeek } from '../engine/workday';
+import { pawDay, planWeek } from '../engine/workday';
 import { slotLabelAt } from '../engine/storage';
 import { HiddenButton } from './Secrets';
 
+/** One pad and four toes */
+const PAW =
+  'M0 5c5 0 9 4 9 8s-4 5-9 4c-5 1-9 0-9-4s4-8 9-8zM-13 2a3 4.4 0 1 1 6-2a3 4.4 0 1 1-6 2zM-7-4a3 4.8 0 1 1 6-.6a3 4.8 0 1 1-6 .6zM1-4.6a3 4.8 0 1 1 6 .6a3 4.8 0 1 1-6-.6zM7 0a3 4.4 0 1 1 6 2a3 4.4 0 1 1-6-2z';
+const STEPS = 4;
+
+/** The cat stepped in the ink pad. Each paw leaves less ink than the one before. */
+const Paws: React.FC<{ from: number }> = ({ from }) => (
+  <svg className="paws press--wet" viewBox="0 0 160 46" aria-hidden="true">
+    {Array.from({ length: STEPS }, (_, i) => (
+      <path
+        key={i}
+        d={PAW}
+        opacity={0.8 - (from + i) * 0.09}
+        transform={`translate(${24 + i * 39} ${i % 2 ? 23 - from : 34}) rotate(${i % 2 ? 71 : 82}) scale(0.66)`}
+      />
+    ))}
+  </svg>
+);
+
 interface PlannerProps {
+  caseId: string;
   schedule: CaseSchedule;
   slotsSpent: number;
   log: readonly TimelineLogEntry[];
@@ -27,6 +47,7 @@ const DayName: React.FC<{ name: string }> = ({ name }) => {
 
 /** The week as one long ticket: where you are, what is left, and what each day went on. */
 export const Planner: React.FC<PlannerProps> = ({
+  caseId,
   schedule,
   slotsSpent,
   log,
@@ -34,6 +55,7 @@ export const Planner: React.FC<PlannerProps> = ({
   onReadEmail,
 }) => {
   const columns = planWeek(schedule, slotsSpent, log);
+  const paws = pawDay(schedule, slotsSpent, caseId);
   const nowLabel = slotLabelAt(schedule, slotsSpent);
 
   return (
@@ -58,6 +80,7 @@ export const Planner: React.FC<PlannerProps> = ({
               aria-current={isNow ? 'date' : undefined}
             >
               <div className="planner__stub">
+                {paws !== null && (i === paws || i === paws + 1) && <Paws from={(i - paws) * STEPS} />}
                 <div className="planner__head">
                   <strong className={slots.every((s) => s === 'spent') ? 'planner__done' : undefined}>
                     {isLast ? (

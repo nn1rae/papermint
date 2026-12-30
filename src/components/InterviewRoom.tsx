@@ -43,6 +43,28 @@ const TeaGlass: React.FC<{ sips: number }> = ({ sips }) => (
   </svg>
 );
 
+/** A napkin, flat at first. By the third fold it is a boat. */
+const NAPKIN = [
+  ['M4 40l30-9 34 6-30 11z', 'M12 40l30-8M20 42l30-8M29 44l29-8'],
+  ['M8 45l26-18 32 14-28 7zM34 27l4 21', 'M16 43l22-13M24 45l24-11M33 46l22-7'],
+  ['M10 46L36 14l28 30-26 5zM36 14l2 35', 'M17 44l18-21M24 46l13-14M42 45l-4-20M50 44L39 26M57 44L40 26'],
+  [
+    'M22 34L37 8l15 26zM2 28l20 6h30l20-6-14 20H17zM37 8v26',
+    'M27 32l9-17M32 33l5-9M8 32l10 13M15 34l9 12M23 36l8 11M31 36l8 11M40 36l7 11M48 36l5 10',
+  ],
+];
+
+/** Everybody folds it once for each paper that they are shown, honest or not, so it is no hint. */
+const Napkin: React.FC<{ papers: number }> = ({ papers }) => {
+  const folds = Math.min(papers, NAPKIN.length - 1);
+  return (
+    <svg className="napkin" data-folds={folds} viewBox="0 0 74 52" aria-hidden="true">
+      <path d={NAPKIN[folds][0]} />
+      <path className="napkin__shade" d={NAPKIN[folds][1]} />
+    </svg>
+  );
+};
+
 interface InterviewRoomProps {
   caseDef: CaseDefinition;
   state: GameState;
@@ -460,6 +482,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
               <p>{person.role}</p>
             </div>
             {sips !== undefined && <TeaGlass sips={sips} />}
+            <Napkin papers={transcript.filter((entry) => entry.presentedPinId).length} />
             {onTable && (
               <div
                 ref={tableRef}

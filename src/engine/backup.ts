@@ -128,6 +128,8 @@ const gameState = shape(
     hasTea: flag,
     mugOn: text,
     mugRings: list(text),
+    pinHoles: list(shape(place)),
+    rubbedOut: list(verdict),
   }
 );
 

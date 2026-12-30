@@ -1,3 +1,4 @@
+import { stableHash } from './caseSelector';
 import { getDayIndex, getTotalSlots, slotLabelAt } from './storage';
 import type { CaseSchedule, TimelineLogEntry } from './types';
 
@@ -37,6 +38,16 @@ export function shortTime(schedule: CaseSchedule, slotsSpent: number): string {
   const label = slotLabelAt(schedule, slotsSpent);
   const time = /^\d+:\d+/.exec(label);
   return `${day.slice(0, 3)} ${time ? time[0] : label.toLowerCase()}`;
+}
+
+/**
+ * The office cat crosses the planner on one night of a working week. This is the day that finds the prints,
+ * or null while nobody has. The case alone picks the night, so it is no hint.
+ */
+export function pawDay(schedule: CaseSchedule, slotsSpent: number, caseId: string): number | null {
+  if (schedule.days.length < 4) return null;
+  const day = 1 + ((stableHash(`${caseId} paws`) >>> 8) % 2);
+  return getDayIndex(schedule, slotsSpent) >= day ? day : null;
 }
 
 export interface PlannerColumn {

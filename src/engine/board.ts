@@ -3,7 +3,7 @@ import type { BoardGroup, BoardPin } from './types';
 /** The space a card needs. Its real height follows its text. */
 export const CARD = { width: 252, height: 196 };
 
-type Place = { x: number; y: number };
+export type Place = { x: number; y: number };
 type Box = Place & { width: number; height: number };
 
 const boxOf = ({ x, y }: Place): Box => ({ x, y, ...CARD });
@@ -18,6 +18,17 @@ export function freePlace(pins: Place[], groups: Box[]): Place {
     if (!taken.some((box) => overlaps(boxOf(place), box))) return place;
   }
 }
+
+/** How many old pin holes the board keeps, and how many of them still show where the paper hung. */
+export const MAX_HOLES = 14;
+export const MAX_PATCHES = 4;
+
+/** Adds the places that cards have left. A hole that is used again counts as new. */
+export const addHoles = (holes: readonly Place[] = [], left: readonly Place[]): Place[] =>
+  [
+    ...holes.filter((old) => !left.some(({ x, y }) => x === old.x && y === old.y)),
+    ...left.map(({ x, y }) => ({ x, y })),
+  ].slice(-MAX_HOLES);
 
 /** Puts the loose cards in rows, in the given order. A card in a group stays where the player put it. */
 export function tidyPlaces(pins: BoardPin[], groups: BoardGroup[]): Map<string, Place> {

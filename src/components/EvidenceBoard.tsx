@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pressFor } from '../engine/inkPad';
 import { soundEngine } from '../engine/audio';
-import { CARD, tidyPlaces } from '../engine/board';
+import { CARD, MAX_PATCHES, tidyPlaces, type Place } from '../engine/board';
 import { STRINGS_READ } from '../engine/evaluator';
 import { pinPlace } from '../engine/pinRegistry';
 import type {
@@ -30,11 +30,15 @@ interface EvidenceBoardProps {
   onSelect: (ids: string[]) => void;
   caseDef: CaseDefinition;
   pins: BoardPin[];
+  /** Where cards hung before */
+  holes?: readonly Place[];
   groups: BoardGroup[];
   connections: BoardConnection[];
   findings: PlayerFinding[];
   isReadOnly: boolean;
   onMovePin: (pinId: string, x: number, y: number, autoGroupId?: string | null) => void;
+  /** Cards were taken off these places. */
+  onLeaveHoles: (places: Place[]) => void;
   onUpdatePinNote: (pinId: string, note: string) => void;
   onSetPinGroup: (pinId: string, groupId: string | null) => void;
   onRemovePin: (pinId: string) => void;
@@ -105,11 +109,13 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   selection,
   onSelect,
   pins,
+  holes = [],
   groups,
   connections,
   findings,
   isReadOnly,
   onMovePin,
+  onLeaveHoles,
   onUpdatePinNote,
   onSetPinGroup,
   onRemovePin,
@@ -281,7 +287,12 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
   const handlePointerUp = (e: React.PointerEvent) => {
     const now = drag.current;
-    if (now?.kind === 'pin' && hasMoved.current) soundEngine.playCardDrop();
+    if (now?.kind === 'pin' && hasMoved.current) {
+      soundEngine.playCardDrop();
+      // A nudge stays in the same hole. A group moves as one sheet, with its pins in it.
+      const card = pinMap.get(now.pinId);
+      if (card && Math.hypot(card.x - now.from.x, card.y - now.from.y) > 24) onLeaveHoles([now.from]);
+    }
     if (now?.kind === 'string' && hasMoved.current) {
       const target = document
         .elementFromPoint(e.clientX, e.clientY)
@@ -325,7 +336,14 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
   const handleTidy = () => {
     const ordered = strips.map((strip) => pinMap.get(strip.id)!);
-    for (const [pinId, place] of tidyPlaces(ordered, groups)) onMovePin(pinId, place.x, place.y);
+    const places = tidyPlaces(ordered, groups);
+    onLeaveHoles(
+      ordered.filter(({ pinId, x, y }) => {
+        const to = places.get(pinId);
+        return to && Math.hypot(to.x - x, to.y - y) > 24;
+      })
+    );
+    for (const [pinId, place] of places) onMovePin(pinId, place.x, place.y);
     soundEngine.playCardsTidy();
     setAnnouncement('The loose cards lie in rows, file by file.');
   };
@@ -502,6 +520,16 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   transform: `scale(${zoom})`,
                 }}
               >
+                {/* What hung here before. The paper kept the light off the board. */}
+                <svg className="holes" width={BOARD_WIDTH} height={boardHeight} aria-hidden="true">
+                  {holes.slice(-MAX_PATCHES).map(({ x, y }) => (
+                    <rect key={`${x} ${y}`} x={x} y={y} width={CARD.width} height={150} />
+                  ))}
+                  {holes.map((hole) => {
+                    const { x, y } = pinHead(hole);
+                    return <circle key={`${x} ${y}`} cx={x} cy={y} r="3" />;
+                  })}
+                </svg>
                 {groups.map((group) => (
                   <div
                     key={group.id}

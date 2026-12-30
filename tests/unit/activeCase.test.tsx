@@ -207,6 +207,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         findings={[]}
         isReadOnly={false}
         onMovePin={() => {}}
+        onLeaveHoles={() => {}}
         onUpdatePinNote={() => {}}
         onSetPinGroup={() => {}}
         onRemovePin={() => {}}

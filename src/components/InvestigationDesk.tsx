@@ -12,7 +12,7 @@ import { pressFor } from '../engine/inkPad';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
-import { countPinned, readingMinutes } from '../engine/pinRegistry';
+import { pinnedPlaces, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
 import { stationery, stickerPlace } from '../engine/stationery';
 import { kindLabel, Sketch, Sticker } from './Artwork';
@@ -198,6 +198,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   return (
     <div className="desk">
       <Planner
+        caseId={caseDef.id}
         schedule={caseDef.schedule}
         slotsSpent={state.slotsSpent}
         log={state.timelineLog}
@@ -259,7 +260,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         <ul className={`papers${mugInHand ? ' papers--mug' : ''}`}>
           {unlockedDocs.map((doc) => {
             const isOpened = openedSet.has(doc.id);
-            const pinned = countPinned(doc, pinnedIds);
+            const flags = pinnedPlaces(doc, pinnedIds);
+            const pinned = flags.length;
             return (
               // The look goes by the case and the type of the file only, so it says nothing about the contents.
               <li
@@ -292,6 +294,10 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                     {isOpened ? 'Opened' : `Unread · ${readingMinutes(doc)} min`}
                   </span>
                   <Sticker doc={doc} />
+                  {/* The player's own flags, as high on the edge as the line is in the file */}
+                  {flags.map((place) => (
+                    <i key={place} className="paper__flag" style={{ '--place': place } as React.CSSProperties} />
+                  ))}
                   {(state.mugOn === doc.id || state.mugRings?.includes(doc.id)) && (
                     <span className={`mug-mark${state.mugOn === doc.id ? ' mug-mark--mug' : ''}`}>
                       <span className="visually-hidden">

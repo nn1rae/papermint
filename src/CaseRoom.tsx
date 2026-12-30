@@ -24,7 +24,7 @@ import { MintLogo, TeaMug } from './components/MintIcons';
 import { emitFloatingChip, emitMintBurst } from './components/ReactiveWorldLayer';
 import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from './engine/aftermath';
 import { soundEngine, type Paper } from './engine/audio';
-import { freePlace } from './engine/board';
+import { addHoles, freePlace } from './engine/board';
 import { readCareer } from './engine/career';
 import { folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
@@ -413,6 +413,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           setState((prev) => ({
             ...prev,
             pins: prev.pins.filter((p) => p.pinId !== pinId),
+            pinHoles: addHoles(prev.pinHoles, prev.pins.filter((p) => p.pinId === pinId)),
             connections: prev.connections.filter(
               (c) => c.fromPinId !== pinId && c.toPinId !== pinId
             ),
@@ -985,10 +986,14 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onSelect={setSelection}
             caseDef={caseDef}
             pins={state.pins}
+            holes={state.pinHoles}
             groups={state.groups}
             connections={state.connections}
             findings={state.findings}
             isReadOnly={Boolean(state.submission)}
+            onLeaveHoles={(places) =>
+              setState((prev) => ({ ...prev, pinHoles: addHoles(prev.pinHoles, places) }))
+            }
             onMovePin={(pinId, x, y, autoGroupId) =>
               setState((prev) => ({
                 ...prev,
@@ -1164,6 +1169,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onUpdateDraft={(patch: {
               draftFinding?: FindingDraft;
               draftVerdict?: VerdictChoice;
+              rubbedOut?: VerdictChoice[];
               draftConditions?: string;
               draftClauseIds?: string[];
               draftRationale?: string;

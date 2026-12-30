@@ -27,6 +27,7 @@ import { CoverPicture } from './CoverPicture';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
+import { Pencil } from './Pencil';
 import { InkSeal } from './InkSeal';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
@@ -268,7 +269,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
               </div>
             </dl>
             <ConfidenceTallyTags tally={record.confidence} />
-            <p className="pass__small">Only your first run of each case counts.</p>
+            <div className="pass__foot">
+              <p className="pass__small">Only your first run of each case counts.</p>
+              <Pencil wear={career.wear} />
+            </div>
           </div>
           <div className="career__notes">
             {note && <ColleagueQuote note={note} />}

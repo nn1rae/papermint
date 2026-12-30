@@ -198,11 +198,17 @@ export function extractDocumentPins(doc: EvidenceDocument): RegisteredPinMeta[] 
   return out;
 }
 
+/** How far down the file each pinned line is, from 0 to 1. */
+export function pinnedPlaces(doc: EvidenceDocument, pinnedIds: ReadonlySet<string>): number[] {
+  const lines = extractDocumentPins(doc);
+  return lines.flatMap((pin, i) =>
+    (pin.cellIds ?? [pin.pinId]).some((id) => pinnedIds.has(id)) ? [i / Math.max(1, lines.length - 1)] : []
+  );
+}
+
 /** How many pins on the board come from this file. */
 export const countPinned = (doc: EvidenceDocument, pinnedIds: ReadonlySet<string>): number =>
-  extractDocumentPins(doc).filter((pin) =>
-    (pin.cellIds ?? [pin.pinId]).some((id) => pinnedIds.has(id))
-  ).length;
+  pinnedPlaces(doc, pinnedIds).length;
 
 /** At 220 words a minute. Every line of a file can be pinned, so the pins hold all its text. */
 export const readingMinutes = (doc: EvidenceDocument): number =>

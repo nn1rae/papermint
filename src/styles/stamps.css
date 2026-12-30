@@ -238,3 +238,140 @@
     display: block;
   }
 }
+
+/* ---------- What happened here before ---------- */
+/* A card hung here. The latest places still show where the paper kept the light off. */
+.holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.holes rect {
+  fill: rgba(6, 10, 38, 0.26);
+  stroke: rgba(150, 160, 230, 0.09);
+}
+
+.holes circle {
+  fill: #05081c;
+  stroke: rgba(150, 160, 230, 0.4);
+  stroke-width: 0.8;
+}
+
+/* The verdict that nearly went out: a pencil ring, rubbed out, and the crumbs of the rubber. */
+.verdict__stamp--rubbed {
+  position: relative;
+}
+
+.verdict__stamp--rubbed::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 78' preserveAspectRatio='none'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 -3.4' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='in'/%3E%3C/filter%3E%3Cfilter id='s'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke='%2355525f'%3E%3Cpath d='M32 13C70 4 101 15 100 35C98 59 60 69 31 61C8 55 4 28 22 14' stroke-width='5' opacity='.16' filter='url(%23s)'/%3E%3Cpath d='M30 11C70 2 105 14 103 35C101 61 60 71 30 63C6 57 2 28 22 13C40 3 66 4 84 11' stroke-width='1.4' opacity='.66' filter='url(%23g)'/%3E%3Cpath d='M20 72q1.200-1.500 2.600.3M24 74q1.200-1.300 2.200.4M31 71q1.400-1.500 2.800.2M35 73q1-1.400 2.400.2M61 73q1.200-1.500 2.600.3M66 71q1.200-1.300 2.200.4M70 74q1.400-1.500 2.800.2M85 70q1-1.400 2.400.2M88 73q1.200-1.300 2.200.4' stroke-width='.9' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The office cat, in our own violet ink. The prints lie under the words. */
+.planner__day {
+  position: relative;
+}
+
+.paws {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  z-index: -1;
+  width: 100%;
+  max-height: 46px;
+  fill: #3a2aa0;
+  -webkit-mask-image: var(--worn);
+  mask-image: var(--worn);
+  pointer-events: none;
+}
+
+@container (max-width: 620px) {
+  .planner__stub {
+    position: relative;
+  }
+
+  /* The stubs are narrow, so half of the prints get all the room. */
+  .planner__stub:has(.paws) {
+    min-height: 116px;
+  }
+
+  .paws {
+    width: 200%;
+  }
+}
+
+/* Something for the hands of a visitor */
+.napkin {
+  position: absolute;
+  bottom: calc(var(--scene) * 0.035);
+  left: calc(50% + var(--scene) * 0.38 + 21px);
+  width: calc(var(--scene) * 0.24 + 14px);
+  fill: #d5d9ea;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.napkin__shade {
+  fill: none;
+  stroke-width: 0.8;
+  opacity: 0.75;
+}
+
+/* The paper takes the right side of a small table, so the napkin lies in front of the visitor. */
+@media (max-width: 720px) {
+  .napkin {
+    left: calc(50% - var(--scene) * 0.08);
+    width: calc(var(--scene) * 0.16 + 12px);
+  }
+}
+
+/* A flag of the player on the edge of a file */
+.paper__flag {
+  position: absolute;
+  top: calc(21% + var(--place) * 58%);
+  right: -10px;
+  z-index: 1;
+  width: 27px;
+  height: 11px;
+  background: linear-gradient(90deg, rgba(120, 100, 235, 0.35), rgba(98, 76, 224, 0.95) 45%, #6a55e6);
+  box-shadow: 1px 2px 2px rgba(5, 8, 30, 0.45);
+  rotate: -3deg;
+  pointer-events: none;
+}
+
+.paper__flag:nth-of-type(even) {
+  right: -8px;
+  rotate: 2deg;
+}
+
+.pass__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 8px;
+}
+
+.pass .pass__foot .pass__small {
+  margin: 0;
+}
+
+.pencil {
+  flex: none;
+  max-width: 100%;
+  margin-left: auto;
+  rotate: -5deg;
+  filter: drop-shadow(1px 3px 2px rgba(20, 16, 50, 0.35));
+}
+
+.pencil text {
+  fill: #e8cf8f;
+  font: 6.5px var(--font-serif);
+  letter-spacing: 1.5px;
+}

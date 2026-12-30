@@ -25,6 +25,7 @@ interface FindingsAndVerdictProps {
   onUpdateDraft: (patch: {
     draftFinding?: FindingDraft;
     draftVerdict?: VerdictChoice;
+    rubbedOut?: VerdictChoice[];
     draftConditions?: string;
     draftClauseIds?: string[];
     draftRationale?: string;
@@ -42,6 +43,9 @@ const VERDICTS: { value: VerdictChoice; title: string; means: string }[] = [
   },
   { value: 'reject', title: 'Reject', means: 'It should not go ahead.' },
 ];
+
+/** Shorter than this and the player only looked, or passed it with the arrow keys. */
+const PENCILLED_MS = 1000;
 
 /** The report is a booklet: a page for each finding, a blank page, and the verdict at the end. */
 export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
@@ -230,7 +234,9 @@ const Verdict: React.FC<{
   onSubmit: () => void;
   onOpenFinding: (id: string) => void;
 }> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenFinding }) => {
-  const { findings, draftVerdict, draftClauseIds: chosen = [] } = state;
+  const { findings, draftVerdict, rubbedOut = [], draftClauseIds: chosen = [] } = state;
+  /** When the verdict was chosen. One from an earlier visit has stood long enough. */
+  const chosenAt = useRef(-Infinity);
   const isFiled = Boolean(state.submission);
   const clauses = [...(caseDef.clauses ?? [])].sort((a, b) => a.text.localeCompare(b.text, 'en'));
   const slotsLeft = getTotalSlots(caseDef.schedule) - state.slotsSpent;
@@ -306,10 +312,16 @@ const Verdict: React.FC<{
                 aria-checked={active}
                 tabIndex={active || (!draftVerdict && idx === 0) ? 0 : -1}
                 disabled={isFiled}
-                className="verdict__stamp"
+                className={`verdict__stamp${!active && rubbedOut.includes(option.value) ? ' verdict__stamp--rubbed' : ''}`}
                 onClick={() => {
-                  if (!active) soundEngine.playStampPickup();
-                  onUpdateDraft({ draftVerdict: option.value });
+                  if (active) return;
+                  soundEngine.playStampPickup();
+                  const stood = draftVerdict && performance.now() - chosenAt.current > PENCILLED_MS;
+                  chosenAt.current = performance.now();
+                  onUpdateDraft({
+                    draftVerdict: option.value,
+                    ...(stood && { rubbedOut: [...new Set([...rubbedOut, draftVerdict])] }),
+                  });
                 }}
               >
                 <b className="ink">{option.title}</b>

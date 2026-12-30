@@ -744,4 +744,8 @@ export interface GameState {
   mugOn?: string;
   /** Files where the mug stood before, oldest first. */
   mugRings?: string[];
+  /** Where cards hung on the board before, oldest first. */
+  pinHoles?: { x: number; y: number }[];
+  /** Verdicts that stood in the report for a while, and then gave way to another. */
+  rubbedOut?: VerdictChoice[];
 }
