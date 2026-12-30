@@ -25,6 +25,7 @@ import { prefersReducedMotion } from '../engine/motion';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
 import { Archive } from './Archive';
+import type { ArchiveFilter } from './ArchiveIndex';
 import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -50,6 +51,8 @@ interface CaseSelectProps {
   lastCaseId?: string | null;
   /** The player comes in through the archive door, with the new key. */
   enteringArchive: boolean;
+  archiveFilter: ArchiveFilter;
+  onFilterArchive: (filter: ArchiveFilter) => void;
   onShowSettings: () => void;
   onChooseCase: (caseDef: CaseSummary) => void;
   onOpenIntake: () => void;
@@ -60,6 +63,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   badLink,
   lastCaseId,
   enteringArchive,
+  archiveFilter,
+  onFilterArchive,
   onShowSettings,
   onChooseCase,
   onOpenIntake,
@@ -156,6 +161,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       entering={enteringArchive}
       mainLeft={career.mainLeft}
       tiles={boxes}
+      filter={archiveFilter}
+      onFilter={onFilterArchive}
       onChooseCase={onChooseCase}
       onUnlock={() => {
         keepOtherKey(prefersReducedMotion() ? 0 : 2700);

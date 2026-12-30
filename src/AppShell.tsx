@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FRIDAY_CASE, loadCase, PLAYABLE_CASES } from './activeCase';
 import { ArchiveOpening, liftBox, type OpeningBox } from './components/ArchiveOpening';
+import { allBoxes, type ArchiveFilter } from './components/ArchiveIndex';
 import { CaseOpening, liftFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseLoading } from './components/CaseLoading';
 import { CaseSelect, readTile } from './components/CaseSelect';
@@ -78,6 +79,8 @@ export const App: React.FC = () => {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [sortingIntake, setSortingIntake] = useState<boolean>(false);
   const [enteringArchive, setEnteringArchive] = useState<boolean>(false);
+  /** Kept here, because the case list goes away while a case is open. */
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>(allBoxes);
   const [badLink, setBadLink] = useState<boolean>(false);
   const [openingFolder, setOpeningFolder] = useState<OpeningFolder | OpeningBox | null>(null);
   /** The page behind the opening folder is already the new case. */
@@ -335,6 +338,8 @@ export const App: React.FC = () => {
           badLink={badLink}
           lastCaseId={lastCaseId}
           enteringArchive={enteringArchive}
+          archiveFilter={archiveFilter}
+          onFilterArchive={setArchiveFilter}
           onShowSettings={() => setShowSettings(true)}
           onChooseCase={handleChooseCase}
           onOpenIntake={handleOpenIntake}

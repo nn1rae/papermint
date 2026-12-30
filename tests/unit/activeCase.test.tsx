@@ -6,6 +6,7 @@ import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { REPLAY_LOADERS } from '../../case/index';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
+import { allBoxes } from '../../src/components/ArchiveIndex';
 import { CaseSelect } from '../../src/components/CaseSelect';
 import { DocumentSheet } from '../../src/components/DocumentSheet';
 import { EvidenceBoard } from '../../src/components/EvidenceBoard';
@@ -216,6 +217,8 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         cases={PLAYABLE_CASES}
         badLink={false}
         enteringArchive={false}
+        archiveFilter={allBoxes}
+        onFilterArchive={() => {}}
         onShowSettings={() => {}}
         onChooseCase={() => {}}
         onOpenIntake={() => {}}

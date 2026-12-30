@@ -6,7 +6,7 @@ import type { CaseSummary } from '../engine/caseSummary';
 import { prefersReducedMotion } from '../engine/motion';
 import { caseSlot } from '../engine/storage';
 import { drawAisle, drawDoor, drawKey, KEY_VIEW, LEAF_VIEW, ROOM_VIEW } from './archiveArt';
-import { allBoxes, ArchiveIndex, BoxMarks, matchesBox } from './ArchiveIndex';
+import { ArchiveIndex, BoxMarks, matchesBox, type ArchiveFilter } from './ArchiveIndex';
 import { FreshVersionButton, type CaseTile } from './CaseSelect';
 import { CoverPicture } from './CoverPicture';
 import { Engraving } from './Engraving';
@@ -23,6 +23,8 @@ interface ArchiveProps {
   entering: boolean;
   mainLeft: number;
   tiles: CaseTile[];
+  filter: ArchiveFilter;
+  onFilter: (filter: ArchiveFilter) => void;
   onChooseCase: (caseDef: CaseSummary, outCard?: HTMLElement) => void;
   onUnlock: () => void;
 }
@@ -42,6 +44,8 @@ export const Archive: React.FC<ArchiveProps> = ({
   entering,
   mainLeft,
   tiles,
+  filter,
+  onFilter,
   onChooseCase,
   onUnlock,
 }) => {
@@ -49,7 +53,6 @@ export const Archive: React.FC<ArchiveProps> = ({
   const doorCueRef = useRef<ScheduledCue | null>(null);
   const [entered, setEntered] = useState(entering);
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
-  const [filter, setFilter] = useState(allBoxes);
   const shelf = open ? tiles.filter(tile => matchesBox(tile, filter)) : tiles;
   const hasReplies = open && shelf.some(({ caseDef, inProgress }) => !inProgress && ARCHIVE_INDEX[caseDef.id]?.reply);
 
@@ -131,7 +134,7 @@ export const Archive: React.FC<ArchiveProps> = ({
         </p>
       </LooseSign>
       {open && tiles.length > 0 && (
-        <ArchiveIndex tiles={tiles} count={shelf.length} filter={filter} onChange={setFilter} />
+        <ArchiveIndex tiles={tiles} count={shelf.length} filter={filter} onChange={onFilter} />
       )}
       {shelf.length > 0 && (
         <>

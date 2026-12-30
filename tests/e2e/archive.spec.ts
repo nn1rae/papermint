@@ -213,6 +213,29 @@ for (const phone of [true, false]) {
   });
 }
 
+test('the archive keeps its filters while a case is open', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await finish(page, main.map((c) => c.id));
+  const index = room(page).getByRole('group', { name: 'Noor’s unofficial index' });
+  const boxes = room(page).locator('.deed-box');
+  const funny = index.getByRole('button', { name: /Funny cases/ });
+  const quick = index.getByRole('button', { name: /Quick cases/ });
+  const matching = archive.filter((c) => c.isShort && ARCHIVE_INDEX[c.id]?.stamps.includes('laugh'));
+  await funny.click();
+  await quick.click();
+  await index.getByRole('checkbox').check();
+  await expect(boxes).toHaveCount(matching.length);
+
+  await tile(page, matching[0].id).click();
+  await expect(page.locator('.brief__words')).toContainText(matching[0].briefLeadText);
+  await page.getByRole('button', { name: 'All cases' }).click();
+
+  await expect(funny).toHaveAttribute('aria-pressed', 'true');
+  await expect(quick).toHaveAttribute('aria-pressed', 'true');
+  await expect(index.getByRole('checkbox')).toBeChecked();
+  await expect(boxes).toHaveCount(matching.length);
+});
+
 test('the sign on the locked door is loose', async ({ page }) => {
   const some = main.slice(0, 3).map((c) => c.id);
   await finish(page, some);
