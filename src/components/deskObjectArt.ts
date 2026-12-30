@@ -180,8 +180,78 @@ const jar = (degrees: number) => `<path d="M40 92q-16 14-16 42v290q0 34 34 34h26
 <path d="M40 196l300-6 3 190-300 6z" fill="#f0e8d2" stroke="#b9ab86"/>${bumps(degrees)}`;
 export const jarInHand = (degrees: number) => svg('10 10 360 455', jar(degrees));
 
+// ---------- The card ----------
+
+/** A waltz, as he wrote it down: where each foot goes, and his order for it. */
+export const STEPS = [
+  { x: 128, y: 138, left: true, order: 'Left. Advance.' },
+  { x: 292, y: 134, left: false, order: 'Right. To the flank.' },
+  { x: 244, y: 136, left: true, order: 'Left. Close up.' },
+  { x: 292, y: 244, left: false, order: 'Right. Retire in good order.' },
+  { x: 134, y: 246, left: true, order: 'Left. ¾ in. short. Allow for it.' },
+  { x: 180, y: 246, left: false, order: 'Right. Halt. She will not halt. Carry on.' },
+];
+const SOLE = 'M-3-37C8-38 14-27 13-13 12-3 9 3 9 10H-8C-9 2-14-4-14-15-14-27-11-36-3-37z';
+const HEEL = 'M-8 15H9C10 25 8 33 1 33-6 33-9 25-8 15z';
+const foot = ({ x, y, left }: { x: number; y: number; left: boolean }, look: string) =>
+  `<g transform="translate(${x} ${y}) rotate(${left ? -5 : 4}) scale(${left ? 1 : -1} 1)" ${look} stroke-linejoin="round"><path d="${SOLE}"/><path d="${HEEL}"/></g>`;
+const PENCIL = '#4a4d5a';
+
+// The menu shows through from the other side, and the pin is the laundry's own, from before the tags.
+const danceCard = (step: number) => `<path d="M14 16l391-6 5 306-394 5z" fill="#efe5cb"/><path d="M14 16l391-6 1 60-392 6z" fill="#fff" opacity=".22"/>
+<g transform="matrix(-1 0 0 1 420 0)" font-family="Newsreader,serif" font-size="17" fill="#8d7c56" opacity=".2" text-anchor="middle"><text x="210" y="112" letter-spacing="3">BROWN SOUP</text><text x="210" y="162" letter-spacing="3">BOILED BEEF</text><text x="210" y="212" letter-spacing="3">CABBAGE</text><text x="210" y="262" letter-spacing="3">SHAPE</text></g>
+<path d="M210 13l3 305M15 168l393-4" stroke="#b7a67d" stroke-width="1.6"/><path d="M212 13l3 305M15 170l393-4" stroke="#fffaf0" stroke-width="1.4"/>
+<g font-family="Newsreader,serif" font-style="italic" fill="${PENCIL}"><text x="36" y="58" font-size="25" transform="rotate(-1.5 36 58)">Waltz. Not a word to her.</text><path d="M99 66q82-5 186-3" stroke="${PENCIL}" stroke-width="1.3" fill="none"/><text x="172" y="307" font-size="20" transform="rotate(-1 172 307)">To be ready by 16 June.</text></g>
+<g fill="none" stroke="${PENCIL}" stroke-width="1.1" stroke-dasharray="4 4" opacity=".7"><path d="M128 200v-20M156 128q34-16 66 0M292 178v18M262 262q-52 16-54 4"/></g>
+${foot({ x: 92, y: 246, left: true }, `fill="none" stroke="${PENCIL}" stroke-width="1.2" opacity=".55"`)}<path d="M78 222l28 44M76 238l32 12M106 214l-26 62" stroke="${PENCIL}" stroke-width="1.5"/>
+${STEPS.map((s, i) =>
+  foot(s, i + 1 === step ? 'fill="#2b2f6b" stroke="#2b2f6b" stroke-width="1.4"' : `fill="#d9cfb4" fill-opacity=".45" stroke="${PENCIL}" stroke-width="1.6"`) +
+  `<text x="${s.x}" y="${s.y - 8}" text-anchor="middle" font-family="Newsreader,serif" font-style="italic" font-size="20" fill="${i + 1 === step ? '#fff' : PENCIL}">${i + 1}</text>`
+).join('')}
+<g transform="translate(352 22) rotate(9)" fill="none"><path d="M-22 10L34 3q9-2 8-9t-11-5L-20 2" stroke="#6c737d" stroke-width="3.2" stroke-linecap="round"/><path d="M-22 9L34 2" stroke="#eef1f4" stroke-width="1"/><path d="M-26 0q-7 3-4 10 3 5 10 2" stroke="#8d949e" stroke-width="5"/><circle cx="8" cy="29" r="20" fill="url(#do-brass)" stroke="#5a3d0e"/><circle cx="8" cy="14.5" r="3" fill="#33230b"/><text x="8" y="38" text-anchor="middle" font-family="Courier Prime,monospace" font-weight="700" font-size="15" fill="#3b2608">117</text></g>`;
+export const cardInHand = (step: number) => svg('6 0 414 328', danceCard(step));
+
+// ---------- The ship ----------
+
+/** What lies under the glass, from the cork to the other end. The height is where the arrow keys take it. */
+export const ABOARD = [
+  { x: 6, y: 38, sees: 'The cork, sealed with red wax' },
+  { x: 29, y: 63, sees: 'A lifebelt in the water, with nobody in it' },
+  { x: 37, y: 46, sees: 'Three lifebelts on the rail, and one empty hook' },
+  { x: 46, y: 45, sees: 'A man in a white cap at a ticket window. A brown and white dog sits beside him' },
+  { x: 60, y: 47, sees: 'Four cars on the deck, cut from old ferry tickets' },
+  { x: 72, y: 54, sees: 'The name on the bow: Thrawl' },
+  { x: 84, y: 65, sees: 'The sea, which is painted putty, with a thumbprint in it' },
+];
+
+const belt = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff8ea" stroke-width="${r * 0.7}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#c9332b" stroke-width="${r * 0.7}" stroke-dasharray="${r * 0.6} ${r * 0.971}"/>`;
+const car = (x: number, colour: string, word: string) =>
+  `<g transform="translate(${x} 166)"><path d="M0 0v-5.5l4-1 3-5h9l4 5 4 1V0z" fill="${colour}" stroke="#5b4a2c" stroke-width=".35"/><path d="M8-10.3h3.5v3.6H6zM12.5-10.3H15.5l2.8 3.6h-5.8z" fill="#33415c"/><text x="12" y="-1.7" text-anchor="middle" font-family="Courier Prime,monospace" font-weight="700" font-size="4" fill="#4a2f16">${word}</text><circle cx="5.5" cy=".3" r="2.3" fill="#1d1d22"/><circle cx="18.5" cy=".3" r="2.3" fill="#1d1d22"/></g>`;
+
+const SHIP = `<path d="M92 262h390l18 26H74z" fill="url(#do-wood)"/><path d="M92 262h390l18 26H74z" filter="url(#do-grain)" opacity=".7"/><path d="M128 262q8-30 34-34v34zM446 262q-8-30-34-34v34z" fill="#7a4c20"/><text x="287" y="281" text-anchor="middle" font-family="Newsreader,serif" font-size="13" fill="#2f1a06">H. P. 1987</text>
+<path d="M96 112h34q22-2 44-26 26-30 70-30h226q66 0 80 40 10 48 0 98-14 42-80 42H244q-44 0-70-30-22-24-44-26H96z" fill="#a9cdd0" fill-opacity=".34" stroke="#d9f0ee" stroke-width="2.5"/>
+<clipPath id="do-bottle"><path d="M96 113h34q22-2 44-26 26-30 70-30h226q66 0 79 40 10 48 0 97-14 42-79 42H244q-44 0-70-30-22-24-44-26H96z"/></clipPath><path clip-path="url(#do-bottle)" d="M152 186q14-7 28 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 16-2q2 14-3 28-14 22-62 22H244q-40 0-64-24-14-14-28-24z" fill="#1f5a6b"/><path d="M166 196q20-7 40 1t44-2 46 2 50-1 48 2 52-3 60 2M190 212q30-6 60 2t70-2 74 2 80-3" stroke="#8fc6c4" stroke-width="2" fill="none" opacity=".75"/>
+<g transform="translate(484 206)" fill="none" stroke="#123f4d" stroke-width=".7"><ellipse rx="9" ry="6.5"/><ellipse rx="6.5" ry="4.5"/><ellipse rx="4" ry="2.6"/><path d="M-1.5 0h3"/></g>
+<path d="M196 168h252l-15 26q-110 7-222 0z" fill="#1c2233"/><path d="M196 168h252l-1.6 3H197.7z" fill="#fff8ea"/><path d="M208 189q112 7 228 0l-3 5q-110 7-222 0z" fill="#a5352b"/><text x="418" y="182" text-anchor="middle" font-family="Newsreader,serif" font-weight="600" font-size="9" letter-spacing="1" fill="#fff8ea">THRAWL</text>
+<path d="M214 168v-30h98v30z" fill="#fff8ea"/><path d="M214 138h98v3h-98z" fill="#cbbf9f"/><path d="M226 138v-19h50v19z" fill="#f4ecd6"/><path d="M230 123h42v6h-42z" fill="#33415c"/><path d="M241 123v6M251 123v6M261 123v6" stroke="#f4ecd6"/><path d="M286 138l3-34h18l3 34z" fill="#d9a441"/><path d="M288.5 110l.6-7h17.8l.6 7z" fill="#1c2233"/>
+<path d="M298 101q4-14 18-14 12 2 20-7" stroke="#e9e4d6" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/>
+<path d="M251 119V78M251 82l-54 86M251 82l182 86" stroke="#6d5a3a" stroke-width=".8"/><path d="M251 79h15l-4 4 4 4h-15z" fill="#a5352b"/>
+<g fill="#33415c"><circle cx="222" cy="149" r="2.6"/><circle cx="232" cy="149" r="2.6"/></g>
+<path d="M198 160h16M198 164h16M200 157v11M207 157v11" stroke="#fff8ea" stroke-width=".9"/>${belt(222, 160, 2.6)}${belt(231, 160, 2.6)}${belt(240, 160, 2.6)}<path d="M249 156.5v2.3q0 1.6 1.5 1.4" stroke="#6d5a3a" stroke-width=".7" fill="none"/>
+<path d="M257 145h17v14h-17z" fill="#ffd98a" stroke="#6d5a3a" stroke-width=".8"/><path d="M255 159h21v1.8h-21z" fill="#8a6334"/><text x="265.5" y="143.6" text-anchor="middle" font-family="Courier Prime,monospace" font-weight="700" font-size="3.6" fill="#1c2233">TICKETS</text>
+<path d="M260.5 159q0-5.5 5-5.5t5 5.5z" fill="#1f2a4f"/><path d="M265.5 154v5" stroke="#d9a441" stroke-width=".5" stroke-dasharray=".6 .9"/><circle cx="265.5" cy="151.3" r="2.5" fill="#e8b48e"/><path d="M262.6 150.2q.2-2.6 2.9-2.6t2.9 2.6z" fill="#fff"/><path d="M262.4 150.2h6.3" stroke="#1c2233" stroke-width=".7"/><path d="M264.7 152.5q.9.7 1.7 0" stroke="#7a3f26" stroke-width=".35" fill="none"/>
+<g transform="translate(284 168)"><path d="M-4 0q-1.5-6 2-8.5l4.5.5q2 4 1.5 8z" fill="#fff8ea"/><path d="M-3.7-1q-.9-4.5 1.7-7l2 .3q-.7 3.7-1.7 6.7z" fill="#7a4522"/><path d="M-3.6-.6q-3.4.2-3.6-2.4" stroke="#7a4522" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="1.2" cy="-10" r="2.7" fill="#7a4522"/><path d="M.8-12.6q1.5 1.7.9 4.6l2.9-.2q1.2-.7.9-1.7l-2.2-.8q-.6-1.5-2.5-1.9z" fill="#fff8ea"/><path d="M-.6-11.5q-2.3 1.7-1.4 5.2 1.7.7 2.2-.8.5-2.6-.8-4.4z" fill="#5c3116"/><circle cx="5.3" cy="-9.7" r=".6" fill="#1c1410"/><circle cx="2.5" cy="-10.7" r=".45" fill="#1c1410"/></g>
+${car(318, '#e59aa0', 'CAR')}${car(345, '#9fc5a4', '£2.40')}${car(372, '#f0d27c', 'RETURN')}${car(399, '#a9bfe0', 'CAR')}
+<g transform="translate(188 201) rotate(-14) scale(1 .62)">${belt(0, 0, 5)}</g><path d="M178 205q10 5 21 0" stroke="#8fc6c4" stroke-width="1.3" fill="none"/>
+<path d="M54 116q-2-6 6-6h40v60H60q-8 0-6-6z" fill="#b98b57"/><path d="M52 108q22-7 34 2 5 30 0 60-14 9-34 2-7-32 0-64z" fill="#a82a26"/><path d="M58 114q12-4 22 0" stroke="#e8756a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 164q7 8 2 18-5-2-7-13z" fill="#a82a26"/>
+<path d="M188 84q22-18 60-18h206" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".5"/><path d="M536 104q7 34 1 74" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".35"/>`;
+export const SHIP_IN_HAND = svg('30 44 540 250', SHIP);
+
 export const ON_DESK = {
   box: { art: BOX_ON_DESK, looks: 'A wooden box with a round window of dark glass' },
   barometer: { art: BAROMETER_ON_DESK, looks: 'A brass pocket barometer in a leather case' },
   jar: { art: svg('0 0 380 470', jar(46)), looks: 'A jar of marmalade with a cloth lid' },
+  card: { art: cardInHand(0), looks: 'A folded card with footprints drawn on it' },
+  ship: { art: SHIP_IN_HAND, looks: 'A ship in a bottle' },
 };

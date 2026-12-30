@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_20 } from '../../case/case20';
+import { CASE_21 } from '../../case/case21';
+import { CASE_22 } from '../../case/case22';
 import { CASE_23 } from '../../case/case23';
 import { CASE_24 } from '../../case/case24';
 import { bookMeeting, deskHeading, openTab, showPaper, startWork } from './play';
@@ -73,6 +75,52 @@ for (const [width, height] of [[871, 967], [375, 812]]) {
     await openTab(page, 'Board');
     await expect(page.getByText('One hand, two rings.').first()).toBeVisible();
     await shoot(page, `board-${width}`);
+  });
+
+  test(`the card gives an order for every foot, and she keeps it, at ${width}px`, async ({ page }) => {
+    await open(page, CASE_22.id, width, height);
+    const says = study(page).getByRole('status');
+    await study(page).getByRole('button', { name: 'Take the first step' }).click();
+    await expect(says).toHaveText('1. “Left. Advance.”');
+    const next = study(page).getByRole('button', { name: 'Take the next step' });
+    for (let i = 0; i < 4; i++) await next.click();
+    await expect(says).toContainText('Allow for it.');
+    await shoot(page, `card-${width}`);
+    for (let i = 0; i < 2; i++) await next.click();
+    await expect(says).toHaveText('1. “Left. Advance.”');
+    await page.keyboard.press('Escape');
+    await openTab(page, 'Interviews');
+    await bookMeeting(page, 'Linnet Thirkettle');
+    await page.getByRole('button', { name: 'Put the folded card on the table.' }).click();
+    await expect(page.getByRole('log')).toContainText('our fiftieth');
+    await shoot(page, `linnet-${width}`);
+    await openTab(page, 'Desk');
+    await expect(deskHeading(page)).toBeVisible();
+    await expect(thing(page)).toBeHidden();
+  });
+
+  test(`the glass goes along the ship, at ${width}px`, async ({ page }) => {
+    await open(page, CASE_21.id, width, height);
+    await shoot(page, `ship-bow-${width}`);
+    const glass = study(page).getByRole('slider');
+    const box = (await study(page).locator('.study__thing--ship').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.45, { steps: 4 });
+    await page.mouse.up();
+    await expect(glass).toHaveAttribute('aria-valuetext', /ticket window/);
+    await shoot(page, `ship-dog-${width}`);
+    await glass.focus();
+    await page.keyboard.press('Home');
+    await expect(glass).toHaveAttribute('aria-valuetext', /cork/);
+    for (let i = 0; i < 23; i++) await page.keyboard.press('ArrowRight');
+    await expect(glass).toHaveAttribute('aria-valuetext', /nobody in it/);
+    await shoot(page, `ship-belt-${width}`);
+    await page.keyboard.press('Escape');
+    await openTab(page, 'Interviews');
+    await bookMeeting(page, 'Emlyn Tull');
+    await page.getByRole('button', { name: 'Put the ship in a bottle on the table.' }).click();
+    await expect(page.getByRole('log')).toContainText('nor can I');
   });
 
   test(`the jar goes home with the person who filled it, at ${width}px`, async ({ page }) => {

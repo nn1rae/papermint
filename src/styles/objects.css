@@ -30,6 +30,13 @@
   width: min(196px, 100%);
   rotate: -11deg;
 }
+.object--card {
+  width: min(214px, 100%);
+  rotate: 4deg;
+}
+.object--ship {
+  width: min(250px, 100%);
+}
 .object svg,
 .study svg {
   display: block;
@@ -90,6 +97,8 @@
 }
 .study__thing {
   position: relative;
+  -webkit-user-select: none;
+  user-select: none;
   margin: 16px auto 0;
 }
 .study__thing--box {
@@ -110,6 +119,35 @@
 }
 .study__thing--jar {
   max-width: min(360px, 48dvh);
+}
+.study__thing--card {
+  max-width: min(480px, 62dvh);
+}
+/* The lens is the same drawing, enlarged around the point that the glass is over. */
+.study__thing--ship {
+  --lens: clamp(56px, 13vw, 84px);
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+}
+.study__lens {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(calc(var(--lens) / 4) at var(--x) var(--y));
+  background: #0e1430;
+  transform: scale(4);
+  transform-origin: var(--x) var(--y);
+}
+.study__rim {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--lens) * 2);
+  aspect-ratio: 1;
+  border: 5px solid #cda24a;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #5a3d0e, 0 0 0 1px #5a3d0e, 0 8px 18px rgba(2, 4, 12, 0.6);
+  translate: -50% -50%;
 }
 .study__says {
   min-height: 3em;

@@ -404,7 +404,7 @@ export type MidweekEvent = { email: { subject: string; body: string[] } } & (
 /** One thing on the desk that belonged to somebody. It is optional, and nothing says when it is missed. */
 export interface DeskObject {
   id: string;
-  art: 'box' | 'barometer' | 'jar';
+  art: 'box' | 'barometer' | 'jar' | 'card' | 'ship';
   /** On a pin, in the place of a file code. */
   code: string;
   /** With "the" in front of it, in the middle of a sentence. */

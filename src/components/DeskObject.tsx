@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { DeskObject } from '../engine/types';
 import {
-  BOX_IN_HAND, dialInHand, drawGlass, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK,
+  ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
 } from './deskObjectArt';
 import { soundEngine } from '../engine/audio';
 import { useCardDialog } from './useCardDialog';
@@ -172,6 +172,82 @@ const Jar: React.FC = () => {
   );
 };
 
+const Card: React.FC = () => {
+  const [step, setStep] = useState(0);
+  return (
+    <>
+      <div
+        className="study__thing study__thing--card"
+        role="img"
+        aria-label="Six footprints in pencil, on the back of a dinner menu. At the top: Waltz. Not a word to her. At the bottom: To be ready by 16 June. A brass number, 117, is pinned to the corner."
+      >
+        <Art svg={cardInHand(step)} />
+      </div>
+      <p className="study__says" role="status">
+        {step ? `${step}. “${STEPS[step - 1].order}”` : 'There is an order in pencil for each foot.'}
+      </p>
+      <div className="study__row">
+        <button
+          type="button"
+          className="btn-slate"
+          onClick={() => {
+            soundEngine.playControlTap();
+            setStep((step % STEPS.length) + 1);
+          }}
+        >
+          {step ? 'Take the next step' : 'Take the first step'}
+        </button>
+      </div>
+    </>
+  );
+};
+
+/** The arrow keys follow the ship from end to end. A finger or a mouse can go anywhere. */
+const alongShip = (x: number) => {
+  const next = Math.max(1, ABOARD.findIndex((spot) => spot.x >= x));
+  const [a, b] = [ABOARD[next - 1], ABOARD[next]];
+  return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+};
+
+const Ship: React.FC = () => {
+  const [glass, setGlass] = useState({ x: 72, y: alongShip(72) });
+  const nearest = ABOARD.reduce((a, b) => (Math.abs(b.x - glass.x) < Math.abs(a.x - glass.x) ? b : a));
+  const follow = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!(e.buttons & 1)) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const part = (at: number, size: number) => Math.max(0, Math.min(100, (at / size) * 100));
+    setGlass({ x: part(e.clientX - box.left, box.width), y: part(e.clientY - box.top, box.height) });
+  };
+  return (
+    <>
+      <div
+        className="study__thing study__thing--ship"
+        style={{ '--x': `${glass.x}%`, '--y': `${glass.y}%` } as React.CSSProperties}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          follow(e);
+        }}
+        onPointerMove={follow}
+      >
+        <Art svg={SHIP_IN_HAND} />
+        <Art className="study__lens" svg={SHIP_IN_HAND} />
+        <i className="study__rim" />
+      </div>
+      <label className="study__turn">
+        Move the magnifying glass
+        <input
+          type="range"
+          min={ABOARD[0].x}
+          max={ABOARD[ABOARD.length - 1].x}
+          value={Math.round(glass.x)}
+          aria-valuetext={nearest.sees}
+          onChange={(e) => setGlass({ x: +e.target.value, y: alongShip(+e.target.value) })}
+        />
+      </label>
+    </>
+  );
+};
+
 /** The object in the hand. */
 export const ObjectStudy: React.FC<
   { object: DeskObject; startPinId?: string | null; onClose: () => void } & PinProps
@@ -195,6 +271,8 @@ export const ObjectStudy: React.FC<
       {object.art === 'box' && <Box />}
       {object.art === 'barometer' && <Barometer object={object} startPinId={startPinId} {...pins} />}
       {object.art === 'jar' && <Jar />}
+      {object.art === 'card' && <Card />}
+      {object.art === 'ship' && <Ship />}
     </dialog>
   );
 };

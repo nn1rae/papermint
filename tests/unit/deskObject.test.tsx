@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { CASE_20 } from '../../case/case20';
+import { CASE_21 } from '../../case/case21';
+import { CASE_22 } from '../../case/case22';
 import { CASE_23 } from '../../case/case23';
 import { CASE_24 } from '../../case/case24';
 import { ObjectSpot } from '../../src/components/DeskObject';
@@ -19,7 +21,9 @@ const show = (caseDef: CaseDefinition, personId: string, state = createInitialGa
 
 describe('The object on the desk', () => {
   it('stays rare', () => {
-    expect(CASE_POOL.filter((c) => c.deskObject).map((c) => c.id)).toEqual([CASE_20.id, CASE_23.id, CASE_24.id]);
+    expect(CASE_POOL.filter((c) => c.deskObject).map((c) => c.id)).toEqual([
+      CASE_20, CASE_23, CASE_24, CASE_21, CASE_22,
+    ].map((c) => c.id));
   });
 
   it('goes home with its owner, and with nobody else', () => {
@@ -28,6 +32,13 @@ describe('The object on the desk', () => {
     const kept = show(CASE_23, 'person-05', tried)!;
     expect(objectOnDesk(CASE_23, kept)).toBeUndefined();
     expect(show(CASE_23, 'person-02', kept)).toBeUndefined();
+  });
+
+  it.each([[CASE_21, 'person-04'], [CASE_22, 'person-05']])('has words from everybody, and one person keeps it', (caseDef, keeper) => {
+    const object = caseDef.deskObject!;
+    expect(Object.keys(object.replies!)).toEqual(caseDef.people.map((p) => p.id));
+    expect(object.keptBy).toBe(keeper);
+    expect(objectOnDesk(caseDef, show(caseDef, keeper)!)).toBeUndefined();
   });
 
   it('is shown to a person once, and costs no tea', () => {
