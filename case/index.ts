@@ -3,7 +3,7 @@ import type { CaseDefinition } from '../src/engine/types';
 type CaseLoader = () => Promise<CaseDefinition>;
 
 /**
- * Recommended order, also used within each drawer. Start with a short case and keep
+ * Recommended order, also used within each drawer. No two full cases in a row. Start with a short case and keep
  * Welcome.tsx in step with its brief. Direct picks and shared links stay open.
  * The share picture shows short18, short06 and case15.
  */
@@ -15,8 +15,8 @@ export const MAIN_GAME: readonly CaseLoader[] = [
   () => import('./short18').then((m) => m.SHORT_18),
   () => import('./case15').then((m) => m.CASE_15),
   () => import('./short20').then((m) => m.SHORT_20),
-  () => import('./short26').then((m) => m.SHORT_26),
   () => import('./case20').then((m) => m.CASE_20),
+  () => import('./short26').then((m) => m.SHORT_26),
   () => import('./case23').then((m) => m.CASE_23),
   () => import('./short27').then((m) => m.SHORT_27),
   () => import('./case24').then((m) => m.CASE_24),

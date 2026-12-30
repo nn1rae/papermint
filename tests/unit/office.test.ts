@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
 import { LAST_CASE, MAIN_GAME } from '../../case/index';
-import { CALLER_DAY, callerFor, LAST_CASE_NEWS, newsFor } from '../../src/engine/office';
+import { CALLER_DAY, callerFor, deskKeepsDay, LAST_CASE_NEWS, newsFor } from '../../src/engine/office';
 import { CALLERS } from '../../src/story/callers';
 
 const full = CASE_POOL.filter((c) => !c.isShort);
@@ -38,6 +38,11 @@ describe('the news and the callers', () => {
       expect(newsFor(0, CALLER_DAY + 1, caller, 'up')).toBe(caller.after.up);
       expect(newsFor(0, CALLER_DAY + 1, caller)).toBe(caller.after.noor);
     }
+  });
+
+  it('says that the desk keeps on a morning that no caller needs', () => {
+    expect(deskKeepsDay()).toBe(1);
+    expect([1, CALLER_DAY, CALLER_DAY + 1]).not.toContain(deskKeepsDay(CALLERS[0]));
   });
 
   it('sends nobody to a case that was filed before, or to a fresh version', () => {

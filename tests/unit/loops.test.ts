@@ -41,7 +41,7 @@ describe('Next case and desk tools', () => {
     expect(publicSettingGroup(firstNext!)).not.toBe(publicSettingGroup(short[0]));
     expect(folderColour(PLAYABLE_CASES, firstNext!)).not.toBe(folderColour(PLAYABLE_CASES, short[0]));
 
-    // Walks every case in the pool exactly once, switching length after streaks once settled.
+    // Walks every case in the pool exactly once, alternating length once settled.
     const completed: string[] = [];
     const visited: CaseSummary[] = [];
     let cur: CaseSummary | null = short[0];
@@ -55,6 +55,9 @@ describe('Next case and desk tools', () => {
     // First three are short starters; the fourth introduces a full case.
     expect(visited.slice(0, 3).every((c) => c.isShort)).toBe(true);
     expect(visited[3].isShort).toBeFalsy();
+    // Then no full case follows another while a short one is left.
+    const lastShort = visited.map((c) => Boolean(c.isShort)).lastIndexOf(true);
+    for (let i = 1; i < lastShort; i++) expect(visited[i].isShort || visited[i - 1].isShort).toBe(true);
     // Never repeats the same public setting back-to-back while distinct settings remain early on.
     for (let i = 1; i < 12; i++) {
       expect(publicSettingGroup(visited[i])).not.toBe(publicSettingGroup(visited[i - 1]));
@@ -65,14 +68,14 @@ describe('Next case and desk tools', () => {
     expect(pickNextCase(PLAYABLE_CASES, full[0], ids(PLAYABLE_CASES))).toBeNull();
   });
 
-  it('offers a short case after a full one that went badly, and never reads encoded data', () => {
+  it('offers a short case after a full one, however it went, and never reads encoded data', () => {
     const short = PLAYABLE_CASES.filter((c) => c.isShort);
     const full = PLAYABLE_CASES.filter((c) => !c.isShort);
     const gentle = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 39);
     const steady = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id], 40);
     const noShortLeft = pickNextCase(PLAYABLE_CASES, full[0], [full[0].id, ...short.map((c) => c.id)], 0);
     expect(gentle?.isShort).toBe(true);
-    expect(steady?.isShort).toBeFalsy();
+    expect(steady?.isShort).toBe(true);
     expect(steady?.id).not.toBe(full[0].id);
     expect(noShortLeft?.isShort).toBeFalsy();
     expect(noShortLeft?.id).not.toBe(full[0].id);

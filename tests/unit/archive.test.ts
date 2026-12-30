@@ -73,6 +73,18 @@ describe('Main game and archive', () => {
     expect(pickNextCase(main, main[5], [main[0].id, main[5].id])).toBe(main[1]);
   });
 
+  it('never deals two full cases in a row in the main game, on the route or on a draw', () => {
+    const pairs = (route: typeof main) => route.filter((c, i) => i > 0 && !c.isShort && !route[i - 1].isShort);
+    expect(pairs(main)).toEqual([]);
+    for (const roll of [0, 0.3, 0.6, 0.999]) {
+      const route: typeof main = [];
+      while (route.length < main.length) {
+        route.push(pickRandomCase(main, { completedIds: route.map((c) => c.id), excludeCaseId: route.at(-1)?.id, lastScore: 80, rng: () => roll }));
+      }
+      expect(pairs(route)).toEqual([]);
+    }
+  });
+
   it('shelves every archive box under a stamp and offers both lengths for every filter', () => {
     expect(Object.keys(ARCHIVE_INDEX).sort()).toEqual(archive.map(c => c.id).sort());
     const stamps = ['biscuits', 'laugh', 'flask', 'headache', 'record'] as const;

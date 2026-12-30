@@ -58,7 +58,7 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
 
   return (
     <div
-      className="day-card"
+      className={`day-card${prefersReducedMotion() ? ' day-card--still' : ''}`}
       style={{ '--shown': `${shownMs}ms` } as React.CSSProperties}
       onClick={() => finish(true)}
       onAnimationStart={(e) => {

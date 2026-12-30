@@ -248,7 +248,6 @@ export function saveActiveCaseId(caseId: string, replayVersion?: number): void {
 
 const STARTER_CASES = 3;
 const DIFFICULT_REPORT_SCORE = 40;
-const LENGTH_STREAK_LIMIT = 2;
 
 const SETTING_GROUPS: readonly { group: string; pattern: RegExp }[] = [
   {
@@ -349,21 +348,11 @@ function resolveRecentCases(
   return trail;
 }
 
-function tailLengthStreak(trail: readonly CaseSummary[]): number {
-  if (trail.length === 0) return 0;
-  const targetShort = Boolean(trail.at(-1)!.isShort);
-  let streak = 0;
-  for (let i = trail.length - 1; i >= 0; i--) {
-    if (Boolean(trail[i].isShort) !== targetShort) break;
-    streak++;
-  }
-  return streak;
-}
-
 /**
  * Picks a case from `pool` using public traits (unfinished status, length, setting and recent play),
  * avoiding `excludeCaseId` whenever another candidate exists. A new player gets short cases until
- * `STARTER_CASES` are finished, and a difficult report steers towards a shorter case.
+ * `STARTER_CASES` are finished. After that the length alternates, so a full case never follows another while
+ * a short one is left, and a difficult report steers towards a shorter case.
  */
 export function pickRandomCase(
   pool: readonly CaseSummary[],
@@ -426,7 +415,7 @@ export function pickRandomCase(
     wantShort = true;
   } else if (options?.lastScore !== undefined && options.lastScore < DIFFICULT_REPORT_SCORE) {
     wantShort = true;
-  } else if (lastCase && tailLengthStreak(recentTrail) >= LENGTH_STREAK_LIMIT) {
+  } else if (lastCase) {
     wantShort = !lastCase.isShort;
   }
 
@@ -471,17 +460,8 @@ export function pickNextCase(
   const completedCount = completedSet.size;
 
   // After a hard week, a short day. New players also stay on short cases for their first three.
-  // Once settled, switch length after two consecutive cases of the same length.
-  let wantShort: boolean;
-  if (score < DIFFICULT_REPORT_SCORE) {
-    wantShort = true;
-  } else if (completedCount < STARTER_CASES && Boolean(current.isShort)) {
-    wantShort = true;
-  } else if (tailLengthStreak(recentTrail) >= LENGTH_STREAK_LIMIT) {
-    wantShort = !current.isShort;
-  } else {
-    wantShort = Boolean(current.isShort);
-  }
+  // Once settled, the length alternates.
+  const wantShort = score < DIFFICULT_REPORT_SCORE || completedCount < STARTER_CASES || !current.isShort;
 
   const byLength = unfinished.filter((c) => Boolean(c.isShort) === wantShort);
   const candidates = byLength.length > 0 ? byLength : unfinished;

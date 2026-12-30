@@ -5654,6 +5654,11 @@ button.out-gap {
   animation: day-card-in 260ms ease both, day-card-out 320ms ease calc(var(--shown) - 320ms) both;
 }
 
+/* With less motion every animation jumps to its end, and this one ends unseen. */
+.day-card--still {
+  animation: none;
+}
+
 /* Two days of the planner, still in one piece */
 .day-card__ticket {
   display: grid;
@@ -5724,6 +5729,7 @@ button.out-gap {
 
 .day-card__gossip {
   max-width: 44ch;
+  text-wrap: balance;
   margin: 0;
   color: var(--bar-ink-2);
   font-family: var(--font-serif);

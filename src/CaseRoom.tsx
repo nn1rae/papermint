@@ -47,7 +47,7 @@ import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { liftMug, standMug } from './engine/mug';
 import { nextTea } from './engine/week';
-import { afterCaller, CALLER_DAY, callerFor, DEADLINE_NEWS, newsFor } from './engine/office';
+import { afterCaller, CALLER_DAY, callerFor, DEADLINE_NEWS, DESK_KEEPS, deskKeepsDay, newsFor } from './engine/office';
 import {
   caseSlot,
   formatSlotTimestamp,
@@ -235,13 +235,21 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     state.slotsSpent >= totalSlots
       ? caseDef.schedule.days.length
       : getDayIndex(caseDef.schedule, state.slotsSpent);
+  // Decided once, because filing the report must not hide what came of the caller.
+  const [caller] = useState(() => callerFor(caseDef, Boolean(loadCaseResults()[caseDef.id])));
+  const [keepsDay] = useState(() => {
+    const done = loadCompletedCaseIds();
+    const isFirstFull = !friday && !PLAYABLE_CASES.some((c) => !c.isShort && done.includes(c.id));
+    return isFirstFull ? deskKeepsDay(caller) : null;
+  });
   const lastDay = useRef(day);
   const [newDay, setNewDay] = useState<number | null>(null);
   useEffect(() => {
     const isLater = day > lastDay.current;
     lastDay.current = day;
     if (!isLater || state.submission) return;
-    if (prefersReducedMotion()) {
+    // The card is still with less motion, and this one has something to say.
+    if (prefersReducedMotion() && day !== keepsDay) {
       soundEngine.playDayTear();
       return;
     }
@@ -250,10 +258,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       setNewDay(day);
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [day, state.submission]);
+  }, [day, keepsDay, state.submission]);
 
-  // Decided once, because filing the report must not hide what came of the caller.
-  const [caller] = useState(() => callerFor(caseDef, Boolean(loadCaseResults()[caseDef.id])));
   const newsPlace = PLAYABLE_CASES.filter((c) => !c.isShort).findIndex((c) => c.id === caseDef.id);
   const [showVisitors, setShowVisitors] = useState(false);
   /** Nobody knocks during a meeting, or before the new day has shown its card. */
@@ -955,7 +961,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               : 'All your slots are spent. Your report is due.'
           }
           gossip={
-            newDay === caseDef.schedule.days.length ? DEADLINE_NEWS : newsFor(newsPlace, newDay, caller, state.caller)
+            newDay === caseDef.schedule.days.length
+              ? DEADLINE_NEWS
+              : newDay === keepsDay
+                ? DESK_KEEPS
+                : newsFor(newsPlace, newDay, caller, state.caller)
           }
           onDone={() => setNewDay(null)}
         />

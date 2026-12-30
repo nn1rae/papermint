@@ -36,6 +36,13 @@ export const LAST_CASE_NEWS = [
   'Wilbur has written his name on the good biscuits. The tin was full yesterday.',
 ] as const;
 
+/** Told once, during the first full case. Nothing else says that the game keeps a half-finished case. */
+export const DESK_KEEPS =
+  'Noor put the lights out, and left your desk as it was. “Go home when you like. Nobody touches a desk in here. I have seen to that.”';
+
+/** The first new morning, unless a caller needs that one: the news is how the player judges them. */
+export const deskKeepsDay = (caller?: Caller) => (caller ? 2 : 1);
+
 export const DEADLINE_NEWS = 'The committee has sat down, and has brought its own biscuits.';
 
 /** Thursday. The midweek email comes on the day before. */
