@@ -766,9 +766,11 @@ export interface PlayerSubmission {
    * 9 charges for leaving out a condition that the advice cannot do without, where a case has one.
    * 10 charges the same when a place was free for a proved problem that is high for both, and caps the score.
    * 11 lets a pin that was not in the finding carry its rating, when the committee asks.
+   * 12 pays for the blank page where there was nothing to find, so that a clean supplier is marked out of as much
+   * as a case with one problem.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 }
 
 export interface GameState {

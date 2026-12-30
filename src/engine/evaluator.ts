@@ -91,7 +91,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -117,6 +117,8 @@ export interface DebriefEvaluation {
   verdictStands: boolean;
   /** Points lost because no line carries a verdict that can be defended. */
   lineCut: number;
+  /** Points for finding nothing where there was nothing to find. Missing in any other case, and before version 12. */
+  blankPagePoints?: number;
   /** What the case says for the line that the verdict stands on. Missing when the line does not carry it. */
   decidingLine?: DecidingLine;
   /** The conditions that the advice cannot do without, and that the player left out. */
@@ -153,6 +155,9 @@ export const LINE_STAKE = 6;
 export const CLAUSE_STAKE = 2;
 /** The verdict points lost, once, for leaving out what the advice cannot do without, or the worst that was proved. */
 export const ESSENTIAL_STAKE = 6;
+
+/** What a blank page earns beside conditions, which ask for something to be mended. It keeps that report at 60. */
+export const BLANK_PAGE_WITH_CONDITIONS = 12;
 
 /** The least a partly right finding earns from version 5 on, however sure the player was. */
 export const MIN_PARTIAL_POINTS = 3;
@@ -766,6 +771,12 @@ export function evaluateCaseSubmission(
     }
   }
 
+  // On a clean supplier, finding nothing is the finding. False alarms take their points from it, as they do elsewhere.
+  const blankPagePoints =
+    version >= 12 && isClean
+      ? { recommended: MAX_FINDING_POINTS, arguable: BLANK_PAGE_WITH_CONDITIONS, misaligned: 0 }[verdictAlignment]
+      : undefined;
+
   const baseVerdictPoints = verdictPoints;
   let clauseDeduction = 0;
   let essentialsLeftOut: SolutionClause[] = [];
@@ -842,10 +853,12 @@ export function evaluateCaseSubmission(
   const rawPoints =
     caught.reduce((sum, c) => sum + c.pointsAwarded, 0) +
     misjudged.reduce((sum, m) => sum + m.pointsAwarded, 0) +
-    verdictPoints -
+    verdictPoints +
+    (blankPagePoints ?? 0) -
     wronglyAccused.reduce((sum, w) => sum + w.penaltyPoints, 0);
 
-  const maxPossibleScore = solution.findings.length * MAX_FINDING_POINTS + maxVerdictPoints;
+  const maxPossibleScore =
+    (blankPagePoints === undefined ? solution.findings.length : 1) * MAX_FINDING_POINTS + maxVerdictPoints;
   const totalScore = Math.max(0, rawPoints);
   const uncappedScore =
     maxPossibleScore > 0
@@ -866,6 +879,7 @@ export function evaluateCaseSubmission(
     verdictAlignment,
     verdictStands: version >= 8 && verdictAlignment === 'arguable' && verdictPoints === maxVerdictPoints,
     lineCut,
+    blankPagePoints,
     decidingLine,
     essentialsLeftOut,
     leftOpen,

@@ -258,6 +258,16 @@ describe('The line in the debrief', () => {
     expect(read(gorilla, 'reject').better).toContain('One that would have carried it');
   });
 
+  it('costs a clean supplier the same share as a case with one problem', () => {
+    const tuba = byTitle('The Tuba');
+    const score = (verdict: 'approve' | 'approve_with_conditions', patch = {}) =>
+      file(tuba, verdict, { scoringVersion: 12, ...patch }).evaluation.normalizedScore;
+    expect(score('approve', { decidingPinId: 'd05-e01' })).toBe(100);
+    expect(score('approve')).toBe(83);
+    expect(score('approve_with_conditions')).toBe(60);
+    expect(file(tuba, 'approve', { scoringVersion: 11 }).evaluation.normalizedScore).toBe(60);
+  });
+
   it('writes nothing in pencil on a verdict that the committee shares, and nothing at all on an older report', () => {
     const tuba = byTitle('The Tuba');
     expect(read(tuba, 'approve', { decidingPinId: 'd05-e01' })).toMatchObject({ stamp: 'Right call', pencil: undefined, notes: [] });

@@ -81,6 +81,7 @@ const MARKS = {
   seen: 'Spotted',
   wrong: 'False alarm',
   again: 'Said already',
+  clean: 'Nothing missed',
   recommended: 'Right call',
   arguable: 'Arguable',
   stands: 'It stands',
@@ -119,7 +120,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const reached = followStrings(caseDef, sol, ev, state.connections);
     return { solution: sol, evaluation: ev, pinRegistry: reg, strings: reached };
   }, [caseDef, state.findings, state.connections, submission]);
-  const { caught, misjudged, missed, wronglyAccused, duplicates, normalizedScore } = evaluation;
+  const { caught, misjudged, missed, wronglyAccused, duplicates, blankPagePoints, normalizedScore } = evaluation;
 
   const isClean = solution.findings.length === 0;
   const results = loadCaseResults();
@@ -725,6 +726,32 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               </Marked>
             );
           })}
+          {blankPagePoints !== undefined && (
+            <Marked
+              mark={blankPagePoints === MAX_FINDING_POINTS ? 'clean' : 'partly'}
+              points={outOf(blankPagePoints, MAX_FINDING_POINTS)}
+              title={state.findings.length === 0 ? 'The page you left blank' : 'Nothing was wrong here'}
+              notes={
+                blankPagePoints === MAX_FINDING_POINTS
+                  ? []
+                  : [
+                      `−${MAX_FINDING_POINTS - blankPagePoints}: ${
+                        wrongVerdict
+                          ? 'you turned the supplier down, and there was nothing against them.'
+                          : 'you asked for conditions, and there was nothing to mend.'
+                      }`,
+                    ]
+              }
+            >
+              {blankPagePoints === MAX_FINDING_POINTS && (
+                <p>
+                  {state.findings.length === 0
+                    ? 'There was nothing to report. Knowing that takes as much reading as finding something.'
+                    : 'Your advice said so. What you reported is marked below.'}
+                </p>
+              )}
+            </Marked>
+          )}
           {wronglyAccused.map(({ playerFinding, penaltyPoints, reason }) => {
             const id = markId.wrong(playerFinding.id);
             return (
@@ -853,7 +880,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               <div data-testid="debrief-clauses" className="marked__clauses">
                 <p>
                   You used {submission.clauseIds.length} of {MAX_CLAUSES} conditions.
-                  {isClean && ' There was no real problem to fix, so your picks cost nothing.'}
+                  {isClean && ' There was no real problem to fix, so it made no difference what you picked.'}
                   {wrongVerdict &&
                     ' Conditions were the wrong verdict here, so no pick could earn anything.'}
                 </p>

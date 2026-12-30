@@ -171,6 +171,8 @@ function collectReasons({
   const playerVerdict = VERDICT_LABELS[submission.verdict];
   const recommendedVerdict = VERDICT_LABELS[solution.verdict.recommended];
   const reasons: ScoreReason[] = [];
+  /** The wrong verdict on a clean supplier also costs some of the blank page. */
+  const blankPageCut = evaluation.blankPagePoints === undefined ? 0 : MAX_FINDING_POINTS - evaluation.blankPagePoints;
 
   // 1. Misaligned verdict cap (v4+) or misaligned verdict without cap
   if (evaluation.cappedFrom !== undefined) {
@@ -191,7 +193,7 @@ function collectReasons({
   } else if (verdictAlignment === 'misaligned') {
     reasons.push({
       code: 'wrong_verdict',
-      weight: evaluation.maxVerdictPoints,
+      weight: evaluation.maxVerdictPoints + blankPageCut,
       shortLabel: 'the verdict',
       summary: `your verdict (“${playerVerdict}”) did not match the evidence—the committee recommended “${recommendedVerdict}”`,
       lesson: isClean
@@ -230,7 +232,7 @@ function collectReasons({
   } else if (verdictAlignment === 'arguable' && scoring.baseVerdictPoints < evaluation.maxVerdictPoints) {
     reasons.push({
       code: 'arguable_verdict',
-      weight: evaluation.maxVerdictPoints - scoring.baseVerdictPoints,
+      weight: evaluation.maxVerdictPoints - scoring.baseVerdictPoints + blankPageCut,
       shortLabel: 'the verdict',
       summary: isClean
         ? `“${playerVerdict}” earned partial verdict credit, though the committee backed “${recommendedVerdict}” with no extra conditions`

@@ -57,6 +57,7 @@ const accusation: PlayerFinding = {
 const file = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission => ({
   verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 4,
 });
+const now = (verdict: VerdictChoice): PlayerSubmission => ({ ...file(verdict), scoringVersion: 12 });
 const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
   evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
 
@@ -185,6 +186,20 @@ describe('Clean supplier', () => {
     expect(score('certain')).toBe(0);
   });
 
+  it('pays for the blank page, so a false alarm costs what it does beside one problem', () => {
+    const score = (verdict: VerdictChoice, confidence?: PlayerFinding['confidence']) =>
+      grade(now(verdict), confidence ? [{ ...accusation, confidence }] : []).normalizedScore;
+    const sure = ['hunch', 'likely', 'certain'] as const;
+    expect([score('approve'), ...sure.map((c) => score('approve', c))]).toEqual([100, 71, 60, 37]);
+    expect([score('approve_with_conditions'), ...sure.map((c) => score('approve_with_conditions', c))]).toEqual([60, 31, 20, 0]);
+    expect([score('reject'), ...sure.map((c) => score('reject', c))]).toEqual([0, 0, 0, 0]);
+    expect(grade(now('approve'))).toMatchObject({ blankPagePoints: 20, totalScore: 35, maxPossibleScore: 35 });
+    // A report that was filed before keeps the score that it had.
+    expect(grade({ ...file('approve'), scoringVersion: 11 }, [accusation])).toMatchObject({
+      blankPagePoints: undefined, normalizedScore: 33, maxPossibleScore: 15,
+    });
+  });
+
   it('says on the committee card why a false alarm or a working control is not a problem', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('scrollTo', () => {});
@@ -285,8 +300,17 @@ describe('Clean supplier', () => {
 
     expect(debrief(file('approve')).text).toContain('There was nothing to find.');
     const conditional = debrief(file('approve_with_conditions', ['k-01'])).text;
-    expect(conditional).toContain('your picks cost nothing');
+    expect(conditional).toContain('it made no difference what you picked');
     expect(conditional).not.toContain('3 is the most that they can earn');
+
+    // Each verdict has its own words for the blank page, and an older report has none.
+    expect(debrief(now('approve')).text).toContain('The page you left blankNothing missed 20 of 20');
+    expect(debrief(now('approve_with_conditions')).text).toContain('−8: you asked for conditions');
+    expect(debrief(now('reject')).text).toContain('−20: you turned the supplier down');
+    const alarmed = debrief(now('approve'), false, [accusation]).text;
+    expect(alarmed).toContain('Nothing was wrong here');
+    expect(alarmed).not.toContain('The page you left blank');
+    expect(debrief(file('approve')).text).not.toContain('The page you left blank');
 
     recordFirstResult(CLEAN_CASE.id, grade(file('approve')), file('approve'));
     const result = loadCaseResults()[CLEAN_CASE.id];
