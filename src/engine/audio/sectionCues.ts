@@ -1,6 +1,7 @@
 import type { DeskObject } from '../types';
 import type { soundEngine } from '../audio';
 export type DeskObjectArt = DeskObject['art'];
+export type DeskObjectSurface = 'cloth' | 'table';
 import type { LayerBufferSpec } from './buffers';
 import { cardFlexSpec, proofBody } from './coreCues';
 import {
@@ -454,6 +455,237 @@ function vesselGlassSpec(key: string, baseHz: number, decayS: number): LayerBuff
   };
 }
 
+/**
+ * Hollow panelled oak office door knocked from across the room:
+ * distance-softened knuckle contact + hollow panel cavity (142 Hz) + short hall/room early reflections.
+ */
+function doorKnockPanelSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:door-knock-panel-v1',
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const dur = 0.165;
+      const len = Math.round(dur * sr);
+      const dry = new Float32Array(len);
+      const attN = Math.max(1, Math.round(0.0005 * sr));
+
+      // Softened knuckle-on-oak impulse (crisp enough to read as knuckles on oak, distance-rolled above ~1.8 kHz)
+      const impLen = Math.min(len, Math.round(0.005 * sr));
+      const imp = new Float32Array(impLen);
+      for (let i = 0; i < impLen; i++) {
+        imp[i] = (rng() * 2 - 1) * (i < attN ? (i + 1) / attN : 1) * Math.exp(-(i / sr) / 0.0014);
+      }
+      filterBiquad(imp, sr, 'bandpass', 1020, 0.85);
+      normalizePeak(imp, 0.82);
+      for (let i = 0; i < impLen; i++) dry[i] += imp[i];
+
+      // Hollow panelled oak door cavity + oak stile modes (woody mid presence so it reads as oak, not a bass drum)
+      const modes: readonly [hz: number, tau: number, amp: number][] = [
+        [162, 0.015, 0.72],
+        [295, 0.013, 0.86],
+        [520, 0.0095, 0.62],
+        [890, 0.0065, 0.36],
+      ];
+      for (const [f0, tau, amp] of modes) {
+        const freq = f0 * (0.97 + rng() * 0.06);
+        const w = (TWO_PI * freq) / sr;
+        const ph = rng() * TWO_PI * 0.18;
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          const env = Math.exp(-t / tau);
+          if (env < 1e-4) break;
+          const bend = f0 === 162 ? 1 + 0.08 * Math.exp(-t / 0.005) : 1;
+          dry[i] += Math.sin(w * i * bend + ph) * amp * env * (i < attN ? (i + 1) / attN : 1);
+        }
+      }
+
+      filterBiquad(dry, sr, 'lowpass', 1900, 0.72);
+      filterBiquad(dry, sr, 'highpass', 105, S2);
+
+      // Bake subtle across-the-office early wall reflections so it clearly sits across the room
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) out[i] = dry[i];
+      const taps: readonly [delayS: number, gain: number][] = [
+        [0.013, 0.22],
+        [0.024, 0.16],
+        [0.038, 0.1],
+        [0.054, 0.06],
+      ];
+      for (const [dS, g] of taps) {
+        const shift = Math.round((dS + (rng() - 0.5) * 0.003) * sr);
+        for (let i = 0; i + shift < len; i++) {
+          out[i + shift] += dry[i] * g;
+        }
+      }
+      filterBiquad(out, sr, 'lowpass', 1950, 0.72);
+      fadeEnd(out, sr, 10);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
+/** Stitched cloth-bound ledger spine flex & board grain (dry, serious — zero rubbery squeak). */
+function bookSpineCreakSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:book-spine-v1',
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const dur = 0.088;
+      const len = Math.round(dur * sr);
+      const out = new Float32Array(len);
+      let t = 0.002;
+      while (t < dur - 0.005) {
+        const u = t / dur;
+        const env = Math.sin(Math.pow(u, 0.75) * Math.PI);
+        t += Math.max(0.0018, -Math.log(Math.max(1e-4, 1 - rng())) / (72 + 88 * env));
+        if (t >= dur - 0.005) break;
+        const gMs = 1.8 + rng() * 2.4;
+        const gLen = Math.max(8, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.22 + 0.78 * Math.pow(rng(), 1.7)) * (0.35 + 0.65 * env);
+        const tau = (gMs / 1000) * 0.42;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          out[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+      filterBiquad(out, sr, 'bandpass', 1280, 0.92);
+      filterBiquad(out, sr, 'highpass', 320, S2);
+      filterBiquad(out, sr, 'lowpass', 3200, 0.72);
+      fadeEnd(out, sr, 8);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
+/**
+ * Single decisive left-to-right fountain-pen strikethrough across a ruled ledger row,
+ * sharing PaperMint's warm desk-coupled pen voice (wood-under-paper body + dry nib grit).
+ */
+function penStrikeThroughSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:pen-strikethrough-v1',
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const durS = 0.225;
+      const len = Math.round(durS * sr);
+      const body = new Float32Array(len);
+      const grit = new Float32Array(len);
+
+      const profile = (u: number): [speed: number, press: number] => {
+        // Quick confident start, brisk steady horizontal sweep, crisp brake and lift at right margin
+        const attack = Math.min(1, u / 0.08);
+        const tail = u > 0.86 ? Math.max(0, 1 - (u - 0.86) / 0.14) : 1;
+        const arch = 0.72 + 0.28 * Math.sin(u * Math.PI);
+        return [0.55 + 0.85 * arch * tail, attack * tail * (0.85 + 0.15 * arch)];
+      };
+
+      let rough = 0.75;
+      let lp = 0;
+      const aRough = 1 - Math.exp((-TWO_PI * 86) / sr);
+      const aLp = 1 - Math.exp((-TWO_PI * 1120) / sr);
+      for (let i = 0; i < len; i++) {
+        const [spd, press] = profile(i / len);
+        rough += aRough * (0.45 + 1.05 * rng() - rough);
+        lp += aLp * (rng() * 2 - 1 - lp);
+        body[i] = lp * rough * press * (0.55 + 0.45 * spd);
+      }
+
+      let t = 0.002;
+      while (t < durS - 0.004) {
+        const [spd, press] = profile(t / durS);
+        const rate = Math.max(36, 158 * (0.5 + 0.8 * spd));
+        t += Math.max(0.0016, -Math.log(Math.max(1e-4, 1 - rng())) / rate);
+        if (t >= durS - 0.004 || press < 0.08) continue;
+        const gMs = 1.3 + rng() * 1.9;
+        const gLen = Math.max(8, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.28 + 0.72 * Math.pow(rng(), 1.5)) * press * (0.62 + 0.48 * spd);
+        const tau = (gMs / 1000) * 0.4;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          grit[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+
+      // Firm initial nib touchdown on the ruled line
+      const nLen = Math.round(0.0048 * sr);
+      for (let i = 0; i < nLen && i < len; i++) {
+        const e = Math.exp(-(i / sr) / 0.0015);
+        body[i] += (rng() * 2 - 1) * 0.85 * e;
+        grit[i] += (rng() * 2 - 1) * 0.72 * e;
+      }
+
+      filterBiquad(body, sr, 'bandpass', 640, 0.88);
+      filterBiquad(body, sr, 'highpass', 235, S2);
+      filterBiquad(grit, sr, 'bandpass', 2480, 1.0);
+      filterBiquad(grit, sr, 'highpass', 1100, S2);
+      filterBiquad(grit, sr, 'lowpass', 4500, 0.72);
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) out[i] = body[i] * 0.48 + grit[i] * 0.94;
+      filterBiquad(out, sr, 'lowpass', 4450, 0.72);
+      filterBiquad(out, sr, 'highpass', 225, S2);
+      fadeEnd(out, sr, 7);
+      return normalizePeak(out, 0.92);
+    },
+  };
+}
+
+type ClothKind = 'microfibre' | 'chamois' | 'linen' | 'wool' | 'tissue';
+
+/** Material-matched cloth/tissue surface brush under each personal desk object (clothArt.ts). */
+function clothBrushSpec(kind: ClothKind, durationS = 0.072): LayerBufferSpec {
+  const cfg: Record<
+    ClothKind,
+    { bpHz: number; q: number; hpHz: number; lpHz: number; rate: number; gMs: number; smoothMix: number }
+  > = {
+    microfibre: { bpHz: 1450, q: 0.85, hpHz: 420, lpHz: 2600, rate: 115, gMs: 1.6, smoothMix: 0.45 },
+    chamois: { bpHz: 780, q: 0.82, hpHz: 220, lpHz: 1700, rate: 85, gMs: 2.4, smoothMix: 0.55 },
+    linen: { bpHz: 1120, q: 0.85, hpHz: 280, lpHz: 2250, rate: 105, gMs: 2.0, smoothMix: 0.4 },
+    wool: { bpHz: 440, q: 0.78, hpHz: 130, lpHz: 1050, rate: 68, gMs: 3.0, smoothMix: 0.65 },
+    tissue: { bpHz: 3650, q: 0.85, hpHz: 1250, lpHz: 6800, rate: 175, gMs: 1.1, smoothMix: 0.08 },
+  };
+  const c = cfg[kind];
+  return {
+    key: `sec:cloth:${kind}:${Math.round(durationS * 1000)}`,
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const len = Math.max(64, Math.round(durationS * sr));
+      const grains = new Float32Array(len);
+      const bed = new Float32Array(len);
+
+      let t = 0.001;
+      while (t < durationS - 0.004) {
+        const u = t / durationS;
+        const env = Math.pow(1 - u, kind === 'tissue' ? 0.9 : 1.25) * Math.min(1, u / 0.08);
+        t += Math.max(0.0012, -Math.log(Math.max(1e-4, 1 - rng())) / (c.rate * (0.45 + 0.8 * env)));
+        if (t >= durationS - 0.004) break;
+        const gMs = c.gMs * (0.65 + rng() * 0.85);
+        const gLen = Math.max(6, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.2 + 0.8 * Math.pow(rng(), kind === 'tissue' ? 2.1 : 1.6)) * env;
+        const tau = (gMs / 1000) * (kind === 'tissue' ? 0.34 : 0.44);
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          grains[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+
+      for (let i = 0; i < len; i++) {
+        const u = i / len;
+        const env = Math.min(1, u / 0.1) * Math.pow(1 - u, 1.35);
+        bed[i] = (rng() * 2 - 1) * env * c.smoothMix;
+      }
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) out[i] = grains[i] + bed[i] * 0.35;
+      filterBiquad(out, sr, 'bandpass', c.bpHz, c.q);
+      filterBiquad(out, sr, 'highpass', c.hpHz, S2);
+      filterBiquad(out, sr, 'lowpass', c.lpHz, 0.72);
+      fadeEnd(out, sr, 6);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
 // =========================================================================
 // A. Company Archive Door, Loose Sign & Hidden Key (Archive.tsx)
 // =========================================================================
@@ -647,75 +879,134 @@ export function playNoteFlip(runner: CueRunner): void {
 // D. Five Personal Desk Objects (DeskObject.tsx & InterviewRoom.tsx)
 // =========================================================================
 
-/** Picking up one of the five personal desk objects, matched to its real physical material. */
+/** Picking up one of the five personal desk objects off its cloth on the desk (clothArt.ts). */
 export function playDeskObjectPickup(runner: CueRunner, art: DeskObjectArt): void {
   runner.playCue(`desk-object-pickup-${art}`, { tier: 3, space: 'room' }, (r) => {
     if (art === 'box') {
-      // Wooden polariscope box lifted off oak desk
-      r.l(wc(0.52, 1550), 1.18, 0, 0.4, 0.95);
-      r.l(wb(230, 0.072, 0.52), 1.1, 0.002, 0.35, 0.95);
-      r.l(fc(0.4), 0.68, 0.014, 0.45, 1);
+      // Wooden polariscope box lifted off folded microfibre glasses cloth
+      r.l(clothBrushSpec('microfibre', 0.062), 0.42, 0, 0.4, 1);
+      r.l(wc(0.4, 1340), 0.84, 0.004, 0.4, 0.95);
+      r.l(wb(225, 0.068, 0.46), 0.88, 0.005, 0.35, 0.95);
     } else if (art === 'barometer') {
-      // Brass pocket barometer in stitched leather case lifted up
-      r.l(fc(0.58), 1.12, 0, 0.4, 1);
-      r.l(fb(0.055, 0.54), 0.82, 0.002, 0.4, 1);
-      r.l(mc(0.48, 3450), 0.86, 0.016, 0.4, 1, 1.04);
-      r.l(mb(1220, 0.11, 0.38), 0.48, 0.017, 0.35, 1);
+      // Brass pocket barometer in leather case lifted off supple chamois leather
+      r.l(clothBrushSpec('chamois', 0.068), 0.48, 0, 0.4, 1);
+      r.l(fc(0.48), 0.78, 0.002, 0.4, 1);
+      r.l(fb(0.052, 0.46), 0.68, 0.003, 0.4, 1);
+      r.l(mc(0.44, 3450), 0.78, 0.018, 0.4, 1, 1.04);
+      r.l(mb(1220, 0.11, 0.36), 0.42, 0.019, 0.35, 1);
     } else if (art === 'jar') {
-      // Glass jar of marmalade with cloth lid unsticking from wood desk
-      r.l(vesselGlassSpec('jar-lift', 1650, 0.055), 0.88, 0, 0.35, 0.9);
-      r.l(wc(0.46, 1380), 0.8, 0.004, 0.4, 0.95);
-      r.l(pb('thin', 0.058, 'fast-start', 2250, 82), 0.62, 0.012, 0.45, 1);
+      // Heavy glass marmalade jar lifted off folded linen tea towel (softened cloth lift, no oak stick)
+      r.l(clothBrushSpec('linen', 0.072), 0.48, 0, 0.4, 1);
+      r.l(vesselGlassSpec('jar-lift', 1650, 0.052), 0.76, 0.004, 0.35, 0.9);
+      r.l(pb('thin', 0.054, 'fast-start', 2250, 82), 0.52, 0.014, 0.45, 1);
     } else if (art === 'card') {
-      // Folded dinner-menu card with pinned brass tag #117 lifted up
-      r.l(pc('card', 0.68), 1.38, 0, 0.45, 1);
-      r.l(pb('card', 0.088, 'fast-start'), 1.18, 0.003, 0.45, 1);
-      r.l(mc(0.42, 3900), 0.62, 0.022, 0.4, 1);
+      // Folded dinner-menu card + brass tag #117 lifted off two sheets of crisp laundry tissue paper
+      r.l(clothBrushSpec('tissue', 0.082), 0.96, 0, 0.45, 1);
+      r.l(pc('card', 0.64), 1.18, 0.004, 0.45, 1);
+      r.l(pb('card', 0.08, 'fast-start'), 0.94, 0.006, 0.45, 1);
+      r.l(mc(0.42, 3900), 0.6, 0.024, 0.4, 1);
     } else {
-      // Ship in a bottle resting on its carved wooden cradle
-      r.l(wc(0.52, 1650), 0.92, 0, 0.4, 0.95);
-      r.l(vesselGlassSpec('ship-lift', 1420, 0.062), 0.76, 0.006, 0.35, 0.9);
-      r.l(wb(270, 0.068, 0.48), 0.64, 0.002, 0.35, 0.95);
+      // Ship in a bottle cradle lifted off thick folded wool blanket
+      r.l(clothBrushSpec('wool', 0.078), 0.54, 0, 0.4, 1);
+      r.l(fc(0.42), 0.66, 0.002, 0.4, 0.95);
+      r.l(vesselGlassSpec('ship-lift', 1420, 0.06), 0.68, 0.008, 0.35, 0.9);
+      r.l(wb(265, 0.058, 0.38), 0.48, 0.005, 0.35, 0.95);
     }
   });
 }
 
-/** Setting down one of the five desk objects onto oak (closing ObjectStudy or placing on interview table). */
-export function playDeskObjectPutDown(runner: CueRunner, art: DeskObjectArt): void {
-  runner.playCue(`desk-object-putdown-${art}`, { tier: 3, space: 'room' }, (r) => {
+/**
+ * Setting down one of the five desk objects:
+ * - 'cloth' (default, DeskObject.tsx): cushioned by each owner's cloth (glasses cloth, chamois, tea towel, blanket, tissue)
+ * - 'table' (InterviewRoom.tsx): crisp bare wooden interview table
+ */
+export function playDeskObjectPutDown(
+  runner: CueRunner,
+  art: DeskObjectArt,
+  surface: DeskObjectSurface = 'cloth'
+): void {
+  const cueId = surface === 'table' ? `desk-object-table-${art}` : `desk-object-putdown-${art}`;
+  runner.playCue(cueId, { tier: 3, space: 'room' }, (r) => {
+    if (surface === 'table') {
+      if (art === 'box') {
+        r.landing([0, 0.01], [0.76, 0.66], (at, f, i) => {
+          r.l(wc(f, i === 0 ? 1520 : 1120), i === 0 ? 0.94 : 0.72, at, 0.35, 0.9);
+        });
+        r.l(wb(215, 0.085, 0.74), 0.92, 0.002, 0.35, 0.9);
+        r.l(wt(0.075, 390), 0.4, 0.012, 0.35, 0.9);
+      } else if (art === 'barometer') {
+        r.landing([0, 0.009], [0.74, 0.62], (at, f) => r.l(fc(f), 0.98, at, 0.4, 0.95));
+        r.l(fb(0.062, 0.72), 1.0, 0.002, 0.35, 0.9);
+        r.l(mc(0.5, 3200), 0.58, 0.012, 0.35, 0.95);
+        r.l(mb(1150, 0.11, 0.4), 0.36, 0.013, 0.35, 0.95);
+      } else if (art === 'jar') {
+        r.landing([0, 0.009], [0.78, 0.64], (at, f, i) => {
+          r.l(wc(f, i === 0 ? 1480 : 1080), i === 0 ? 0.88 : 0.68, at, 0.35, 0.9);
+        });
+        r.l(vesselGlassSpec('jar-set', 1720, 0.064), 0.82, 0.001, 0.3, 0.9);
+        r.l(wb(205, 0.082, 0.7), 0.84, 0.002, 0.3, 0.9);
+      } else if (art === 'card') {
+        r.landing([0, 0.011], [0.7, 0.56], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.24 : 0.9, at, 0.4, 0.95));
+        r.l(pb('card', 0.062, 'fast-start'), 0.96, 0.002, 0.4, 0.95, 1, undefined, undefined, [
+          'lowpass',
+          3000,
+          1450,
+          0.7,
+        ]);
+        r.l(mc(0.46, 3750), 0.74, 0.018, 0.4, 1);
+        r.l(mb(1650, 0.085, 0.36), 0.42, 0.019, 0.35, 1);
+      } else {
+        r.landing([0, 0.011], [0.74, 0.62], (at, f, i) => {
+          r.l(wc(f, i === 0 ? 1580 : 1140), i === 0 ? 0.9 : 0.68, at, 0.35, 0.9);
+        });
+        r.l(wb(235, 0.082, 0.66), 0.82, 0.002, 0.35, 0.9);
+        r.l(vesselGlassSpec('ship-set', 1480, 0.072), 0.72, 0.004, 0.3, 0.9);
+      }
+      return;
+    }
+
+    // Surface === 'cloth': each object lands softly back onto its own desk cloth (quieter & warmer than bare oak)
     if (art === 'box') {
-      // Solid wooden box base landing flat on oak
-      r.landing([0, 0.01], [0.76, 0.66], (at, f, i) => {
-        r.l(wc(f, i === 0 ? 1520 : 1120), i === 0 ? 0.94 : 0.72, at, 0.35, 0.9);
-      });
-      r.l(wb(215, 0.085, 0.74), 0.92, 0.002, 0.35, 0.9);
-      r.l(wt(0.075, 390), 0.4, 0.012, 0.35, 0.9);
+      // Wooden polariscope box cushioned by thin microfibre glasses cloth over oak
+      r.l(clothBrushSpec('microfibre', 0.058), 0.42, 0, 0.4, 0.95);
+      r.landing([0.002, 0.012], [0.62, 0.5], (at, f) => r.l(fc(f), 0.72, at, 0.35, 0.9));
+      r.l(wb(205, 0.078, 0.64), 0.74, 0.003, 0.35, 0.9, 1, undefined, undefined, ['lowpass', 1250, 820, 0.72]);
+      r.l(wt(0.062, 340), 0.3, 0.014, 0.35, 0.9);
     } else if (art === 'barometer') {
-      // Leather-wrapped brass barometer landing dryly on oak + tiny internal brass chink
-      r.landing([0, 0.009], [0.74, 0.62], (at, f) => r.l(fc(f), 0.98, at, 0.4, 0.95));
-      r.l(fb(0.062, 0.72), 1.0, 0.002, 0.35, 0.9);
-      r.l(mc(0.5, 3200), 0.58, 0.012, 0.35, 0.95);
-      r.l(mb(1150, 0.11, 0.4), 0.36, 0.013, 0.35, 0.95);
+      // Leather-cased barometer landing softly into supple chamois leather + faint internal brass chink
+      r.l(clothBrushSpec('chamois', 0.064), 0.48, 0, 0.4, 0.95);
+      r.landing([0.002, 0.011], [0.62, 0.5], (at, f) => r.l(fc(f), 0.76, at, 0.4, 0.95));
+      r.l(fb(0.062, 0.66), 0.82, 0.003, 0.35, 0.9);
+      r.l(mc(0.44, 3150), 0.46, 0.014, 0.35, 0.95);
+      r.l(mb(1150, 0.1, 0.34), 0.3, 0.015, 0.35, 0.95);
     } else if (art === 'jar') {
-      // Heavy glass marmalade jar landing flat on oak desk (damped thick glass-on-oak, never bright or hollow)
-      r.landing([0, 0.009], [0.78, 0.64], (at, f, i) => {
-        r.l(wc(f, i === 0 ? 1480 : 1080), i === 0 ? 0.88 : 0.68, at, 0.35, 0.9);
-      });
-      r.l(vesselGlassSpec('jar-set', 1720, 0.064), 0.82, 0.001, 0.3, 0.9);
-      r.l(wb(205, 0.082, 0.7), 0.84, 0.002, 0.3, 0.9);
+      // Heavy glass marmalade jar settling into folded linen tea towel (oak weight muted through woven cloth)
+      r.l(clothBrushSpec('linen', 0.07), 0.5, 0, 0.35, 0.95);
+      r.landing([0.002, 0.011], [0.64, 0.52], (at, f) => r.l(fc(f), 0.74, at, 0.35, 0.9));
+      r.l(vesselGlassSpec('jar-cloth', 1680, 0.046), 0.46, 0.002, 0.35, 0.9, 1, undefined, undefined, [
+        'lowpass',
+        2400,
+        1800,
+        0.72,
+      ]);
+      r.l(wb(195, 0.074, 0.64), 0.74, 0.003, 0.35, 0.9, 1, undefined, undefined, ['lowpass', 1100, 740, 0.72]);
     } else if (art === 'card') {
-      // Folded dinner menu laid flat + tiny brass laundry tag #117 settling against wood
-      r.landing([0, 0.011], [0.7, 0.56], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.24 : 0.9, at, 0.4, 0.95));
-      r.l(pb('card', 0.062, 'fast-start'), 0.96, 0.002, 0.4, 0.95, 1, undefined, undefined, ['lowpass', 3000, 1450, 0.7]);
-      r.l(mc(0.46, 3750), 0.74, 0.018, 0.4, 1);
-      r.l(mb(1650, 0.085, 0.36), 0.42, 0.019, 0.35, 1);
+      // Folded dinner menu + brass tag #117 settling onto two sheets of crisp laundry tissue paper
+      r.l(clothBrushSpec('tissue', 0.086), 1.04, 0, 0.4, 0.95);
+      r.landing([0.003, 0.015], [0.64, 0.52], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.0 : 0.76, at, 0.4, 0.95));
+      r.l(mc(0.42, 3750), 0.6, 0.02, 0.4, 1);
+      r.l(mb(1650, 0.08, 0.32), 0.34, 0.021, 0.35, 1);
     } else {
-      // Ship in a bottle cradle landing solidly on oak + subdued thick-glass bottle tap
-      r.landing([0, 0.011], [0.74, 0.62], (at, f, i) => {
-        r.l(wc(f, i === 0 ? 1580 : 1140), i === 0 ? 0.9 : 0.68, at, 0.35, 0.9);
-      });
-      r.l(wb(235, 0.082, 0.66), 0.82, 0.002, 0.35, 0.9);
-      r.l(vesselGlassSpec('ship-set', 1480, 0.072), 0.72, 0.004, 0.3, 0.9);
+      // Ship in a bottle cradle landing dead & muffled on a folded wool blanket + soft internal glass shift
+      r.l(clothBrushSpec('wool', 0.078), 0.54, 0, 0.35, 0.95);
+      r.landing([0.003, 0.014], [0.64, 0.52], (at, f) => r.l(fc(f), 0.76, at, 0.35, 0.9));
+      r.l(fb(0.072, 0.66), 0.84, 0.004, 0.35, 0.9);
+      r.l(vesselGlassSpec('ship-cloth', 1420, 0.052), 0.44, 0.008, 0.35, 0.9, 1, undefined, undefined, [
+        'lowpass',
+        2050,
+        1550,
+        0.72,
+      ]);
     }
   });
 }
@@ -894,5 +1185,129 @@ export function playReviewFiled(runner: CueRunner): void {
       r.l(rc(f, i === 1), i === 0 ? 0.92 : 0.82, at, 0.3, 0.85);
     });
     r.l(proofBody('review-stamp', 148, 68, 17, 0.115, 0.94, 265, 0.52, 0.42, 1120), 0.94, 0.134, 0.3, 0.85);
+  });
+}
+
+// =========================================================================
+// I. Player's Own Stamp, Bound Office Books, Thursday Door & Tea Reply
+// =========================================================================
+
+/** Fresh 140 g wooden oval rubber stamp pressed firmly once into Noor's thick specimen book. */
+export function playOwnStampStrike(runner: CueRunner): void {
+  runner.playCue('own-stamp-strike', { tier: 2, space: 'room' }, (r) => {
+    // 0 ms leading rubber rim -> 9 ms full oval die sealing onto heavy cream paper block
+    r.landing([0, 0.009], [0.84, 0.76], (at, f, i) => {
+      r.l(rc(f, i === 1), i === 0 ? 0.94 : 0.88, at, 0.25, 0.85);
+      if (i === 0) r.l(wc(0.72, 1620), 0.84, at + 0.001, 0.25, 0.85);
+    });
+    // Solid mono proof low-end thump + balanced wood/paper-block partials for phone-speaker weight
+    r.l(proofBody('own-stamp-v2', 155, 76, 17, 0.12, 0.82, 265, 0.58, 0.45, 1340), 0.84, 0.002, 0.25, 0.85);
+    // Damped book-block felt settle + subtle fresh-rubber lift off the page
+    r.l(fb(0.078, 0.52), 0.42, 0.016, 0.3, 0.9);
+    r.l(rc(0.36, true), 0.32, 0.058, 0.35, 0.95, 1.12);
+  });
+}
+
+/** Unwrapping the player's new stamp from the folded office form Noor left on the desk. */
+export function playStampUnwrap(runner: CueRunner): void {
+  runner.playCue('stamp-unwrap', { tier: 3, space: 'room' }, (r) => {
+    // Two folded paper flaps unfolding back
+    r.l(pc('sheet', 0.64), 1.12, 0, 0.4, 0.95);
+    r.l(pb('sheet', 0.078, 'fast-start', 2350, 88), 1.02, 0.003, 0.4, 0.95);
+    r.l(pc('sheet', 0.52), 0.92, 0.058, 0.4, 0.95, 0.94);
+    r.l(pb('sheet', 0.068, 'swell', 2100, 82), 0.86, 0.062, 0.4, 0.95);
+    // Small wooden rubber stamp settling gently onto the unfolded form
+    r.l(wc(0.54, 1450), 0.88, 0.108, 0.35, 0.9);
+    r.l(wb(290, 0.058, 0.54), 0.82, 0.11, 0.35, 0.9);
+  });
+}
+
+/** Unsealing Noor's thick manila envelope and sliding two heavy reports out side by side. */
+export function playThickEnvelopeOpen(runner: CueRunner, reducedMotion = false): void {
+  runner.playCue('thick-envelope-open', { tier: 2, space: 'room' }, (r) => {
+    if (reducedMotion) {
+      r.l(pc('card', 0.72), 0.92, 0, 0.35, 0.9);
+      r.l(pb('stack', 0.11, 'fast-start', 1750, 74), 0.88, 0.004, 0.35, 0.9);
+      r.l(wb(195, 0.06, 0.56), 0.58, 0.02, 0.35, 0.9);
+      return;
+    }
+    // 0 ms: heavy kraft/manila envelope flap peeling open
+    r.l(pc('card', 0.74), 0.86, 0, 0.35, 0.9, 0.92);
+    r.l(pb('card', 0.11, 'fast-start', 1950, 84), 0.92, 0.005, 0.35, 0.9);
+    // 125 ms & 195 ms: two heavy reports sliding out onto oak (left then right, matching .two-reports)
+    for (const [at, pan, rate] of [
+      [0.125, -0.22, 1.02],
+      [0.195, 0.22, 0.95],
+    ] as const) {
+      r.l(pb('stack', 0.092, 'fast-start', 1720, 72), 0.76, at, 0.35, 0.9, rate, pan);
+      r.l(pc('card', 0.68), 0.82, at + 0.048, 0.35, 0.9, rate * 0.94, pan);
+      r.l(wb(200, 0.055, 0.52), 0.52, at + 0.05, 0.35, 0.9, rate, pan);
+    }
+  });
+}
+
+/** Opening a stitched cloth-bound office ledger (Visitors' book, Your stamp book) flat onto oak. */
+export function playBookOpen(runner: CueRunner): void {
+  runner.playCue('book-open', { tier: 3, space: 'room' }, (r) => {
+    // 0 ms: stiff cloth board lifting off the block
+    r.l(pc('card', 0.66), 1.04, 0, 0.4, 0.95, 0.92);
+    r.l(cardFlexSpec(), 0.78, 0.006, 0.35, 0.9, 0.92);
+    // 45 ms: dry stitched-spine grain flex + heavy ruled pages fanning flat
+    r.l(bookSpineCreakSpec(), 0.74, 0.045, 0.4, 0.95);
+    r.l(pb('stack', 0.11, 'swell', 1750, 78), 0.92, 0.055, 0.4, 0.95);
+    // 152 ms: front board settling flat onto oak desk
+    r.landing([0.152, 0.164], [0.68, 0.56], (at, f, i) => {
+      r.l(i === 0 ? pc('card', f) : fc(f), i === 0 ? 0.94 : 0.76, at, 0.35, 0.9, 0.9);
+    });
+    r.l(wb(195, 0.065, 0.58), 0.72, 0.154, 0.35, 0.9);
+  });
+}
+
+/** Dropping a bound office ledger cover cleanly shut (shorter and darker than opening). */
+export function playBookClose(runner: CueRunner): void {
+  runner.playCue('book-close', { tier: 3, space: 'room' }, (r) => {
+    // 0 ms: brief downward page air puff
+    r.l(pb('card', 0.048, 'fast-end', 1550, 72), 0.76, 0, 0.4, 0.95, 0.9, undefined, undefined, [
+      'lowpass',
+      2200,
+      1350,
+      0.72,
+    ]);
+    // 26 ms: stiff cloth board catching and landing flat on the paper block
+    r.landing([0.026, 0.036], [0.76, 0.64], (at, f, i) => {
+      r.l(i === 0 ? fc(f) : pc('card', f), i === 0 ? 0.98 : 0.74, at, 0.35, 0.9, 0.86);
+    });
+    r.l(wb(165, 0.075, 0.72), 0.94, 0.028, 0.35, 0.9, 0.92, undefined, undefined, ['lowpass', 1600, 950, 0.72]);
+    r.l(fb(0.068, 0.62), 0.68, 0.03, 0.35, 0.9);
+  });
+}
+
+/** Single decisive left-to-right fountain-pen strikethrough across a caller's row in the Visitors' book. */
+export function playBookStrikeThrough(runner: CueRunner): void {
+  runner.playCue('book-strikethrough', { tier: 3, space: 'room' }, (r) => {
+    const p = r.pan(-0.25, 0.25, 0.22, 0);
+    r.l(penStrikeThroughSpec(), 1.04, 0, 0.32, 0.85, 1, undefined, p);
+    // Tiny dry nib lift off the right margin
+    r.l(pc('sheet', 0.38), 0.48, 0.214, 0.4, 0.95, 1.08, 0.25);
+  });
+}
+
+/** Three natural knuckle knocks on the hollow panelled oak office door, from across the room. */
+export function playDoorKnock(runner: CueRunner): void {
+  runner.playCue('door-knock', { tier: 2, space: 'room' }, (r) => {
+    const doorPan = -0.38;
+    const forces = [0.66, 0.54, 0.8];
+    const rates = [0.99, 1.03, 0.96];
+    r.landing([0, 0.185, 0.365], forces, (at, f, i) => {
+      r.l(doorKnockPanelSpec(), 0.92 * (0.76 + 0.34 * f), at, 0.32, 0.85, rates[i], doorPan);
+    });
+  });
+}
+
+/** Quiet stoneware teacup settled onto its saucer when answering a colleague at the end of a tea break. */
+export function playTeaBreakReply(runner: CueRunner): void {
+  runner.playCue('tea-break-reply', { tier: 3, space: 'room' }, (r) => {
+    r.l(ceramicBodySpec('saucer-reply-v1', 1180, 0.072, 0.08), 0.68, 0, 0.35, 0.9);
+    r.l(fc(0.32), 0.48, 0.008, 0.4, 0.95);
   });
 }

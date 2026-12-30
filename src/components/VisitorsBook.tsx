@@ -16,8 +16,8 @@ export const VisitorsBook: React.FC<{
   onClose: () => void;
 }> = ({ caller, days, onAnswer, onClose }) => {
   const ref = useCardDialog({
-    open: () => soundEngine.playSheetOpen('stack'),
-    close: () => soundEngine.playSheetClose(),
+    open: () => soundEngine.playBookOpen(),
+    close: () => soundEngine.playBookClose(),
   });
   const [answer, setAnswer] = useState<CallerAnswer>();
   const done = useRef<HTMLButtonElement>(null);
@@ -30,7 +30,8 @@ export const VisitorsBook: React.FC<{
     if (answer) done.current?.focus();
   }, [answer]);
   const reply = (choice: CallerAnswer) => {
-    soundEngine.playPenSignature('short');
+    if (choice === 'away') soundEngine.playBookStrikeThrough();
+    else soundEngine.playPenSignature('short');
     setAnswer(choice);
     onAnswer(choice);
   };

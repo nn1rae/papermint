@@ -758,6 +758,7 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       for (const art of ['box', 'barometer', 'jar', 'card', 'ship'] as const) {
         soundEngine.playDeskObjectPickup(art);
         soundEngine.playDeskObjectPutDown(art);
+        soundEngine.playDeskObjectPutDown(art, 'table');
       }
       soundEngine.playGlassEyePlace(true);
       soundEngine.playGlassEyePlace(false);
@@ -769,11 +770,19 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       soundEngine.playMugSetOnFile();
       soundEngine.playMugReturn();
       soundEngine.playTeaBreakSip();
+      soundEngine.playTeaBreakReply();
       soundEngine.playBackRoomReply();
       soundEngine.playFolderHandover();
       soundEngine.playCubbyPlace();
       soundEngine.playCubbyTidy();
       soundEngine.playReviewFiled();
+      soundEngine.playOwnStampStrike();
+      soundEngine.playStampUnwrap();
+      soundEngine.playThickEnvelopeOpen(false);
+      soundEngine.playBookOpen();
+      soundEngine.playBookClose();
+      soundEngine.playBookStrikeThrough();
+      soundEngine.playDoorKnock();
 
       const byId = new Map(spy.mock.calls.map(([id, opts]) => [id, opts]));
       expect(byId.get('archive-door-open')).toMatchObject({ tier: 1, space: 'room', duck: true });
@@ -792,6 +801,7 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       expect(byId.get('desk-object-pickup-box')?.tier).toBe(3);
       expect(byId.get('desk-object-putdown-jar')?.tier).toBe(3);
       expect(byId.get('desk-object-putdown-ship')?.tier).toBe(3);
+      expect(byId.get('desk-object-table-jar')?.tier).toBe(3);
       expect(byId.get('desk-eye-in')?.tier).toBe(3);
       expect(byId.get('desk-lamp-on')?.tier).toBe(3);
       expect(byId.get('desk-waltz-downbeat')?.tier).toBe(3);
@@ -799,9 +809,17 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       expect(byId.get('mug-set-file')?.tier).toBe(3);
       expect(byId.get('mug-return')?.tier).toBe(3);
       expect(byId.get('tea-break-cup')?.tier).toBe(3);
+      expect(byId.get('tea-break-reply')?.tier).toBe(3);
       expect(byId.get('friday-backroom-reply')?.tier).toBe(3);
       expect(byId.get('curio-cubby-place')?.tier).toBe(3);
       expect(byId.get('curio-cubby-tidy')?.tier).toBe(3);
+      expect(byId.get('own-stamp-strike')).toMatchObject({ tier: 2, space: 'room' });
+      expect(byId.get('thick-envelope-open')).toMatchObject({ tier: 2, space: 'room' });
+      expect(byId.get('door-knock')).toMatchObject({ tier: 2, space: 'room' });
+      expect(byId.get('stamp-unwrap')).toMatchObject({ tier: 3, space: 'room' });
+      expect(byId.get('book-open')).toMatchObject({ tier: 3, space: 'room' });
+      expect(byId.get('book-close')).toMatchObject({ tier: 3, space: 'room' });
+      expect(byId.get('book-strikethrough')).toMatchObject({ tier: 3, space: 'room' });
     } finally {
       spy.mockRestore();
     }

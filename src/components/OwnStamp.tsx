@@ -4,6 +4,7 @@ import { soundEngine } from '../engine/audio';
 import { stableHash } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { pressFor } from '../engine/inkPad';
+import { prefersReducedMotion } from '../engine/motion';
 import {
   filedReports, hasGap, LENT_AFTER, loadOwnStamp, readLetters, saveOwnStamp, stampedReports, swapsReports, TWICE, withDots,
   type OwnStamp,
@@ -92,11 +93,28 @@ const BookPage: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[] }> =
   );
 };
 
+const UNWRAP_SOUND = {
+  open: () => soundEngine.playStampUnwrap(),
+  close: () => soundEngine.playCardSlide(false),
+};
+const ENVELOPE_SOUND = {
+  open: () => soundEngine.playThickEnvelopeOpen(prefersReducedMotion()),
+  close: () => soundEngine.playSheetClose(),
+};
+const BOOK_SOUND = {
+  open: () => soundEngine.playBookOpen(),
+  close: () => soundEngine.playBookClose(),
+};
+
 /** `foot` says what still waits. The way out is the plain button for as long as something does. */
-const Card: React.FC<{ title: string; onClose: () => void; foot?: string; children: React.ReactNode }> = ({
-  title, onClose, foot, children,
-}) => {
-  const ref = useCardDialog();
+const Card: React.FC<{
+  title: string;
+  onClose: () => void;
+  foot?: string;
+  sound?: { open: () => void; close: () => void };
+  children: React.ReactNode;
+}> = ({ title, onClose, foot, sound, children }) => {
+  const ref = useCardDialog(sound);
   return (
     <dialog
       ref={ref}
@@ -128,7 +146,12 @@ const FirstStrike: React.FC<{ after: number; onClose: () => void }> = ({ after, 
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => next.current?.focus(), [struck, isKept]);
   return (
-    <Card title="A stamp of your own" onClose={onClose} foot={isKept ? undefined : struck ? 'It is not in the book yet.' : 'It keeps until you have a minute.'}>
+    <Card
+      title="A stamp of your own"
+      onClose={onClose}
+      sound={UNWRAP_SOUND}
+      foot={isKept ? undefined : struck ? 'It is not in the book yet.' : 'It keeps until you have a minute.'}
+    >
       <p className="tea-break__said">
         “This one is yours. It goes on what you have read, and on nothing else. There is room for two letters. Strike it
         once in the book, so that we know it when we see it.”
@@ -172,7 +195,7 @@ const FirstStrike: React.FC<{ after: number; onClose: () => void }> = ({ after, 
             e.preventDefault();
             const read = readLetters(typed);
             if ('refusal' in read) return setSays(read.refusal);
-            soundEngine.playIntakeStamp();
+            soundEngine.playOwnStampStrike();
             setStruck(read.letters);
             setSays('That will do. It does not have to be straight.');
           }}
@@ -209,7 +232,12 @@ const TwoReports: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[]; o
   }, [chosen]);
   const pages = swapsReports(stamp) ? [3, 2] : [2, 3];
   return (
-    <Card title="Two reports in one envelope" onClose={onClose} foot={chosen === undefined ? 'Noor will wait.' : undefined}>
+    <Card
+      title="Two reports in one envelope"
+      onClose={onClose}
+      sound={ENVELOPE_SOUND}
+      foot={chosen === undefined ? 'Noor will wait.' : undefined}
+    >
       <p className="tea-break__said">
         “These came back together. Both of them say that they are your number {TWICE}, and they are not the same length.
         The client would like to know which one is ours. So would I.”
@@ -253,7 +281,13 @@ const TwoReports: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[]; o
           </p>
         </div>
       )}
-      <details className="fold">
+      <details
+        className="fold"
+        onToggle={(e) => {
+          if (e.currentTarget.open) soundEngine.playBookOpen();
+          else soundEngine.playBookClose();
+        }}
+      >
         <summary>The stamp book</summary>
         <BookPage stamp={chosen === undefined ? stamp : { ...stamp, answered: true }} reports={reports} />
       </details>
@@ -315,7 +349,7 @@ export const StampButton: React.FC<{ cases: readonly CaseSummary[]; stamp: OwnSt
         Your stamp book
       </button>
       {isOpen && (
-        <Card title="Stamps" onClose={() => setOpen(false)}>
+        <Card title="Stamps" onClose={() => setOpen(false)} sound={BOOK_SOUND}>
           <p className="stamp-book__hand">Not to be lent. N.H.</p>
           <BookPage stamp={stamp} reports={reports} />
         </Card>

@@ -50,10 +50,14 @@ import {
   playArchiveStamp as playSecArchiveStamp,
   playBackRoomReply as playSecBackRoomReply,
   playBarometerTick as playSecBarometerTick,
+  playBookClose as playSecBookClose,
+  playBookOpen as playSecBookOpen,
+  playBookStrikeThrough as playSecBookStrikeThrough,
   playCubbyPlace as playSecCubbyPlace,
   playCubbyTidy as playSecCubbyTidy,
   playDeskObjectPickup as playSecDeskObjectPickup,
   playDeskObjectPutDown as playSecDeskObjectPutDown,
+  playDoorKnock as playSecDoorKnock,
   playFolderHandover as playSecFolderHandover,
   playGlassEyePlace as playSecGlassEyePlace,
   playLampSwitch as playSecLampSwitch,
@@ -62,20 +66,26 @@ import {
   playMugSetOnFile as playSecMugSetOnFile,
   playNoteFlip as playSecNoteFlip,
   playOutCardDrop as playSecOutCardDrop,
+  playOwnStampStrike as playSecOwnStampStrike,
   playPenSignature as playSecPenSignature,
   playReviewFiled as playSecReviewFiled,
   playSignRattle as playSecSignRattle,
   playSignSwingDown as playSecSignSwingDown,
+  playStampUnwrap as playSecStampUnwrap,
+  playTeaBreakReply as playSecTeaBreakReply,
   playTeaBreakSip as playSecTeaBreakSip,
+  playThickEnvelopeOpen as playSecThickEnvelopeOpen,
   playTinPull as playSecTinPull,
   playWaltzStep as playSecWaltzStep,
   type DeskObjectArt,
+  type DeskObjectSurface,
 } from './audio/sectionCues';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
 export {
   deriveCaseVoiceProfiles,
   deriveVoiceProfile,
   type DeskObjectArt,
+  type DeskObjectSurface,
   type VoiceAgeBand,
   type VoiceGender,
   type VoiceIdentityHints,
@@ -1868,14 +1878,9 @@ class ProceduralSoundEngine {
     });
   }
 
-  /** Three knocks on the office door, from the other side of the room. */
+  /** Three knocks on the hollow panelled oak office door, from the other side of the room. */
   public playDoorKnock(): void {
-    this.cue('door-knock', 3, (r) => {
-      r.landing([0, 0.19, 0.37], [0.62, 0.5, 0.7], (at, f) => {
-        r.l(wc(f, 1150), 1.05, at, 0.5, 1.05);
-        r.l(wb(210, 0.085, f), 1.25, at, 0.5, 1.05);
-      });
-    });
+    playSecDoorKnock(this);
   }
 
   public playVisitorSelect(): void {
@@ -2235,8 +2240,8 @@ class ProceduralSoundEngine {
   public playDeskObjectPickup(art: DeskObjectArt): void {
     playSecDeskObjectPickup(this, art);
   }
-  public playDeskObjectPutDown(art: DeskObjectArt): void {
-    playSecDeskObjectPutDown(this, art);
+  public playDeskObjectPutDown(art: DeskObjectArt, surface: DeskObjectSurface = 'cloth'): void {
+    playSecDeskObjectPutDown(this, art, surface);
   }
   public playGlassEyePlace(placing: boolean): void {
     playSecGlassEyePlace(this, placing);
@@ -2267,6 +2272,9 @@ class ProceduralSoundEngine {
   public playTeaBreakSip(): void {
     playSecTeaBreakSip(this);
   }
+  public playTeaBreakReply(): void {
+    playSecTeaBreakReply(this);
+  }
   public playBackRoomReply(): void {
     playSecBackRoomReply(this);
   }
@@ -2281,6 +2289,24 @@ class ProceduralSoundEngine {
   }
   public playReviewFiled(): void {
     playSecReviewFiled(this);
+  }
+  public playOwnStampStrike(): void {
+    playSecOwnStampStrike(this);
+  }
+  public playStampUnwrap(): void {
+    playSecStampUnwrap(this);
+  }
+  public playThickEnvelopeOpen(reducedMotion = false): void {
+    playSecThickEnvelopeOpen(this, reducedMotion);
+  }
+  public playBookOpen(): void {
+    playSecBookOpen(this);
+  }
+  public playBookClose(): void {
+    playSecBookClose(this);
+  }
+  public playBookStrikeThrough(): void {
+    playSecBookStrikeThrough(this);
   }
 }
 

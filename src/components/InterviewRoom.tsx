@@ -530,7 +530,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     aria-disabled={hasSeen}
                     onClick={(e) => {
                       if (hasSeen) return;
-                      soundEngine.playDeskObjectPutDown(object.art);
+                      soundEngine.playDeskObjectPutDown(object.art, 'table');
                       onShowObject(person.id);
                       showReply(e.detail > 0);
                     }}

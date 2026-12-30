@@ -685,14 +685,14 @@ const CUES: CueDef[] = [
     (e) => e.playEmailArrive(),
     0.3
   ),
-  simpleCue(
+  sectionCue(
     'door-knock',
     'playDoorKnock',
-    3,
-    'Somebody at the office door — three knocks on wood, from across the room',
-    0.6,
+    2,
+    'Thursday caller at the office door — three knocks on hollow panelled oak from across the room (panned left)',
+    0.75,
     (e) => e.playDoorKnock(),
-    0.3
+    0.58
   ),
   simpleCue(
     'compare-open',
@@ -915,6 +915,24 @@ const CUES: CueDef[] = [
     0.4
   ),
   sectionCue(
+    'own-stamp-strike',
+    'playOwnStampStrike',
+    2,
+    'Player’s own stamp — fresh 140 g wooden oval rubber stamp struck once into Noor’s thick specimen book',
+    0.55,
+    (e) => e.playOwnStampStrike(),
+    0.36
+  ),
+  sectionCue(
+    'thick-envelope-open',
+    'playThickEnvelopeOpen',
+    2,
+    'Two reports in one envelope — heavy manila flap peel + two thick reports sliding out left & right onto oak',
+    0.65,
+    (e) => e.playThickEnvelopeOpen(false),
+    0.44
+  ),
+  sectionCue(
     'archive-sign-rattle',
     'playSignRattle',
     3,
@@ -964,18 +982,27 @@ const CUES: CueDef[] = [
       `desk-object-pickup-${art}`,
       `playDeskObjectPickup('${art}')`,
       3,
-      `Desk object lifted (${art}) — material-matched pickup off oak desk`,
+      `Desk object lifted (${art}) — lifted off its cloth (glasses cloth / chamois / linen / tissue / wool)`,
       0.45,
       (e) => e.playDeskObjectPickup(art),
       0.3
     ),
     sectionCue(
       `desk-object-putdown-${art}`,
-      `playDeskObjectPutDown('${art}')`,
+      `playDeskObjectPutDown('${art}', 'cloth')`,
       3,
-      `Desk object set down (${art}) — material-matched set-down on oak desk / interview table`,
+      `Desk object set on cloth (${art}) — cushioned by owner’s cloth on desk`,
       0.5,
-      (e) => e.playDeskObjectPutDown(art),
+      (e) => e.playDeskObjectPutDown(art, 'cloth'),
+      0.34
+    ),
+    sectionCue(
+      `desk-object-table-${art}`,
+      `playDeskObjectPutDown('${art}', 'table')`,
+      3,
+      `Desk object set on interview table (${art}) — bare wooden table contact`,
+      0.5,
+      (e) => e.playDeskObjectPutDown(art, 'table'),
       0.34
     ),
   ]),
@@ -1068,6 +1095,51 @@ const CUES: CueDef[] = [
     0.55,
     (e) => e.playTeaBreakSip(),
     0.36
+  ),
+  sectionCue(
+    'tea-break-reply',
+    'playTeaBreakReply',
+    3,
+    'Tea break answer — gentle empty stoneware teacup settled onto saucer ("The tea is gone")',
+    0.45,
+    (e) => e.playTeaBreakReply(),
+    0.3
+  ),
+  sectionCue(
+    'stamp-unwrap',
+    'playStampUnwrap',
+    3,
+    'Noor’s small parcel — folded buff form opened back + small wooden stamp settling on desk',
+    0.5,
+    (e) => e.playStampUnwrap(),
+    0.34
+  ),
+  sectionCue(
+    'book-open',
+    'playBookOpen',
+    3,
+    'Bound office ledger opened (Visitors’ book / Stamp book) — cloth board lift, spine flex, ruled pages flat',
+    0.55,
+    (e) => e.playBookOpen(),
+    0.36
+  ),
+  sectionCue(
+    'book-close',
+    'playBookClose',
+    3,
+    'Bound office ledger closed — stiff cloth cover dropping cleanly shut onto page block',
+    0.45,
+    (e) => e.playBookClose(),
+    0.3
+  ),
+  sectionCue(
+    'book-strikethrough',
+    'playBookStrikeThrough',
+    3,
+    'Visitors’ book ("Send them away") — decisive L→R fountain-pen strikethrough across the caller’s row',
+    0.55,
+    (e) => e.playBookStrikeThrough(),
+    0.38
   ),
   sectionCue(
     'friday-backroom-reply',
@@ -1303,6 +1375,32 @@ const SCENES: SceneDef[] = [
       { atMs: 1150, label: 'Tea break', play: (e) => e.playTeaBreakSip() },
       { atMs: 1850, label: 'Handover', play: (e) => e.playFolderHandover() },
       { atMs: 2450, label: 'Monday sign', play: (e) => e.playPenSignature('long') },
+    ],
+  },
+  {
+    id: 'scene-own-stamp-and-book',
+    label: 'Own stamp, envelope & book',
+    durationSeconds: 4.1,
+    description: 'Unwrap stamp (0 ms) → strike own stamp (700 ms) → Noor signs book (1350 ms) → open thick envelope (2150 ms) → open stamp book (2950 ms) → close book (3600 ms)',
+    events: [
+      { atMs: 0, label: 'Unwrap', play: (e) => e.playStampUnwrap() },
+      { atMs: 700, label: 'Own strike', play: (e) => e.playOwnStampStrike() },
+      { atMs: 1350, label: 'Keep / sign', play: (e) => e.playPenSignature('short') },
+      { atMs: 2150, label: 'Thick env.', play: (e) => e.playThickEnvelopeOpen(false) },
+      { atMs: 2950, label: 'Book open', play: (e) => e.playBookOpen() },
+      { atMs: 3600, label: 'Book close', play: (e) => e.playBookClose() },
+    ],
+  },
+  {
+    id: 'scene-thursday-caller',
+    label: 'Thursday caller & visitors’ book',
+    durationSeconds: 3.3,
+    description: 'Door knock across room (0 ms) → open visitors’ book (1100 ms) → strike caller out L→R (1950 ms) → close book (2750 ms)',
+    events: [
+      { atMs: 0, label: 'Door knock', play: (e) => e.playDoorKnock() },
+      { atMs: 1100, label: 'Book open', play: (e) => e.playBookOpen() },
+      { atMs: 1950, label: 'Strike out', play: (e) => e.playBookStrikeThrough() },
+      { atMs: 2750, label: 'Book close', play: (e) => e.playBookClose() },
     ],
   },
 ];

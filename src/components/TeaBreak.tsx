@@ -72,7 +72,7 @@ export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onCl
                       type="button"
                       className="btn-slate"
                       onClick={() => {
-                        soundEngine.playControlTap();
+                        soundEngine.playTeaBreakReply();
                         const words = { [theirs.about]: key };
                         say(words);
                         setSaid({ ...said, ...words });
