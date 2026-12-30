@@ -299,7 +299,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
   const [mugInHand, setMugInHand] = useState(false);
   const putMugBack = useCallback(() => {
-    soundEngine.playTeaClink();
+    soundEngine.playMugReturn();
     setMugInHand(false);
   }, []);
   useEffect(() => {
@@ -312,12 +312,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [mugInHand, openDocumentId, putMugBack]);
   const takeMug = () => {
-    soundEngine.playTeaClink();
+    soundEngine.playMugLift();
     setState((prev) => ({ ...prev, ...liftMug(prev) }));
     setMugInHand(true);
   };
   const handleStandMug = (docId: string) => {
-    soundEngine.playTeaClink();
+    soundEngine.playMugSetOnFile();
     setState((prev) => ({ ...prev, ...standMug(prev, docId) }));
     setMugInHand(false);
   };
@@ -809,7 +809,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         <friday.CommitteeSits
           look={caseDef.people.at(-1)!.look}
           onDone={() => {
-            soundEngine.playSheetOpen();
+            soundEngine.playFolderHandover();
             setSitting(false);
             window.scrollTo({ top: 0 });
           }}

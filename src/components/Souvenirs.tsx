@@ -462,7 +462,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
   const toggleOnStage = (id: string) => {
     setActiveId(id);
     if (stageIds.includes(id)) {
-      soundEngine.playControlTap();
+      soundEngine.playCubbyPlace();
       setStageIds((ids) => ids.filter((other) => other !== id));
       setOpenIds((ids) => ids.filter((other) => other !== id));
       setLine(`${SOUVENIRS[id].name} — put back in its cubby.`);
@@ -595,7 +595,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
                       type="button"
                       className="btn-slate curio-stage__btn"
                       onClick={() => {
-                        soundEngine.playControlTap();
+                        soundEngine.playCubbyTidy();
                         setStageIds([]);
                         setOpenIds([]);
                         setActiveId(null);

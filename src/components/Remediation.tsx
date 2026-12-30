@@ -53,7 +53,7 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
     setPending(undefined);
     setProgress(saved);
     if (saved.filed) {
-      soundEngine.playSheetClose();
+      soundEngine.playReviewFiled();
     } else {
       soundEngine.playPencil(2);
       if (change.decision) file.current?.scrollIntoView({ block: 'nearest' });

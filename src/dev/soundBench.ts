@@ -20,6 +20,7 @@ interface CueDef {
   renderSeconds: number;
   repeatGapSeconds?: number;
   step4?: boolean;
+  newSection?: boolean;
   play: (engine: Engine) => void;
 }
 
@@ -82,7 +83,8 @@ function simpleCue(
   renderSeconds: number,
   play: (engine: Engine) => void,
   repeatGapSeconds?: number,
-  step4?: boolean
+  step4?: boolean,
+  newSection?: boolean
 ): CueDef {
   return {
     id,
@@ -92,8 +94,21 @@ function simpleCue(
     renderSeconds,
     repeatGapSeconds,
     step4,
+    newSection,
     play,
   };
+}
+
+function sectionCue(
+  id: string,
+  label: string,
+  tier: TierId,
+  description: string,
+  renderSeconds: number,
+  play: (engine: Engine) => void,
+  repeatGapSeconds?: number
+): CueDef {
+  return simpleCue(id, label, tier, description, renderSeconds, play, repeatGapSeconds, false, true);
 }
 
 const SOUVENIR_DESCRIPTIONS: Record<SouvenirSound, string> = {
@@ -161,6 +176,24 @@ const CUES: CueDef[] = [
     1.45,
     (e) => e.playFolderOpen(),
     1.25
+  ),
+  sectionCue(
+    'archive-door-open',
+    'playArchiveDoorOpen',
+    1,
+    'Archive strongroom opens — iron latch release, slow oiled-iron & oak door swing (1.2 s), muffled inner wall stop',
+    1.85,
+    (e) => e.playArchiveDoorOpen(false),
+    1.6
+  ),
+  sectionCue(
+    'archive-dive',
+    'playArchiveDive',
+    1,
+    'Archive box gap dive — out-card drops, hollow wooden shelf cavity rushes past both ears (640 ms), cavity settle',
+    1.05,
+    (e) => e.playArchiveDive(false),
+    0.95
   ),
 
   // Tier 2 — Decision
@@ -809,6 +842,260 @@ const CUES: CueDef[] = [
   ),
 
   // Tier 4 — Whisper & Room
+  sectionCue(
+    'archive-sign-swing',
+    'playSignSwingDown',
+    2,
+    'Archive loose brass sign swings down 77 deg on its screw — screw scrape, oak stop, faint exposed key chink',
+    0.75,
+    (e) => e.playSignSwingDown(),
+    0.5
+  ),
+  sectionCue(
+    'archive-key-turn',
+    'playArchiveKeyTurn',
+    2,
+    'Archive hidden key — lifted off nail (0 ms), inserted in keyhole (840 ms), tumblers turn (940 ms), deadbolt throws (1240 ms)',
+    1.75,
+    (e) => e.playArchiveKeyTurn(false),
+    1.5
+  ),
+  sectionCue(
+    'archive-tin-pull',
+    'playTinPull',
+    2,
+    'Archive deed box pulled off shelf — wire handle catch, hollow painted tin scraping over varnished wood shelf',
+    0.65,
+    (e) => e.playTinPull(),
+    0.45
+  ),
+  sectionCue(
+    'archive-out-card',
+    'playOutCardDrop',
+    2,
+    'Archive out-card drops into empty shelf slot — stiff buff card flex and oak slot settle',
+    0.55,
+    (e) => e.playOutCardDrop(),
+    0.36
+  ),
+  sectionCue(
+    'pen-signature-long',
+    'playPenSignature("long")',
+    2,
+    'Monday welcome letter signature — deliberate 460 ms desk-coupled fountain-pen signature & final dry lift',
+    0.75,
+    (e) => e.playPenSignature('long'),
+    0.58
+  ),
+  sectionCue(
+    'friday-folder-handover',
+    'playFolderHandover',
+    2,
+    'Friday back room — closed, stamped case folder slid deliberately across wooden table to Mrs Lumb',
+    0.65,
+    (e) => e.playFolderHandover(),
+    0.44
+  ),
+  sectionCue(
+    'review-filed',
+    'playReviewFiled',
+    2,
+    'Follow-up client review filed — crisp sheet fold + compact dry mono proof stamp ("Final once filed")',
+    0.6,
+    (e) => e.playReviewFiled(),
+    0.4
+  ),
+  sectionCue(
+    'archive-sign-rattle',
+    'playSignRattle',
+    3,
+    'Archive brass door plaque loose on one screw — tap and two uneven loose-screw rattles against oak',
+    0.75,
+    (e) => e.playSignRattle(),
+    0.55
+  ),
+  sectionCue(
+    'pen-signature-short',
+    'playPenSignature("short")',
+    3,
+    'Archive out-card signature — brisk 310 ms desk-coupled fountain-pen initials & underline flourish',
+    0.55,
+    (e) => e.playPenSignature('short'),
+    0.42
+  ),
+  sectionCue(
+    'archive-arrive',
+    'playArchiveArrive',
+    3,
+    'Archive case arrival — tin deed-box lid resting back and top case sheet emerging',
+    0.55,
+    (e) => e.playArchiveArrive(),
+    0.38
+  ),
+  sectionCue(
+    'archive-stamp',
+    'playArchiveStamp',
+    3,
+    'Noor’s archive index stamp — calm round wooden office stamp pressed onto access slip',
+    0.5,
+    (e) => e.playArchiveStamp(),
+    0.32
+  ),
+  sectionCue(
+    'archive-note-flip',
+    'playNoteFlip',
+    3,
+    'Deed-box margin note — folded cotton card flipped over to read a colleague’s reply',
+    0.45,
+    (e) => e.playNoteFlip(),
+    0.3
+  ),
+  ...(['box', 'barometer', 'jar', 'card', 'ship'] as const).flatMap((art) => [
+    sectionCue(
+      `desk-object-pickup-${art}`,
+      `playDeskObjectPickup('${art}')`,
+      3,
+      `Desk object lifted (${art}) — material-matched pickup off oak desk`,
+      0.45,
+      (e) => e.playDeskObjectPickup(art),
+      0.3
+    ),
+    sectionCue(
+      `desk-object-putdown-${art}`,
+      `playDeskObjectPutDown('${art}')`,
+      3,
+      `Desk object set down (${art}) — material-matched set-down on oak desk / interview table`,
+      0.5,
+      (e) => e.playDeskObjectPutDown(art),
+      0.34
+    ),
+  ]),
+  sectionCue(
+    'desk-eye-in',
+    'playGlassEyePlace(true)',
+    3,
+    'Wooden box — blown-glass eye carefully seated into wooden polariscope cradle',
+    0.45,
+    (e) => e.playGlassEyePlace(true),
+    0.3
+  ),
+  sectionCue(
+    'desk-eye-out',
+    'playGlassEyePlace(false)',
+    3,
+    'Wooden box — blown-glass eye lifted cleanly out of wooden cradle',
+    0.4,
+    (e) => e.playGlassEyePlace(false),
+    0.28
+  ),
+  sectionCue(
+    'desk-lamp-on',
+    'playLampSwitch(true)',
+    3,
+    'Wooden box — vintage bakelite/brass lamp toggle snapped on',
+    0.4,
+    (e) => e.playLampSwitch(true),
+    0.28
+  ),
+  sectionCue(
+    'desk-lamp-off',
+    'playLampSwitch(false)',
+    3,
+    'Wooden box — vintage bakelite/brass lamp toggle snapped off',
+    0.4,
+    (e) => e.playLampSwitch(false),
+    0.28
+  ),
+  sectionCue(
+    'desk-waltz-downbeat',
+    'playWaltzStep(1)',
+    3,
+    'Folded waltz card — grounded 3/4 downbeat step (1 & 4) with faint brass tag #117 touch',
+    0.4,
+    (e) => e.playWaltzStep(1),
+    0.28
+  ),
+  sectionCue(
+    'desk-waltz-step',
+    'playWaltzStep(2)',
+    3,
+    'Folded waltz card — lighter card tap (steps 2, 3, 5, 6) with faint brass tag #117 touch',
+    0.4,
+    (e) => e.playWaltzStep(2),
+    0.28
+  ),
+  sectionCue(
+    'mug-lift',
+    'playMugLift',
+    3,
+    'Canteen cup lifted — dry stoneware lift off oak or paper file (no sip)',
+    0.45,
+    (e) => e.playMugLift(),
+    0.3
+  ),
+  sectionCue(
+    'mug-set-file',
+    'playMugSetOnFile',
+    3,
+    'Canteen cup stood on a doubted file — heavy stoneware base on cotton paper over oak + wet-rim settle',
+    0.5,
+    (e) => e.playMugSetOnFile(),
+    0.34
+  ),
+  sectionCue(
+    'mug-return',
+    'playMugReturn',
+    3,
+    'Canteen cup returned to desk — dry stoneware base landing flat on bare oak',
+    0.48,
+    (e) => e.playMugReturn(),
+    0.32
+  ),
+  sectionCue(
+    'tea-break-cup',
+    'playTeaBreakSip',
+    3,
+    'Tea break with a colleague — quiet reflective stoneware cup-on-saucer & table settle',
+    0.55,
+    (e) => e.playTeaBreakSip(),
+    0.36
+  ),
+  sectionCue(
+    'friday-backroom-reply',
+    'playBackRoomReply',
+    3,
+    'Friday back room — Mrs Lumb checks her pencil note on the table',
+    0.45,
+    (e) => e.playBackRoomReply(),
+    0.3
+  ),
+  sectionCue(
+    'curio-cubby-place',
+    'playCubbyPlace',
+    3,
+    'Curio cabinet — returning a keepsake into its wooden pigeonhole cubby',
+    0.45,
+    (e) => e.playCubbyPlace(),
+    0.3
+  ),
+  sectionCue(
+    'curio-cubby-tidy',
+    'playCubbyTidy',
+    3,
+    'Curio cabinet tidy ledge — staggered wooden cubby returns across stereo',
+    0.5,
+    (e) => e.playCubbyTidy(),
+    0.36
+  ),
+  sectionCue(
+    'desk-barometer-tick',
+    'playBarometerTick',
+    4,
+    'Brass pocket barometer — delicate dry brass ratchet micro-tick (identical on every step, zero hint)',
+    0.35,
+    (e) => e.playBarometerTick(),
+    0.16
+  ),
   simpleCue(
     'hover-paper',
     'playHoverPaper',
@@ -951,6 +1238,62 @@ const SCENES: SceneDef[] = [
       { atMs: 1417, label: 'Wipe', play: (e) => e.playStartupWipe() },
       { atMs: 1733, label: 'Flight', play: (e) => e.playStartupFlight() },
       { atMs: 2217, label: 'Land', play: (e) => e.playStartupLand() },
+    ],
+  },
+  {
+    id: 'scene-archive-unlock',
+    label: 'Archive: sign, key & door',
+    durationSeconds: 5.5,
+    description: 'Loose sign rattle (0 ms) → sign swings down (950 ms) → key lifted, inserted & bolt thrown (1750 ms) → strongroom door opens (3550 ms)',
+    events: [
+      { atMs: 0, label: 'Sign rattle', play: (e) => e.playSignRattle() },
+      { atMs: 950, label: 'Sign swings', play: (e) => e.playSignSwingDown() },
+      { atMs: 1750, label: 'Key & bolt', play: (e) => e.playArchiveKeyTurn(false) },
+      { atMs: 3550, label: 'Door opens', play: (e) => e.playArchiveDoorOpen(false) },
+    ],
+  },
+  {
+    id: 'scene-archive-open',
+    label: 'Archive: tin box, card & dive',
+    durationSeconds: 2.6,
+    description: 'Tin pulled (0 ms) → out-card drops (615 ms) → pen signs (690 ms) → shelf-gap dive (1190 ms) → deed box arrives (1920 ms)',
+    events: [
+      { atMs: 0, label: 'Tin pulled', play: (e) => e.playTinPull() },
+      { atMs: 615, label: 'Out-card drops', play: (e) => e.playOutCardDrop() },
+      { atMs: 690, label: 'Sign card', play: (e) => e.playPenSignature('short') },
+      { atMs: 1190, label: 'Gap dive', play: (e) => e.playArchiveDive(false) },
+      { atMs: 1920, label: 'Box arrives', play: (e) => e.playArchiveArrive() },
+    ],
+  },
+  {
+    id: 'scene-desk-objects',
+    label: 'Desk objects: box, dial & waltz',
+    durationSeconds: 4.1,
+    description: 'Lift wooden box (0 ms) → glass eye in (550 ms) → lamp on (1050 ms) → put down (1550 ms) → barometer ticks ×3 → waltz 1-2-3',
+    events: [
+      { atMs: 0, label: 'Box lift', play: (e) => e.playDeskObjectPickup('box') },
+      { atMs: 550, label: 'Glass eye', play: (e) => e.playGlassEyePlace(true) },
+      { atMs: 1050, label: 'Lamp on', play: (e) => e.playLampSwitch(true) },
+      { atMs: 1550, label: 'Box down', play: (e) => e.playDeskObjectPutDown('box') },
+      { atMs: 2150, label: 'Dial 1', play: (e) => e.playBarometerTick() },
+      { atMs: 2290, label: 'Dial 2', play: (e) => e.playBarometerTick() },
+      { atMs: 2430, label: 'Dial 3', play: (e) => e.playBarometerTick() },
+      { atMs: 2900, label: 'Waltz 1', play: (e) => e.playWaltzStep(1) },
+      { atMs: 3250, label: 'Waltz 2', play: (e) => e.playWaltzStep(2) },
+      { atMs: 3600, label: 'Waltz 3', play: (e) => e.playWaltzStep(3) },
+    ],
+  },
+  {
+    id: 'scene-mug-and-friday',
+    label: 'Canteen cup, tea & Friday',
+    durationSeconds: 3.3,
+    description: 'Lift cup (0 ms) → stand cup on file (450 ms) → tea break cup (1150 ms) → hand folder to Mrs Lumb (1850 ms) → sign Monday letter (2450 ms)',
+    events: [
+      { atMs: 0, label: 'Cup lift', play: (e) => e.playMugLift() },
+      { atMs: 450, label: 'Cup on file', play: (e) => e.playMugSetOnFile() },
+      { atMs: 1150, label: 'Tea break', play: (e) => e.playTeaBreakSip() },
+      { atMs: 1850, label: 'Handover', play: (e) => e.playFolderHandover() },
+      { atMs: 2450, label: 'Monday sign', play: (e) => e.playPenSignature('long') },
     ],
   },
 ];
@@ -1788,7 +2131,7 @@ const rig = new BenchAudioRig();
 const results = new Map<string, RenderedResult>();
 const sceneResults = new Map<string, RenderedResult>();
 
-let filterStep4Only = false;
+let filterMode: 'all' | 'new' | 'step4' = 'all';
 let selectedCueId: string | null = CUES[0].id;
 let selectedSceneId: string | null = null;
 
@@ -1849,8 +2192,14 @@ function updateTopbarState(): void {
 
   const btnFilter = document.getElementById('btn-filter-step4');
   if (btnFilter) {
-    btnFilter.textContent = filterStep4Only ? 'Filter: Step 4 (8)' : 'Filter: All cues';
-    btnFilter.classList.toggle('active-gold', filterStep4Only);
+    const newCount = CUES.filter((c) => c.newSection).length;
+    btnFilter.textContent =
+      filterMode === 'new'
+        ? `Filter: New sections (${newCount})`
+        : filterMode === 'step4'
+          ? 'Filter: Step 4 (8)'
+          : 'Filter: All cues';
+    btnFilter.classList.toggle('active-gold', filterMode !== 'all');
   }
 }
 
@@ -2024,7 +2373,11 @@ function buildCueTables(): void {
   root.innerHTML = '';
 
   for (const tier of TIERS) {
-    const tierCues = CUES.filter((c) => c.tier === tier.id && (!filterStep4Only || c.step4));
+    const tierCues = CUES.filter(
+      (c) =>
+        c.tier === tier.id &&
+        (filterMode === 'all' || (filterMode === 'new' ? c.newSection : c.step4))
+    );
     if (tierCues.length === 0) continue;
     const section = document.createElement('section');
     section.className = 'tier-section';
@@ -2066,7 +2419,7 @@ function buildCueTables(): void {
           <button type="button" class="btn-play8" data-action="play8" title="Play 8 times">×8</button>
         </td>
         <td>
-          <div class="cue-name">${cue.label}${cue.step4 ? '<span class="step-badge">New</span>' : ''}</div>
+          <div class="cue-name">${cue.label}${cue.newSection ? '<span class="step-badge">New</span>' : cue.step4 ? '<span class="step-badge">Core</span>' : ''}</div>
           <div class="cue-desc">${cue.description}</div>
         </td>
         <td class="num metric-cell">…</td>
@@ -2199,7 +2552,7 @@ function wireControls(): void {
   });
 
   document.getElementById('btn-filter-step4')?.addEventListener('click', () => {
-    filterStep4Only = !filterStep4Only;
+    filterMode = filterMode === 'all' ? 'new' : filterMode === 'new' ? 'step4' : 'all';
     buildCueTables();
     for (const c of CUES) updateRowCells(c);
     updateTopbarState();
@@ -2457,6 +2810,7 @@ declare global {
         label: string;
         tier: TierId;
         step4?: boolean;
+        newSection?: boolean;
         metrics: CueMetrics;
       }>;
       getCueCount: () => number;
@@ -2758,11 +3112,12 @@ window.__soundBench = {
       label: string;
       tier: TierId;
       step4?: boolean;
+      newSection?: boolean;
       metrics: CueMetrics;
     }> = [];
     for (const c of CUES) {
       const r = results.get(c.id);
-      if (r) out.push({ id: c.id, label: c.label, tier: c.tier, step4: c.step4, metrics: r.metrics });
+      if (r) out.push({ id: c.id, label: c.label, tier: c.tier, step4: c.step4, newSection: c.newSection, metrics: r.metrics });
     }
     return out;
   },
@@ -2773,7 +3128,7 @@ window.__soundBench = {
     renderInspector();
   },
   renderWavBase64: (id: string) => {
-    const res = results.get(id);
+    const res = results.get(id) ?? sceneResults.get(id);
     if (!res?.buffer) return null;
     return encodeWavBase64(res.buffer);
   },

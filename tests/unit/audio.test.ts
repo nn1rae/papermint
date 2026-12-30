@@ -738,3 +738,91 @@ describe('Interview voice synthesis (Brushed Paper & Wood)', () => {
     }
   });
 });
+
+describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last Friday, Curio, Remediation)', () => {
+  it('routes every new section cue through playCue with the expected tier, room space, and Tier 1 ducking', () => {
+    const spy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    try {
+      soundEngine.playArchiveDoorOpen(false);
+      soundEngine.playArchiveDive(false);
+      soundEngine.playSignRattle();
+      soundEngine.playSignSwingDown();
+      soundEngine.playArchiveKeyTurn(false);
+      soundEngine.playTinPull();
+      soundEngine.playOutCardDrop();
+      soundEngine.playPenSignature('short');
+      soundEngine.playPenSignature('long');
+      soundEngine.playArchiveArrive();
+      soundEngine.playArchiveStamp();
+      soundEngine.playNoteFlip();
+      for (const art of ['box', 'barometer', 'jar', 'card', 'ship'] as const) {
+        soundEngine.playDeskObjectPickup(art);
+        soundEngine.playDeskObjectPutDown(art);
+      }
+      soundEngine.playGlassEyePlace(true);
+      soundEngine.playGlassEyePlace(false);
+      soundEngine.playLampSwitch(true);
+      soundEngine.playLampSwitch(false);
+      soundEngine.playWaltzStep(1);
+      soundEngine.playWaltzStep(2);
+      soundEngine.playMugLift();
+      soundEngine.playMugSetOnFile();
+      soundEngine.playMugReturn();
+      soundEngine.playTeaBreakSip();
+      soundEngine.playBackRoomReply();
+      soundEngine.playFolderHandover();
+      soundEngine.playCubbyPlace();
+      soundEngine.playCubbyTidy();
+      soundEngine.playReviewFiled();
+
+      const byId = new Map(spy.mock.calls.map(([id, opts]) => [id, opts]));
+      expect(byId.get('archive-door-open')).toMatchObject({ tier: 1, space: 'room', duck: true });
+      expect(byId.get('archive-dive')).toMatchObject({ tier: 1, space: 'room', duck: true });
+      expect(byId.get('archive-sign-swing')?.tier).toBe(2);
+      expect(byId.get('archive-key-turn')?.tier).toBe(2);
+      expect(byId.get('archive-tin-pull')?.tier).toBe(2);
+      expect(byId.get('archive-out-card')?.tier).toBe(2);
+      expect(byId.get('pen-signature-long')?.tier).toBe(2);
+      expect(byId.get('friday-folder-handover')?.tier).toBe(2);
+      expect(byId.get('review-filed')?.tier).toBe(2);
+      expect(byId.get('archive-sign-rattle')?.tier).toBe(3);
+      expect(byId.get('pen-signature-short')?.tier).toBe(3);
+      expect(byId.get('archive-stamp')?.tier).toBe(3);
+      expect(byId.get('archive-note-flip')?.tier).toBe(3);
+      expect(byId.get('desk-object-pickup-box')?.tier).toBe(3);
+      expect(byId.get('desk-object-putdown-jar')?.tier).toBe(3);
+      expect(byId.get('desk-object-putdown-ship')?.tier).toBe(3);
+      expect(byId.get('desk-eye-in')?.tier).toBe(3);
+      expect(byId.get('desk-lamp-on')?.tier).toBe(3);
+      expect(byId.get('desk-waltz-downbeat')?.tier).toBe(3);
+      expect(byId.get('mug-lift')?.tier).toBe(3);
+      expect(byId.get('mug-set-file')?.tier).toBe(3);
+      expect(byId.get('mug-return')?.tier).toBe(3);
+      expect(byId.get('tea-break-cup')?.tier).toBe(3);
+      expect(byId.get('friday-backroom-reply')?.tier).toBe(3);
+      expect(byId.get('curio-cubby-place')?.tier).toBe(3);
+      expect(byId.get('curio-cubby-tidy')?.tier).toBe(3);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('debounces rapid live playBarometerTick calls at 45 ms on Tier 4', () => {
+    const spy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    let now = 1000;
+    const perfSpy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      soundEngine.playBarometerTick();
+      now += 20;
+      soundEngine.playBarometerTick(); // debounced
+      now += 30;
+      soundEngine.playBarometerTick(); // >= 45 ms elapsed -> fires
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy.mock.calls[0][0]).toBe('desk-barometer-tick');
+      expect(spy.mock.calls[0][1]).toEqual({ tier: 4, space: 'room' });
+    } finally {
+      perfSpy.mockRestore();
+      spy.mockRestore();
+    }
+  });
+});

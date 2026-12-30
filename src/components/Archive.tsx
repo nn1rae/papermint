@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ARCHIVE_INDEX } from '../../case/archiveIndex';
-import { soundEngine } from '../engine/audio';
+import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { SELWYN } from '../engine/career';
 import type { CaseSummary } from '../engine/caseSummary';
 import { prefersReducedMotion } from '../engine/motion';
@@ -46,6 +46,7 @@ export const Archive: React.FC<ArchiveProps> = ({
   onUnlock,
 }) => {
   const heading = useRef<HTMLHeadingElement>(null);
+  const doorCueRef = useRef<ScheduledCue | null>(null);
   const [entered, setEntered] = useState(entering);
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
   const [filter, setFilter] = useState(allBoxes);
@@ -55,10 +56,14 @@ export const Archive: React.FC<ArchiveProps> = ({
   useEffect(() => {
     if (!entered) return;
     heading.current?.focus({ preventScroll: true });
-    soundEngine.playKnock(0.8);
+    if (prefersReducedMotion()) soundEngine.playArchiveDoorOpen(true);
     // The post arrives in this same moment, above the archive, and would push it down the page.
     const frame = requestAnimationFrame(() => heading.current?.closest('section')?.scrollIntoView());
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      doorCueRef.current?.cancel();
+      doorCueRef.current = null;
+    };
   }, [entered]);
 
   const unlock = () => {
@@ -82,7 +87,19 @@ export const Archive: React.FC<ArchiveProps> = ({
           </div>
         )}
         {swinging && (
-          <div className="archive__leaf" onAnimationEnd={() => setSwinging(false)}>
+          <div
+            className="archive__leaf"
+            onAnimationStart={(e) => {
+              if (e.animationName !== 'archive-door' || doorCueRef.current) return;
+              doorCueRef.current = soundEngine.scheduleFromAnimationEvent(
+                e,
+                0,
+                () => soundEngine.playArchiveDoorOpen(false),
+                'Archive:door'
+              );
+            }}
+            onAnimationEnd={() => setSwinging(false)}
+          >
             <Engraving art={drawDoor} viewBox={LEAF_VIEW} foil turn={8} />
           </div>
         )}
@@ -157,6 +174,7 @@ const LooseSign: React.FC<{ shut: boolean; onUnlock: () => void; children: React
 }) => {
   const front = useRef<HTMLDivElement>(null);
   const key = useRef<HTMLButtonElement>(null);
+  const keyCueRef = useRef<ScheduledCue | null>(null);
   const [sign, setSign] = useState<'up' | 'loose' | 'down' | 'turning'>('up');
   const isDown = sign === 'down' || sign === 'turning';
   const unlock = useRef(onUnlock);
@@ -166,7 +184,11 @@ const LooseSign: React.FC<{ shut: boolean; onUnlock: () => void; children: React
     if (sign === 'down') key.current?.focus({ preventScroll: true });
     if (sign !== 'turning') return;
     const timer = window.setTimeout(() => unlock.current(), TURN_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      keyCueRef.current?.cancel();
+      keyCueRef.current = null;
+    };
   }, [sign]);
 
   if (!shut) return <div className="archive__words">{children}</div>;
@@ -174,14 +196,20 @@ const LooseSign: React.FC<{ shut: boolean; onUnlock: () => void; children: React
   const touchSign = () => {
     // Without motion a rattle would look like nothing at all.
     const falls = sign === 'loose' || prefersReducedMotion();
-    if (falls) soundEngine.playKnock(0.5);
-    else soundEngine.playSouvenir('metal');
+    if (falls) soundEngine.playSignSwingDown();
+    else soundEngine.playSignRattle();
     setSign(falls ? 'down' : 'loose');
   };
   const turnKey = () => {
     if (sign !== 'down') return;
-    soundEngine.playSouvenir('metal');
-    if (prefersReducedMotion()) return onUnlock();
+    if (prefersReducedMotion()) {
+      soundEngine.playArchiveKeyTurn(true);
+      return onUnlock();
+    }
+    keyCueRef.current?.cancel();
+    keyCueRef.current = soundEngine.schedule(0, () => soundEngine.playArchiveKeyTurn(false), {
+      label: 'Archive:key-turn',
+    });
     // The bow of the key goes to the keyhole, wherever the picture has put it.
     const door = front.current!.getBoundingClientRect();
     const from = key.current!.getBoundingClientRect();

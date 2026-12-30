@@ -67,7 +67,7 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
   const skip = useCallback(() => {
     if (done.current) return;
     cues.current.forEach((cue) => cue.cancel());
-    soundEngine.playSheetOpen('card');
+    soundEngine.playArchiveArrive();
     finish();
   }, [finish]);
   useSkip(skip);
@@ -117,15 +117,16 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
         { strokeDasharray: '1 1', strokeDashoffset: 1 },
         { strokeDasharray: '1 1', strokeDashoffset: 0 },
       ], PEN_AT, SIGNED_AT - PEN_AT, 'cubic-bezier(0.4, 0.1, 0.5, 1)');
-      say(0, () => soundEngine.playSouvenir('metal'), 'handle');
-      say(CARD_AT + 215, () => soundEngine.playFileArrives(), 'card');
-      say(PEN_AT, () => soundEngine.playPencil(3, 'circle'), 'sign');
+      say(0, () => soundEngine.playTinPull(), 'tin');
+      say(CARD_AT + 215, () => soundEngine.playOutCardDrop(), 'card');
+      say(PEN_AT, () => soundEngine.playPenSignature('short'), 'sign');
     }
 
     // Not hidden, because it still has the focus.
     place.style.opacity = '0';
 
     const start = isOut ? 0 : THROUGH_AT;
+    say(start, () => soundEngine.playArchiveDive(isOut), 'dive');
     move(card, [{ translate: '0 0' }, { translate: `0 ${from.height}px` }], start, 260, 'cubic-bezier(0.5, 0, 0.9, 0.5)');
 
     // The shelf and the gap grow around the same point, until the gap is wider than the screen.
@@ -167,7 +168,7 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
   // The brief, or the desk of a case that is under way, comes from far away at the speed that the camera already has.
   useLayoutEffect(() => {
     if (!isReady || done.current) return;
-    soundEngine.playSheetOpen('card');
+    soundEngine.playArchiveArrive();
     const light = room.current!
       .querySelector('.archive-opening__dark')!
       .animate([{ opacity: 1 }, { opacity: 0 }], { delay: 120, duration: 380, easing: 'ease-in-out', fill: 'both' });

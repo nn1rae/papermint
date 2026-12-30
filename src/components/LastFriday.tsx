@@ -53,7 +53,7 @@ export const CommitteeSits: React.FC<{ look: Look; onDone: () => void }> = ({ lo
                           type="button"
                           className="btn-slate"
                           onClick={() => {
-                            soundEngine.playControlTap();
+                            soundEngine.playBackRoomReply();
                             setAnswer(verdict);
                           }}
                         >
@@ -131,7 +131,7 @@ export const Monday: React.FC<{ verdict: VerdictChoice; onShowCases: () => void 
   const [signed, setSigned] = useState(false);
   const sign = (e: React.FormEvent) => {
     e.preventDefault();
-    soundEngine.playScribble();
+    soundEngine.playPenSignature('long');
     setSigned(true);
   };
   return (

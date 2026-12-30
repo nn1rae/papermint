@@ -28,7 +28,6 @@ const Box: React.FC = () => {
   useEffect(() => {
     if (isLit && glass.current) drawGlass(glass.current, eye?.stress ?? null);
   }, [isLit, eye]);
-  const tap = () => soundEngine.playControlTap();
   return (
     <>
       <div className="study__thing study__thing--box">
@@ -54,7 +53,7 @@ const Box: React.FC = () => {
             className={`study__eye${i ? ' study__eye--typed' : ''}`}
             aria-pressed={inside === i}
             onClick={() => {
-              tap();
+              soundEngine.playGlassEyePlace(inside !== i);
               setInside(inside === i ? null : i);
             }}
           >
@@ -68,7 +67,7 @@ const Box: React.FC = () => {
           className="btn-slate"
           aria-pressed={isLit}
           onClick={() => {
-            tap();
+            soundEngine.playLampSwitch(!isLit);
             setLit(!isLit);
           }}
         >
@@ -95,6 +94,10 @@ const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & P
   const reading = readings.find((r) => r.metres === metres);
   const isPinned = Boolean(reading && pinnedIds.has(reading.pinId));
   const said = `${metres.toLocaleString('en-GB')} on the paper ring, ${feetAt(metres).toLocaleString('en-GB')} on the brass one`;
+  const turnTo = (next: number) => {
+    if (next !== metres) soundEngine.playBarometerTick();
+    setMetres(next);
+  };
   const follow = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!(e.buttons & 1)) return;
     const box = e.currentTarget.getBoundingClientRect();
@@ -103,7 +106,7 @@ const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & P
     const pointed = metresAt((Math.atan2(x, -y) * 180) / Math.PI);
     // A finger covers more than one step, so the hand settles on a pencil mark that is close.
     const mark = readings.find((r) => Math.abs(r.metres - pointed) < STEP);
-    setMetres(mark?.metres ?? Math.round(pointed / STEP) * STEP);
+    turnTo(mark?.metres ?? Math.round(pointed / STEP) * STEP);
   };
   return (
     <>
@@ -126,7 +129,7 @@ const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & P
           step={STEP}
           value={metres}
           aria-valuetext={`${said}${reading ? '. There is a pencil mark here' : ''}`}
-          onChange={(e) => setMetres(+e.target.value)}
+          onChange={(e) => turnTo(+e.target.value)}
         />
       </label>
       <p className="study__says">{said}.</p>
@@ -191,8 +194,9 @@ const Card: React.FC = () => {
           type="button"
           className="btn-slate"
           onClick={() => {
-            soundEngine.playControlTap();
-            setStep((step % STEPS.length) + 1);
+            const next = (step % STEPS.length) + 1;
+            soundEngine.playWaltzStep(next);
+            setStep(next);
           }}
         >
           {step ? 'Take the next step' : 'Take the first step'}
@@ -252,7 +256,10 @@ const Ship: React.FC = () => {
 export const ObjectStudy: React.FC<
   { object: DeskObject; startPinId?: string | null; onClose: () => void } & PinProps
 > = ({ object, startPinId, onClose, ...pins }) => {
-  const ref = useCardDialog();
+  const ref = useCardDialog({
+    open: () => soundEngine.playDeskObjectPickup(object.art),
+    close: () => soundEngine.playDeskObjectPutDown(object.art),
+  });
   return (
     <dialog
       ref={ref}

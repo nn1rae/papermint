@@ -153,7 +153,7 @@ export const ArchiveIndex: React.FC<IndexProps> = ({ tiles, count, filter, onCha
                   <button key={id ?? 'browse'} type="button" aria-pressed={stamp === id}
                     aria-label={id ? `${stamps[id].label} — ${stamps[id].meaning}` : 'Just browsing — Any category'}
                     onClick={() => {
-                      soundEngine.playIntakeStamp();
+                      soundEngine.playArchiveStamp();
                       onChange({ ...filter, stamp: id });
                     }}>
                     <Stamp id={id} />
@@ -229,7 +229,10 @@ export const BoxMarks: React.FC<{ id: string }> = ({ id }) => {
       {note && (reply ? (
         <button type="button" className="deed-box__note" aria-pressed={turned}
           title={turned ? 'Turn back to Noor’s note' : `Turn over for ${reply.from}’s reply`}
-          onClick={() => setTurned(!turned)}>
+          onClick={() => {
+            soundEngine.playNoteFlip();
+            setTurned(!turned);
+          }}>
           {faces}
         </button>
       ) : <span className="deed-box__note">{faces}</span>)}

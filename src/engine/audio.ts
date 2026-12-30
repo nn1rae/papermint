@@ -42,10 +42,40 @@ import {
   type VoiceStyle,
   type VoiceUtteranceOptions,
 } from './audio/voiceSynth';
+import {
+  playArchiveArrive as playSecArchiveArrive,
+  playArchiveDive as playSecArchiveDive,
+  playArchiveDoorOpen as playSecArchiveDoorOpen,
+  playArchiveKeyTurn as playSecArchiveKeyTurn,
+  playArchiveStamp as playSecArchiveStamp,
+  playBackRoomReply as playSecBackRoomReply,
+  playBarometerTick as playSecBarometerTick,
+  playCubbyPlace as playSecCubbyPlace,
+  playCubbyTidy as playSecCubbyTidy,
+  playDeskObjectPickup as playSecDeskObjectPickup,
+  playDeskObjectPutDown as playSecDeskObjectPutDown,
+  playFolderHandover as playSecFolderHandover,
+  playGlassEyePlace as playSecGlassEyePlace,
+  playLampSwitch as playSecLampSwitch,
+  playMugLift as playSecMugLift,
+  playMugReturn as playSecMugReturn,
+  playMugSetOnFile as playSecMugSetOnFile,
+  playNoteFlip as playSecNoteFlip,
+  playOutCardDrop as playSecOutCardDrop,
+  playPenSignature as playSecPenSignature,
+  playReviewFiled as playSecReviewFiled,
+  playSignRattle as playSecSignRattle,
+  playSignSwingDown as playSecSignSwingDown,
+  playTeaBreakSip as playSecTeaBreakSip,
+  playTinPull as playSecTinPull,
+  playWaltzStep as playSecWaltzStep,
+  type DeskObjectArt,
+} from './audio/sectionCues';
 import { VoiceHandle, type VoiceStats } from './audio/voices';
 export {
   deriveCaseVoiceProfiles,
   deriveVoiceProfile,
+  type DeskObjectArt,
   type VoiceAgeBand,
   type VoiceGender,
   type VoiceIdentityHints,
@@ -502,6 +532,7 @@ class ProceduralSoundEngine {
   private unlockBound = false;
   private lastScribbleAt = -Infinity;
   private lastVolumeCheckAt = -Infinity;
+  private lastBarometerTickAt = -Infinity;
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
@@ -2154,6 +2185,92 @@ class ProceduralSoundEngine {
       const p = r.pan(0, 0.45, 0.14, 0);
       r.l(whisperSpec('intake-slide', 0.135, 95, 2250, 0.95), 1.5, 0, 0.85, 1.7, 1, undefined, p);
     });
+  }
+
+  // --- New Section Cues (Archive, Desk Objects, Cup, Tea Break, Last Friday, Curio Cabinet, Remediation) ---
+
+  public playSignRattle(): void {
+    playSecSignRattle(this);
+  }
+  public playSignSwingDown(): void {
+    playSecSignSwingDown(this);
+  }
+  public playArchiveKeyTurn(reducedMotion = false): void {
+    playSecArchiveKeyTurn(this, reducedMotion);
+  }
+  public playArchiveDoorOpen(reducedMotion = false): void {
+    playSecArchiveDoorOpen(this, reducedMotion);
+  }
+  public playTinPull(): void {
+    playSecTinPull(this);
+  }
+  public playOutCardDrop(): void {
+    playSecOutCardDrop(this);
+  }
+  public playPenSignature(style: 'short' | 'long' = 'short'): void {
+    playSecPenSignature(this, style);
+  }
+  public playArchiveDive(isOut = false): void {
+    playSecArchiveDive(this, isOut);
+  }
+  public playArchiveArrive(): void {
+    playSecArchiveArrive(this);
+  }
+  public playArchiveStamp(): void {
+    playSecArchiveStamp(this);
+  }
+  public playNoteFlip(): void {
+    playSecNoteFlip(this);
+  }
+  public playDeskObjectPickup(art: DeskObjectArt): void {
+    playSecDeskObjectPickup(this, art);
+  }
+  public playDeskObjectPutDown(art: DeskObjectArt): void {
+    playSecDeskObjectPutDown(this, art);
+  }
+  public playGlassEyePlace(placing: boolean): void {
+    playSecGlassEyePlace(this, placing);
+  }
+  public playLampSwitch(on: boolean): void {
+    playSecLampSwitch(this, on);
+  }
+  public playBarometerTick(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastBarometerTickAt < 45) return;
+      this.lastBarometerTickAt = nowMs;
+    }
+    playSecBarometerTick(this);
+  }
+  public playWaltzStep(stepNumber: number): void {
+    playSecWaltzStep(this, stepNumber);
+  }
+  public playMugLift(): void {
+    playSecMugLift(this);
+  }
+  public playMugSetOnFile(): void {
+    playSecMugSetOnFile(this);
+  }
+  public playMugReturn(): void {
+    playSecMugReturn(this);
+  }
+  public playTeaBreakSip(): void {
+    playSecTeaBreakSip(this);
+  }
+  public playBackRoomReply(): void {
+    playSecBackRoomReply(this);
+  }
+  public playFolderHandover(): void {
+    playSecFolderHandover(this);
+  }
+  public playCubbyPlace(): void {
+    playSecCubbyPlace(this);
+  }
+  public playCubbyTidy(): void {
+    playSecCubbyTidy(this);
+  }
+  public playReviewFiled(): void {
+    playSecReviewFiled(this);
   }
 }
 

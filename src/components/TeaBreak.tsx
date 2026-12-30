@@ -54,7 +54,7 @@ export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onCl
                   type="button"
                   className="btn-slate"
                   onClick={() => {
-                    soundEngine.playTeaClink();
+                    soundEngine.playTeaBreakSip();
                     setAsked([...asked, i]);
                   }}
                 >

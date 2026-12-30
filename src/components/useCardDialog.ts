@@ -73,11 +73,13 @@ export function restoreOpener(opener: HTMLElement | null) {
   opener.focus({ preventScroll: true });
 }
 
-/** Opens a dialog as soon as it is on the page. It slides in and out like a small card. */
-export function useCardDialog() {
+/** Opens a dialog as soon as it is on the page. It slides in and out like a small card unless given its own sounds. */
+export function useCardDialog(sound?: { open: () => void; close: () => void }) {
   ensureInputTracker();
   const ref = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
   if (openerRef.current === null) openerRef.current = captureOpener();
 
   useEffect(() => {
@@ -85,9 +87,13 @@ export function useCardDialog() {
     const opener = openerRef.current;
     if (!dialog.open) {
       dialog.showModal();
-      soundEngine.playCardSlide(true);
+      if (soundRef.current) soundRef.current.open();
+      else soundEngine.playCardSlide(true);
     }
-    const slideOut = () => soundEngine.playCardSlide(false);
+    const slideOut = () => {
+      if (soundRef.current) soundRef.current.close();
+      else soundEngine.playCardSlide(false);
+    };
     // In the capture phase, because the dialog's own close handler takes it off the page.
     dialog.addEventListener('close', slideOut, true);
     return () => {
