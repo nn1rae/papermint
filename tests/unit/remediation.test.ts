@@ -548,6 +548,22 @@ describe('Whole-career audit and equivalence', () => {
     }
   });
 
+  it('lets clients write as themselves, and never about themselves by name', () => {
+    for (const { id, managerName, encodedSolution } of CASE_POOL) {
+      const { aftermath, enquiry } = decodeCaseSolution(encodedSolution);
+      const questions = aftermath?.review ? [aftermath.review] : Object.values(enquiry ?? {}).flatMap((l) => l.question ?? []);
+      const [firstName] = managerName.split(' ');
+      for (const { replies, evidence, later } of questions) {
+        const own = [
+          ...Object.values(replies),
+          ...Object.values(evidence).map((e) => e.feedback),
+          ...Object.values(later ?? {}).flatMap((l) => l.body),
+        ].map((text) => text.replace(/“[^”]*”/g, ''));
+        for (const text of own) expect(text.split(/[^\p{L}]+/u), `${id}: ${text}`).not.toContain(firstName);
+      }
+    }
+  });
+
   it('produces identical scores, career, tools, souvenirs and availability between a skip-all career and a mixed career with no orphaned threads', () => {
     const pool = cases.map(withoutReviewText);
     const submissions = CASE_POOL.map((source, idx): PlayerSubmission => {
