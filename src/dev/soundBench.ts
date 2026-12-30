@@ -686,6 +686,15 @@ const CUES: CueDef[] = [
     0.3
   ),
   simpleCue(
+    'door-knock',
+    'playDoorKnock',
+    3,
+    'Somebody at the office door — three knocks on wood, from across the room',
+    0.6,
+    (e) => e.playDoorKnock(),
+    0.3
+  ),
+  simpleCue(
     'compare-open',
     'playCompareSlide(true)',
     3,

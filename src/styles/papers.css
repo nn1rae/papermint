@@ -785,3 +785,193 @@
     background-size: 50px 50px, 50px 50px, auto, auto, auto, auto;
   }
 }
+
+/* ---------- The visitors' book: ruled by the printer, filled in by whoever comes up the stairs ---------- */
+.guestbook {
+  width: min(780px, calc(100vw - 28px));
+}
+
+.guestbook__page {
+  padding: 24px 28px 20px;
+}
+
+.guestbook__rule {
+  margin: 4px 0 12px;
+  font: 0.95rem var(--font-mono);
+}
+
+.guestbook table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.guestbook th {
+  width: 32%;
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--sheet-ink);
+  font: 700 0.88rem var(--font-mono);
+  text-align: left;
+}
+
+.guestbook th:first-child {
+  width: 9%;
+}
+
+.guestbook th:nth-child(4) {
+  width: 10%;
+}
+
+.guestbook th:nth-child(5) {
+  width: 17%;
+}
+
+.guestbook td {
+  padding: 11px 8px 9px;
+  border-bottom: 1px solid rgba(40, 60, 140, 0.32);
+  font: italic 1.12rem/1.2 var(--font-serif);
+  vertical-align: top;
+}
+
+.guestbook :is(th, td) + :is(th, td) {
+  border-left: 1px solid rgba(160, 50, 60, 0.35);
+}
+
+.guestbook td:first-child {
+  padding-top: 13px;
+  color: var(--sheet-ink);
+  font: 700 0.95rem var(--font-mono);
+}
+
+.guestbook__row {
+  position: relative;
+}
+
+.guestbook__row--blue {
+  color: #2b2f6b;
+}
+
+.guestbook__row--black {
+  color: #23211f;
+}
+
+.guestbook__row--green {
+  color: #2d4a3c;
+}
+
+.guestbook__row--struck::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  left: 60px;
+  height: 11px;
+  background: var(--pen-strike) center / 100% 100% no-repeat;
+}
+
+.guestbook__firm {
+  display: block;
+  font-size: 1rem;
+}
+
+.guestbook__mine {
+  display: inline-block;
+  color: #2c1f88;
+  font-weight: 600;
+  rotate: -4deg;
+}
+
+.guestbook__caller {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding: 18px 28px 24px;
+  border-top: 1px dashed rgba(26, 32, 70, 0.4);
+}
+
+.guestbook__caller p {
+  margin: 0 0 14px;
+}
+
+.guestbook__caller .guestbook__says {
+  margin-bottom: 4px;
+  font: 1.25rem/1.35 var(--font-serif);
+}
+
+.guestbook__photo {
+  position: relative;
+  aspect-ratio: 136 / 165;
+  background-color: #dfe3ea;
+  box-shadow: 0 0 0 1.2px #1b2040;
+}
+
+.guestbook__photo .holo {
+  --size: 40px;
+  position: absolute;
+  right: -14px;
+  bottom: -10px;
+}
+
+.guestbook__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Each row folds in two, with the times at the end of both lines. */
+@media (max-width: 640px) {
+  .guestbook__page {
+    padding: 18px 16px 12px;
+  }
+
+  .guestbook :is(table, tbody, td) {
+    display: block;
+  }
+
+  .guestbook thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .guestbook tbody tr {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(40, 60, 140, 0.32);
+  }
+
+  .guestbook :is(td, td:first-child) {
+    padding: 0;
+    border: 0;
+  }
+
+  .guestbook td:first-child {
+    grid-row: 1 / 3;
+  }
+
+  .guestbook td:nth-child(3) {
+    grid-area: 2 / 2;
+  }
+
+  .guestbook td:nth-child(n + 4) {
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .guestbook__row--struck::after {
+    top: 13px;
+    right: 0;
+    left: 3rem;
+  }
+
+  .guestbook__caller {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px;
+  }
+}

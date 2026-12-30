@@ -23,7 +23,7 @@ Run the build before the tests, because they check the built files. `npm run tes
 | `src/engine/` | Case types, scoring, saving, validation and sound |
 | `src/components/` | The React interface |
 | `src/demoCase/` | A small case used by the tests |
-| `src/story/` | What your colleagues say over tea (spoilers) |
+| `src/story/` | What your colleagues say over tea, and who comes to the door (spoilers) |
 | `case/` | The playable cases (spoilers) |
 | `scripts/` | Makes the pictures that shared links show |
 | `tests/` | Vitest unit tests and Playwright playthroughs |

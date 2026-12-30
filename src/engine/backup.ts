@@ -126,6 +126,7 @@ const gameState = shape(
     aftermathRead: flag,
     aftermathLater: flag,
     midweek: oneOf('pending', 'unread', 'read'),
+    caller: oneOf('up', 'away', 'noor'),
     hasTea: flag,
     mugOn: text,
     mugRings: list(text),

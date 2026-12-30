@@ -21,6 +21,7 @@ import { MidweekEmail } from './components/MidweekEmail';
 import { BriefDialog, OpeningCurtain } from './components/OpeningCurtain';
 import { ReportFiled } from './components/ReportFiled';
 import { focusVisibleInMain, useScreenFocus } from './components/useScreenFocus';
+import { VisitorsBook } from './components/VisitorsBook';
 import { MintLogo, TeaMug } from './components/MintIcons';
 import { emitFloatingChip, emitMintBurst } from './components/ReactiveWorldLayer';
 import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from './engine/aftermath';
@@ -44,7 +45,7 @@ import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { liftMug, standMug } from './engine/mug';
-import { gossipFor } from './engine/office';
+import { afterCaller, CALLER_DAY, callerFor, DEADLINE_NEWS, newsFor } from './engine/office';
 import {
   caseSlot,
   formatSlotTimestamp,
@@ -72,6 +73,8 @@ import type {
 
 /** How many sips empty the mug. */
 const SIPS_PER_MUG = 5;
+
+const knock = () => soundEngine.playDoorKnock();
 
 type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
 
@@ -244,6 +247,21 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     }, 700);
     return () => window.clearTimeout(timer);
   }, [day, state.submission]);
+
+  // Decided once, because filing the report must not hide what came of the caller.
+  const [caller] = useState(() => callerFor(caseDef, Boolean(loadCaseResults()[caseDef.id])));
+  const newsPlace = PLAYABLE_CASES.filter((c) => !c.isShort).findIndex((c) => c.id === caseDef.id);
+  const [showVisitors, setShowVisitors] = useState(false);
+  /** Nobody knocks during a meeting, or before the new day has shown its card. */
+  const canKnock =
+    Boolean(caller) && day === CALLER_DAY && !state.caller && newDay === null && activeTab !== 'interviews';
+  const [atDoor, setAtDoor] = useState(false);
+  useEffect(() => {
+    if (!canKnock) return;
+    // Longer than the wait for a day card, which goes first.
+    const timer = window.setTimeout(() => setAtDoor(true), 900);
+    return () => window.clearTimeout(timer);
+  }, [canKnock]);
 
   const unsaved = useRef(false);
   /** The state that another copy of the game saved. Saving it again could undo something newer. */
@@ -786,11 +804,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           summary={`${caseDef.supplierName}. ${state.findings.length} finding${
             state.findings.length === 1 ? '' : 's'
           }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
-          gossip={
-            state.submission.submittedAtSlot < totalSlots || prefersReducedMotion()
-              ? gossipFor(caseDef.id, caseDef.schedule.days.length, true)
-              : undefined
-          }
+          gossip={[
+            ...(caller && (day === CALLER_DAY || (day > CALLER_DAY && prefersReducedMotion()))
+              ? [afterCaller(caller, state.caller)]
+              : []),
+            ...(state.submission.submittedAtSlot < totalSlots || prefersReducedMotion() ? [DEADLINE_NEWS] : []),
+          ]}
           onReveal={() => {
             soundEngine.playControlTap();
             setShowSealTheatre(false);
@@ -899,7 +918,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               ? `Day ${newDay + 1} of ${caseDef.schedule.days.length}. ${slotsLeft}.`
               : 'All your slots are spent. Your report is due.'
           }
-          gossip={gossipFor(caseDef.id, newDay, newDay === caseDef.schedule.days.length)}
+          gossip={
+            newDay === caseDef.schedule.days.length ? DEADLINE_NEWS : newsFor(newsPlace, newDay, caller, state.caller)
+          }
           onDone={() => setNewDay(null)}
         />
       )}
@@ -1245,6 +1266,21 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             requestAnimationFrame(() => focusVisibleInMain());
           }}
         />
+      ) : caller && canKnock && atDoor && !readingEmail ? (
+        <EmailBar
+          key="door"
+          inert={covered}
+          kicker="Not about this case"
+          subject={caller.note}
+          readLabel="Open the book"
+          dismissLabel="Leave it to Noor"
+          onArrive={knock}
+          onRead={() => setShowVisitors(true)}
+          onDismiss={() => {
+            setState((prev) => ({ ...prev, caller: 'noor' }));
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
+        />
       ) : (
         aftermathNews &&
         aftermathUnread &&
@@ -1262,6 +1298,18 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             }}
           />
         )
+      )}
+
+      {caller && showVisitors && (
+        <VisitorsBook
+          caller={caller}
+          days={caseDef.schedule.days}
+          onAnswer={(answer) => setState((prev) => ({ ...prev, caller: answer }))}
+          onClose={() => {
+            setShowVisitors(false);
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
+        />
       )}
 
       {midweekEvent && readingEmail === 'midweek' && (

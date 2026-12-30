@@ -1868,6 +1868,16 @@ class ProceduralSoundEngine {
     });
   }
 
+  /** Three knocks on the office door, from the other side of the room. */
+  public playDoorKnock(): void {
+    this.cue('door-knock', 3, (r) => {
+      r.landing([0, 0.19, 0.37], [0.62, 0.5, 0.7], (at, f) => {
+        r.l(wc(f, 1150), 1.05, at, 0.5, 1.05);
+        r.l(wb(210, 0.085, f), 1.25, at, 0.5, 1.05);
+      });
+    });
+  }
+
   public playVisitorSelect(): void {
     this.cue('visitor-select', 3, (r) => {
       r.l(pc('card', 0.72), 1.7, 0, 0.45, 1);

@@ -1,3 +1,4 @@
+import type { CallerAnswer } from '../story/callers';
 import type { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 
 export type NistCsfFunction = 'GV' | 'ID' | 'PR' | 'DE' | 'RS' | 'RC';
@@ -757,6 +758,8 @@ export interface GameState {
   aftermathLater?: boolean;
   /** Missing in cases without an event, and in cases started before events existed. */
   midweek?: 'pending' | 'unread' | 'read';
+  /** What the player told whoever called at the office on Thursday. */
+  caller?: CallerAnswer;
   /** People stop looking at papers when their tea is gone. Missing in cases started before that rule. */
   hasTea?: true;
   /** The file that the player's mug stands on: they do not believe it yet. Missing while the mug is at home. */

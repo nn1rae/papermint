@@ -408,7 +408,13 @@ interface EmailBarProps {
   subject: string;
   onRead: () => void;
   onDismiss: () => void;
+  readLabel?: string;
+  dismissLabel?: string;
+  /** The sound of its arrival. */
+  onArrive?: () => void;
 }
+
+const arrivesByPost = () => soundEngine.playEmailArrive();
 
 export const EmailBar: React.FC<EmailBarProps> = ({
   inert,
@@ -416,15 +422,18 @@ export const EmailBar: React.FC<EmailBarProps> = ({
   subject,
   onRead,
   onDismiss,
+  readLabel = 'Read email',
+  dismissLabel = 'Later',
+  onArrive = arrivesByPost,
 }) => {
   const arriveRef = useRef<ScheduledCue | null>(null);
   useEffect(() => {
-    if (prefersReducedMotion()) soundEngine.playEmailArrive();
+    if (prefersReducedMotion()) onArrive();
     return () => {
       arriveRef.current?.cancel();
       arriveRef.current = null;
     };
-  }, []);
+  }, [onArrive]);
 
   return (
     <div
@@ -437,7 +446,7 @@ export const EmailBar: React.FC<EmailBarProps> = ({
         arriveRef.current = soundEngine.scheduleFromAnimationEvent(
           e,
           EMAIL_DROP_CONTACT_MS,
-          () => soundEngine.playEmailArrive(),
+          onArrive,
           'EmailBar:email-drop'
         );
       }}
@@ -448,10 +457,10 @@ export const EmailBar: React.FC<EmailBarProps> = ({
       </span>
       <span className="aftermath-bar__actions">
         <button type="button" className="btn-mint" onClick={onRead}>
-          Read email
+          {readLabel}
         </button>
         <button type="button" className="btn-slate" onClick={onDismiss}>
-          Later
+          {dismissLabel}
         </button>
       </span>
     </div>

@@ -5610,7 +5610,7 @@ body:has(.aftermath-bar) {
   color: var(--bar-ink);
   text-align: center;
   cursor: pointer;
-  animation: day-card-in 260ms ease both, day-card-out 320ms ease 2280ms both;
+  animation: day-card-in 260ms ease both, day-card-out 320ms ease calc(var(--shown) - 320ms) both;
 }
 
 /* Two days of the planner, still in one piece */

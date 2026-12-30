@@ -13,7 +13,8 @@ interface DayCardProps {
   onDone: () => void;
 }
 
-const SHOWN_MS = 2600;
+/** Long enough for the short news. A longer line gets time to be read. */
+const shownFor = (gossip: string) => 2600 + Math.max(0, gossip.length - 80) * 60;
 /** Must match page-tears delay in theme.css (360ms). */
 const DAY_TEAR_DELAY_MS = 360;
 
@@ -22,6 +23,7 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
   const done = useRef(onDone);
   done.current = onDone;
   const finished = useRef(false);
+  const shownMs = shownFor(gossip);
   const tearHandleRef = useRef<ScheduledCue | null>(null);
 
   const finish = useCallback((skipped: boolean) => {
@@ -44,7 +46,7 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
       e.stopPropagation();
       finish(true);
     };
-    const timer = window.setTimeout(() => finish(false), SHOWN_MS);
+    const timer = window.setTimeout(() => finish(false), shownMs);
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.clearTimeout(timer);
@@ -52,11 +54,12 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
       tearHandleRef.current?.cancel();
       tearHandleRef.current = null;
     };
-  }, [finish]);
+  }, [finish, shownMs]);
 
   return (
     <div
       className="day-card"
+      style={{ '--shown': `${shownMs}ms` } as React.CSSProperties}
       onClick={() => finish(true)}
       onAnimationStart={(e) => {
         if (e.animationName !== 'day-card-in' || prefersReducedMotion()) return;

@@ -30,8 +30,8 @@ interface ReportFiledProps {
   sealedBy: string;
   /** Who and what was filed, in one line. */
   summary: string;
-  /** The word from the hall, for a player whose week ended without a day card. */
-  gossip?: string;
+  /** The words from the hall that the player saw on no day card. */
+  gossip?: readonly string[];
   onReveal: () => void;
 }
 
@@ -43,7 +43,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   label,
   sealedBy,
   summary,
-  gossip,
+  gossip = [],
   onReveal,
 }) => {
   const [skipped, setSkipped] = useState(prefersReducedMotion);
@@ -161,7 +161,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
             Report filed
           </h1>
           <p>{summary}</p>
-          {gossip && <p>{gossip}</p>}
+          {gossip.map((line) => <p key={line}>{line}</p>)}
           <button
             type="button"
             className="btn-mint"
