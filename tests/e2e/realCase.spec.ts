@@ -4,12 +4,13 @@ import { MAIN_GAME } from '../../case/index';
 import { createBackup } from '../../src/engine/backup';
 import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
+import { MAX_CLAUSES } from '../../src/engine/evaluator';
 import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { NOTHING_TO_ADD, TEA_SIPS } from '../../src/engine/interview';
 import { getMidweekSlot } from '../../src/engine/midweek';
 import { buildPinRegistry, pinPlace } from '../../src/engine/pinRegistry';
-import type { CaseDefinition, NistCsfFunction } from '../../src/engine/types';
+import type { CaseDefinition, NistCsfFunction, SolutionClause } from '../../src/engine/types';
 import {
   bookMeeting,
   chooseVerdict,
@@ -53,6 +54,7 @@ interface PlannedPlaythrough {
     csfFunction: NistCsfFunction;
   }[];
   verdict: 'approve' | 'approve_with_conditions' | 'reject';
+  clauseIds: string[];
   decidingLine: ReturnType<typeof freeDecidingLine>;
 }
 
@@ -270,6 +272,18 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     csfFunction: sf.csfFunction,
   }));
 
+  // Reserve places for essential conditions, then cover the worst risks first.
+  const priority = (clause: SolutionClause) => {
+    if (clause.without) return 2;
+    const finding = solution.findings.find((f) => f.id === clause.findingId);
+    return finding?.likelihood === 'high' && finding.impact === 'high' ? 1 : 0;
+  };
+  const clauseIds = (solution.clauses ?? [])
+    .filter((c) => c.findingId)
+    .sort((a, b) => priority(b) - priority(a))
+    .slice(0, MAX_CLAUSES)
+    .map((c) => c.clauseId);
+
   return {
     docRequestIds,
     personIds,
@@ -278,6 +292,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     pinsToCollect: Array.from(pinsMap.values()),
     findingsToSubmit,
     verdict: solution.verdict.recommended,
+    clauseIds,
     decidingLine,
   };
 }
@@ -1461,11 +1476,7 @@ test('the strips lie in the order of the alphabet, so position never links match
       await carefulPage
         .locator('#conditions-textarea')
         .fill('Binding remediation conditions gated prior to production go-live.');
-      const strongIds = decodeCaseSolution(caseDef.encodedSolution)
-        .clauses!.filter((c) => c.findingId)
-        .slice(0, 3)
-        .map((c) => c.clauseId);
-      for (const clause of caseDef.clauses!.filter((c) => strongIds.includes(c.id))) {
+      for (const clause of caseDef.clauses!.filter((c) => plan.clauseIds.includes(c.id))) {
         await carefulPage.getByRole('button', { name: clause.text }).click();
       }
     }
