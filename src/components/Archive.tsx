@@ -5,6 +5,7 @@ import type { CaseSummary } from '../engine/caseSummary';
 import { prefersReducedMotion } from '../engine/motion';
 import { caseSlot } from '../engine/storage';
 import { drawAisle, drawDoor, drawKey, KEY_VIEW, LEAF_VIEW, ROOM_VIEW } from './archiveArt';
+import { allBoxes, ArchiveIndex, BoxMarks, matchesBox } from './ArchiveIndex';
 import { FreshVersionButton, type CaseTile } from './CaseSelect';
 import { CoverPicture } from './CoverPicture';
 import { Engraving } from './Engraving';
@@ -33,6 +34,8 @@ const MOTES = Array.from({ length: 26 }, (_, i) => ({
 export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tiles, onChooseCase }) => {
   const heading = useRef<HTMLHeadingElement>(null);
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
+  const [filter, setFilter] = useState(allBoxes);
+  const shelf = open ? tiles.filter(tile => matchesBox(tile, filter)) : tiles;
 
   useEffect(() => {
     if (!entering) return;
@@ -73,13 +76,16 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
             : `Locked. Noor keeps the key until you have finished ${mainLeft} more case${mainLeft === 1 ? '' : 's'}.`}
         </p>
       </div>
-      {tiles.length > 0 && (
+      {open && tiles.length > 0 && (
+        <ArchiveIndex tiles={tiles} count={shelf.length} filter={filter} onChange={setFilter} />
+      )}
+      {shelf.length > 0 && (
         <>
           {!open && <p className="archive__loan">On loan to you, from a link:</p>}
           <ul className="deed-shelf">
-            {tiles.map((tile) => (
+            {shelf.map((tile) => (
               <li key={tile.caseDef.id}>
-                <DeedBox tile={tile} onChooseCase={onChooseCase} />
+                <DeedBox tile={tile} indexed={open} onChooseCase={onChooseCase} />
                 {tile.fresh && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
               </li>
             ))}
@@ -92,8 +98,9 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
 };
 
 /** A client's papers in a black tin box, with the name in gold and the case pasted on. Its dust goes when it is solved. */
-const DeedBox: React.FC<{ tile: CaseTile; onChooseCase: (caseDef: CaseSummary) => void }> = ({
+const DeedBox: React.FC<{ tile: CaseTile; indexed: boolean; onChooseCase: (caseDef: CaseSummary) => void }> = ({
   tile: { caseDef, number, done, result, folder },
+  indexed,
   onChooseCase,
 }) => (
   <button
@@ -120,6 +127,7 @@ const DeedBox: React.FC<{ tile: CaseTile; onChooseCase: (caseDef: CaseSummary) =
           <CoverPicture caseId={caseDef.id} solved={done} />
         </span>
         <span className="deed-box__title">{caseDef.title}</span>
+        {indexed && <BoxMarks id={caseDef.id} />}
       </span>
       <span className="deed-box__handle" />
       <span className="deed-box__dust" />

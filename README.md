@@ -91,6 +91,12 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 5. Add one line for the case to `ARCHIVE` in [case/index.ts](case/index.ts). To put it in the main game instead, add it to `MAIN_GAME`: a unit test holds that list to `MAIN_GAME_SIZE`, so move another case to `ARCHIVE` or change the size. Nobody loses a job or the archive key when cases move. The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
+## File a case in Noor’s index
+
+In [case/archiveIndex.ts](case/archiveIndex.ts), find the title and fill in its `stamps` list. For example, `stamps: ['biscuits', 'laugh']` puts a box under both **The Good Biscuits** and **For a Laugh**. Add an optional `note` beside the list for a short, spoiler-free line from Noor. Leave `stamps: []` to keep a box unmarked.
+
+Players tick the staff loan slip for a quick case, a full case or either. They can also hide finished cases. Each stamp appears under **Reason for access** once there’s a matching box on the shelf. Noor translates the chosen reason for the minutes. **Just browsing** clears the stamp while keeping the other choices. Until all five stamps are available, the stamp key shows the full set. The index leaves the order, case numbers and saved progress alone.
+
 ## Deployment
 
 Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.yml) that lints, builds, runs the unit and browser tests, and publishes `dist/` to GitHub Pages. To host a fork, set **Settings → Pages → Source** to **GitHub Actions**. Asset paths are relative, so `dist/` works on any static host.

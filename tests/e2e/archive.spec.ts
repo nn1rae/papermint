@@ -47,6 +47,58 @@ for (const phone of [true, false]) {
     const fits = async (page: Page) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
+    test('Noor’s index narrows the shelf without changing the box numbers', async ({ page }) => {
+      const quick = archive.find(c => c.isShort)!;
+      await finish(page, [...main, quick].map(c => c.id));
+      const shelf = room(page);
+      const index = shelf.getByRole('group', { name: 'Noor’s unofficial index' });
+      const boxes = shelf.locator('.deed-box');
+      const first = tile(page, quick.id);
+      const label = first.locator('.deed-box__value').locator('span').first();
+      const number = await label.innerText();
+      await expect(boxes).toHaveCount(archive.length);
+      await index.scrollIntoViewIfNeeded();
+      const loan = index.getByRole('group', { name: 'How long can we borrow you?' });
+      await expect(loan.getByRole('button', { name: /Either/ })).toHaveAttribute('aria-pressed', 'true');
+      if (process.env.SHOT) {
+        await expect(index.locator('.portrait')).toHaveClass(/is-printed/);
+        await index.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      }
+      await fits(page);
+      await shoot(page, `index-${width}`);
+      const tab = loan.getByRole('button', { name: /One day.*Quick cases/ });
+      if (phone) await tab.tap();
+      else await tab.press('Enter');
+      await expect(tab).toHaveAttribute('aria-pressed', 'true');
+      await expect(label).toHaveText(number);
+      const short = archive.filter(c => c.isShort);
+      await expect(boxes).toHaveCount(short.length);
+      await index.getByRole('checkbox').check();
+      await expect(first).toHaveCount(0);
+      await expect(index.getByRole('status')).toHaveText(`${short.length - 1} of ${archive.length} boxes`);
+      const key = index.getByRole('button', { name: 'Stamp key' });
+      if (await key.isVisible()) await key.click();
+      await expect(index.getByText('Office favourites', { exact: true }).last()).toBeVisible();
+      await index.scrollIntoViewIfNeeded();
+      await fits(page);
+      await shoot(page, `key-${width}`);
+      await loan.getByRole('button', { name: /Five days.*Full cases/ }).click();
+      await expect(boxes).toHaveCount(archive.length - short.length);
+      await index.getByRole('button', { name: 'Show all boxes' }).click();
+      await expect(boxes).toHaveCount(archive.length);
+      await expect(index.getByRole('checkbox')).not.toBeChecked();
+      await expect(loan.getByRole('button', { name: /Either/ })).toBeFocused();
+      if (phone) {
+        await page.setViewportSize({ width: 320, height });
+        await page.locator('html').evaluate(root => root.classList.add('large-text'));
+        // The strongroom clips its artwork. Check the card itself for clipped words.
+        const card = index.locator('.archive-index__card');
+        expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await index.scrollIntoViewIfNeeded();
+        await shoot(page, 'key-large-text');
+      }
+    });
+
     test('the last main case brings the deed, the key and the open archive', async ({ page }) => {
       await finish(page, main.filter((c) => c !== last).map((c) => c.id));
       await expect(room(page)).toContainText('finished 1 more case.');
@@ -112,6 +164,7 @@ for (const phone of [true, false]) {
       await page.getByRole('button', { name: 'All cases' }).click();
       await expect(room(page)).toContainText(`finished ${main.length} more cases.`);
       await expect(room(page)).toContainText('On loan to you');
+      await expect(room(page).getByText('Noor’s unofficial index')).toHaveCount(0);
       await expect(tile(page, lent.id)).toContainText('First run:');
       await fits(page);
     });
@@ -131,6 +184,11 @@ test('a player who had finished everything finds the archive open, with the same
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(tile(page, lent.id)).toContainText('First run: 80');
   await expect(room(page)).toContainText('Nobody is counting');
+  await room(page).getByRole('checkbox').check();
+  await expect(room(page).getByRole('status')).toHaveText('No boxes match.');
+  await expect(tile(page, lent.id)).toHaveCount(0);
+  await room(page).getByRole('button', { name: 'Show all boxes' }).click();
+  await expect(tile(page, lent.id)).toContainText('First run: 80');
 });
 
 test('the door swings away and leaves the boxes ready to open', async ({ page }) => {
