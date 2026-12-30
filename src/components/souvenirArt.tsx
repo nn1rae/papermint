@@ -1681,4 +1681,38 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'tabwhistle-beginners-2029': {
+    name: 'The back half of Duchess',
+    sound: 'soft',
+    line: 'The sum is on the lining, above the tail, in borrowed pencil. It comes to Hubert.',
+    size: [92, 84],
+    art: (
+      <>
+        <path d="M80 24c10-4 13 6 9 15-3 8 2 13-2 22-6-2-10-9-8-17 1-7 2-11-3-13z" fill="#7a1a30" />
+        <path d="M79 23c9-3 11 5 8 13-3 8 1 13-2 21-5-3-7-9-5-16 1-6 1-11-3-13z" fill="#f0708a" />
+        <path d="M81 29l6 3M82 37l5 1M80 45l6 1M82 52l4 1" stroke="#7a1a30" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M14 48h20v26H14zM52 48h22v26H52z" fill="#97a9b5" />
+        <path d="M14 48h13v26H14zM52 48h14v26H52z" fill="#cfd9e2" />
+        <path d="M15 60c5 2 12 2 18 0M53 60c6 2 13 2 20 0" stroke="#74818f" strokeWidth="1.5" fill="none" />
+        <path d="M11 72h26l3 12H8zM49 72h28l3 12H46z" fill="#27302d" /><path d="M14 74h7l-1 8h-8zM52 74h7l-1 8h-8z" fill="#5c6a66" />
+        <path d="M6 14c14-12 62-14 74 4 8 14 5 36-4 44-18 8-52 8-68 0-6-12-8-36-2-48z" fill="#74818f" />
+        <Shown>
+          <path d="M10 14c14-9 52-10 64 1 6 12 5 31-1 41-16 6-46 6-60 0-6-12-7-31-3-42z" fill="#f5e6c4" />
+          <path d="M10 14c14-9 52-10 64 1l1 5C60 10 26 10 9 19z" fill="#d9c394" />
+          <Lettering x={43} y={24} size={8.6} fill="#4a5560">£22,630</Lettering>
+          <Lettering x={43} y={33} size={8.6} fill="#4a5560">£21,290</Lettering>
+          <path d="M23 36h40" stroke="#4a5560" strokeWidth="1.4" />
+          <Lettering x={43} y={45} size={8.6} fill="#4a5560">£1,340</Lettering>
+          <Lettering x={43} y={55} size={8.6} fill="#a3123f">HUBERT</Lettering>
+        </Shown>
+        <Part open="translateY(-6px) scaleY(-0.55)" at="42px 12px">
+          <path d="M4 12c14-12 62-14 74 4 8 14 5 36-4 44-18 8-52 8-68 0-6-12-8-36-2-48z" fill="#cfd9e2" />
+          <path d="M66 7c5 2 9 5 12 9 8 14 5 36-4 44-5 2-11 4-18 5 14-12 18-38 10-58z" fill="#97a9b5" />
+          <path d="M4 12C10 7 21 3 33 2 21 8 12 16 9 28L2 32c0-8 0-15 2-20z" fill="#f2f6f9" />
+          <path d="M22 20c7-4 15 0 14 7s-12 9-16 3c-2-4-1-8 2-10zM48 34c7-3 13 2 11 8s-11 6-13 0c-1-4 0-7 2-8zM54 12c5-2 9 2 7 6s-8 3-9 0c-1-3 0-5 2-6zM18 44c5-2 9 2 7 6s-8 3-9 0c-1-3 0-5 2-6z" fill="#8a5a2b" />
+          <path d="M3 14c-3 13-2 33 3 45" stroke="#a3123f" strokeWidth="2.4" strokeDasharray="4 3" fill="none" />
+        </Part>
+      </>
+    ),
+  },
 };

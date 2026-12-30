@@ -31,7 +31,7 @@ export const FRIENDS = [
   { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
   { id: 'glass', pair: ['glimhurst-peeper-2029', 'wragthorpe-thrice-2029'], text: 'The lid goes up, and the box looks at the bear. The bear looks back. His are Gimlett’s as well. It is going to be a long evening, and neither of them is going to blink.' },
   { id: 'tins', pair: ['pellowby-homeward-2029', 'tattlesea-evensheet-2030'], text: 'The tobacco tin asks the cough sweet tin what it has got. Eleven of something small, it says. The tobacco tin has only one, but it is a sock. They agree not to rattle after dark.' },
-  // The bus ticket waits here for its friend: nowthwaite-everstile-2031 gets a pair with the next new case.
+  { id: 'seats', pair: ['nowthwaite-everstile-2031', 'tabwhistle-beginners-2029'], text: 'The horse asks if the ticket is for one or for two. The ticket has only ever been asked about luggage. They agree that the front half will look out of the window, and will tell the back half about Nowthwaite. It should not take long.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

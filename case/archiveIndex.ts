@@ -55,4 +55,5 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'pellowby-homeward-2029': { stamps: [] },        // The Brigadier Goes Dancing on Saturdays
   'tattlesea-evensheet-2030': { stamps: [] },      // Nobody Has Died Since Pancake Day
   'nowthwaite-everstile-2031': { stamps: [] },     // There Is a Bus to Nowthwaite
+  'tabwhistle-beginners-2029': { stamps: [] },     // The Horse Is Not Speaking to Itself
 };

@@ -18,6 +18,7 @@ import { SHORT_09 } from '../../case/short09';
 import { SHORT_13 } from '../../case/short13';
 import { SHORT_16 } from '../../case/short16';
 import { SHORT_25 } from '../../case/short25';
+import { SHORT_26 } from '../../case/short26';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1230,6 +1231,31 @@ describe('Case 24', () => {
     expect(CASE_24.midweek).toMatchObject({ kind: 'departure', personId: 'person-04' });
     expect(read.has('interview:person-04')).toBe(false);
     expect([cost, validateCase(CASE_24).minOptimalSlotCost]).toEqual([7, 7]);
+  });
+});
+
+describe('Quick 26', () => {
+  const quick26 = desk(SHORT_26);
+
+  it.each([
+    'd03-w04-c4 d02-m01-p01',
+    'd01-r05-c d06-m03-p03',
+    'd02-m01-p01 d06-m03-p03',
+    'd05-e02 d05-e06',
+    'd03-w04-c4 p01-r01-pin',
+    'd03-w01-c4 d06-m03-p03',
+  ])('is not proved by %s', (pins) => expect(quick26.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    'd03-w04-c4 d06-m03-p03',
+    'd05-e02 p01-q02-pin',
+    'd03-w04-c1 p01-q02-pin d02-m01-p01',
+    'd05-e02 d06-m03-p03',
+  ])('is proved by %s', (pins) => expect(quick26.points('F1', pins)).toBe(20));
+
+  it('can be proved after one wasted slot, whichever paper it was spent on', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_26);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });
 
