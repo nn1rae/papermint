@@ -102,6 +102,7 @@ for (const width of [320, 1280]) {
       const notes = page.locator('.white-sheet');
       await page.getByRole('button', { name: /Told to You over Tea/ }).click();
       await expect(notes).toContainText('“I hung my coat on the wrong peg.”');
+      await expect(notes).not.toContainText('You never sat down.');
       // Wilbur only signs what he has put right.
       await expect(page.getByText('I have it the same now. W.R.')).toHaveCount(putsRight ? 1 : 0);
       await fits(page);
@@ -125,6 +126,11 @@ for (const width of [320, 1280]) {
 
       await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
       await startWork(page);
+      // Nobody in this career has had a tea, and the notes say so.
+      await page.getByRole('button', { name: /Told to You over Tea/ }).click();
+      await expect(page.locator('.white-sheet')).toContainText('You never sat down. I wrote it down anyway. N.H.');
+      await fits(page);
+      await page.keyboard.press('Escape');
       await chooseVerdict(page);
       await expect(page.locator('.report-mark').getByRole('img')).toHaveAccessibleName(/has a gap/);
       await fileReport(page);
@@ -145,6 +151,7 @@ for (const width of [320, 1280]) {
       // It is still there after a reload, and it has not touched the career.
       await page.reload();
       await expect(page.getByRole('heading', { name: 'After five' })).toBeVisible();
+      await expect(page.locator('.last-friday__after')).toContainText('Selwyn put it there himself.');
       await page.getByRole('button', { name: 'All cases' }).click();
       await expect(page.locator('.office-week')).toContainText('The committee has sat down');
       await expect(page.locator('.pass')).toContainText(`${MAIN_GAME.length} of ${MAIN_GAME.length}`);

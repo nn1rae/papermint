@@ -37,6 +37,13 @@ describe('The week and its Friday', () => {
     INVITATIONS.forEach(([scene], i) => expect(scene).toContain(TEAS[i].by.name.split(' ')[0]));
   });
 
+  it('shows everybody the chair, the Christmas and the five cups before the last case', () => {
+    const scenes = INVITATIONS.map(([scene]) => scene);
+    expect(scenes[3]).toContain('his own chair');
+    expect(scenes[6]).toContain('Christmas');
+    expect(scenes[7]).toContain('Five cups');
+  });
+
   it('earns a tea with the first report on a main case only', () => {
     expect(nextTea(PLAYABLE_CASES, main[4].id)).toBe(1);
     localStorage.setItem(COMPLETED_CASES_STORAGE_KEY, JSON.stringify([main[4].id, archived.id]));

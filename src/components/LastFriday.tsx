@@ -3,7 +3,7 @@ import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import type { Look, VerdictChoice } from '../engine/types';
-import { firstWord, loadSaid } from '../engine/week';
+import { firstWord, loadSaid, loadTeas } from '../engine/week';
 import { ownWords } from '../story/teas';
 import { Portrait } from './Portrait';
 import { SouvenirDisplay } from './SouvenirDisplay';
@@ -15,6 +15,14 @@ export const TEA_NOTES = 'doc-08';
 
 /** On Noor's notes from the teas, below the last line. Wilbur has a better version by now, and this is the first one. */
 export const YourOwnWords: React.FC<{ docId: string }> = ({ docId }) => {
+  // The title says that it was told over tea, and somebody who never had one would know better.
+  if (docId === TEA_NOTES && loadTeas().length === 0) {
+    return (
+      <section className="own-words">
+        <p>You never sat down. I wrote it down anyway. N.H.</p>
+      </section>
+    );
+  }
   const said = loadSaid();
   const words = docId === TEA_NOTES && ownWords(said);
   return words ? (
@@ -135,7 +143,8 @@ export const TheGoodBiscuits: React.FC<{ caseId: string; verdict: VerdictChoice 
     <p>“Bit plain,” she says. She has the other half. “I’ll still bring my own.”</p>
     <p>
       Wilbur has not said much. He is in the kitchen, washing five cups. There is an envelope on his desk,
-      and he has not opened it yet. He has asked Mrs Lumb if she likes chips.
+      and he has not opened it yet. Selwyn put it there himself. He had meant to hand it over at the
+      first interview. Wilbur has asked Mrs Lumb if she likes chips.
     </p>
     <p>Selwyn has read your report and gone for a walk. He does that. He is carrying the tin.</p>
     <SouvenirDisplay caseId={caseId} />
