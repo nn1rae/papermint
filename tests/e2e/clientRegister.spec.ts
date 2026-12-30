@@ -112,3 +112,32 @@ for (const width of [320, 1280]) {
     });
   });
 }
+
+test('the letters stay where they are when the souvenirs arrive late', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.evaluate(({ key, id }) => {
+    const tally = { total: 0, heldUp: 0 };
+    localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify([id]));
+    localStorage.setItem(key, JSON.stringify({ [id]: {
+      confidence: { hunch: tally, likely: tally, certain: tally },
+      score: 62, caught: 0, totalFindings: 1, wronglyAccused: 0, verdict: 'approve',
+      aftermathTold: true, aftermathRead: true,
+    } }));
+  }, { key: CASE_RESULTS_STORAGE_KEY, id: draft.id });
+  let deliver = () => {};
+  const held = new Promise<void>(resolve => { deliver = resolve; });
+  await page.route('**/assets/Souvenirs-*.js', async route => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  const register = page.locator('.client-register');
+  const top = () => register.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
+  await expect(page.getByText('Unpacking the souvenirs…')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await top();
+  deliver();
+  await expect(page.locator('.souvenir-ledge .souvenir')).toHaveCount(1);
+  expect(Math.abs(await top() - before)).toBeLessThan(2);
+});

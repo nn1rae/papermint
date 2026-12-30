@@ -83,6 +83,11 @@ export function saveMet(met: readonly FriendsId[]): void {
   }
 }
 
+/** True while two of the player's souvenirs are friends who have not met. */
+export function hasFriendsToMeet(owned: readonly string[], met: readonly FriendsId[]): boolean {
+  return FRIENDS.some((f) => !met.includes(f.id) && f.pair.every((id) => owned.includes(id)));
+}
+
 /** Picks up to MAX_LEDGE souvenirs for the home ledge: saved favourites, or the latest arrivals. */
 export function resolveLedge(owned: readonly string[], saved: readonly string[] | null): string[] {
   if (owned.length === 0) return [];

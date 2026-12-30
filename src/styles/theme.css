@@ -13079,6 +13079,11 @@ html.low-graphics {
   list-style: none;
 }
 
+/* The least height the ledge ever takes. It is kept from the start, so the letters below do not move when the souvenirs arrive. */
+.souvenir-shelf .souvenir-ledge__track {
+  min-height: 124px;
+}
+
 .souvenir-ledge--stage .souvenir-ledge__track {
   border-radius: 2px 2px 0 0;
   background:

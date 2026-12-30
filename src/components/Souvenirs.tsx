@@ -4,6 +4,7 @@ import {
   findFriends,
   friendOf,
   FRIENDS,
+  hasFriendsToMeet,
   loadMet,
   loadShelfDisplay,
   MAX_LEDGE,
@@ -28,6 +29,7 @@ import {
 } from '../engine/shelf';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { SOUVENIRS } from './souvenirArt';
+import { ShelfFrame } from './SouvenirDisplay';
 import { useCardDialog } from './useCardDialog';
 
 export const souvenirName = (caseId: string): string | undefined => SOUVENIRS[caseId]?.name;
@@ -765,10 +767,7 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
   const [cabinetOpen, setCabinetOpen] = useState(false);
 
   const ledgeIds = useMemo(() => resolveLedge(owned, savedPins), [owned, savedPins]);
-  const canMeet = useMemo(
-    () => FRIENDS.some((f) => !met.includes(f.id) && f.pair.every((id) => owned.includes(id))),
-    [met, owned]
-  );
+  const canMeet = hasFriendsToMeet(owned, met);
 
   const recordMet = useCallback((friends: Friends) => {
     const known = loadMet();
@@ -801,55 +800,30 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
   if (owned.length === 0) return null;
 
   return (
-    <section className="souvenir-shelf" aria-labelledby="souvenir-ledge-title">
-      <GoldCast />
-      <div className="souvenir-shelf__head">
-        <div className="souvenir-shelf__label">
-          <h3 id="souvenir-ledge-title">On your shelf</h3>
-          <span className="souvenir-shelf__count">
-            {owned.length > ledgeIds.length
-              ? `${ledgeIds.length} of ${owned.length}`
-              : `${owned.length} keepsake${owned.length === 1 ? '' : 's'}`}
-          </span>
-        </div>
-        <button
-          type="button"
-          className="btn-slate souvenir-shelf__open"
-          onClick={() => setCabinetOpen(true)}
-        >
-          {canMeet && <span className="souvenir-glint" aria-hidden="true" />}
-          Curio cabinet{owned.length > 1 ? ` (${owned.length})` : ''}
-        </button>
-      </div>
-
-      <PhysicsLedge
-        compact
-        ids={ledgeIds}
-        ariaLabel="Souvenirs from your clients"
-        helpId="souvenir-help"
-        openIds={openIds}
-        onToggle={(id) => {
-          const isOpen = openIds.includes(id);
-          setOpenIds(isOpen ? openIds.filter((other) => other !== id) : [...openIds, id]);
-          setLine(isOpen ? SOUVENIRS[id].name : SOUVENIRS[id].line);
-        }}
-        onFriendsMeet={handleLedgeFriendsMeet}
-      />
-
-      <p role="status" className="souvenir-shelf__status">
-        {line ||
-          (canMeet
-            ? 'Two of your souvenirs would like to meet.'
-            : owned.length > ledgeIds.length
-              ? `Open the cabinet to browse all ${owned.length} keepsakes or swap your shelf.`
-              : 'Click one to open it, or drag it along the shelf.')}
-      </p>
-      <p id="souvenir-help" className="souvenir-shelf__help">
-        Click to open, drag or nudge with arrow keys.{' '}
-        <strong>
-          Friends found: {met.length} of {FRIENDS.length}.
-        </strong>
-      </p>
+    <>
+      <ShelfFrame
+        owned={owned.length}
+        shown={ledgeIds.length}
+        met={met.length}
+        canMeet={canMeet}
+        line={line}
+        onOpenCabinet={() => setCabinetOpen(true)}
+      >
+        <GoldCast />
+        <PhysicsLedge
+          compact
+          ids={ledgeIds}
+          ariaLabel="Souvenirs from your clients"
+          helpId="souvenir-help"
+          openIds={openIds}
+          onToggle={(id) => {
+            const isOpen = openIds.includes(id);
+            setOpenIds(isOpen ? openIds.filter((other) => other !== id) : [...openIds, id]);
+            setLine(isOpen ? SOUVENIRS[id].name : SOUVENIRS[id].line);
+          }}
+          onFriendsMeet={handleLedgeFriendsMeet}
+        />
+      </ShelfFrame>
 
       {cabinetOpen && (
         <CurioCabinet
@@ -862,6 +836,6 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
           onClose={() => setCabinetOpen(false)}
         />
       )}
-    </section>
+    </>
   );
 };
