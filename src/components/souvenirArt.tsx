@@ -2004,4 +2004,34 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'dilworth-dropaline-2035': {
+    name: 'The clock that everybody wanted',
+    sound: 'tick',
+    line: 'You open the front. There are three twenty-pound notes in it, and a plumber’s bill. Across the bill he has written, “No charge. Mind the candle.”',
+    size: [70, 88],
+    art: (
+      <>
+        <path d="M4 78h62v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#4a2c12" /><path d="M4 78h62v3H4z" fill="#a8632c" />
+        <path d="M9 78V34C9 17 20 8 35 8s26 9 26 26v44z" fill="#8a4a26" />
+        <path d="M9 78V34C9 17 20 8 35 8c-12 3-19 12-19 27v43z" fill="#c47a48" />
+        <path d="M61 78V34C61 17 50 8 35 8c13 3 19 12 19 27v43z" fill="#5f3b18" />
+        <path d="M29 8c0-8 12-8 12 0" stroke="#c98a1b" strokeWidth="3" fill="none" strokeLinecap="round" /><path d="M30 6.500c1-4 5-5 8-3" stroke="#ffe08a" strokeWidth="1.200" fill="none" strokeLinecap="round" />
+        <Shown>
+          <path d="M17 33c0-11 7-18 18-18s18 7 18 18v41H17z" fill="#2b1808" />
+          <g transform="rotate(8 34 54)"><path d="M21 45h27v14H21z" fill="#6d4fa6" /><path d="M21 45h27v2.500H21z" fill="#b39be4" /></g>
+          <g transform="rotate(-7 30 58)"><path d="M20 50h26v14H20z" fill="#5b3f8c" /><path d="M20 50h26v2.500H20z" fill="#9a7fd0" /><Lettering x={33} y={61} size={8} fill="#fff">£20</Lettering></g>
+          <g transform="rotate(5 38 64)"><path d="M23 57h26v14H23z" fill="#7a5bb5" /><path d="M23 57h26v2.500H23z" fill="#c3aef0" /><Lettering x={36} y={68} size={8} fill="#fff">£20</Lettering></g>
+          <g transform="translate(0 -3) rotate(-4 35 36)"><path d="M23 21h24v27H23z" fill="#fffaf0" /><path d="M23 45h24v3H23z" fill="#d8cdb8" /><path d="M26 26h12M26 30h17M26 34h14" stroke="#97a19d" strokeWidth="1.600" strokeLinecap="round" /><path d="M26 41l5-2 3 2.500 9-4" stroke="#c0392b" strokeWidth="2.200" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>
+        </Shown>
+        <Part shut="none" open="translate(17px, 0px) scaleX(0.24)" at="53px 44px">
+          <path d="M17 33c0-11 7-18 18-18s18 7 18 18v41H17z" fill="#a8632c" /><path d="M17 33c0-11 7-18 18-18-9 3-14 9-14 18v41h-4z" fill="#d98a52" />
+          <circle cx="35" cy="35" r="16.500" fill="#c98a1b" /><circle cx="34.500" cy="34.500" r="15.500" fill="#ffc93c" /><circle cx="35" cy="35" r="13" fill="#fffaf0" />
+          <path d="M35 24v3M35 43v3M24 35h3M43 35h3" stroke="#121615" strokeWidth="2" strokeLinecap="round" />
+          <path d="M35 35l-5-5" stroke="#121615" strokeWidth="2.600" strokeLinecap="round" /><path d="M35 35l8.500-4" stroke="#121615" strokeWidth="1.800" strokeLinecap="round" /><circle cx="35" cy="35" r="1.800" fill="#c0392b" />
+          <path d="M26 29c3-4 7-5.500 11-5" stroke="#fff" strokeWidth="2.500" fill="none" strokeLinecap="round" opacity=".9" />
+          <path d="M24 57h22v13H24z" fill="#5f3b18" /><circle cx="35" cy="63" r="4.500" fill="#c98a1b" /><circle cx="34.300" cy="62.300" r="3.300" fill="#ffc93c" /><path d="M35 57v3" stroke="#ffe08a" strokeWidth="1.600" />
+        </Part>
+      </>
+    ),
+  },
 };

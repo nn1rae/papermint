@@ -36,7 +36,7 @@ export const FRIENDS = [
   { id: 'count', pair: ['rulebeck-turnup-2031', 'crimpstow-undercrust-2032'], text: 'The tape measure offers to find out how far it is round the dove. She counts for it. One, two, three, four. The tape measure explains that it goes up to sixty. The dove has heard of people like that.' },
   { id: 'answer', pair: ['tarryfield-cobble-2032', 'dunnockby-passingtrade-2033'], text: 'The teacake tells the slate that it has the conversation of a wet step. The slate thinks this over, and writes, YES. Nobody has ever agreed with the teacake before. It moves up, to make room on the plate.' },
   { id: 'search', pair: ['quayle-lastout-2033', 'ditchett-plainsay-2033'], text: 'The pike tells the hat that it once weighed forty-one pounds, and was lost in the maze for eleven years. The hat has never lost anybody for more than a night. It goes back in to look for the rest of him.' },
-  // The dish cover waits here for its friend: thrussell-placecard-2034 gets a pair with the next new case.
+  { id: 'visitor', pair: ['thrussell-placecard-2034', 'dilworth-dropaline-2035'], text: 'The dish cover asks the clock whom it is expecting. Somebody, says the clock, between eight and one. The dish cover has been waiting to be asked for nineteen years. It says that one more morning will be no trouble at all.' },
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

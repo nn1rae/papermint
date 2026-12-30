@@ -28,6 +28,7 @@ import { SHORT_32 } from '../../case/short32';
 import { SHORT_33 } from '../../case/short33';
 import { SHORT_34 } from '../../case/short34';
 import { SHORT_35 } from '../../case/short35';
+import { SHORT_36 } from '../../case/short36';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1660,6 +1661,60 @@ describe('Quick 35', () => {
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_35);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 0, []]);
+  });
+});
+
+describe('Quick 36', () => {
+  const quick36 = desk(SHORT_36);
+
+  it.each([
+    // What the supplier says that it is
+    'd04-m02-p01 d01-r04-c',
+    // The right number, and a request for cash
+    'd04-m01-p01 d02-e10',
+    // The number was let go, and nothing yet to say who has it
+    'd04-m01-p01 d04-m01-p03 d02-e06',
+    'd05-m01-p01 d05-m01-p02 d03-w01-c3 d02-e10',
+    // It was closed, and nothing to say what becomes of a closed number
+    'd05-m01-p01 d02-e02 d04-m01-p02',
+    // A plumber has it, and nothing to say that it was ever Harold’s
+    'd06-w05-c3 d02-e10 d05-m01-p02',
+    'p01-q01-pin d03-w01-c2',
+    'p01-q01-pin d04-m02-p01',
+    // It was Harold’s, and a plumber has it, and nothing to say in what order
+    'd04-m01-p01 d06-w05-c3 d02-e10',
+    'd04-m01-p01 p01-q02-pin',
+    // A plumber’s advertisement, and nothing to say that he sent the answers
+    'd04-m01-p01 d04-m01-p03 d06-w05-c3',
+    // The company passes numbers on, and nothing to say that this one was ever closed
+    'd04-m01-p01 d05-m01-p02 p01-q02-pin',
+    // The heading of the letter does not say whose number it was
+    'd05-m01-h d03-w01-c3 d05-m01-p02 p01-q02-pin',
+    // It was his before, and nothing to say that he had died by then
+    'd04-m01-p01 p01-r03-pin',
+    // The other suspects
+    'd02-e04 d04-m01-p04 p01-q02-pin',
+    'd04-m01-p02 d02-e14 d04-m03-p02',
+    'd03-w04-c4 d03-w04-c5 d01-r04-c',
+  ])('is not proved by %s', (pins) => expect(quick36.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the parish magazine
+    'd04-m01-p01 d04-m01-p03 d06-w05-c3 d02-e10',
+    'd04-m01-p01 d03-w01-c2 d06-w05-c4 d02-e06',
+    // With the interview
+    'd04-m01-p01 d04-m01-p03 p01-q01-pin',
+    'd04-m01-p01 d03-w01-c2 p01-r03-pin',
+    'd04-m01-p01 d03-w01-c2 p01-q01-pin',
+    'd04-m01-p01 d04-m01-p03 p01-r04-pin',
+    // With the letter in the clock, and one of the two
+    'd05-m01-p01 d05-m01-p02 d06-w05-c3 d02-e14',
+    'd05-m01-p01 d03-w01-c3 d05-m01-p02 p01-q02-pin',
+  ])('is proved by %s', (pins) => expect(quick36.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_36);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });
 
