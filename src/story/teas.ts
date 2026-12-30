@@ -52,7 +52,7 @@ export const TEAS: readonly Tea[] = [
     where: 'The stairs, because the kitchen is being mopped',
     opening: 'I had three interviews here, and I did not get it. Then I had a fourth. Noor says that is a record.',
     asks: [
-      ['What went wrong with the first three?', 'I could not tell you. He was lovely. He asked me about my family, and he asked if I was from round here, and then he looked out of the window for a bit and thanked me for coming.'],
+      ['What went wrong with the first three?', 'I could not tell you. He asked me about my family, and if I was from round here, and then he looked out of the window until it was time for my bus.'],
       ['Why did you keep coming back?', 'The third time I brought my own chair, so that they would have to send it back if they did not want me. They kept the chair for a month.'],
       ['What was the fourth like?', 'He opened the door and he said, “I am so sorry, Mr Rook. When can you start?” I thought that was a funny way round to say it.'],
     ],
@@ -116,7 +116,7 @@ export const TEAS: readonly Tea[] = [
   {
     by: WILBUR,
     where: 'The next desk, with a biscuit that is not his',
-    opening: 'I looked up the letter for you. I thought that you would want to do it properly.',
+    opening: 'I have looked up the letter in the hall. Properly, with a notebook. I wanted to show you that I can.',
     asks: [
       ['What did you find?', 'It is in the leaflet, it was in the Courier, and it is on the wall. That makes three. I have signed for things on two.'],
       ['What does the Courier say?', 'That he capped his pen. It has a photograph of the frame. The reporter never met him, he was out. They had cake with Mrs Ashby.'],
@@ -130,7 +130,7 @@ export const TEAS: readonly Tea[] = [
     opening: 'Sit. I am going to say something, and then I am going to talk about biscuits.',
     asks: [
       ['What is it?', 'There is a thing about this place that you should be told, and it isn’t mine to tell. I have asked him to, every January. He says that he will. He means it, too. That is what is so tiring.'],
-      ['Is it bad?', 'It is old. I found it when some glass broke. I sat on the hall floor for a while. Then I swept up, and I stayed for twenty more years. You may make of that what you like.'],
+      ['Is it bad?', 'It is old. I found it when some glass broke. I sat on the hall floor for a while. Then I swept up, and I went back to my desk. That was twenty years ago.'],
       ['Which biscuits?', 'The good ones. Nobody in the back room will touch them. I have put them out every Friday since I came, and I have never once had to buy more on a Monday.'],
     ],
     closing: 'So. Biscuits. The pink wafer is not a biscuit. That is all I have to say about it.',
@@ -140,7 +140,7 @@ export const TEAS: readonly Tea[] = [
     where: 'The hall, under the clock',
     opening: 'You have finished them all. I counted. I used to wonder what I would say to whoever did, and I find that I have not prepared anything.',
     asks: [
-      ['Wilbur says that you capped your pen on the Friday.', 'He has me saying it on the Friday. I let him. It’s a better day for it.'],
+      ['Wilbur says you capped your pen on the Friday.', 'He has me saying it on the Friday. I let him. It’s a better day for it.'],
       ['What time is it, really?', 'Four minutes later than that. You are the first one who has asked me and then waited for the answer.'],
       ['Is something the matter?', 'No. I am seventy-nine, and I have filled a pen. Would you be free this Friday? Noor will explain. She has been wanting to.'],
     ],

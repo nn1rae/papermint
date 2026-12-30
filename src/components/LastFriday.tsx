@@ -44,7 +44,7 @@ export const CommitteeSits: React.FC<{ look: Look; onDone: () => void }> = ({ lo
             </blockquote>
             {old ? (
               <>
-                <blockquote>Before I start. Now you. {about}</blockquote>
+                <blockquote>Before I start. {about}</blockquote>
                 {!answer && (
                   <ul className="tea-break__asks" aria-label="Answer from memory">
                     {VERDICTS.map(([verdict, words]) => (
