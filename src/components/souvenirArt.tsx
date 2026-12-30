@@ -1606,4 +1606,29 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'pellowby-homeward-2029': {
+    name: 'A tobacco tin from Tenter Lane',
+    sound: 'metal',
+    line: 'The lid comes off, and there is one tag inside, for a grey sock. It has gone home. This time it stayed there.',
+    size: [84, 74],
+    art: (
+      <>
+        <Shown>
+          <path d="M8 34h68v14H8z" fill="#3a2606" /><path d="M12 36h60v10H12z" fill="#6b3518" />
+          <path d="M24 12h32l8 8-8 8H24z" fill="#c9bd9d" /><path d="M22 10h32l8 8-8 8H22z" fill="#fffaf0" /><circle cx="55" cy="18" r="2.2" fill="#3a2606" />
+          <Lettering x={37} y={21.6} size={10} fill="#a3123f">2207</Lettering>
+          <path d="M57 18c10-8 14 2 8 10s-4 12 2 12" fill="none" stroke="#c98a1b" strokeWidth="1.6" strokeLinecap="round" />
+        </Shown>
+        <Part open="translate(6px, -4px) rotate(-14deg) translateY(-26px)" shut="none" at="8px 40px">
+          <path d="M9 26h66l5 5v11H4V31z" fill="#1f6f57" /><path d="M66 26h9l5 5v11H70z" fill="#125943" />
+          <path d="M9 26h66l3 3H6z" fill="#7fd0b4" /><path d="M4 39h76v3H4z" fill="#c98a1b" />
+        </Part>
+        <path d="M4 42h76v22l-6 8H10l-6-8z" fill="#1f6f57" /><path d="M70 42h10v22l-6 8h-8z" fill="#125943" /><path d="M4 42h76v2.5H4z" fill="#ffd95a" />
+        <path d="M15 47h54v19H15z" fill="#c98a1b" /><path d="M17 49h50v15H17z" fill="#fff3d6" />
+        <Lettering x={42} y={56} size={6.6} fill="#125943">READY RUBBED</Lettering>
+        <path d="M24 60h36" stroke="#c98a1b" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M10 46v16" stroke="#7fd0b4" strokeWidth="2" strokeLinecap="round" />
+      </>
+    ),
+  },
 };

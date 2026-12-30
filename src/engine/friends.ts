@@ -30,6 +30,7 @@ export const FRIENDS = [
   { id: 'ledger', pair: ['whinshaw-spokeward-2028', 'oatshaw-cofferwick-2028'], text: 'The failover router checks Mr Marmot’s passbook at 03:18. It refuses the four thousand Class B votes at the door, and leaves the boiler loan encrypted.' },
   { id: 'table', pair: ['marrowbeck-cradlebell-2028', 'woldshire-mootfolio-2028'], text: 'The red pendant checks the signal across the mediation table in eleven seconds. It refuses to record the row about the leylandii hedge, and leaves both key-safe codes locked on their own side.' },
   { id: 'glass', pair: ['glimhurst-peeper-2029', 'wragthorpe-thrice-2029'], text: 'The lid goes up, and the box looks at the bear. The bear looks back. His are Gimlett’s as well. It is going to be a long evening, and neither of them is going to blink.' },
+  // The tin from Tenter Lane waits here for its friend: pellowby-homeward-2029 gets a pair with the next new case.
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

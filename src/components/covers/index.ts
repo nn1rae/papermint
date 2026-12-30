@@ -9,6 +9,7 @@ import { COVERS as SHEET7 } from './sheet7';
 import { COVERS as SHEET8 } from './sheet8';
 import { COVERS as SHEET9 } from './sheet9';
 import { COVERS as SHEET10 } from './sheet10';
+import { COVERS as SHEET11 } from './sheet11';
 
 /** The picture on each case, by the id of the case. Like stamps, they were drawn in sheets. */
-export const COVERS: Record<string, Cover> = { ...SHEET1, ...SHEET2, ...SHEET3, ...SHEET4, ...SHEET5, ...SHEET6, ...SHEET7, ...SHEET8, ...SHEET9, ...SHEET10 };
+export const COVERS: Record<string, Cover> = { ...SHEET1, ...SHEET2, ...SHEET3, ...SHEET4, ...SHEET5, ...SHEET6, ...SHEET7, ...SHEET8, ...SHEET9, ...SHEET10, ...SHEET11 };
