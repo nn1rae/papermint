@@ -20,7 +20,12 @@ interface IntakeRule {
   id: string;
   /** The line that this rule adds to each form. */
   label: string;
+  /** Our own part. On its own when no data protection law asks for anything like it. */
   text: string;
+  /** What UK data protection law asks for, in short. Our part follows it in the same sentence. */
+  law?: string;
+  /** Said after a mistake, where our part is easily taken for the law. */
+  note?: string;
   good: (draw: Draw) => string;
   bad: (draw: Draw) => string;
 }
@@ -68,14 +73,17 @@ export const INTAKE_RULES: readonly IntakeRule[] = [
   {
     id: 'pentest',
     label: 'Last penetration test',
-    text: 'The last penetration test must be less than a year old.',
+    law: 'Test security regularly:',
+    text: 'a penetration test less than a year old.',
     good: (d) => dayFrom(d.today, margin(d, 10, 330) - 365),
     bad: (d) => dayFrom(d.today, -365 - margin(d, 8, 400)),
   },
   {
     id: 'location',
     label: 'Where the data is kept',
-    text: 'Personal data must stay in the UK or the EEA (the EU, Iceland, Liechtenstein and Norway).',
+    law: 'Keep personal data protected:',
+    text: 'in the UK or the EEA (the EU, Iceland, Liechtenstein and Norway).',
+    note: 'That list is ours. The law also allows some other countries, such as Switzerland.',
     good: (d) =>
       plainOrTricky(
         d,
@@ -92,7 +100,8 @@ export const INTAKE_RULES: readonly IntakeRule[] = [
   {
     id: 'mfa',
     label: 'Admins with two-step login',
-    text: 'Every admin must use two-step login.',
+    law: 'Security must fit the risk:',
+    text: 'every admin uses two-step login.',
     good: ({ rng }) => {
       const admins = 3 + Math.floor(rng() * 40);
       return `${admins} of ${admins}`;
@@ -105,21 +114,25 @@ export const INTAKE_RULES: readonly IntakeRule[] = [
   {
     id: 'breach',
     label: 'Will report a breach within',
-    text: 'The client must hear about a breach within 72 hours.',
+    law: 'Report a breach without undue delay:',
+    text: 'to the client within 72 hours.',
+    note: 'That number is ours. In the law, 72 hours is the client’s own deadline for telling the regulator.',
     good: (d) => plainOrTricky(d, ['24 hours', '48 hours', '1 day'], ['72 hours', '3 days']),
     bad: (d) => plainOrTricky(d, ['2 weeks', '10 days', '30 days'], ['4 days', '96 hours', '80 hours']),
   },
   {
     id: 'restore',
     label: 'Last backup restore test',
-    text: 'A backup must have been restored as a test in the last six months.',
+    law: 'Be able to restore data:',
+    text: 'a backup restored as a test in the last six months.',
     good: (d) => dayFrom(d.today, margin(d, 10, 170) - 180),
     bad: (d) => dayFrom(d.today, -184 - margin(d, 8, 300)),
   },
   {
     id: 'subcontractors',
     label: 'Subcontractors',
-    text: 'Every subcontractor must be named.',
+    law: 'No subcontractor without the client’s permission:',
+    text: 'every one named.',
     good: ({ rng }) => {
       const used = 1 + Math.floor(rng() * 9);
       return `${used} used, ${used} named`;
@@ -166,6 +179,10 @@ const SERVICES = [
   'Parcel tracking for a model shop',
 ];
 
+/** The whole rule as one sentence. */
+export const ruleSentence = ({ law, text }: Pick<IntakeRule, 'law' | 'text'>) =>
+  law ? `${law} ${text}` : text;
+
 /** The rules in force after sorting `done` files. */
 export const rulesAfter = (done: number) =>
   INTAKE_RULES.slice(0, STARTING_RULES + Math.floor(done / FILES_PER_RULE));
@@ -196,7 +213,8 @@ export function explainMistake(file: IntakeFile, choice: string | null): string 
   const broken = INTAKE_RULES.find((rule) => rule.id === file.brokenRuleId);
   if (!broken) return 'That line is fine, and so is the rest of the file. It should have passed.';
   const start = choice ? 'That line is fine.' : 'This file should not have passed.';
-  return `${start} Look at “${broken.label}”. ${broken.text}`;
+  const note = broken.note ? ` ${broken.note}` : '';
+  return `${start} Look at “${broken.label}”. ${ruleSentence(broken)}${note}`;
 }
 
 export function loadIntakeBest(): number {

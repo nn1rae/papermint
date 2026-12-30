@@ -9,6 +9,7 @@ import {
   makeFile,
   MAX_MISTAKES,
   pickToday,
+  ruleSentence,
   rulesAfter,
   saveIntakeBest,
 } from '../engine/intake';
@@ -223,16 +224,31 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                     }
                   >
                     {rule === newRule && <strong>New rule: </strong>}
+                    {rule.law && (
+                      <>
+                        <span className="intake__law">
+                          <span className="visually-hidden">The law: </span>
+                          {rule.law}
+                        </span>{' '}
+                        <span className="visually-hidden">Ours: </span>
+                      </>
+                    )}
                     {rule.text}
                   </li>
                 ))}
               </ol>
+              <p className="intake__key">
+                <span className="intake__law">Printed: UK data protection law, in short.</span>
+                <span>
+                  <strong>Typed: ours.</strong> It binds a supplier once it is in the contract.
+                </span>
+              </p>
               <p>
                 If a line breaks a rule, select that line. If nothing does, pass the file. A file never
                 has more than one bad line. {MAX_MISTAKES} mistakes end the shift.
               </p>
               <span className="visually-hidden" role="status">
-                {newRule && `New rule. ${newRule.text}`}
+                {newRule && `New rule. ${ruleSentence(newRule)}`}
               </span>
             </section>
 

@@ -226,4 +226,13 @@ describe('Intake tray', () => {
     expect(explainMistake(bad, null)).toContain('two-step login');
     expect(explainMistake(bad, 'holder')).toContain('That line is fine.');
   });
+
+  it('says whose rule it is where ours is easily taken for the law', () => {
+    const passed = (brokenRuleId: string) =>
+      explainMistake({ supplier: 'A Ltd', service: '', lines: [], brokenRuleId }, null);
+    expect(passed('breach')).toContain('Report a breach without undue delay: to the client within 72 hours.');
+    expect(passed('breach')).toContain('That number is ours.');
+    expect(passed('location')).toContain('such as Switzerland');
+    expect(passed('certificate')).toMatch(/The certificate must still be valid today\.$/);
+  });
 });
