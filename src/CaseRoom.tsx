@@ -46,6 +46,7 @@ import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { liftMug, standMug } from './engine/mug';
+import { nextTea } from './engine/week';
 import { afterCaller, CALLER_DAY, callerFor, DEADLINE_NEWS, newsFor } from './engine/office';
 import {
   caseSlot,
@@ -189,6 +190,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   }, [menuOpen, closeMenu]);
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
+  const [tea, setTea] = useState(0);
   const [reviewing, setReviewing] = useState<boolean>(false);
   const [sitting, setSitting] = useState<boolean>(false);
   useScreenFocus(
@@ -730,6 +732,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       decidingPinId,
       scoringVersion: 8,
     };
+    // Only a first report earns a tea, so this counts before the report is recorded.
+    setTea(caseDef.replayVersion ? 0 : nextTea(PLAYABLE_CASES, caseDef.id));
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
     if (!friday && !caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
@@ -816,6 +820,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               : []),
             ...(state.submission.submittedAtSlot < totalSlots || prefersReducedMotion() ? [DEADLINE_NEWS] : []),
           ]}
+          tea={tea}
           onReveal={() => {
             soundEngine.playControlTap();
             setShowSealTheatre(false);

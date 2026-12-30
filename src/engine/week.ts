@@ -1,5 +1,5 @@
 import { NOOR, SELWYN, WILBUR } from './career';
-import type { CaseResult } from './caseSelector';
+import { loadCaseResults, loadCompletedCaseIds, type CaseResult } from './caseSelector';
 import type { CaseSummary } from './caseSummary';
 
 export const TEAS_KEY = 'papermint:teas:v1';
@@ -21,6 +21,13 @@ export function finishedMain(
   const main = new Map(cases.filter((c) => !c.archived).map((c) => [c.id, c]));
   // Some very old saves list a finished case without its result.
   return [...new Set([...completedIds, ...Object.keys(results)])].flatMap((id) => main.get(id) ?? []);
+}
+
+/** The tea that a first report on this case earns. Nothing in the archive earns one, nor does a second report. */
+export function nextTea(cases: readonly CaseSummary[], caseId: string): number {
+  const finished = finishedMain(cases, loadCaseResults(), loadCompletedCaseIds());
+  const isMain = cases.some((c) => c.id === caseId && !c.archived);
+  return isMain && !finished.some((c) => c.id === caseId) ? finished.length + 1 : 0;
 }
 
 export function loadTeas(): number[] {

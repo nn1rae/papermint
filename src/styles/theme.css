@@ -9439,7 +9439,7 @@ body:has(dialog[open]) .uv-lamp {
   animation-delay: 2610ms;
 }
 
-.filing__words > :nth-child(3) {
+.filing__words > :nth-child(n + 3) {
   animation-delay: 2720ms;
 }
 
@@ -9451,6 +9451,20 @@ body:has(dialog[open]) .uv-lamp {
   .filing__scene {
     grid-template-columns: minmax(0, 1fr);
     gap: 44px;
+  }
+}
+
+/* On a phone, a smaller folder lets a new player see that somebody is waiting. */
+@media (max-width: 800px) and (max-height: 860px) {
+  .filing:has(.tea-offer) {
+    --u: min(1px, 0.12vw);
+  }
+  .filing:has(.tea-offer) .filing__scene {
+    padding-top: 60px;
+    gap: 22px;
+  }
+  .filing:has(.tea-offer) .filing__words {
+    gap: 14px;
   }
 }
 
@@ -13523,13 +13537,36 @@ html.low-graphics {
   }
 }
 
-.stay-for-tea {
-  grid-column: 1 / -1;
+.tea-offer {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 0 100%;
   align-items: center;
-  gap: 10px 16px;
+  gap: 18px;
+}
+
+.tea-offer .oval {
+  flex: 0 0 76px;
   margin: 0;
+  color: var(--sheet-ink);
+}
+
+.tea-offer p {
+  margin: 0 0 10px;
+  color: var(--sheet-ink);
+  font-family: var(--font-serif);
+  font-size: 1.14rem;
+  line-height: 1.36;
+}
+
+.cover__actions .tea-offer {
+  margin-bottom: 6px;
+}
+
+.filing__tea {
+  box-sizing: border-box;
+  max-width: 470px;
+  padding: 16px 22px;
+  box-shadow: var(--paper-shadow);
 }
 
 .tea-break__head {
@@ -13655,5 +13692,14 @@ html.low-graphics {
   .last-friday__scene > .oval {
     flex-basis: auto;
     width: 76px;
+  }
+  .tea-offer {
+    gap: 14px;
+  }
+  .tea-offer .oval {
+    flex-basis: 56px;
+  }
+  .filing__tea {
+    padding: 14px 16px;
   }
 }

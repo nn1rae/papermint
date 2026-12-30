@@ -5,8 +5,9 @@ import { FRIDAY_CASE, loadCase, PLAYABLE_CASES } from '../../src/activeCase';
 import { TEA_NOTES } from '../../src/components/LastFriday';
 import { readCareer } from '../../src/engine/career';
 import { summariseCase } from '../../src/engine/caseSummary';
-import type { CaseResult } from '../../src/engine/caseSelector';
-import { finishedMain, firstWord, haveTea, loadSaid, loadTeas, say, SAID_KEY, teaWith, TEAS_KEY } from '../../src/engine/week';
+import { COMPLETED_CASES_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
+import { finishedMain, firstWord, haveTea, loadSaid, loadTeas, nextTea, say, SAID_KEY, teaWith, TEAS_KEY } from '../../src/engine/week';
+import { INVITATIONS } from '../../src/story/invitations';
 import { ownWords, TEAS } from '../../src/story/teas';
 
 const main = PLAYABLE_CASES.filter((c) => !c.archived);
@@ -29,6 +30,18 @@ describe('The week and its Friday', () => {
       expect(tea.by).toBe(teaWith(i + 1));
       expect(tea.asks).toHaveLength(3);
     });
+  });
+
+  it('has one invitation for each tea, and names whoever makes it', () => {
+    expect(INVITATIONS).toHaveLength(TEAS.length);
+    INVITATIONS.forEach(([scene], i) => expect(scene).toContain(TEAS[i].by.name.split(' ')[0]));
+  });
+
+  it('earns a tea with the first report on a main case only', () => {
+    expect(nextTea(PLAYABLE_CASES, main[4].id)).toBe(1);
+    localStorage.setItem(COMPLETED_CASES_STORAGE_KEY, JSON.stringify([main[4].id, archived.id]));
+    expect(nextTea(PLAYABLE_CASES, main[0].id)).toBe(2);
+    for (const id of [main[4].id, archived.id, FRIDAY_CASE.id]) expect(nextTea(PLAYABLE_CASES, id)).toBe(0);
   });
 
   it('counts main cases in the order of finishing, and never the archive or the last case', () => {

@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '../engine/motion';
 import type { VerdictChoice } from '../engine/types';
 import { InkSeal } from './InkSeal';
 import { RubberStamp } from './RubberStamp';
+import { useTeaOffer } from './useTeaOffer';
 import { VerdictStamp } from './VerdictStamp';
 
 /** Contact offsets from each animation's own animationstart. Must match filing-* in theme.css. */
@@ -32,6 +33,8 @@ interface ReportFiledProps {
   summary: string;
   /** The words from the hall that the player saw on no day card. */
   gossip?: readonly string[];
+  /** The tea that this case has earned. Whoever makes it does not know the score either. */
+  tea?: number;
   onReveal: () => void;
 }
 
@@ -44,9 +47,11 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   sealedBy,
   summary,
   gossip = [],
+  tea = 0,
   onReveal,
 }) => {
   const [skipped, setSkipped] = useState(prefersReducedMotion);
+  const { offer, wayOn } = useTeaOffer(tea);
   const skippedRef = useRef(prefersReducedMotion());
   const pendingRef = useRef<ScheduledCue[]>([]);
   const stampRef = useRef<ScheduledCue | null>(null);
@@ -162,9 +167,11 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           </h1>
           <p>{summary}</p>
           {gossip.map((line) => <p key={line}>{line}</p>)}
+          {offer && <div className="filing__tea paper-surface">{offer}</div>}
           <button
+            ref={wayOn}
             type="button"
-            className="btn-mint"
+            className={offer ? 'btn-slate' : 'btn-mint'}
             onClick={(e) => {
               e.stopPropagation();
               cancelPending();

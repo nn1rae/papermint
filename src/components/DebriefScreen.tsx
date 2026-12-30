@@ -35,7 +35,7 @@ import { buildPinRegistry, pinLabel, pinPlace, type RegisteredPinMeta } from '..
 import { buildShareText } from '../engine/shareText';
 import { stationery } from '../engine/stationery';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
-import { finishedMain, loadTeas, teaWith } from '../engine/week';
+import { finishedMain } from '../engine/week';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
 import { hasOtherKey } from '../engine/secrets';
 import { KeyDeed } from './Archive';
@@ -52,7 +52,7 @@ import { MintLogo } from './MintIcons';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
 import { SouvenirDisplay } from './SouvenirDisplay';
-import { TeaButton } from './TeaButton';
+import { useTeaOffer } from './useTeaOffer';
 
 interface DebriefScreenProps {
   cases: readonly CaseSummary[];
@@ -129,7 +129,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const summary = cases.find((c) => c.id === caseDef.id);
   const isMain = Boolean(summary && !summary.archived && !fresh);
   const tea = isMain ? finishedMain(cases, results, completedIds).findIndex((c) => c.id === caseDef.id) + 1 : 0;
-  const [teaWaits] = useState(() => tea > 0 && !loadTeas().includes(tea));
+  const { offer, wayOn } = useTeaOffer(tea);
   const lastTile = isMain && career.mainLeft === 0 ? readTile(cases, FRIDAY_CASE, completedIds, results) : undefined;
   // Friday comes before anything from the Archive.
   const upNext = lastTile && !lastTile.done ? FRIDAY_CASE : nextCase;
@@ -526,10 +526,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </div>
 
         <div className="cover__actions">
+          {offer}
           {upNext && (
             <button
+              ref={wayOn}
               type="button"
-              className="btn-mint cover__next"
+              className={`${offer ? 'btn-slate' : 'btn-mint'} cover__next`}
               onClick={() => onChooseCase(upNext)}
             >
               {upNext.archived ? 'Next case' : (
@@ -587,12 +589,6 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               </h2>
               {pay}
             </div>
-          )}
-          {teaWaits && (
-            <p className="stay-for-tea">
-              {teaWith(tea).name.split(' ')[0]} has put the kettle on.{' '}
-              <TeaButton n={tea} className="btn-slate">Stay for tea</TeaButton>
-            </p>
           )}
         </section>
       )}

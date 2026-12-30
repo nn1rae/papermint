@@ -113,7 +113,7 @@ export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onCl
         )}
       </div>
       <div className="aftermath-dialog__footer">
-        <button type="button" className="btn-mint" onClick={() => ref.current?.close()}>
+        <button type="button" className={isDone && !isWaiting ? 'btn-mint' : 'btn-slate'} onClick={() => ref.current?.close()}>
           Back to work
         </button>
         <span>
