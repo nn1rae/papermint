@@ -93,6 +93,13 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     }
   });
 
+  it('labels at most one debrief story in a case with “At work,”, because they are read one after another', () => {
+    for (const { id, encodedSolution } of [...CASE_POOL, FRIDAY]) {
+      const labelled = decodeCaseSolution(encodedSolution).findings.filter((f) => f.debriefNarrative.includes('At work, '));
+      expect(labelled.length, id).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('lists every case by a summary that finds the full one, and keeps full cases out of the main script', async () => {
     expect(PLAYABLE_CASES).toEqual(JSON.parse(JSON.stringify(CASE_POOL.map((c, i) => ({
       ...withoutReviewText(summariseCase(c)),
