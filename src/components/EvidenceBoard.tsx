@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import { soundEngine } from '../engine/audio';
 import { CARD, tidyPlaces } from '../engine/board';
 import { STRINGS_READ } from '../engine/evaluator';
@@ -636,7 +637,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       </span>
                       <span className="note__text">{pin.text}</span>
                       {pin.note && <span className="note__note">{pin.note}</span>}
-                      {usedIn(pin.pinId) && <span className="ink note__used">{usedIn(pin.pinId)}</span>}
+                      {usedIn(pin.pinId) && <span className={`ink note__used ${pressFor(pin.pinId)}`}>{usedIn(pin.pinId)}</span>}
                       <div className="note__tools">
                         {!isReadOnly && noteField(pin, 'note__field')}
                         <button
@@ -835,7 +836,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                 {groupTitle && <span className="note__group-tag">{groupTitle}</span>}
                 <span className="note__text">{text}</span>
                 {pin.note && <span className="note__note">{pin.note}</span>}
-                {usedIn(id) && <span className="ink note__used">{usedIn(id)}</span>}
+                {usedIn(id) && <span className={`ink note__used ${pressFor(id)}`}>{usedIn(id)}</span>}
                 {links.length > 0 && (
                   <span className="note__links">
                     Tied to {links.map((other) => pinMap.get(other)?.contextLabel ?? other).join('; ')}

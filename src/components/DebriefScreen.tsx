@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { DESK_TOOLS, dealtCases, formatPounds, readCareer, readCareerStep, STRING_PAY } from '../engine/career';
@@ -422,7 +423,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               of 100
             </span>
             <span
-              className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''}`}
+              className={`ink debrief-score__stamp${stamped ? ' debrief-score__stamp--down' : ''} ${pressFor(caseDef.id)}`}
               aria-hidden="true"
               onAnimationStart={(e) => {
                 if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
@@ -940,7 +941,7 @@ const Marked: React.FC<{
     )}
     <header className="marked__head">
       <h3>{title}</h3>
-      <span className={`ink marked__stamp marked__stamp--${mark}`}>
+      <span className={`ink marked__stamp marked__stamp--${mark} ${pressFor(title)}`}>
         {MARKS[mark]} <span className="marked__points">{points}</span>
       </span>
     </header>

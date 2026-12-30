@@ -7831,19 +7831,12 @@ body:has(dialog[open]) .uv-lamp {
 /* A small stamp that rises from what you just did. On a slip of paper, or nobody could read it everywhere. */
 .floating-juice-chip {
   position: fixed;
-  padding: 5px 10px 4px;
-  border: 2.4px solid;
+  padding: 4px 5px;
   border-radius: 2px;
   background-color: #f4efdf;
-  color: #2c1f88;
   box-shadow: 0 3px 6px rgba(5, 8, 25, 0.6);
-  font-family: var(--font-mono);
   font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
   line-height: 1.1;
-  text-transform: uppercase;
-  white-space: nowrap;
   pointer-events: none;
   animation: balatroChipRise 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

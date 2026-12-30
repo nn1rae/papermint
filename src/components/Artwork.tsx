@@ -1,5 +1,6 @@
 import React from 'react';
 import type { EvidenceDocument } from '../engine/types';
+import { bookedInBy } from '../engine/inkPad';
 import { seededRandom } from '../engine/audio/variation';
 import { GLOSSARY } from '../glossary';
 import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
@@ -29,10 +30,10 @@ const STICKERS: Record<
 
 /** What makes a file look official. Our own brief has only ink, and a policy has a strip of foil. The paper sets its place. */
 export const Sticker: React.FC<{ doc: EvidenceDocument; pressable?: boolean }> = ({
-  doc: { kind },
+  doc: { kind, title },
   pressable = false,
 }) => {
-  if (kind === 'brief') return <InkSeal />;
+  if (kind === 'brief') return <InkSeal by={bookedInBy(title)} />;
   if (kind === 'policy') return <FoilStrip />;
   const [shape, word, size, turn] = STICKERS[kind];
   const Seal = pressable ? PressableSeal : Hologram;

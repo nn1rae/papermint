@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
 import { deriveCaseVoiceProfiles, deriveVoiceProfile, soundEngine, type ScheduledCue } from '../engine/audio';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
@@ -370,9 +371,9 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     <span className="visitor__role">{p.role}</span>
                     <span className={`visitor__state ${leaves === 'leaving' ? 'visitor__state--leaving' : ''}`}>
                       {state.unlockedPersonIds.includes(p.id) ? (
-                        <span className="ink">Met</span>
+                        <span className={`ink ${pressFor(p.id)}`}>Met</span>
                       ) : leaves === 'left' ? (
-                        <span className="ink ink--dull">Has left</span>
+                        <span className={`ink ink--dull ${pressFor(p.id)}`}>Has left</span>
                       ) : (
                         <>
                           {leaves === 'leaving' && `Leaves ${readable(schedule.days[2])}, `}
@@ -489,7 +490,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         showReply(e.detail > 0);
                       }}
                     >
-                      {isAsked && <span className="ink ask__done">Asked</span>}
+                      {isAsked && <span className={`ink ask__done ${pressFor(q.id)}`}>Asked</span>}
                       <span>{q.prompt}</span>
                     </button>
                   );

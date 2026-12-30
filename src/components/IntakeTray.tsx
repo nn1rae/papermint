@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { NOOR, WILBUR } from '../engine/career';
+import { pressFor } from '../engine/inkPad';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import {
   explainMistake,
@@ -190,7 +192,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
 
       {over ? (
         <section className="intake__end paper-surface" role="status">
-          <InkSeal />
+          <InkSeal by={WILBUR.name} />
           <h2>Shift over</h2>
           <p className="display-hero">{score}</p>
           <p>
@@ -211,7 +213,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
         <>
           <div className="intake__desk">
             <section className="intake__rules paper-surface" aria-labelledby="intake-rules-title">
-              <InkSeal />
+              <InkSeal by={NOOR.name} />
               <h2 id="intake-rules-title">House rules</h2>
               <ol>
                 {rules.map((rule) => (
@@ -289,7 +291,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                   <Autograph />
                   {answeredRight && (
                     <>
-                      <span className="ink intake__stamp" aria-hidden="true">
+                      <span className={`ink intake__stamp ${pressFor(`${file.supplier} ${done}`)}`} aria-hidden="true">
                         {answer?.choice ? 'Sent back' : 'Passed'}
                       </span>
                       <RubberStamp

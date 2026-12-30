@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { pressFor, SURE_PRESS } from '../engine/inkPad';
 import type {
   BoardPin,
   CaseDefinition,
@@ -609,7 +610,7 @@ export const FindingSheet: React.FC<{
     <article className="finding paper-surface">
       <header className="finding__head">
         <h2>Finding {number}</h2>
-        <span className="ink finding__stamp" aria-hidden="true">
+        <span className={`ink finding__stamp ${confidence ? `press--${SURE_PRESS[confidence]}` : pressFor(finding.id)}`} aria-hidden="true">
           In the report
         </span>
       </header>

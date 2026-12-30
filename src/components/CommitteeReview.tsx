@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, MAX_FINDING_POINTS } from '../engine/evaluator';
@@ -143,7 +144,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
           {stamped && (
             <>
               <span
-                className={`ink${kind === 'duplicate' ? ' ink--dull' : ''} review__stamp review__stamp--${kind}`}
+                className={`ink${kind === 'duplicate' ? ' ink--dull' : ''} review__stamp review__stamp--${kind} ${pressFor(finding.id)}`}
                 onAnimationStart={(e) => {
                   if (e.animationName !== 'score-stamp' || prefersReducedMotion()) return;
                   stampHandleRef.current?.cancel();

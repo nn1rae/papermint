@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SURE_PRESS } from './engine/inkPad';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CommitteeReview } from './components/CommitteeReview';
@@ -285,10 +286,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     window.setTimeout(() => setLogoWiggling(false), 460);
   };
 
-  const sips = useRef(0);
+  const [sips, setSips] = useState(0);
   const handleSipTea = (e: React.MouseEvent<HTMLButtonElement>) => {
-    sips.current++;
-    if (sips.current % SIPS_PER_MUG === 0) findSecret('pound');
+    setSips(sips + 1);
+    if ((sips + 1) % SIPS_PER_MUG === 0) findSecret('pound');
     const rect = e.currentTarget.getBoundingClientRect();
     emitMintBurst(rect.left + rect.width * 0.5, rect.top + 4, 'tea');
     soundEngine.playTeaClink();
@@ -931,6 +932,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             caseDef={caseDef}
             state={state}
             tools={tools}
+            // One ring for each mug, and three are enough for anybody.
+            teaRings={Math.min(3, Math.ceil(sips / SIPS_PER_MUG))}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
             onReadEmail={() => setReadingEmail('midweek')}
@@ -1099,7 +1102,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onAskFirst={onAskFirst}
             onSaveFinding={(finding: PlayerFinding) => {
               soundEngine.playFindingSaved();
-              emitFloatingChip(window.innerWidth * 0.5, 130, 'In the report', 'mint');
+              emitFloatingChip(window.innerWidth * 0.5, 130, 'In the report', 'mint', finding.confidence && SURE_PRESS[finding.confidence]);
               emitMintBurst(window.innerWidth * 0.5, 140, 'spark');
               setState((prev) => {
                 const exists = prev.findings.some((f) => f.id === finding.id);

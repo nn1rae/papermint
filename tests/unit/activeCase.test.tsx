@@ -186,6 +186,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         caseDef={firstShort}
         state={createInitialGameState(firstShort)}
         tools={[]}
+        teaRings={0}
         onOpenDocument={() => {}}
         onRequestDocument={() => {}}
         onReadEmail={() => {}}

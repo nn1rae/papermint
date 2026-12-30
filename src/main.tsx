@@ -5,6 +5,7 @@ import { ensureInputTracker } from './components/useCardDialog';
 import './styles/theme.css';
 import './styles/papers.css';
 import './styles/foils.css';
+import './styles/stamps.css';
 
 ensureInputTracker();
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../engine/audio';
+import { nextPress, type Press } from '../engine/inkPad';
 import { prefersLowGraphics, prefersReducedMotion } from '../engine/motion';
 
 export type BurstKind = 'pin' | 'leaf' | 'tea' | 'spark';
@@ -16,6 +17,7 @@ interface FloatingChipDetail {
   y: number;
   label: string;
   tone: ChipTone;
+  press: Press;
 }
 
 const BURST_EVENT = 'papermint:burst';
@@ -36,12 +38,13 @@ export function emitFloatingChip(
   x: number,
   y: number,
   label: string,
-  tone: ChipTone = 'mint'
+  tone: ChipTone = 'mint',
+  press: Press = nextPress()
 ): void {
   if (typeof window === 'undefined') return;
   if (prefersReducedMotion()) return;
   window.dispatchEvent(
-    new CustomEvent<FloatingChipDetail>(CHIP_EVENT, { detail: { x, y, label, tone } })
+    new CustomEvent<FloatingChipDetail>(CHIP_EVENT, { detail: { x, y, label, tone, press } })
   );
 }
 
@@ -51,6 +54,8 @@ interface FloatingChipItem {
   y: number;
   label: string;
   tone: ChipTone;
+  press: Press;
+  tilt: number;
 }
 
 interface BurstParticle {
@@ -168,13 +173,15 @@ export const ReactiveWorldLayer: React.FC = () => {
     };
 
     const onChip = (evt: Event) => {
-      const { x, y, label, tone } = (evt as CustomEvent<FloatingChipDetail>).detail;
+      const { x, y, label, tone, press } = (evt as CustomEvent<FloatingChipDetail>).detail;
       const item: FloatingChipItem = {
         id: `chip-${Date.now()}-${Math.random()}`,
         x,
         y,
         label,
         tone,
+        press,
+        tilt: Math.round(Math.random() * 12 - 6),
       };
       setChips((prev) => [...prev.slice(-6), item]);
       window.setTimeout(() => {
@@ -223,9 +230,9 @@ export const ReactiveWorldLayer: React.FC = () => {
         <span
           key={c.id}
           className={`floating-juice-chip floating-juice-chip--${c.tone}`}
-          style={{ left: `${c.x}px`, top: `${c.y}px` }}
+          style={{ left: `${c.x}px`, top: `${c.y}px`, rotate: `${c.tilt}deg` }}
         >
-          {c.label}
+          <span className={`ink press--${c.press}`}>{c.label}</span>
         </span>
       ))}
     </div>

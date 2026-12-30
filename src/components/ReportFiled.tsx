@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import type { FolderColour } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
@@ -125,7 +126,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
             />
           ))}
           <div className={`filing__mark${verdict.length > 8 ? ' filing__mark--long' : ''}`}>
-            <span>{verdict}</span>
+            <span className={pressFor(summary)}>{verdict}</span>
           </div>
           <div className="filing__stamp" />
         </div>

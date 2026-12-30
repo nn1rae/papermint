@@ -9,6 +9,8 @@ interface PlannerProps {
   slotsSpent: number;
   log: readonly TimelineLogEntry[];
   deadline: string;
+  /** How often the mug stood on the planner */
+  teaRings: number;
   onReadEmail: () => void;
 }
 
@@ -31,6 +33,7 @@ export const Planner: React.FC<PlannerProps> = ({
   slotsSpent,
   log,
   deadline,
+  teaRings,
   onReadEmail,
 }) => {
   const columns = planWeek(schedule, slotsSpent, log);
@@ -59,7 +62,7 @@ export const Planner: React.FC<PlannerProps> = ({
             >
               <div className="planner__stub">
                 <div className="planner__head">
-                  <strong>
+                  <strong className={slots.every((s) => s === 'spent') ? 'planner__done' : undefined}>
                     {isLast ? (
                       <HiddenButton secret="deadline" clicks={3}>
                         <DayName name={name} />
@@ -109,6 +112,11 @@ export const Planner: React.FC<PlannerProps> = ({
           );
         })}
       </ol>
+      <span className="planner__tea" aria-hidden="true">
+        {Array.from({ length: teaRings }, (_, i) => (
+          <i key={i} />
+        ))}
+      </span>
     </section>
   );
 };

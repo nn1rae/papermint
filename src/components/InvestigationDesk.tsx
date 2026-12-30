@@ -7,7 +7,8 @@ import type {
 } from '../engine/types';
 import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
-import type { DeskTool } from '../engine/career';
+import { NOOR, type DeskTool } from '../engine/career';
+import { pressFor } from '../engine/inkPad';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
@@ -23,6 +24,7 @@ interface InvestigationDeskProps {
   caseDef: CaseDefinition;
   state: GameState;
   tools: readonly DeskTool[];
+  teaRings: number;
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
   onRequestDocument: (requestId: string) => void;
   onReadEmail: () => void;
@@ -36,6 +38,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
   tools,
+  teaRings,
   onOpenDocument,
   onRequestDocument,
   onReadEmail,
@@ -140,7 +143,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           <p className="slip__detail">{req.description}</p>
           <p className="slip__from">{req.providerName}</p>
           {delivered && (
-            <span className="ink slip__done" aria-hidden="true">
+            <span className={`ink slip__done ${pressFor(req.id)}`} aria-hidden="true">
               Delivered
             </span>
           )}
@@ -192,12 +195,13 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         slotsSpent={state.slotsSpent}
         log={state.timelineLog}
         deadline={caseDef.decisionDeadlineSummary}
+        teaRings={teaRings}
         onReadEmail={onReadEmail}
       />
 
       {isFirstCase && state.findings.length === 0 && (
         <section className="first-steps paper-surface" aria-labelledby="first-steps-heading">
-          <InkSeal />
+          <InkSeal by={NOOR.name} />
           <h2 id="first-steps-heading">Your first case, in three steps</h2>
           <ol>
             <li>
@@ -268,7 +272,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   <span className="paper__head">
                     <span className="paper__code">{doc.code}</span>
                     <span className="paper__type">{kindLabel(doc)}</span>
-                    {pinned > 0 && <span className="ink paper__pins">{pinned} pinned</span>}
+                    {pinned > 0 && <span className={`ink paper__pins ${pressFor(`${doc.id} ${pinned}`)}`}>{pinned} pinned</span>}
                   </span>
                   <span className="paper__title">{doc.title}</span>
                   <span className="visually-hidden">{doc.subtitle}</span>

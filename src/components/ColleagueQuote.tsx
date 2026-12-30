@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ColleagueNote } from '../engine/career';
+import { InkSeal } from './InkSeal';
 import { Portrait } from './Portrait';
 import { HiddenButton } from './Secrets';
 
@@ -20,5 +21,6 @@ export const ColleagueQuote: React.FC<{ note: ColleagueNote; firstReport?: boole
         , {note.from.role.charAt(0).toLowerCase() + note.from.role.slice(1)}
       </figcaption>
     </div>
+    <InkSeal by={note.from.name} />
   </figure>
 );

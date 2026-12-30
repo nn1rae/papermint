@@ -21,9 +21,9 @@ const Ring: React.FC<{ top: string; bottom: string; children: React.ReactNode }>
   );
 };
 
-/** Our own papers get plain violet ink. We have no hologram machine. */
-export const InkSeal: React.FC = () => (
-  <svg className="ink-seal" viewBox="0 0 100 100" aria-hidden="true">
+/** Our own papers get plain violet ink. We have no hologram machine. Each colleague has their own hand. */
+export const InkSeal: React.FC<{ by: string }> = ({ by }) => (
+  <svg className={`ink-seal ink-seal--${by.split(' ')[0].toLowerCase()}`} viewBox="0 0 100 100" aria-hidden="true">
     <Ring top="PAPERMINT" bottom="OUR OWN FILE">
       <path d="M36 50l10 11 18-23" fill="none" stroke="currentColor" strokeWidth="6" />
     </Ring>

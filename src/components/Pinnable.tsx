@@ -1,4 +1,5 @@
 import React from 'react';
+import { pressFor } from '../engine/inkPad';
 import { InsidePinnableContext } from './Glossary';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
 
@@ -63,7 +64,7 @@ export const Pinnable: React.FC<PinnableProps> = ({
       .join(' ')}
   >
     <InsidePinnableContext value={true}>{children}</InsidePinnableContext>
-    {/* A paper flag at the edge of the page */}
-    <span className="pin-badge-affordance" aria-hidden="true" />
+    {/* A paper flag at the edge of the page. Where there is a margin, it is a stamp. */}
+    <span className={`pin-badge-affordance${isPinned ? ` ${pressFor(pinId)}` : ''}`} aria-hidden="true" />
   </div>
 );

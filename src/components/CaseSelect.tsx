@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { pressFor } from '../engine/inkPad';
 import { REPLAY_LOADERS } from '../../case/index';
 import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
-import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer } from '../engine/career';
+import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer, SELWYN } from '../engine/career';
 import {
   caseNumber,
   folderColour,
@@ -232,7 +233,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       {record && (
         <section aria-labelledby="track-record-heading" className="career">
           <div className="pass paper-surface">
-            <InkSeal />
+            <InkSeal by={SELWYN.name} />
             <h2 id="track-record-heading" className="pass__title">
               Your track record
             </h2>
@@ -451,9 +452,9 @@ export const CaseFolder: React.FC<{
       <span className="case-folder__words">
         <span className="case-folder__title">{caseDef.title}</span>
         <span className="case-folder__client">{caseDef.clientOrganisation}</span>
-        {caseDef.replayVersion && <span className="ink">Fresh version</span>}
+        {caseDef.replayVersion && <span className={`ink ${pressFor(caseDef.id)}`}>Fresh version</span>}
         {fresh && <span className="case-folder__progress">Original version</span>}
-        {inProgress && <span className="ink">In progress</span>}
+        {inProgress && <span className={`ink ${pressFor(caseDef.id)}`}>In progress</span>}
         {progress && <span className="case-folder__progress">{progress}</span>}
       </span>
     </span>
