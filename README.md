@@ -93,7 +93,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 
 ## File a case in Noor’s index
 
-In [case/archiveIndex.ts](case/archiveIndex.ts), find the title and fill in its `stamps` list. For example, `stamps: ['biscuits', 'laugh']` puts a box under both **The Good Biscuits** and **For a Laugh**. Add an optional `note` beside the list for a short, spoiler-free line from Noor. Leave `stamps: []` to keep a box unmarked.
+In [case/archiveIndex.ts](case/archiveIndex.ts), find the title and fill in its `stamps` list. For example, `stamps: ['biscuits', 'laugh']` puts a box under both **The Good Biscuits** and **For a Laugh**. Add an optional `note` beside the list for a short, spoiler-free line from Noor. Add a colleague’s `reply` (with `from` set to `'Wilbur'` or `'Selwyn'` and a short `text`) to let the player turn the note over. Leave `stamps: []` with no note to keep a box unmarked.
 
 Players tick the staff loan slip for a quick case, a full case or either. They can also hide finished cases. Each stamp appears under **Reason for access** once there’s a matching box on the shelf. Noor translates the chosen reason for the minutes. **Just browsing** clears the stamp while keeping the other choices. Until all five stamps are available, the stamp key shows the full set. The index leaves the order, case numbers and saved progress alone.
 

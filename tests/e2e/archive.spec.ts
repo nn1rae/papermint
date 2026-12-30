@@ -57,6 +57,14 @@ for (const phone of [true, false]) {
       const label = first.locator('.deed-box__value').locator('span').first();
       const number = await label.innerText();
       await expect(boxes).toHaveCount(archive.length);
+      await expect(shelf.locator('.deed-tin .case-folder__body')).toHaveCount(archive.length);
+      await expect(shelf.locator('.archive-key')).toBeVisible({ visible: !phone });
+      await expect(first.locator('.cover-picture__piece')).toHaveCount(1);
+      if (process.env.SHOT) {
+        await shelf.locator('.deed-shelf').evaluate(el => el.scrollIntoView({ block: 'start' }));
+        await expect(boxes.first().locator('.cover-picture > canvas')).toHaveClass(/is-printed/);
+        await shoot(page, `shelf-${width}`);
+      }
       await index.scrollIntoViewIfNeeded();
       const loan = index.getByRole('group', { name: 'How long can we borrow you?' });
       await expect(loan.getByRole('button', { name: /Either/ })).toHaveAttribute('aria-pressed', 'true');
@@ -94,6 +102,7 @@ for (const phone of [true, false]) {
         // The strongroom clips its artwork. Check the card itself for clipped words.
         const card = index.locator('.archive-index__card');
         expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await boxes.evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
         await index.scrollIntoViewIfNeeded();
         await shoot(page, 'key-large-text');
       }

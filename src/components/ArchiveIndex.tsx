@@ -204,13 +204,37 @@ export const ArchiveIndex: React.FC<IndexProps> = ({ tiles, count, filter, onCha
 
 export const BoxMarks: React.FC<{ id: string }> = ({ id }) => {
   const entry = ARCHIVE_INDEX[id];
+  const [turned, setTurned] = React.useState(false);
   if (!entry?.stamps.length && !entry?.note) return null;
+  const { note, reply } = entry;
+  const faces = note && (
+    <>
+      <span aria-hidden={turned}>{note} <span className="signature">— Noor</span></span>
+      {reply && <span aria-hidden={!turned}>{reply.text} <span className="signature">— {reply.from}</span></span>}
+    </>
+  );
   return (
-    <span className="deed-box__marks">
-      {entry.stamps.map(stamp => (
-        <Stamp key={stamp} id={stamp} />
-      ))}
-      {entry.note && <i>“{entry.note}” — Noor</i>}
-    </span>
+    <div className="deed-box__margin">
+      {entry.stamps.length > 0 && (
+        <span className="deed-box__marks">
+          {entry.stamps.map(stamp => (
+            <svg key={stamp} role="img" aria-label={stamps[stamp].label} className={`impression impression--${stamp}`}
+              viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.3"
+              strokeLinecap="round" strokeLinejoin="round">
+              <title>{`${stamps[stamp].label} · ${stamps[stamp].meaning}`}</title>
+              <circle cx="24" cy="24" r="21" />
+              <path d={dies[stamp]} transform="translate(8,8)" />
+            </svg>
+          ))}
+        </span>
+      )}
+      {note && (reply ? (
+        <button type="button" className="deed-box__note" aria-pressed={turned}
+          title={turned ? 'Turn back to Noor’s note' : `Turn over for ${reply.from}’s reply`}
+          onClick={() => setTurned(!turned)}>
+          {faces}
+        </button>
+      ) : <span className="deed-box__note">{faces}</span>)}
+    </div>
   );
 };

@@ -14,6 +14,7 @@ export type ArchiveStamp = 'biscuits' | 'laugh' | 'flask' | 'headache' | 'record
 export interface ArchiveEntry {
   stamps: readonly ArchiveStamp[];
   note?: string;
+  reply?: { from: 'Wilbur' | 'Selwyn'; text: string };
 }
 
 export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> = {

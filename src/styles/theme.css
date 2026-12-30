@@ -2275,6 +2275,106 @@ html:has(.home)::after {
   color: #f1ead8;
 }
 
+.archive--open {
+  background:
+    radial-gradient(ellipse 65% 460px at 52% 760px, #90684338, transparent),
+    linear-gradient(#090c1d 0 240px, #0a1025ad 700px, #090c1dcf),
+    url('../assets/archive-wall.svg') center top, #0f1632;
+}
+
+.archive--open .archive__scene {
+  background: var(--room);
+}
+
+.archive--open .archive__words {
+  container-type: inline-size;
+  background: linear-gradient(transparent, #090c1de3 40%, #090c1d36), linear-gradient(90deg, #090c1d85, transparent);
+}
+
+.archive-key {
+  position: absolute;
+  right: 6%;
+  top: 44px;
+  width: 390px;
+  height: 116px;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 3px #030517);
+}
+
+@container (max-width: 61rem) {
+  .archive-key { display: none; }
+}
+
+.archive-key__metal {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  rotate: 9deg;
+  width: 185px;
+  height: 82px;
+  color: #f4d99b;
+  clip-path: path('M66 35L65 30H75V34H79V32H85V35H180V48H177V75H163V64H161V70H150V48H85V51H78V48H75V52H65L66 48A30 30 0 1 1 66 35Z');
+}
+
+.archive-key__tag {
+  position: absolute;
+  top: 36px;
+  left: 11px;
+  rotate: -9deg;
+  background: var(--paper-light), var(--paper-grain-light), #ceb589;
+  color: #37283a;
+  font: bold 18px/1 var(--font-mono);
+  letter-spacing: 1.2px;
+  padding: 29px 37px 10px 13px;
+  word-spacing: 4px;
+  clip-path: polygon(0 0, 89% 0, 100% 29%, 100% 71%, 89% 100%, 0 100%);
+}
+
+.archive-key__tag s {
+  text-decoration: none;
+  position: relative;
+}
+
+.archive-key__tag s::before {
+  content: '';
+  position: absolute;
+  top: 38%;
+  left: -4px;
+  right: -4px;
+  height: 3px;
+  border-block: 1.5px solid var(--violet-ink);
+  rotate: 7deg;
+}
+
+.archive-key__tag i {
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  rotate: -5deg;
+  color: var(--violet-ink);
+  font: italic 22px/1 var(--font-serif);
+  letter-spacing: 0;
+}
+
+.archive-key__tag::after {
+  position: absolute;
+  right: 11px;
+  top: calc(50% - 7px);
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(#0e1022 39%, #ad8551 42%, #5c482f 70%);
+}
+
+.archive-key > svg {
+  position: absolute;
+  left: 131px;
+  top: 7px;
+  width: 132px;
+}
+
+
 .archive h2 {
   margin: 0;
   color: var(--foil);
@@ -2416,7 +2516,8 @@ html:has(.home)::after {
 
 /* Noor’s note and the slip that lends the player to the Archive. */
 .archive-index {
-  margin: 0 clamp(16px, 4vw, 40px) 4px;
+  position: relative;
+  margin: 0 clamp(16px, 4vw, 40px) 18px;
 }
 
 .archive-index__card {
@@ -2925,46 +3026,120 @@ input:checked + .loan-box::after {
   rotate: 2deg;
 }
 
-.deed-box__marks .archive-stamp {
-  color: inherit;
-}
-
-.deed-box__marks {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: 8px;
-  padding-top: 5px;
-}
-
-.deed-box__marks i {
-  width: 100%;
-  font: italic 1.08rem/1.2 var(--font-serif);
-}
-
+/* Each row stands on a continuous wooden shelf, including a partly filled last row. */
 .deed-shelf {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 354px), 1fr));
   margin: 0;
-  padding: 0 clamp(12px, 3vw, 30px) 30px;
+  padding: 0 clamp(12px, 3vw, 30px) 14px;
   list-style: none;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 50% 0, #8962424d, transparent 73%),
+    repeating-linear-gradient(167deg, #03041136 0 1px, transparent 1px 4px),
+    #080d20b8;
+  box-shadow: inset 0 9px 23px #030412cc;
 }
 
-/* Each box stands on its length of the shelf. */
+.deed-shelf::before,
+.deed-shelf::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(7px, 1.8vw, 22px);
+  background:
+    radial-gradient(ellipse 3px 4px, #03050e 75%, #92846e 91%, transparent) center 4px / 100% 32px,
+    linear-gradient(90deg, #15182b, #535264 17%, #2b2e44 24%, #191c2c 78%, #6c6455 81%, #0e1022 88%);
+  box-shadow: 5px 0 10px #010511a8;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.deed-shelf::after {
+  left: auto;
+  right: 0;
+  scale: -1 1;
+}
+
 .deed-shelf li {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 22px 10px 0;
-  border-bottom: 15px solid;
-  border-image: linear-gradient(#5b4732, #2a1f15 40%, #150f0a) 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 44px 10px 21px;
+}
+
+.deed-shelf li::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -30px;
+  width: calc(100vw + 30px);
+  height: 21px;
+  background:
+    repeating-linear-gradient(178deg, #f9e1ad10 1px, transparent 2px 5px),
+    linear-gradient(#2e201a, #6a4e36 17%, #ba9762 20%, #514032 28%, #35281e 79%, #1d1516 82%, #493729 92%, #0b0910);
+  box-shadow: 0 7px 7px #05041277;
+  pointer-events: none;
+}
+
+.deed-tin {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 85% 95% at 20% 2%, #2e344c, transparent),
+    linear-gradient(110deg, #1c2136, #0f1322 60%);
+  box-shadow: inset 1px 0 0 #51566c, inset -1px -2px 0 #323855, 0 3px 14px #030410;
+  border-radius: 2px 2px 4px 4px;
+}
+
+.deed-tin::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: -4px;
+  right: -4px;
+  height: 19px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(#505675, #262b40 32%, #0c0f1c 90%, #303248);
+  box-shadow: 0 4px 6px #02041090, inset 1px 1px 0 #ffffff22;
+}
+
+.deed-tin__label {
+  display: flex;
+  flex: 1;
+  margin: 19px 4.6% 20px;
+  rotate: -1.1deg;
+  box-shadow: 0 3px 5px #04041688;
+}
+
+.deed-shelf li:nth-child(even) .deed-tin__label {
+  rotate: 1deg;
+}
+
+.deed-shelf li:nth-child(3n) .deed-tin__label {
+  rotate: -0.45deg;
+}
+
+.deed-tin .case-folder__body {
+  --perforation: 11px;
+  padding: 16px;
+  line-height: 1.3;
+  background-image: var(--paper-light), var(--paper-grain-light);
 }
 
 .deed-box {
-  position: relative;
-  display: block;
-  width: 100%;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 43% minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0 15px;
+  align-items: center;
   padding: 0;
   border: 0;
   background: none;
@@ -2972,139 +3147,147 @@ input:checked + .loan-box::after {
   font-size: 1rem;
   text-align: left;
   cursor: pointer;
-  transition: translate 180ms ease-out;
 }
 
-.deed-box:focus-visible {
-  outline: 3px solid #c9c2ff;
-  outline-offset: 4px;
-}
-
-.deed-box__lid {
-  position: relative;
-  z-index: 1;
-  display: block;
-  height: 19px;
-  margin: 0 -5px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(#343a52, #171b2d 45%, #0c0f1c);
-  box-shadow: inset 0 1px 0 #6d7699, 0 3px 5px rgba(0, 0, 0, 0.7);
-}
-
-.deed-box__front {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  padding: 17px 16px 18px;
-  background:
-    radial-gradient(ellipse 80% 60% at 30% 10%, #2b314d, transparent),
-    linear-gradient(100deg, #1c2136, #0f1322 60%);
-  box-shadow:
-    inset 0 0 0 1px #3a4263,
-    inset 0 0 0 7px rgba(17, 21, 38, 0.6),
-    inset 0 0 0 8px rgba(163, 125, 62, 0.4);
-}
-
-.deed-box__client {
-  display: block;
-  padding: 2px 6px 13px;
-  color: var(--foil);
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.05;
-  text-align: center;
-  text-shadow: 0 1px 0 #3b2a10;
-  text-wrap: balance;
-}
-
-.deed-box__label {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 7px 12px;
-  padding: 9px 10px 10px;
-  background-image: var(--paper-light);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.67);
-  color: var(--print);
-  rotate: -1.6deg;
-}
-
-.deed-shelf li:nth-child(3n + 2) .deed-box__label {
-  rotate: 1.2deg;
-}
-
-.deed-shelf li:nth-child(3n) .deed-box__label {
-  rotate: -0.5deg;
+/* The whole label opens the case, apart from a turnable note. */
+.deed-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .deed-box__value {
-  display: flex;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
-  grid-column: span 2;
-  justify-content: space-between;
-  gap: 2px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.1;
 }
 
 .deed-box__score {
   color: var(--violet-ink);
 }
 
-.deed-box__title {
-  font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.08;
+.deed-box .case-folder__title {
+  margin-top: 0;
+  font-size: clamp(1.26rem, 5.72cqi, 1.44rem);
+}
+
+.deed-box .case-folder__words {
+  overflow-wrap: anywhere;
+}
+
+.deed-box .case-folder__client {
+  font-size: 1rem;
+}
+
+.deed-box__margin {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #241e536b;
+}
+
+.deed-box__marks {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 3px;
+  max-width: 48%;
+}
+
+.deed-box__marks:only-child {
+  max-width: 100%;
+}
+
+.impression {
+  width: 36px;
+  rotate: -8deg;
+  mask: var(--worn);
+  color: #6b2034;
+}
+
+.impression:nth-child(even) {
+  rotate: 7deg;
+  margin-left: -1px;
+}
+
+.impression--biscuits { color: #322368; }
+.impression--flask { color: #0f4040; }
+.impression--record { color: #222c42; }
+
+.deed-box__note {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: italic 1.08rem/1.2 var(--font-serif);
+  color: #241e53;
+}
+
+button.deed-box__note {
+  position: relative;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+/* Reserve space for both sides so a reply never moves the next shelf. */
+.deed-box__note > span {
+  grid-area: 1 / 1;
+  align-self: center;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.deed-box__handle {
-  display: block;
-  width: 62px;
-  height: 17px;
-  margin: 14px auto 0;
-  border: 4px solid #a88950;
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
+.deed-box__note [aria-hidden="true"] { visibility: hidden; }
+.deed-box__note[aria-pressed="true"] { color: #681d32; }
+.deed-box__note .signature { font-size: inherit; white-space: nowrap; }
+
+.deed-box__note:focus-visible,
+.deed-box:focus-visible {
+  outline: 2px solid var(--violet-ink);
+  outline-offset: 3px;
 }
 
-.deed-box__dust {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgba(207, 199, 178, 0.32), rgba(207, 199, 178, 0.12) 34%, rgba(207, 199, 178, 0.2)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .78 0 0 0 0 .68 0 0 0 1.5 -.72'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.5;
-  pointer-events: none;
-  transition: opacity 600ms;
-}
-
-.deed-box--done .deed-box__dust {
-  opacity: 0;
-}
-
-.deed-box:focus-visible .deed-box__dust {
-  opacity: 0.12;
-}
-
-@media (hover: hover) {
-  .deed-box:hover {
-    translate: 0 -5px;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .deed-tin, .deed-box__note {
+    transition: transform 180ms ease-out;
   }
-  .deed-box:hover .deed-box__dust {
-    opacity: 0.12;
+  .deed-tin:has(.deed-box:hover) {
+    transform: translateY(-5px);
+  }
+  button.deed-box__note:hover {
+    transform: rotate(-1.5deg) translateY(-2px);
   }
 }
+
+@container (max-width: 19rem) {
+  .deed-box {
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 0 10px;
+  }
+  .deed-box .case-folder__title { font-size: 1.22rem; }
+  .deed-box .case-folder__client { font-size: 0.95rem; }
+  .deed-box__note { font-size: 1rem; }
+  .deed-box__margin { gap: 7px; }
+  .deed-box__marks:not(:only-child) { max-width: 37px; }
+  .impression { width: 31px; }
+  .deed-tin .case-folder__body { padding: 13px; }
+}
+
+@container (max-width: 14rem) {
+  .deed-box {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .deed-box .case-folder__title { margin-top: 10px; }
+}
+
 
 .low-graphics .archive__motes {
   display: none;
-}
-
-.low-graphics .deed-box__dust {
-  background: rgba(207, 199, 178, 0.2);
 }
 
 /* Room for the team beside the words */

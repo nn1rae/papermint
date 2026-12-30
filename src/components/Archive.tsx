@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ARCHIVE_INDEX } from '../../case/archiveIndex';
 import { soundEngine } from '../engine/audio';
 import { SELWYN } from '../engine/career';
 import type { CaseSummary } from '../engine/caseSummary';
@@ -36,6 +37,7 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
   const [filter, setFilter] = useState(allBoxes);
   const shelf = open ? tiles.filter(tile => matchesBox(tile, filter)) : tiles;
+  const hasReplies = open && shelf.some(({ caseDef }) => ARCHIVE_INDEX[caseDef.id]?.reply);
 
   useEffect(() => {
     if (!entering) return;
@@ -67,6 +69,17 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
         )}
       </div>
       <div className="archive__words">
+        {open && (
+          <div className="archive-key" aria-hidden="true">
+            <div className="archive-key__metal">
+              <Engraving art={drawKey} viewBox={KEY_VIEW} turn={-28} />
+            </div>
+            <div className="archive-key__tag"><s>SPARE</s> KEY<i>Only</i></div>
+            <svg viewBox="0 0 132 56" fill="none" strokeLinecap="round" stroke="#b99862" strokeWidth="1.9">
+              <path d="M103 48Q128 40 119 31C107 21 96 45 83 38S55 15 35 28Q24 36 20 51C19 57 26 55 28 51Q43 19 68 41T112 44" />
+            </svg>
+          </div>
+        )}
         <h2 id="drawer-archive" ref={heading} tabIndex={-1}>
           Company Archive
         </h2>
@@ -74,6 +87,7 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
           {open
             ? 'Clients from before your time, in tin. Open whichever box you like the look of. Nobody is counting.'
             : `Locked. Noor keeps the key until you have finished ${mainLeft} more case${mainLeft === 1 ? '' : 's'}.`}
+          {hasReplies && ' Tap Noor’s notes to see who’s written back.'}
         </p>
       </div>
       {open && tiles.length > 0 && (
@@ -97,42 +111,39 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
   );
 };
 
-/** A client's papers in a black tin box, with the name in gold and the case pasted on. Its dust goes when it is solved. */
+/** The perforated label lifts off the tin. Turning over a note must not open the case. */
 const DeedBox: React.FC<{ tile: CaseTile; indexed: boolean; onChooseCase: (caseDef: CaseSummary) => void }> = ({
   tile: { caseDef, number, done, result, folder },
   indexed,
   onChooseCase,
 }) => (
-  <button
-    type="button"
-    className={done ? 'deed-box deed-box--done' : 'deed-box'}
-    data-case-id={caseSlot(caseDef.id, caseDef.replayVersion)}
-    onClick={() => onChooseCase(caseDef)}
-  >
-    <span className="deed-box__lid" />
-    <span className="deed-box__front">
-      <span className="deed-box__client">{caseDef.clientOrganisation}</span>
-      <span className={`deed-box__label color-tile--${folder}`}>
-        <span className="deed-box__value">
-          <span>
-            {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
+  <div className="deed-tin">
+    <div className="deed-tin__label">
+      <div className={`case-folder__body color-tile--${folder}`}>
+        <button
+          type="button"
+          className="deed-box"
+          data-case-id={caseSlot(caseDef.id, caseDef.replayVersion)}
+          onClick={() => onChooseCase(caseDef)}
+        >
+          <span className="case-folder__value deed-box__value">
+            <span>{caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}</span>
+            {done ? (
+              <span className="deed-box__score">{result ? `First run: ${result.score}` : 'Completed'}</span>
+            ) : (
+              <span>{caseDef.isShort ? '5 min' : '5 days'}</span>
+            )}
           </span>
-          {done ? (
-            <span className="deed-box__score">{result ? `First run: ${result.score}` : 'Completed'}</span>
-          ) : (
-            <span>{caseDef.isShort ? '5 min' : '5 days'}</span>
-          )}
-        </span>
-        <span className="deed-box__picture">
           <CoverPicture caseId={caseDef.id} solved={done} />
-        </span>
-        <span className="deed-box__title">{caseDef.title}</span>
+          <span className="case-folder__words">
+            <span className="case-folder__title">{caseDef.title}</span>
+            <span className="case-folder__client">{caseDef.clientOrganisation}</span>
+          </span>
+        </button>
         {indexed && <BoxMarks id={caseDef.id} />}
-      </span>
-      <span className="deed-box__handle" />
-      <span className="deed-box__dust" />
-    </span>
-  </button>
+      </div>
+    </div>
+  </div>
 );
 
 /** The last promotion comes as a deed, with the key to the archive. The children are the rest of the payslip. */

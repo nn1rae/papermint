@@ -1,3 +1,5 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ARCHIVE_INDEX } from '../../case/archiveIndex';
@@ -13,6 +15,7 @@ vi.mock('../../case/archiveIndex', async importOriginal => {
       ...ARCHIVE_INDEX,
       sample: { stamps: ['biscuits', 'laugh'], note: 'Read in the canteen.' },
       other: { stamps: ['flask'] },
+      correspondence: { stamps: [], note: 'Read it aloud.', reply: { from: 'Wilbur', text: 'I did.' } },
     },
   };
 });
@@ -28,6 +31,7 @@ describe('Noor’s unofficial index', () => {
     for (const [id, entry] of Object.entries(original.ARCHIVE_INDEX)) {
       expect(PLAYABLE_CASES.some(c => c.id === id), id).toBe(true);
       expect(new Set(entry!.stamps).size, id).toBe(entry!.stamps.length);
+      if (entry?.reply) expect(entry.note?.trim(), id).toBeTruthy();
     }
   });
 
@@ -46,6 +50,27 @@ describe('Noor’s unofficial index', () => {
     expect(marks).toContain('The Good Biscuits');
     expect(marks).toContain('For a Laugh');
     expect(marks).toContain(ARCHIVE_INDEX.sample!.note);
+    expect(marks).not.toContain('<button');
+    expect(renderToStaticMarkup(<BoxMarks id="other" />)).not.toContain('deed-box__note');
+  });
+
+  it('turns a note over only when a colleague has replied', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const label = document.createElement('div');
+    const root = createRoot(label);
+    try {
+      act(() => root.render(<BoxMarks id="correspondence" />));
+      const button = label.querySelector('button')!;
+      const visible = () => button.querySelector('[aria-hidden="false"]')?.textContent;
+      expect(visible()).toBe('Read it aloud. — Noor');
+      act(() => button.click());
+      expect(visible()).toBe('I did. — Wilbur');
+      act(() => button.click());
+      expect(visible()).toBe('Read it aloud. — Noor');
+    } finally {
+      act(() => root.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 
   it('offers only stamps on the shelf, even when the current length returns nothing', () => {
