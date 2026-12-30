@@ -53,4 +53,5 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'oatshaw-cofferwick-2028': { stamps: [] },       // A Boiler Loan for Mr Marmot
   'wragthorpe-thrice-2029': { stamps: [] },        // The Bear Has Never Been Outbid
   'pellowby-homeward-2029': { stamps: [] },        // The Brigadier Goes Dancing on Saturdays
+  'tattlesea-evensheet-2030': { stamps: [] },      // Nobody Has Died Since Pancake Day
 };

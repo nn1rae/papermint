@@ -1631,4 +1631,30 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'tattlesea-evensheet-2030': {
+    name: 'A cough sweet tin from Chapel Row',
+    sound: 'metal',
+    line: 'The lid comes up, and there are eleven small e’s inside. You could write “sleeplessness” twice. After that you would have to go to bed.',
+    size: [88, 70],
+    art: (
+      <>
+        <Shown>
+          <path d="M8 34h72v12H8z" fill="#3a2606" /><path d="M12 36h64v10H12z" fill="#7a4a1e" />
+          {[[17, 0], [31, -8], [45, 6], [59, -5], [71, 10]].map(([x, turn]) => (
+            <g key={x} transform={`rotate(${turn} ${x} 26)`}>
+              <path d={`M${x - 6} 18h12v24h-12z`} fill="#5d6672" /><path d={`M${x - 6} 18h12v13h-12z`} fill="#c3cbd6" /><path d={`M${x - 6} 18h12v2h-12z`} fill="#fff" />
+              <Lettering x={x} y={29} size={11} fill="#22303f">e</Lettering>
+            </g>
+          ))}
+        </Shown>
+        <Part open="translate(4px, -6px) rotate(-11deg) translateY(-22px)" shut="none" at="8px 40px">
+          <path d="M10 26h68l6 6v10H4V32z" fill="#a3123f" /><path d="M10 26h68l3 3H7z" fill="#f08aa6" /><path d="M4 39h80v3H4z" fill="#c98a1b" />
+        </Part>
+        <path d="M4 42h80v18q0 8-8 8H12q-8 0-8-8z" fill="#a3123f" /><path d="M74 42h10v18q0 8-8 8h-6q4-2 4-8z" fill="#7a0c2e" /><path d="M4 42h80v2.5H4z" fill="#ffd95a" />
+        <path d="M14 47h60v17H14z" fill="#c98a1b" /><path d="M16 49h56v13H16z" fill="#fff3d6" />
+        <Lettering x={44} y={57.8} size={6.6} fill="#a3123f">COUGH SWEETS</Lettering>
+        <path d="M9.5 47v14" stroke="#f08aa6" strokeWidth="2" strokeLinecap="round" />
+      </>
+    ),
+  },
 };
