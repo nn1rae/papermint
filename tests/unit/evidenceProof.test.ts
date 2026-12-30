@@ -10,6 +10,7 @@ import { CASE_20 } from '../../case/case20';
 import { CASE_21 } from '../../case/case21';
 import { CASE_22 } from '../../case/case22';
 import { CASE_23 } from '../../case/case23';
+import { CASE_24 } from '../../case/case24';
 import { SHORT_06 } from '../../case/short06';
 import { SHORT_03 } from '../../case/short03';
 import { SHORT_05 } from '../../case/short05';
@@ -1139,6 +1140,96 @@ describe('Case 23', () => {
     const late = CASE_23.documentRequests.find((r) => CASE_23.midweek!.kind === 'late_file' && r.id === CASE_23.midweek!.requestId)!;
     expect(read.has(late.documentId)).toBe(false);
     expect([cost, validateCase(CASE_23).minOptimalSlotCost]).toEqual([7, 7]);
+  });
+});
+
+describe('Case 24', () => {
+  const case24 = desk(CASE_24);
+
+  it.each([
+    ['F1', 'd04-p02 i03-p03'],
+    ['F1', 'd12-p10 d12-p14 d12-p18'],
+    ['F1', 'd11-p07 d12-p10 d12-p14'],
+    ['F1', 'd04-p02 d16-p10'],
+    ['F1', 'd11-p04 d11-p05 i06-p05'],
+    ['F2', 'd04-p05 d14-p02'],
+    ['F2', 'd13-p04 d13-p07'],
+    ['F2', 'd14-p02 i04-p04'],
+    ['F2', 'd13-p04 i04-p03'],
+    ['F2', 'd04-p05 d05-p12'],
+    ['F3', 'd04-p08 d08-p08'],
+    ['F3', 'd04-p08 d16-p06'],
+    ['F3', 'd13-p10 d13-p08'],
+    ['F3', 'i01-p04 i07-p04'],
+    ['F3', 'd02-p15 d16-p06'],
+    ['F4', 'd04-p01 d05-p08'],
+    ['F4', 'd16-p09 d15-p02'],
+    ['F4', 'd07-p10 d16-p09'],
+    ['F4', 'd04-p29 i05-p07'],
+    ['F4', 'i06-p08 i02-p09'],
+    ['F5', 'd09-p10 d17-p03'],
+    ['F5', 'd15-p06 d22-p14'],
+    ['F5', 'i06-p04 i06-p09'],
+    ['F5', 'i05-p02 d15-p18'],
+    ['F5', 'd09-p10 d22-p08'],
+    ['F6', 'd04-p11 d20-p02'],
+    ['F6', 'd19-p02 d18-p03'],
+    ['F6', 'i02-p07 d04-p11'],
+    ['F6', 'd04-p14 d19-p08'],
+    ['F6', 'd18-p03 d18-p02'],
+    ['F6', 'd24-p03 d04-p14'],
+    ['F1', 'd11-p07 d12-p10 d12-p14 d12-p18'],
+    ['F3', 'd13-p08 d16-p06'],
+    ['F4', 'd04-p01 d16-p08 d05-p08'],
+    ['F4', 'd04-p01 d16-p09 d10-p08'],
+    ['F6', 'i02-p07 d18-p03'],
+    ['F6', 'd04-p11 d18-p02'],
+    ['F6', 'd04-p11 d18-p03'],
+    ['F6', 'd04-p11 d19-p08 d18-p02'],
+  ])('%s is not proved by %s', (id, pins) => expect(case24.points(id, pins)).toBeLessThan(20));
+
+  it.each([
+    ['F1', 'd04-p02 d12-p10 d12-p14 d12-p18'],
+    ['F1', 'd11-p07 i06-p05'],
+    ['F1', 'd11-p04 d11-p05 d11-p06 i06-p05'],
+    ['F1', 'd04-p02 i03-p03 i07-p02 d12-p18'],
+    ['F2', 'd13-p04 i04-p04'],
+    ['F2', 'd13-p04 d14-p02'],
+    ['F2', 'd13-p04 i06-p06'],
+    ['F3', 'd13-p10 d16-p06'],
+    ['F3', 'i07-p04 i06-p07'],
+    ['F3', 'i01-p04 d16-p06'],
+    ['F4', 'd04-p01 d16-p09 d15-p02'],
+    ['F4', 'd07-p10 i06-p08 d05-p08'],
+    ['F4', 'd04-p01 d16-p09 i05-p07'],
+    ['F4', 'd04-p01 d16-p08 d04-p29 d15-p02'],
+    ['F5', 'd09-p10 d22-p14'],
+    ['F5', 'i06-p04 d15-p18'],
+    ['F5', 'i06-p09 i04-p11'],
+    ['F5', 'd09-p10 i05-p06'],
+    ['F6', 'i02-p07 d18-p02'],
+    ['F6', 'd04-p14 d19-p08 d18-p02'],
+    ['F6', 'd04-p11 i06-p10'],
+    ['F6', 'd04-p11 d18-p03 d18-p02'],
+  ])('%s is proved by %s', (id, pins) => expect(case24.points(id, pins)).toBe(20));
+
+  it('can be filed for 100 without the person who leaves, for the lowest cost', () => {
+    const report = {
+      F1: 'd04-p02 d12-p10 d12-p14 d12-p18',
+      F2: 'd13-p04 d14-p02',
+      F3: 'd13-p10 d16-p06',
+      F4: 'd04-p01 d16-p09 d05-p08',
+      F5: 'd09-p10 d22-p14',
+      F6: 'd04-p11 d18-p03 d18-p02',
+    };
+    const findings = Object.entries(report).map(([id, pins]) => keyed(case24.problem(id), pins.split(' ')));
+    expect(case24.file(findings).evaluation.normalizedScore).toBe(100);
+    const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case24.registry.get(id)!.sourceId));
+    const cost = CASE_24.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0)
+      + CASE_24.people.filter((p) => read.has(`interview:${p.id}`)).reduce((sum, p) => sum + p.slotCost, 0);
+    expect(CASE_24.midweek).toMatchObject({ kind: 'departure', personId: 'person-04' });
+    expect(read.has('interview:person-04')).toBe(false);
+    expect([cost, validateCase(CASE_24).minOptimalSlotCost]).toEqual([7, 7]);
   });
 });
 

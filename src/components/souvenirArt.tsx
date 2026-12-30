@@ -1657,4 +1657,28 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'nowthwaite-everstile-2031': {
+    name: 'A bus ticket from the 14:10',
+    sound: 'tick',
+    line: 'The driver punches it, twice a day, for whoever gets on. It is good for a return, and it does not say from where.',
+    size: [92, 66],
+    art: (
+      <>
+        <path d="M6 10h80v8a5 5 0 0 0 0 10v30H6V28a5 5 0 0 0 0-10z" fill="#c98a1b" />
+        <path d="M4 7h80v8a5 5 0 0 0 0 10v30H4V25a5 5 0 0 0 0-10z" fill="#ffd95a" />
+        <path d="M10 12h68v11H10z" fill="#1f6f57" /><Lettering x={44} y={20.4} size={7.6} fill="#fffaf0">SKIRROWDALE</Lettering>
+        <Lettering x={44} y={34} size={8.4} fill="#3a2606">NOWTHWAITE</Lettering>
+        <path d="M10 38h68" stroke="#c98a1b" strokeWidth="1.4" strokeDasharray="3 2.4" />
+        <Lettering x={26} y={49} size={7.4} fill="#a3123f">14:10</Lettering>
+        <Gone><Lettering x={61} y={49} size={7.4} fill="#3a2606">SINGLE</Lettering></Gone>
+        <Shown>
+          <Lettering x={61} y={49} size={7.4} fill="#3a2606">RETURN</Lettering>
+          <circle cx="42.6" cy="46.4" r="3.4" fill="#3a2606" />
+        </Shown>
+        <Part open="translate(4px, 12px) rotate(12deg)" shut="none" at="42px 46px">
+          <circle cx="42.6" cy="46.4" r="3.4" fill="#fff3d6" stroke="#c98a1b" strokeWidth="1" />
+        </Part>
+      </>
+    ),
+  },
 };
