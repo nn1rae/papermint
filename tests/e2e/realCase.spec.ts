@@ -2332,6 +2332,48 @@ for (const width of [360, 1280]) {
   });
 }
 
+test('the curio cabinet names no pair, and answers a wrong guess with three cubbies', async ({ page }) => {
+  await finishCases(page, [
+    'clatterfield-thrum-2026',
+    'fettlemere-2027',
+    'skarrow-nightfold-2026',
+    'tansy-row-limebox-2027',
+    'whiskerlight-suites-2027',
+    'kilnavrach-gauger-2027',
+  ]);
+  await page.goto('/');
+  await page.locator('.souvenir-shelf').getByRole('button', { name: /Curio cabinet/ }).click();
+  const cabinet = page.getByRole('dialog', { name: 'Curio cabinet' });
+  const cubby = (id: string) => cabinet.locator(`[data-cubby="${id}"] .curio-cubby__pick`);
+  const stirring = cabinet.locator('.curio-cubby--stirs');
+  const introduce = cabinet.getByRole('button', { name: 'Introduce them' });
+  await cabinet.getByRole('button', { name: 'Tidy ledge' }).click();
+
+  // Neither one keepsake nor two strangers give anything away until they are introduced.
+  await cubby('clatterfield-thrum-2026').click();
+  await cubby('tansy-row-limebox-2027').click();
+  await expect(introduce).toBeVisible();
+  await expect(stirring).toHaveCount(0);
+  await introduce.click();
+  await expect(cabinet.getByRole('status')).toContainText('looks round at the cubbies');
+  await expect(stirring).toHaveCount(3);
+  await expect(cabinet.locator('[data-cubby="whiskerlight-suites-2027"]')).toHaveClass(/stirs/);
+
+  // A friend that has not come in yet stirs nothing.
+  await cubby('tansy-row-limebox-2027').click();
+  await cubby('kilnavrach-gauger-2027').click();
+  await introduce.click();
+  await expect(cabinet.getByRole('status')).toContainText('has not come in yet');
+  await expect(stirring).toHaveCount(0);
+
+  await cabinet.getByRole('button', { name: 'Tidy ledge' }).click();
+  await cubby('tansy-row-limebox-2027').click();
+  await cubby('whiskerlight-suites-2027').click();
+  await introduce.click();
+  await expect(cabinet.getByRole('status')).toContainText('He is stuffed, thank you.');
+  await expect(introduce).toHaveCount(0);
+});
+
 /** The names of the case files that the page asks for. */
 function watchCaseFiles(page: Page): string[] {
   const files: string[] = [];

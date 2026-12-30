@@ -8,6 +8,7 @@ import {
   loadShelfDisplay,
   MAX_LEDGE,
   resolveLedge,
+  stirringFor,
   saveMet,
   saveShelfDisplay,
   toggleShelfPin,
@@ -115,6 +116,8 @@ interface PhysicsLedgeProps {
   onToggle: (id: string) => void;
   onInteract?: (id: string) => void;
   onFriendsMeet: (friends: Friends, aId: string, bId: string, burst?: { x: number; y: number }) => void;
+  /** Two that are not friends have met, with nobody else on the ledge. */
+  onStrangersMeet?: (aId: string, bId: string) => void;
   ledgeRef?: React.Ref<LedgeHandle>;
 }
 
@@ -129,6 +132,7 @@ const PhysicsLedge: React.FC<PhysicsLedgeProps> = ({
   onToggle,
   onInteract,
   onFriendsMeet,
+  onStrangersMeet,
   ledgeRef,
 }) => {
   const shelf = useRef<HTMLUListElement>(null);
@@ -139,6 +143,8 @@ const PhysicsLedge: React.FC<PhysicsLedgeProps> = ({
   const touched = useRef(new Set<string>());
   const onFriendsMeetRef = useRef(onFriendsMeet);
   onFriendsMeetRef.current = onFriendsMeet;
+  const onStrangersMeetRef = useRef(onStrangersMeet);
+  onStrangersMeetRef.current = onStrangersMeet;
 
   const idsKey = ids.join();
 
@@ -202,10 +208,16 @@ const PhysicsLedge: React.FC<PhysicsLedgeProps> = ({
           lastKnock = performance.now();
           soundEngine.playKnock(speed / 11);
         }
-        const friends = b && findFriends(a.id, b.id);
-        if (!friends || !(touched.current.has(a.id) || touched.current.has(b.id))) continue;
+        if (!b || !(touched.current.has(a.id) || touched.current.has(b.id))) continue;
+        const friends = findFriends(a.id, b.id);
+        // In a crowd, strangers only bump into each other.
+        if (!friends && all.length > 2) continue;
         touched.current.delete(a.id);
         touched.current.delete(b.id);
+        if (!friends) {
+          onStrangersMeetRef.current?.(a.id, b.id);
+          continue;
+        }
         soundEngine.playSouvenir(SOUVENIRS[a.id].sound);
         pendingAudio.push(soundEngine.schedule(70, () => soundEngine.playSouvenir(SOUVENIRS[b.id].sound)));
         const at = list.getBoundingClientRect();
@@ -388,7 +400,7 @@ const SouvenirThumb: React.FC<{ id: string; maxSide?: number; coloured?: boolean
   );
 };
 
-type CabinetFilter = 'all' | 'waiting' | 'met' | 'shelf';
+type CabinetFilter = 'all' | 'met' | 'shelf';
 
 interface CurioCabinetProps {
   owned: readonly string[];
@@ -419,34 +431,40 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
   const [openIds, setOpenIds] = useState<readonly string[]>([]);
   const [activeId, setActiveId] = useState<string | null>(() => pinned[0] ?? owned[0] ?? null);
   const [line, setLine] = useState('');
+  /** The keepsake that has just met a stranger, and looks round for its friend. */
+  const [seeker, setSeeker] = useState<string | null>(null);
 
   useEffect(() => {
     dialogRef.current?.scrollTo(0, 0);
     titleRef.current?.focus({ preventScroll: true });
   }, [dialogRef]);
 
-  // If the player interacts with a souvenir whose unintroduced friend they also own, that cubby gently stirs.
-  const stirringId = useMemo(() => {
-    const candidates = [activeId, ...stageIds].filter((id): id is string => Boolean(id));
-    for (const id of candidates) {
-      const pair = friendOf(id);
-      if (pair && !met.includes(pair.friends.id) && owned.includes(pair.other)) {
-        return pair.other;
-      }
-    }
-    return null;
-  }, [activeId, stageIds, met, owned]);
+  const stirring = seeker && stageIds.includes(seeker) ? stirringFor(seeker, owned, met) : [];
 
-  // Check if an unintroduced pair is standing together on the play ledge right now.
-  const pairOnStage = useMemo(() => {
-    for (let i = 0; i < stageIds.length; i++) {
-      for (let j = i + 1; j < stageIds.length; j++) {
-        const match = findFriends(stageIds[i], stageIds[j]);
-        if (match && !met.includes(match.id)) return [stageIds[i], stageIds[j]] as const;
-      }
-    }
-    return null;
-  }, [stageIds, met]);
+  // Any two can be introduced, so the button does not say whether they are friends.
+  const canIntroduce =
+    stageIds.length === 2 && !met.some((id) => id === findFriends(stageIds[0], stageIds[1])?.id);
+
+  const isMetOwned = useCallback(
+    (id: string) => {
+      const pair = friendOf(id);
+      return Boolean(pair && met.includes(pair.friends.id));
+    },
+    [met]
+  );
+
+  const handleStrangersMeet = (aId: string, bId: string) => {
+    const looking = [activeId, aId, bId].find(
+      (id) => (id === aId || id === bId) && !isMetOwned(id)
+    );
+    setSeeker(looking ?? null);
+    // A filter could hide the cubbies that stir.
+    setFilter('all');
+    if (!looking) setLine('They are polite about it. Each of them already has a friend.');
+    else if (stirringFor(looking, owned, met).length > 0)
+      setLine(`${SOUVENIRS[looking].name} is polite about it, but looks round at the cubbies. Somebody in there was listening.`);
+    else setLine(`${SOUVENIRS[looking].name} is polite about it, but looks at the door. Its friend has not come in yet.`);
+  };
 
   const handleFriendsMeet = useCallback(
     (friends: Friends, aId: string, bId: string, burst?: { x: number; y: number }) => {
@@ -471,48 +489,23 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
     soundEngine.playSouvenirPickup();
     const next = [...stageIds, id].slice(-MAX_LEDGE);
     setStageIds(next);
-    const pair = friendOf(id);
-    if (pair && next.includes(pair.other) && !met.includes(pair.friends.id)) {
-      setLine('These two look familiar. Slide them together on the ledge.');
-    } else {
-      setLine(SOUVENIRS[id].name);
-    }
+    setLine(SOUVENIRS[id].name);
   };
 
-  const isMetOwned = useCallback(
-    (id: string) => {
-      const pair = friendOf(id);
-      return Boolean(pair && met.includes(pair.friends.id));
-    },
-    [met]
-  );
-
-  const isWaitingOwned = useCallback(
-    (id: string) => {
-      const pair = friendOf(id);
-      return Boolean(pair && !met.includes(pair.friends.id) && owned.includes(pair.other));
-    },
-    [met, owned]
-  );
-
   const filteredOwned = useMemo(() => {
-    if (filter === 'waiting') return owned.filter(isWaitingOwned);
     if (filter === 'met') return owned.filter(isMetOwned);
     if (filter === 'shelf') return owned.filter((id) => pinned.includes(id));
     return owned;
-  }, [filter, owned, pinned, isWaitingOwned, isMetOwned]);
+  }, [filter, owned, pinned, isMetOwned]);
 
-  const waitingCount = useMemo(() => owned.filter(isWaitingOwned).length, [owned, isWaitingOwned]);
   const metOwnedCount = useMemo(() => owned.filter(isMetOwned).length, [owned, isMetOwned]);
   const metEntries = useMemo(() => FRIENDS.filter((f) => met.includes(f.id)), [met]);
 
   const stageStatus =
     line ||
-    (pairOnStage
-      ? 'These two look familiar. Slide them together on the ledge.'
-      : canMeet
-        ? 'Two of your souvenirs would like to meet. Pick one up and watch for a cubby that stirs.'
-        : 'Click any keepsake on the ledge to open it, or choose which favourites sit on your home shelf.');
+    (canMeet
+      ? 'Two of your souvenirs would like to meet. Open them and listen to what they say, then put two on the ledge.'
+      : 'Click any keepsake on the ledge to open it, or choose which favourites sit on your home shelf.');
 
   return (
     <dialog
@@ -581,13 +574,13 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
               <div className="curio-stage__bar">
                 <h3 id="curio-stage-heading">Play ledge</h3>
                 <div className="curio-stage__actions">
-                  {pairOnStage && (
+                  {canIntroduce && (
                     <button
                       type="button"
                       className="btn-mint curio-stage__btn"
-                      onClick={() => ledgeRef.current?.slideTogether(pairOnStage[0], pairOnStage[1])}
+                      onClick={() => ledgeRef.current?.slideTogether(stageIds[0], stageIds[1])}
                     >
-                      Slide together
+                      Introduce them
                     </button>
                   )}
                   {stageIds.length > 0 && (
@@ -621,6 +614,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
                   setLine(isOpen ? SOUVENIRS[id].name : SOUVENIRS[id].line);
                 }}
                 onFriendsMeet={handleFriendsMeet}
+                onStrangersMeet={handleStrangersMeet}
                 ledgeRef={ledgeRef}
               />
 
@@ -629,6 +623,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
               </p>
               <p id="curio-stage-help" className="curio-stage__help">
                 Click a keepsake to open it, drag or throw it, or nudge it with the arrow keys.
+                Leave only two on the ledge to introduce them.
               </p>
             </section>
 
@@ -640,7 +635,6 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
                     {(
                       [
                         ['all', `All (${owned.length})`],
-                        ...(waitingCount > 0 ? ([['waiting', `Ready to meet (${waitingCount})`]] as const) : []),
                         ...(metOwnedCount > 0 ? ([['met', `Friends met (${metOwnedCount})`]] as const) : []),
                         ['shelf', `On shelf (${pinned.length})`],
                       ] as const
@@ -668,7 +662,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
                   const onStage = stageIds.includes(id);
                   const isPinned = pinned.includes(id);
                   const metPair = isMetOwned(id);
-                  const stirs = stirringId === id && !onStage;
+                  const stirs = stirring.includes(id) && !onStage;
                   return (
                     <li
                       key={id}
@@ -721,8 +715,9 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
             {metEntries.length === 0 ? (
               <div className="curio-notes__empty paper-surface">
                 <p>
-                  No souvenirs have been introduced yet. Set two keepsakes onto the play ledge and
-                  slide them together—when a cubby stirs, it recognises whoever you just picked up.
+                  No souvenirs have been introduced yet. Open a few and listen to what they say, then
+                  put two on the play ledge. If you guess wrong, watch the cubbies: one of those that
+                  stir holds the friend.
                 </p>
               </div>
             ) : (

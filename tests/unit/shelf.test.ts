@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYABLE_CASES } from '../../src/activeCase';
-import { findFriends, friendOf, FRIENDS, MAX_LEDGE, resolveLedge, toggleShelfPin } from '../../src/engine/friends';
+import { findFriends, friendOf, FRIENDS, MAX_LEDGE, resolveLedge, stirringFor, toggleShelfPin } from '../../src/engine/friends';
 import { isCalm, layOut, settle, stepShelf, type Thing } from '../../src/engine/shelf';
 
 const thing = (id: string, x = 0, y = 0, w = 40, h = 40): Thing => ({ id, x, y, w, h, vx: 0, vy: 0, held: null });
@@ -12,6 +12,22 @@ describe('Souvenir shelf', () => {
     const [a, b] = FRIENDS[0].pair;
     expect(findFriends(b, a)).toBe(FRIENDS[0]);
     expect(findFriends(a, a)).toBeUndefined();
+  });
+
+  it('narrows a wrong guess to three cubbies, and never to one while others wait', () => {
+    const owned = PLAYABLE_CASES.map((c) => c.id);
+    const places = new Set<number>();
+    for (const id of owned) {
+      const stirring = stirringFor(id, owned, []);
+      expect(stirring).toHaveLength(3);
+      expect(stirring).not.toContain(id);
+      expect(stirring).toContain(friendOf(id)!.other);
+      places.add(stirring.indexOf(friendOf(id)!.other));
+    }
+    expect(places.size, 'the place among the three gives nothing away').toBe(3);
+    const [a, b] = FRIENDS[0].pair;
+    expect(stirringFor(a, owned.filter((id) => id !== b), [])).toEqual([]);
+    expect(stirringFor(FRIENDS[1].pair[0], owned, ['switchboard'])).not.toContain(a);
   });
 
   it('comes to rest on the shelf, with nothing inside anything else', () => {

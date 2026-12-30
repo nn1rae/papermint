@@ -51,6 +51,21 @@ export const friendOf = (id: string): { friends: Friends; other: string } | unde
   return { friends, other: friends.pair[0] === id ? friends.pair[1] : friends.pair[0] };
 };
 
+/**
+ * The three neighbouring cubbies that stir after a wrong guess. One of them holds the friend.
+ * They stay the same for the same keepsake, so guessing again does not narrow them down.
+ */
+export function stirringFor(id: string, owned: readonly string[], met: readonly FriendsId[]): string[] {
+  const waiting = owned.filter((other) => {
+    const pair = friendOf(other);
+    return other !== id && pair && !met.includes(pair.friends.id);
+  });
+  const at = waiting.indexOf(friendOf(id)?.other ?? '');
+  if (at < 0) return [];
+  const start = Math.max(0, Math.min(at - (at % 3), waiting.length - 3));
+  return waiting.slice(start, start + 3);
+}
+
 export function loadMet(): FriendsId[] {
   try {
     const saved: unknown = JSON.parse(window.localStorage.getItem(FRIENDS_KEY) ?? '[]');
