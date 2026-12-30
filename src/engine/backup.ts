@@ -116,13 +116,14 @@ const gameState = shape(
       v === null ||
       shape(
         { verdict, conditions: text, rationale: text, submittedAtSlot: num },
-        { clauseIds: list(text), scoringVersion: num }
+        { clauseIds: list(text), decidingPinId: text, scoringVersion: num }
       )(v),
   },
   {
     draftFinding: shape({}, { ...finding, ...findingExtras }),
     draftVerdict: verdict,
     draftClauseIds: list(text),
+    draftDecidingPinId: text,
     aftermathCaseId: text,
     aftermathRead: flag,
     aftermathLater: flag,
@@ -154,6 +155,7 @@ const caseResult = shape(
   {
     verdict,
     verdictAlignment: alignment,
+    verdictStands: flag,
     clauseGaps: num,
     incompleteProof: num,
     capped: flag,

@@ -39,6 +39,7 @@ export type ScoreReasonCode =
   | 'misstated_finding'
   | 'unsupported_verdict'
   | 'arguable_verdict'
+  | 'no_deciding_line'
   | 'missing_or_weak_conditions'
   | 'likelihood_rating'
   | 'impact_rating'
@@ -96,6 +97,7 @@ const REASON_PRIORITY: Record<ScoreReasonCode, number> = {
   misstated_finding: 5,
   unsupported_verdict: 6,
   arguable_verdict: 7,
+  no_deciding_line: 7,
   missing_or_weak_conditions: 8,
   likelihood_rating: 9,
   impact_rating: 10,
@@ -199,7 +201,26 @@ function collectReasons({
         },
       ],
     });
-  } else if (verdictAlignment === 'arguable') {
+  } else if (evaluation.lineCut > 0) {
+    // This version pays an arguable verdict in full, so the line is all that is missing.
+    const clipped = submission.decidingPinId !== undefined;
+    reasons.push({
+      code: 'no_deciding_line',
+      weight: evaluation.lineCut,
+      shortLabel: 'the line that decides it',
+      summary: clipped
+        ? `the line that you clipped does not carry “${playerVerdict}”`
+        : `you clipped no line for “${playerVerdict}” to rest on`,
+      lesson: 'Before you file, find the one line that would make you say the opposite if it were not there.',
+      targets: [
+        {
+          targetId: markId.verdict(),
+          kind: 'verdict',
+          label: 'Open verdict explanation',
+        },
+      ],
+    });
+  } else if (verdictAlignment === 'arguable' && scoring.baseVerdictPoints < evaluation.maxVerdictPoints) {
     reasons.push({
       code: 'arguable_verdict',
       weight: evaluation.maxVerdictPoints - scoring.baseVerdictPoints,
@@ -721,9 +742,12 @@ function buildHeldUpSentence(
   }
 
   if (evaluation.totalScore === evaluation.maxPossibleScore) {
+    const verdictHeld = evaluation.verdictStands
+      ? 'your verdict stands, though the committee would have said something else'
+      : 'your verdict matched the evidence';
     return totalProblems === 1
-      ? 'Your finding held up in full, and your verdict matched the evidence.'
-      : `All ${totalProblems} findings held up in full, and your verdict matched the evidence.`;
+      ? `Your finding held up in full, and ${verdictHeld}.`
+      : `All ${totalProblems} findings held up in full, and ${verdictHeld}.`;
   }
 
   if (evaluation.normalizedScore === 100 && evaluation.totalScore < evaluation.maxPossibleScore) {

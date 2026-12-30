@@ -63,12 +63,13 @@ export function buildHistoryComparison(
   if (!result?.aftermathTold || !result.verdict || !news) return null;
 
   const solution = decodeCaseSolution(caseDef.encodedSolution);
+  // What the report was told then. A verdict can become arguable in a later scoring version.
   const alignment: 'recommended' | 'arguable' | 'misaligned' =
-    result.verdict === solution.verdict.recommended
+    result.verdictAlignment ?? (result.verdict === solution.verdict.recommended
       ? 'recommended'
       : result.verdict === solution.verdict.arguableAlternative
         ? 'arguable'
-        : 'misaligned';
+        : 'misaligned');
 
   const isClean = solution.findings.length === 0;
   const clauses =

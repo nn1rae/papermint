@@ -34,6 +34,7 @@ import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import {
   countPaidStrings,
+  decidingPinOf,
   linkedIssueMissed,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
@@ -426,6 +427,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     });
   };
 
+  const decidingPinId = decidingPinOf(caseDef, state);
   const handleTogglePin = useCallback(
     (pinId: string) => {
       if (state.submission) return;
@@ -449,10 +451,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             draftFinding: prev.draftFinding?.pinIds
               ? { ...prev.draftFinding, pinIds: without(prev.draftFinding.pinIds) }
               : prev.draftFinding,
+            draftDecidingPinId: prev.draftDecidingPinId === pinId ? undefined : prev.draftDecidingPinId,
           }));
         };
         const losses = [
           state.draftFinding?.pinIds?.includes(pinId) && 'Your unfinished finding will lose this evidence.',
+          decidingPinId === pinId && 'Your verdict will lose the line that decides it.',
           existing.note.trim() && 'Its note will be deleted.',
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
             'Its strings on the board will be deleted.',
@@ -493,7 +497,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         };
       });
     },
-    [pinRegistry, state.submission, state.pins, state.connections, state.findings, state.draftFinding, onAskFirst]
+    [pinRegistry, state.submission, state.pins, state.connections, state.findings, state.draftFinding, decidingPinId, onAskFirst]
   );
 
   /**
@@ -723,7 +727,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           : undefined,
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
-      scoringVersion: 7,
+      decidingPinId,
+      scoringVersion: 8,
     };
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
@@ -1247,6 +1252,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               draftConditions?: string;
               draftClauseIds?: string[];
               draftRationale?: string;
+              draftDecidingPinId?: string;
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
             onNeedPins={() => switchTab('desk')}

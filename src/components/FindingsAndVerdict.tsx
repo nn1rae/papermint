@@ -7,7 +7,7 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
-import { CLAUSE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
+import { CLAUSE_STAKE, decidingPinOf, LINE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
@@ -16,6 +16,7 @@ import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './Findi
 import { Fold } from './Fold';
 import { InkSeal } from './InkSeal';
 import { OwnMarkOnReport } from './OwnStamp';
+import { Tray, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
 import { VerdictStamp } from './VerdictStamp';
 
@@ -33,6 +34,7 @@ interface FindingsAndVerdictProps {
     draftConditions?: string;
     draftClauseIds?: string[];
     draftRationale?: string;
+    draftDecidingPinId?: string;
   }) => void;
   onSubmitFinalReport: () => void;
   onNeedPins: () => void;
@@ -146,6 +148,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           onUpdateDraft={onUpdateDraft}
           onSubmit={onSubmitFinalReport}
           onOpenFinding={turnTo}
+          onNeedPins={onNeedPins}
         />
       ) : shown && !isBeingChanged ? (
         <FindingSheet
@@ -231,13 +234,90 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   );
 };
 
+/** One pin that the whole advice rests on. The words are the same in every case, so they are no hint. */
+const DecidingLineGap: React.FC<{
+  caseDef: CaseDefinition;
+  state: GameState;
+  onUpdateDraft: FindingsAndVerdictProps['onUpdateDraft'];
+  onNeedPins: () => void;
+}> = ({ caseDef, state, onUpdateDraft, onNeedPins }) => {
+  const isFiled = Boolean(state.submission);
+  const strips = usePinStrips(caseDef, state.pins);
+  const lineId = decidingPinOf(caseDef, state);
+  const line = strips.find((strip) => strip.id === lineId);
+  const [isOpen, setIsOpen] = useState(false);
+  const gapRef = useRef<HTMLButtonElement>(null);
+  const clip = (pinId?: string) => {
+    soundEngine.playPin(Boolean(pinId));
+    onUpdateDraft({ draftDecidingPinId: pinId });
+    setIsOpen(false);
+    // The strip or the cross that was clicked is gone.
+    gapRef.current?.focus({ preventScroll: true });
+    gapRef.current?.scrollIntoView({ block: 'nearest' });
+  };
+
+  return (
+    <div className="finding__block" role="group" aria-labelledby="line-label" aria-describedby="line-hint">
+      <h3 id="line-label">The line that decides it</h3>
+      <p id="line-hint" className="finding__hint">
+        Clip the one pin that your advice rests on. If it carries the advice, the advice stands, even where the committee
+        would have said something else. If nothing does, that costs {LINE_STAKE} points.
+      </p>
+      <div className="clips clips--line">
+        {line && (
+          <div className={`clip clipping ${line.paper}`}>
+            <span className="strip__source">{line.source}</span>
+            <span className="clip__text">{line.text}</span>
+            {!isFiled && (
+              <button type="button" className="clip__remove" aria-label={`Take off ${line.source}`} onClick={() => clip()}>
+                ×
+              </button>
+            )}
+          </div>
+        )}
+        {!isFiled && (
+          <button
+            ref={gapRef}
+            type="button"
+            className={`gap hole${isOpen ? ' hole--open' : ''}`}
+            aria-expanded={isOpen}
+            onClick={() => {
+              if (!isOpen) soundEngine.playGapOpen();
+              setIsOpen(!isOpen);
+            }}
+          >
+            <span className="gap__empty">{line ? 'Clip another line in its place' : 'Clip one line here'}</span>
+          </button>
+        )}
+        {isFiled && !line && <p>No line was clipped here.</p>}
+      </div>
+      {isOpen &&
+        (strips.length > 0 ? (
+          <Tray title="Your pins" strips={strips} chosen={line ? [line.id] : []} usedIn={() => undefined} onChoose={clip} />
+        ) : (
+          <div className="tray">
+            <div className="tray__box">
+              <p className="tray__none">
+                You have no pins yet. Open a file on your desk and select the lines that matter.
+              </p>
+              <button type="button" className="btn-slate" onClick={onNeedPins}>
+                Go to the desk
+              </button>
+            </div>
+          </div>
+        ))}
+    </div>
+  );
+};
+
 const Verdict: React.FC<{
   caseDef: CaseDefinition;
   state: GameState;
   onUpdateDraft: FindingsAndVerdictProps['onUpdateDraft'];
   onSubmit: () => void;
   onOpenFinding: (id: string) => void;
-}> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenFinding }) => {
+  onNeedPins: () => void;
+}> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenFinding, onNeedPins }) => {
   const { findings, draftVerdict, rubbedOut = [], draftClauseIds: chosen = [] } = state;
   /** When the verdict was chosen. One from an earlier visit has stood long enough. */
   const chosenAt = useRef(-Infinity);
@@ -245,6 +325,13 @@ const Verdict: React.FC<{
   const clauses = [...(caseDef.clauses ?? [])].sort((a, b) => a.text.localeCompare(b.text, 'en'));
   const slotsLeft = getTotalSlots(caseDef.schedule) - state.slotsSpent;
   const evidence = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
+  const asksForLine =
+    caseDef.asksForLine &&
+    draftVerdict &&
+    draftVerdict !== 'approve_with_conditions' &&
+    // A report from before there was such a gap has none to show.
+    (!state.submission || (state.submission.scoringVersion ?? 1) >= 8);
+  const hasLine = Boolean(decidingPinOf(caseDef, state));
 
   // One button replaces the other, so the focus has to follow. The safe choice gets it.
   const [confirming, setConfirming] = useState(false);
@@ -358,6 +445,10 @@ const Verdict: React.FC<{
         </p>
       </div>
 
+      {asksForLine && (
+        <DecidingLineGap caseDef={caseDef} state={state} onUpdateDraft={onUpdateDraft} onNeedPins={onNeedPins} />
+      )}
+
       {draftVerdict === 'approve_with_conditions' && (
         <div className="finding__block">
           {clauses.length > 0 && (
@@ -440,6 +531,9 @@ const Verdict: React.FC<{
                       You picked no conditions, and each empty pick costs {CLAUSE_STAKE} points.
                     </span>
                   )}
+                {asksForLine && !hasLine && (
+                  <span role="alert"> No line decides it yet, and an empty gap can cost {LINE_STAKE} points.</span>
+                )}
               </p>
               <button
                 type="button"

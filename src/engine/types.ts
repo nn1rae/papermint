@@ -455,6 +455,8 @@ export interface CaseDefinition {
   clauses?: StatementOption[];
   midweek?: MidweekEvent;
   deskObject?: DeskObject;
+  /** The report asks for the line that a verdict without conditions stands on. */
+  asksForLine?: true;
   /**
    * Encoded CaseSolution blob so inspecting source bundles or browser state
    * before debrief does not accidentally reveal findings or the model verdict.
@@ -513,6 +515,15 @@ export interface SolutionFinding {
   /** One sentence each on why the reference rating is what it is. */
   likelihoodReason: string;
   impactReason: string;
+  /** A second rating that counts in full, from scoring version 8, when the finding itself carries it. */
+  alsoStands?: {
+    likelihood?: RiskLevel;
+    impact?: RiskLevel;
+    /** Any one of these lines among the proof is enough. So is any one of these reasons. */
+    pinIds?: string[];
+    impactPartIds?: string[];
+    why: string;
+  };
   /** The UK GDPR rules that the problem touches, when it involves personal data. */
   ukGdpr?: string;
   evidenceGroups: SolutionEvidenceGroup[];
@@ -615,6 +626,12 @@ export interface CaseAftermath {
   review?: RemediationReview;
 }
 
+export interface DecidingLine {
+  /** Any one of these is enough. */
+  pinIds: string[];
+  why: string;
+}
+
 export interface CaseSolution {
   findings: SolutionFinding[];
   falseAlarms: SolutionFalseAlarm[];
@@ -623,6 +640,10 @@ export interface CaseSolution {
     recommended: VerdictChoice;
     /** Missing when only the recommended verdict can be defended. */
     arguableAlternative?: VerdictChoice;
+    /** A third verdict that can be defended, from scoring version 8. Earlier reports keep the mark they had. */
+    alsoArguable?: VerdictChoice;
+    /** Lines that can carry a verdict without conditions, and why. For the cases that ask for one. */
+    lines?: Partial<Record<VerdictChoice, DecidingLine[]>>;
     caseForRecommended: string;
     caseAgainstRecommended: string;
     expectedConditions: string[];
@@ -715,6 +736,8 @@ export interface PlayerSubmission {
   /** Missing on reports filed before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
   rationale: string;
+  /** The pinned line that a verdict without conditions stands on, in the cases that ask for one. */
+  decidingPinId?: string;
   submittedAtSlot: number;
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
@@ -722,9 +745,10 @@ export interface PlayerSubmission {
    * that a rating is off. 5 never lets confidence wipe out partial credit. 6 accepts a second NIST
    * function where a case lists one, and asks some sources for a pair of lines. 7 asks for every fact in
    * the sentence where a case lists them, and halves the confidence cut for a discovery that falls short.
+   * 8 asks some cases for the line that a verdict stands on, and lets a rating stand that the proof carries.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8;
 }
 
 export interface GameState {
@@ -752,6 +776,7 @@ export interface GameState {
   draftConditions: string;
   draftClauseIds?: string[];
   draftRationale: string;
+  draftDecidingPinId?: string;
   submission: PlayerSubmission | null;
   /** The earlier case whose aftermath arrived during this one. */
   aftermathCaseId?: string;

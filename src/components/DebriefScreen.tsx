@@ -17,6 +17,7 @@ import {
   findProof,
   followStrings,
   readDoubts,
+  LINE_STAKE,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
@@ -30,8 +31,9 @@ import { listEarlyShowings } from '../engine/interview';
 import { noteFromHome } from '../engine/deskObject';
 import { doubtedFiles } from '../engine/mug';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
-import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
+import { buildPinRegistry, pinLabel, pinPlace, type RegisteredPinMeta } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
+import { stationery } from '../engine/stationery';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import { finishedMain, loadTeas, teaWith } from '../engine/week';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
@@ -77,6 +79,7 @@ const MARKS = {
   again: 'Said already',
   recommended: 'Right call',
   arguable: 'Arguable',
+  stands: 'It stands',
   misaligned: 'Wrong call',
 } as const;
 
@@ -254,6 +257,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         return meta ? `${meta.sourceCode}, ${pinPlace(meta)}` : id;
       })
       .join('; ');
+  /** A pin as it was cut out, the way that the report shows it. */
+  const clipping = (pin: RegisteredPinMeta) => (
+    <p className={`clip clipping ${stationery(caseDef, pin.sourceId)}`}>
+      <span className="strip__source">{pin.sourceCode} {pinPlace(pin)}</span>
+      <span className="clip__text">{pin.text}</span>
+    </p>
+  );
   /** What the player's pins did for a problem. `leadsTold` when the notes above explain the leads. */
   const pinsSorted = (finding: SolutionFinding, { pinIds, evidencePartId }: PlayerFinding, leadsTold = false) => {
     // Older reports had no such rule, so a line could look useless beside full marks.
@@ -302,7 +312,20 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   // Says why the verdict lost points. Each reason matches one deduction in the evaluator.
   const verdictNotes: string[] = [];
-  if (evaluation.verdictAlignment !== 'recommended') {
+  const { decidingLine, verdictStands } = evaluation;
+  const askedForLine = version >= 8 && caseDef.asksForLine && submission.verdict !== 'approve_with_conditions';
+  const clippedLine = pinRegistry.get(submission.decidingPinId ?? '');
+  if (askedForLine && !decidingLine && !wrongVerdict) {
+    verdictNotes.push(
+      `−${LINE_STAKE}: ${clippedLine ? 'the line that you clipped does not carry this advice.' : 'you clipped no line for this advice to rest on.'}`
+    );
+  }
+  // One that was in reach. The player's own pins come first.
+  const lines = askedForLine && !decidingLine && !wrongVerdict ? solution.verdict.lines?.[submission.verdict] ?? [] : [];
+  const onBoard = new Set(state.pins.flatMap(({ pinId }) => pinRegistry.get(pinId)?.cellIds ?? [pinId]));
+  const pinnedLine = lines.flatMap(({ pinIds, why }) => pinIds.filter((id) => onBoard.has(id)).map((id) => ({ id, why })))[0];
+  const betterLine = pinnedLine ?? (lines[0] && { id: lines[0].pinIds[0], why: lines[0].why });
+  if (evaluation.verdictAlignment !== 'recommended' && !verdictStands) {
     verdictNotes.push(
       `The strongest case for “${VERDICT_LABELS[solution.verdict.recommended]}”: ${solution.verdict.caseForRecommended}`
     );
@@ -720,11 +743,42 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             itemRef={registerMarked(markId.verdict())}
             isJumpTarget={openedJump?.targetId === markId.verdict()}
             onReturn={returnToSummary}
-            mark={evaluation.verdictAlignment}
+            mark={verdictStands ? 'stands' : evaluation.verdictAlignment}
             points={outOf(evaluation.verdictPoints, evaluation.maxVerdictPoints)}
             title={`Your verdict: ${VERDICT_LABELS[submission.verdict]}`}
             notes={verdictNotes}
+            exhibits={
+              askedForLine &&
+              clippedLine && (
+                <div className="line-read" data-testid="debrief-line">
+                  {clipping(clippedLine)}
+                  <p>
+                    {decidingLine?.why ?? 'You could have clipped this and given the opposite advice.'}
+                  </p>
+                </div>
+              )
+            }
           >
+            {verdictStands ? (
+              <p className="in-pencil">Not what I’d have put. Leave it in.</p>
+            ) : (
+              askedForLine && evaluation.verdictAlignment === 'arguable' && <p className="in-pencil">Why, though?</p>
+            )}
+            {betterLine && (
+              <div className="line-read" data-testid="debrief-better-line">
+                <h4>{pinnedLine ? 'You had one on your board' : 'One that would have carried it'}</h4>
+                {clipping(pinRegistry.get(betterLine.id)!)}
+                <p>{betterLine.why}</p>
+              </div>
+            )}
+            {verdictStands && (
+              <details className="fold">
+                <summary>What the committee would have said</summary>
+                <p>
+                  {VERDICT_LABELS[solution.verdict.recommended]}. {solution.verdict.caseForRecommended}
+                </p>
+              </details>
+            )}
             {submission.clauseIds && (
               <div data-testid="debrief-clauses" className="marked__clauses">
                 <p>
@@ -896,7 +950,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               <h3>
                 {solution.verdict.arguableAlternative
                   ? `The case for “${VERDICT_LABELS[solution.verdict.arguableAlternative]}”`
-                  : 'Why the other verdicts fail'}
+                  : verdictStands
+                    ? `What the committee says against “${VERDICT_LABELS[submission.verdict]}”`
+                    : 'Why the other verdicts fail'}
               </h3>
               <p>{solution.verdict.caseAgainstRecommended}</p>
             </article>

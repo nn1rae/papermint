@@ -28,6 +28,8 @@ export interface CaseResult {
   verdict?: VerdictChoice;
   /** Missing on results saved before colleague memories existed. */
   verdictAlignment?: 'recommended' | 'arguable' | 'misaligned';
+  /** An arguable verdict that earned everything. */
+  verdictStands?: boolean;
   /** Unused or weak contract clauses when conditional approval was scored. */
   clauseGaps?: number;
   /** Partly right findings backed by fewer than two independent sources. */
@@ -173,6 +175,7 @@ export function recordFirstResult(
     confidence: tallyConfidence(evaluation),
     verdict: submission.verdict,
     verdictAlignment: evaluation.verdictAlignment,
+    ...(evaluation.verdictStands && { verdictStands: true }),
     ...(clauseGaps !== undefined && { clauseGaps }),
     incompleteProof,
     ...(evaluation.cappedFrom !== undefined && { capped: true }),

@@ -13,10 +13,12 @@ import type { CaseDefinition, NistCsfFunction } from '../../src/engine/types';
 import {
   bookMeeting,
   chooseVerdict,
+  clipLine,
   clipPins,
   deskHeading,
   fileReport,
   fillGap,
+  freeDecidingLine,
   hearCommittee,
   leaveCase,
   openMenu,
@@ -51,6 +53,7 @@ interface PlannedPlaythrough {
     csfFunction: NistCsfFunction;
   }[];
   verdict: 'approve' | 'approve_with_conditions' | 'reject';
+  decidingLine: ReturnType<typeof freeDecidingLine>;
 }
 
 /**
@@ -244,6 +247,9 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     }
   }
 
+  const decidingLine = freeDecidingLine(caseDef);
+  if (decidingLine) pinsMap.set(decidingLine.pinId, decidingLine);
+
   for (const act of allActions) {
     if (act.startsWith('doc:')) {
       const docId = act.slice(4);
@@ -272,6 +278,7 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     pinsToCollect: Array.from(pinsMap.values()),
     findingsToSubmit,
     verdict: solution.verdict.recommended,
+    decidingLine,
   };
 }
 
@@ -678,7 +685,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
   await page.getByRole('button', { name: 'Play again', exact: true }).click();
   await page.getByRole('button', { name: 'Delete and play again' }).click();
-  const second = await file((optionIndex[recommended] + 1) % 3);
+  const second = await file(optionIndex.approve);
   expect(second).not.toBe(first);
 
   await page.getByRole('button', { name: 'All cases' }).click();
@@ -1460,6 +1467,7 @@ test('the strips lie in the order of the alphabet, so position never links match
         await carefulPage.getByRole('button', { name: clause.text }).click();
       }
     }
+    if (plan.decidingLine) await clipLine(carefulPage, plan.decidingLine.text);
     await carefulPage
       .locator('#rationale-textarea')
       .fill('Comprehensive evidence-backed risk recommendation following document and interview review.');

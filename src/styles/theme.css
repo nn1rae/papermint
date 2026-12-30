@@ -8450,6 +8450,16 @@ body:has(dialog[open]) .uv-lamp {
   -webkit-line-clamp: 4;
 }
 
+/* The one line under a verdict. It is read in full, there and in the debrief. */
+.clips--line {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 20px;
+}
+
+:is(.clips--line, .line-read) .clip__text {
+  display: block;
+}
+
 /* The drawer. It is part of the desk, so it is dark, and it opens where the paper has its hole. */
 .tray__box {
   --text-secondary: #c3c9e6;
@@ -10367,6 +10377,31 @@ body:has(dialog[open]) .uv-lamp {
   padding: 1px 0 1px 14px;
   border-left: 3px solid var(--sheet-ink);
   font-weight: 600;
+}
+
+.marked > .line-read {
+  margin-top: 20px;
+}
+
+.line-read > .clip {
+  margin: 0;
+}
+
+.line-read > p:last-child {
+  margin: 12px 0 0;
+}
+
+.line-read h4 {
+  margin: 0 0 16px;
+}
+
+/* Somebody on the committee wrote it by hand, in passing. */
+.marked > p.in-pencil {
+  margin: 16px 0 6px 8px;
+  color: #54586f;
+  font: italic 500 1.35rem/1.25 var(--font-serif);
+  rotate: -1.2deg;
+  transform-origin: left;
 }
 
 .marked .marked__pins {

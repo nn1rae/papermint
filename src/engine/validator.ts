@@ -3,7 +3,7 @@ import { decodeCaseSolution } from './codec';
 import { MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
-import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview } from './types';
+import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview, type RiskLevel } from './types';
 
 export interface FindingValidationSummary {
   findingId: string;
@@ -46,6 +46,54 @@ function validLater(later?: FollowUpLetters): boolean {
   if (!REVIEW_DECISIONS.every(id => validEnding(later[id]))) return false;
   return later.close.subject.trim() !== later.more.subject.trim() ||
     later.close.body.join('\n').trim() !== later.more.body.join('\n').trim();
+}
+
+const RATING_STEP: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
+
+/**
+ * The lines that a verdict can stand on, and the second ratings. `isSure` is false for a line that a player can lose
+ * for good, such as an answer that depends on the day. One may count, but the debrief names the first of all as an
+ * example, so that one has to be in reach.
+ */
+function lineErrors(
+  caseDef: CaseDefinition,
+  { verdict, findings }: CaseSolution,
+  pinRegistry: ReadonlyMap<string, unknown>,
+  isSure: (pinId: string) => boolean
+): string[] {
+  const errors: string[] = [];
+  const { recommended, arguableAlternative, alsoArguable, lines } = verdict;
+  if (Boolean(caseDef.asksForLine) !== Boolean(lines)) errors.push('DECIDING_LINE_FLAG_MISMATCH');
+  if (alsoArguable && (!lines || [recommended, arguableAlternative, 'approve_with_conditions'].includes(alsoArguable))) {
+    errors.push('ALSO_ARGUABLE_INVALID');
+  }
+  for (const choice of ['approve', 'approve_with_conditions', 'reject'] as const) {
+    const own = lines?.[choice];
+    // Conditions are tested by their clauses, and a verdict that cannot be defended has no line to find.
+    const needsLines =
+      choice !== 'approve_with_conditions' && [recommended, arguableAlternative, alsoArguable].includes(choice);
+    if (lines && needsLines !== Boolean(own?.length)) errors.push(`DECIDING_LINES_${choice}:WRONG_VERDICT`);
+    for (const { pinIds, why } of own ?? []) {
+      if (!filled(why)) errors.push(`DECIDING_LINES_${choice}:NO_REASON`);
+      if (pinIds.length === 0 || !pinIds.every((id) => pinRegistry.has(id))) errors.push(`DECIDING_LINES_${choice}:MISSING_PIN`);
+    }
+    if (own?.length && !isSure(own[0].pinIds[0])) errors.push(`DECIDING_LINES_${choice}:PIN_OUT_OF_REACH`);
+  }
+  const impacts = new Set(caseDef.statementParts.impacts.map((part) => part.id));
+  for (const { id, likelihood, impact, alsoStands } of findings) {
+    if (!alsoStands) continue;
+    const { pinIds = [], impactPartIds = [], why } = alsoStands;
+    const steps = [
+      Math.abs(RATING_STEP[alsoStands.likelihood ?? likelihood] - RATING_STEP[likelihood]),
+      Math.abs(RATING_STEP[alsoStands.impact ?? impact] - RATING_STEP[impact]),
+    ];
+    if (steps[0] + steps[1] !== 1 || !filled(why)) errors.push(`FINDING_${id}:SECOND_RATING_INVALID`);
+    const isKnown = pinIds.every((p) => pinRegistry.has(p)) && impactPartIds.every((p) => impacts.has(p));
+    if (!isKnown || (!pinIds.some(isSure) && impactPartIds.length === 0)) {
+      errors.push(`FINDING_${id}:SECOND_RATING_UNPROVABLE`);
+    }
+  }
+  return errors;
 }
 
 function validReview(review: RemediationReview): boolean {
@@ -515,6 +563,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       errors.push(`FINDING_${f.id}:${code}`);
     }
   }
+
+  errors.push(...lineErrors(caseDef, solution, pinRegistry, (id) => actionsForPin(id).length > 0));
 
   // Validate false alarms & working controls references
   for (const fa of solution.falseAlarms) {

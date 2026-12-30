@@ -1,4 +1,9 @@
-import { acceptedFunctions, type DebriefEvaluation } from './evaluator';
+import {
+  acceptedFunctions,
+  type CaughtFindingResult,
+  type DebriefEvaluation,
+  type MisjudgedFindingResult,
+} from './evaluator';
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from './frameworks';
 import type { NistCsfFunction, RiskLevel } from './types';
 
@@ -15,19 +20,21 @@ const MIN_REPEATS = 2;
 const MAX_SHOWN = 3;
 
 export function listJudgements(evaluation: DebriefEvaluation): Judgement[] {
+  const judge = (
+    { solutionFinding: sf, playerFinding: pf }: CaughtFindingResult | MisjudgedFindingResult,
+    steps: { likelihoodDistance: number; impactDistance: number }
+  ): Judgement => ({
+    csf: acceptedFunctions(sf, evaluation.scoring.version).includes(pf.csfFunction) ? pf.csfFunction : sf.csfFunction,
+    rated: {
+      // A rating that stands beside the committee's is no steps off, so it is no habit to mend.
+      likelihood: steps.likelihoodDistance && STEP[pf.likelihood] - STEP[sf.likelihood],
+      impact: steps.impactDistance && STEP[pf.impact] - STEP[sf.impact],
+      csf: pf.csfFunction,
+    },
+  });
   return [
-    ...[...evaluation.caught, ...evaluation.misjudged].map(
-      ({ solutionFinding: sf, playerFinding: pf }) => ({
-        csf: acceptedFunctions(sf, evaluation.scoring.version).includes(pf.csfFunction)
-          ? pf.csfFunction
-          : sf.csfFunction,
-        rated: {
-          likelihood: STEP[pf.likelihood] - STEP[sf.likelihood],
-          impact: STEP[pf.impact] - STEP[sf.impact],
-          csf: pf.csfFunction,
-        },
-      })
-    ),
+    ...evaluation.caught.map((c) => judge(c, c.deductions)),
+    ...evaluation.misjudged.map((m) => judge(m, m.breakdown)),
     ...evaluation.missed.map((sf) => ({ csf: sf.csfFunction })),
   ];
 }

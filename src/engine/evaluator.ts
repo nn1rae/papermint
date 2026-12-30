@@ -6,6 +6,7 @@ import type {
   CaseDefinition,
   CaseSolution,
   Confidence,
+  DecidingLine,
   GameState,
   PlayerFinding,
   NistCsfFunction,
@@ -88,7 +89,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -110,6 +111,12 @@ export interface DebriefEvaluation {
   verdictPoints: number;
   maxVerdictPoints: number;
   verdictAlignment: 'recommended' | 'arguable' | 'misaligned';
+  /** The committee would have said something else, and the verdict earned everything all the same. */
+  verdictStands: boolean;
+  /** Points lost because no line carries a verdict that can be defended. */
+  lineCut: number;
+  /** What the case says for the line that the verdict stands on. Missing when the line does not carry it. */
+  decidingLine?: DecidingLine;
   caught: CaughtFindingResult[];
   misjudged: MisjudgedFindingResult[];
   missed: SolutionFinding[];
@@ -131,6 +138,8 @@ export const CONFIDENCE_STAKES: Record<Confidence, { right: number; wrong: numbe
 /** Clauses a player may pick, and the verdict points lost for each pick that is weak or unused. */
 export const MAX_FINDING_POINTS = 20;
 export const MAX_CLAUSES = 3;
+/** The verdict points lost where a case asks for a line and none carries the verdict. */
+export const LINE_STAKE = 6;
 export const CLAUSE_STAKE = 2;
 
 /** The least a partly right finding earns from version 5 on, however sure the player was. */
@@ -200,6 +209,25 @@ function provingLines(grp: SolutionEvidenceGroup, pinIds: readonly string[], ver
 }
 
 const cellsOf = (pinRegistry: PinRegistry, pinId: string) => pinRegistry.get(pinId)?.cellIds ?? [pinId];
+
+/** The case's own word for the clipped line, if that line carries the verdict. */
+function lineThatCarries(
+  { verdict }: CaseSolution,
+  submission: PlayerSubmission,
+  pinRegistry: PinRegistry
+): DecidingLine | undefined {
+  if (!submission.decidingPinId) return undefined;
+  const cells = cellsOf(pinRegistry, submission.decidingPinId);
+  return verdict.lines?.[submission.verdict]?.find((line) =>
+    line.pinIds.some((id) => cellsOf(pinRegistry, id).some((cell) => cells.includes(cell)))
+  );
+}
+
+/** Whether a finding holds what its second rating asks for. */
+const carriesRating = ({ alsoStands }: SolutionFinding, { impactPartId }: PlayerFinding, cells: readonly string[]) =>
+  Boolean(
+    alsoStands?.pinIds?.some((id) => cells.includes(id)) || alsoStands?.impactPartIds?.includes(impactPartId)
+  );
 
 /** What some pins prove about a problem. Marks, the debrief and the board all go by this. */
 interface ProofJudgement {
@@ -299,6 +327,7 @@ export function sortPins(
         ...finding.evidenceGroups.flatMap((grp) => grp.pinIds),
         ...parts.flatMap((part) => part.routes.flat(2)),
         ...(finding.background ?? []),
+        ...(version >= 8 ? finding.alsoStands?.pinIds ?? [] : []),
       ])
     : [];
   return {
@@ -444,8 +473,16 @@ export function evaluateCaseSubmission(
       }
     }
 
-    const lDist = riskDistance(pf.likelihood, sf.likelihood);
-    const iDist = riskDistance(pf.impact, sf.impact);
+    const second = version >= 8 && carriesRating(sf, pf, pinIdsOf(pf)) ? sf.alsoStands : undefined;
+    const lStands = second !== undefined && pf.likelihood === second.likelihood;
+    const iStands = second !== undefined && pf.impact === second.impact;
+    const lDist = lStands ? 0 : riskDistance(pf.likelihood, sf.likelihood);
+    const iDist = iStands ? 0 : riskDistance(pf.impact, sf.impact);
+    const standing = lStands
+      ? `Your ${pf.likelihood} likelihood stands. The committee had ${sf.likelihood}. ${second.why}`
+      : iStands
+        ? `Your ${pf.impact} impact stands. The committee had ${sf.impact}. ${second.why}`
+        : undefined;
     if (lDist > 1 || iDist > 1) {
       const tooFar = 'A rating that is two steps off makes a finding only partly right.';
       // From version 4 on, the rating note below gives the ratings.
@@ -479,6 +516,7 @@ export function evaluateCaseSubmission(
       let likelihoodPoints = 0;
       let impactPoints = 0;
       const notes: string[] = [];
+      if (standing) notes.push(standing);
       if (pts < MAX_FINDING_POINTS) {
         notes.push(`−${MAX_FINDING_POINTS - pts}: you said ${pf.confidence}. Only “certain” pays in full.`);
       }
@@ -529,6 +567,7 @@ export function evaluateCaseSubmission(
       }
       // Charged here too, or a rating two steps off could pay more than one that is one step off.
       if (ratingCost > 0) issues.push(ratingNote);
+      if (standing) issues.push(standing);
       const credit = Math.max(0, Math.max(4, Math.min(11, cand.affinity)) - ratingCost);
       const least = version >= 5 ? Math.min(credit, MIN_PARTIAL_POINTS) : 0;
       // A right sentence with a real discovery behind it is short of proof, not a guess.
@@ -625,6 +664,22 @@ export function evaluateCaseSubmission(
     verdictAlignment = 'misaligned';
   }
 
+  let decidingLine: DecidingLine | undefined;
+  let lineCut = 0;
+  if (version >= 8 && caseDef.asksForLine) {
+    if (submission.verdict === solution.verdict.alsoArguable) verdictAlignment = 'arguable';
+    if (submission.verdict !== 'approve_with_conditions') {
+      decidingLine = lineThatCarries(solution, submission, pinRegistry);
+      if (verdictAlignment !== 'misaligned') {
+        lineCut = decidingLine ? 0 : LINE_STAKE;
+        verdictPoints = maxVerdictPoints - lineCut;
+      }
+    } else if (verdictAlignment === 'arguable' && !isClean) {
+      // The clauses test this verdict, as they do where it is the right one. A clean supplier has none to test.
+      verdictPoints = maxVerdictPoints;
+    }
+  }
+
   const baseVerdictPoints = verdictPoints;
   let clauseDeduction = 0;
   let strongClausesPicked: number | undefined;
@@ -688,6 +743,9 @@ export function evaluateCaseSubmission(
     verdictPoints,
     maxVerdictPoints,
     verdictAlignment,
+    verdictStands: version >= 8 && verdictAlignment === 'arguable' && verdictPoints === maxVerdictPoints,
+    lineCut,
+    decidingLine,
     caught,
     misjudged,
     missed,
@@ -853,6 +911,16 @@ export const VERDICT_LABELS: Record<VerdictChoice, string> = {
   reject: 'Reject',
 };
 
+/** The pin that the filed verdict stands on, or the one that the draft has so far. */
+export function decidingPinOf(
+  caseDef: CaseDefinition,
+  { submission, draftVerdict, draftDecidingPinId, pins }: Pick<GameState, 'submission' | 'draftVerdict' | 'draftDecidingPinId' | 'pins'>
+): string | undefined {
+  if (submission) return submission.decidingPinId;
+  if (!caseDef.asksForLine || !draftVerdict || draftVerdict === 'approve_with_conditions') return undefined;
+  return pins.some((pin) => pin.pinId === draftDecidingPinId) ? draftDecidingPinId : undefined;
+}
+
 /**
  * Exports player pins, findings, verdict, conditions, and written rationale as Markdown.
  * Deliberately excludes all model answers so the analyst can use it for their own write-up.
@@ -887,6 +955,9 @@ export function exportInvestigationMarkdown(
     `- **Selected Verdict:** ${activeVerdict ? VERDICT_LABELS[activeVerdict] : 'Not chosen yet'}`,
     '',
   ];
+
+  const line = pinRegistry.get(decidingPinOf(caseDef, state) ?? '');
+  if (line) lines.push('## The Line That Decides It', '', `- **${pinLabel(line)}:** ${line.text}`, '');
 
   const activeClauseIds = state.submission ? state.submission.clauseIds : state.draftClauseIds;
 

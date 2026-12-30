@@ -540,11 +540,12 @@ export function selectMemoryNote(
   }
 
   // 3. Professional disagreement without contradicting the marks when the verdict was arguable
-  //    (and there were no false alarms overshadowing the report).
-  const current = finished[finished.length - 1];
-  if (current.verdictAlignment === 'arguable' && current.wronglyAccused === 0) {
+  //    (and there were no false alarms overshadowing the report). One that stood in full lost nothing to argue about.
+  const isArgued = (r: CaseResult) =>
+    r.verdictAlignment === 'arguable' && !r.verdictStands && r.wronglyAccused === 0;
+  if (isArgued(finished[finished.length - 1])) {
     const arguableNotes = buildArguableNotes(cast);
-    const turn = finished.filter((r) => r.verdictAlignment === 'arguable' && r.wronglyAccused === 0).length - 1;
+    const turn = finished.filter(isArgued).length - 1;
     return arguableNotes[Math.max(0, turn) % arguableNotes.length];
   }
 

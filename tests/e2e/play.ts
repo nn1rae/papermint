@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
+import { decodeCaseSolution } from '../../src/engine/codec';
 import { CSF_FUNCTION_NAMES } from '../../src/engine/frameworks';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, Confidence, NistCsfFunction, RiskLevel, SolutionFinding } from '../../src/engine/types';
@@ -101,6 +102,22 @@ export async function chooseVerdict(page: Page, index = 0) {
   await openTab(page, 'Report');
   await page.locator('.report__tab--verdict').click();
   await page.getByRole('radio').nth(index).click();
+}
+
+/** Rests the verdict on a pin. The text finds it in the tray. */
+export async function clipLine(page: Page, text: string) {
+  const gap = page.getByRole('group', { name: 'The line that decides it' });
+  await gap.getByRole('button', { name: /^Clip (one|another) line/ }).click();
+  await gap.locator('.tray .strip').filter({ hasText: text }).first().click();
+}
+
+/** A line of the opening papers that carries the recommended verdict, where the case asks for one. */
+export function freeDecidingLine(caseDef: CaseDefinition): { sourceId: string; pinId: string; text: string } | undefined {
+  const { recommended, lines } = decodeCaseSolution(caseDef.encodedSolution).verdict;
+  const registry = buildPinRegistry(caseDef);
+  return lines?.[recommended]
+    ?.flatMap((line) => line.pinIds.map((id) => registry.get(id)!))
+    .find((pin) => caseDef.initialDocumentIds.includes(pin.sourceId));
 }
 
 export async function fileReport(page: Page) {

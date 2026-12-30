@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { VERDICT_LABELS } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES } from '../engine/frameworks';
-import { buildPinRegistry } from '../engine/pinRegistry';
+import { buildPinRegistry, pinLabel } from '../engine/pinRegistry';
 import { DUE_DATES, riskLevel, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
 
@@ -27,6 +27,7 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
     .sort((a, b) => LEVELS[b.level] - LEVELS[a.level]);
   const count = (level: keyof typeof LEVELS) => risks.filter((r) => r.level === level).length;
   const clauses = (caseDef.clauses ?? []).filter((c) => submission.clauseIds?.includes(c.id));
+  const line = pinRegistry.get(submission.decidingPinId ?? '');
   const note = submission.verdict === 'approve_with_conditions' ? submission.conditions.trim() : '';
 
   return createPortal(
@@ -51,6 +52,12 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
       </p>
       {submission.rationale.trim() && (
         <p style={{ whiteSpace: 'pre-wrap' }}>{submission.rationale.trim()}</p>
+      )}
+
+      {line && (
+        <p>
+          <strong>The line that decides it:</strong> {line.text} <small>{pinLabel(line)}</small>
+        </p>
       )}
 
       {(clauses.length > 0 || note) && (
