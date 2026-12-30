@@ -386,6 +386,11 @@ export function pickRandomCase(
   const untouched = uncompleted.filter((c) => !inProgressSet.has(c.id));
   let candidates = untouched.length > 0 ? untouched : uncompleted;
 
+  // Keep the closing file for last on a main-game draw. It can still be opened by hand.
+  if (candidates.length > 1 && pool.every(c => !c.archived)) {
+    candidates = candidates.filter(c => c !== pool.at(-1));
+  }
+
   if (candidates.length === 0) {
     const anyUncompleted = pool.filter((c) => !completedSet.has(c.id));
     if (anyUncompleted.length > 0) {
@@ -432,8 +437,8 @@ export function pickRandomCase(
 }
 
 /**
- * Deterministically picks the next unfinished case after `current` using only public traits
- * (length, setting, folder colour, drawer spread and recent play). Pure and stable across refreshes.
+ * Follow the recommended order until the archive opens, then vary length, setting and
+ * folder colour across the larger pool. A direct pick never skips an unfinished file.
  */
 export function pickNextCase(
   pool: readonly CaseSummary[],
@@ -445,7 +450,7 @@ export function pickNextCase(
   const completedSet = new Set(completedIds);
   const unfinished = pool.filter((c) => c.id !== current.id && !completedSet.has(c.id));
   if (unfinished.length === 0) return null;
-  if (unfinished.length === 1) return unfinished[0];
+  if (unfinished.length === 1 || pool.every(c => !c.archived)) return unfinished[0];
 
   const recentTrail = resolveRecentCases(pool, [...completedIds, current.id]);
   const completedCount = completedSet.size;

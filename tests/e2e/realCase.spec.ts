@@ -33,6 +33,7 @@ import {
 } from './play';
 
 const mainCases = CASE_POOL.slice(0, MAIN_GAME.length);
+const firstFull = mainCases.find(c => !c.isShort)!;
 
 interface PlannedPlaythrough {
   docRequestIds: string[];
@@ -281,7 +282,7 @@ async function pinCaseInStorage(page: Page, caseId: string): Promise<void> {
 }
 
 test('at every width no view scrolls sideways, and nothing covers a tab', async ({ page }) => {
-  await pinCaseInStorage(page, CASE_POOL[0].id);
+  await pinCaseInStorage(page, firstFull.id);
   await page.goto('/');
   await startWork(page);
   const tabs = page.locator('.nav-tab');
@@ -307,7 +308,7 @@ for (const [width, height] of [
   test(`${width}px wide: after every answer, both the person and the reply are in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await pinCaseInStorage(page, CASE_POOL[0].id);
+    await pinCaseInStorage(page, firstFull.id);
     await page.goto('/');
     await startWork(page);
     await openTab(page, 'Interviews');
@@ -331,7 +332,7 @@ for (const [width, height] of [
 for (const width of [360, 800, 1280]) {
   test(`${width}px wide: opening a meeting room jumps to it, clear of the header`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await pinCaseInStorage(page, CASE_POOL[0].id);
+    await pinCaseInStorage(page, firstFull.id);
     await page.goto('/');
     await startWork(page);
     await openTab(page, 'Interviews');
@@ -495,7 +496,7 @@ test('on a phone, the header is one row and its menu works from the keyboard', a
   // Safari only stops at buttons with Option held down, unless the player changes a setting.
   const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await page.setViewportSize({ width: 390, height: 844 });
-  await pinCaseInStorage(page, CASE_POOL[0].id);
+  await pinCaseInStorage(page, firstFull.id);
   await page.goto('/');
   await startWork(page);
   const header = page.locator('.app-header');
@@ -608,7 +609,7 @@ for (const width of [390, 1280]) {
   });
 
   test(`${width}px wide: the PINNED badge covers no text in a table row`, async ({ page }) => {
-    const caseDef = CASE_POOL[0];
+    const caseDef = firstFull;
     await page.setViewportSize({ width, height: 800 });
     await pinCaseInStorage(page, caseDef.id);
     await page.goto('/');
@@ -644,7 +645,7 @@ for (const width of [390, 1280]) {
 }
 
 test('any key skips the filing animation', async ({ page }) => {
-  await pinCaseInStorage(page, CASE_POOL[0].id);
+  await pinCaseInStorage(page, firstFull.id);
   await page.goto('/');
   await startWork(page);
   await chooseVerdict(page);
@@ -658,7 +659,7 @@ test('any key skips the filing animation', async ({ page }) => {
 });
 
 test('the track record keeps the first run and ignores replays', async ({ page }) => {
-  const caseDef = CASE_POOL[0];
+  const caseDef = firstFull;
   const { recommended } = decodeCaseSolution(caseDef.encodedSolution).verdict;
   const optionIndex = { approve: 0, approve_with_conditions: 1, reject: 2 };
   const file = async (verdictIndex: number) => {
@@ -693,7 +694,7 @@ for (const width of [375, 1280]) {
     context,
     browserName,
   }) => {
-    const caseDef = CASE_POOL[0];
+    const caseDef = firstFull;
     await page.setViewportSize({ width, height: 800 });
     // WebKit has no clipboard-write permission, and needs none after a click.
     await context.grantPermissions(
@@ -738,7 +739,7 @@ for (const width of [375, 1280]) {
 }
 
 test('unsaved findings survive, and losing work needs a yes', async ({ page }) => {
-  const caseDef = CASE_POOL[0];
+  const caseDef = firstFull;
   const docId = caseDef.initialDocumentIds[0];
   const dialog = page.locator('dialog');
   const sheet = page.locator('.white-sheet');
@@ -1116,7 +1117,7 @@ for (const width of [360, 1280]) {
 test('up to three clauses can be picked, kept over a reload and marked in the debrief', async ({
   page,
 }) => {
-  const caseDef = CASE_POOL[0];
+  const caseDef = firstFull;
   const { clauses } = decodeCaseSolution(caseDef.encodedSolution);
   const text = (id: string) => caseDef.clauses!.find((c) => c.id === id)!.text;
   const strong = clauses!.filter((c) => c.findingId);
@@ -1296,7 +1297,7 @@ test('on a phone, a string that reached a problem nobody wrote down is shown and
 });
 
 test('the strips lie in the order of the alphabet, so position never links matching parts', async ({ page }) => {
-  await pinCaseInStorage(page, CASE_POOL[0].id);
+  await pinCaseInStorage(page, firstFull.id);
   await page.goto('/');
   await startWork(page);
   await openTab(page, 'Report');
@@ -1858,14 +1859,14 @@ for (const width of [360, 1280]) {
   });
 
   test(`${width}px wide: earned tools cover opened files only, and jump to the line`, async ({ page }) => {
-    const caseDef = CASE_POOL[0];
+    const caseDef = firstFull;
     const [docId, otherId] = caseDef.initialDocumentIds;
     const other = caseDef.documents.find((d) => d.id === otherId)!;
     const line = [...buildPinRegistry(caseDef).values()].find(
       (p) => p.sourceId === docId && p.text.length > 40
     )!;
     await page.setViewportSize({ width, height: 800 });
-    await finishCases(page, CASE_POOL.slice(1, 11).map((c) => c.id));
+    await finishCases(page, mainCases.filter(c => c !== caseDef).slice(0, 10).map((c) => c.id));
     await pinCaseInStorage(page, caseDef.id);
     await page.goto('/');
     await startWork(page);
@@ -2187,7 +2188,7 @@ test('choices, writing, sections and dialogs make a sound, and the room can be s
     };
   });
   const started = () => page.evaluate(() => (window as unknown as { started: number }).started);
-  await pinCaseInStorage(page, CASE_POOL[0].id);
+  await pinCaseInStorage(page, firstFull.id);
   await page.goto('/');
   await startWork(page);
 
@@ -2366,8 +2367,9 @@ test('the case list needs no case files, and opening a case downloads only that 
   expect(files).toEqual([]);
 
   // Opening a letter with a review fetches only that case's chunk on demand.
-  await page.locator('.inbox-list').getByRole('button').last().click();
-  const { approve } = decodeCaseSolution(told[0].encodedSolution).aftermath!;
+  const ghost = told.find(c => c.id === 'dapplemere-beckon-2028')!;
+  const { approve } = decodeCaseSolution(ghost.encodedSolution).aftermath!;
+  await page.locator('.inbox-list button').filter({ hasText: approve.subject }).click();
   await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
@@ -2375,7 +2377,7 @@ test('the case list needs no case files, and opening a case downloads only that 
 
   // The papers brought in by the letter can still be opened without a connection.
   await page.context().setOffline(true);
-  await page.locator(`[data-case-id="${told[0].id}"]`).press('Enter');
+  await page.locator(`[data-case-id="${ghost.id}"]`).press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.locator('.brief__words')).toBeVisible();
   await leaveCase(page);

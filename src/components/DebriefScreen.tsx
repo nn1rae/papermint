@@ -491,7 +491,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               className="btn-mint cover__next"
               onClick={() => onChooseCase(nextCase)}
             >
-              Next case
+              {nextCase.archived ? 'Next case' : (
+                <>
+                  <span>Next case · {nextCase.isShort ? '5 minutes' : 'Full case'}</span>
+                  <strong>{nextCase.title}</strong>
+                </>
+              )}
             </button>
           )}
           <button type="button" className="btn-slate" onClick={onRestartCase}>

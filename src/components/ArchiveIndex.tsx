@@ -176,12 +176,10 @@ export const ArchiveIndex: React.FC<IndexProps> = ({ tiles, count, filter, onCha
               {count ? `${count} of ${tiles.length} ${tiles.length === 1 ? 'box' : 'boxes'}` : 'No boxes match.'}
             </span>
             {filtered && <button type="button" className="quiet-text-btn" onClick={reset}>Show all boxes</button>}
-            {available.length < stampIds.length && (
-              <button type="button" className="quiet-text-btn" aria-expanded={showKey}
-                aria-controls="archive-stamp-key" onClick={() => setShowKey(!showKey)}>
-                {showKey ? 'Fold away stamp key' : 'Stamp key'}
-              </button>
-            )}
+            <button type="button" className="quiet-text-btn" aria-expanded={showKey}
+              aria-controls="archive-stamp-key" onClick={() => setShowKey(!showKey)}>
+              {showKey ? 'Fold away stamp key' : 'Stamp key'}
+            </button>
           </div>
           {showKey && (
             <div id="archive-stamp-key" className="archive-index__key">

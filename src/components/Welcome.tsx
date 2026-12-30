@@ -24,13 +24,13 @@ export const Welcome: React.FC<{
       <h2 id="welcome-title">
         Fully compliant. On paper. <em>Prove it.</em>
       </h2>
-      <p>Every supplier says that it is safe. You check before your client signs.</p>
-      <p>
-        <strong>Check the claims · Weigh the risk · Approve&nbsp;or&nbsp;reject</strong>
+      <p>Check the supplier’s claims before your client signs.</p>
+      <p className="welcome__steps">
+        <strong>Read the files · Weigh the risk · Approve&nbsp;or&nbsp;reject</strong>
       </p>
       <p className="welcome__first">
         Your first review, 5 minutes: <strong>{firstTitle}</strong>
-        A sanctuary wants a supplier to write for 64 sleeping tortoises.
+        He’s on a boat in Norway. So who just fixed the till?
       </p>
       <button type="button" className="btn-mint" onClick={onStart}>
         Start your first review

@@ -669,7 +669,8 @@ describe('DebriefScreen committee note and jump-return interaction', () => {
     });
 
     const noteEl = host.querySelector('[data-testid="committee-note"]')!;
-    const nextBtn = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Next case')!;
+    const nextBtn = host.querySelector('button.cover__next')!;
+    expect(nextBtn.textContent).toContain(nextCase.title);
     expect(noteEl).not.toBeNull();
     expect(noteEl.textContent).toContain('NIST CSF');
     // Committee note appears before Next case in DOM order

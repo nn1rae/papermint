@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { ARCHIVE_INDEX } from '../../case/archiveIndex';
 import { ARCHIVE, MAIN_GAME, MAIN_GAME_SIZE } from '../../case/index';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { deliverOutstandingMail, readInbox } from '../../src/engine/aftermath';
@@ -20,15 +21,7 @@ const result = (patch: Partial<CaseResult> = {}): CaseResult => ({
 const finish = (cases: readonly CaseSummary[], patch?: Partial<CaseResult>) =>
   Object.fromEntries(cases.map((c) => [c.id, result(patch)]));
 
-/** The planned size: 7 short and 5 full cases in the main game, and the rest in the archive. */
-const planned = (() => {
-  const main = new Set([
-    ...PLAYABLE_CASES.filter((c) => c.isShort).slice(0, 7),
-    ...PLAYABLE_CASES.filter((c) => !c.isShort).slice(0, 5),
-  ]);
-  const pool = PLAYABLE_CASES.map((c) => ({ ...c, archived: !main.has(c) }));
-  return [...pool.filter((c) => !c.archived), ...pool.filter((c) => c.archived)];
-})();
+const planned = PLAYABLE_CASES;
 const main = planned.filter((c) => !c.archived);
 const archive = planned.filter((c) => c.archived);
 
@@ -61,6 +54,34 @@ describe('Main game and archive', () => {
     expect(PLAYABLE_CASES.filter((c) => c.archived).map((c) => c.id)).toEqual(
       CASE_POOL.slice(MAIN_GAME.length).map((c) => c.id)
     );
+  });
+
+  it('follows the published route at any score and picks up skipped files after a detour', () => {
+    expect(main[0].id).toBe('kevin-thrupling-it-2027');
+    expect(main.at(-1)?.id).toBe('nowthwaite-everstile-2031');
+    const done: string[] = [];
+    for (const [i, current] of main.entries()) {
+      done.push(current.id);
+      for (const score of [0, 100]) {
+        expect(pickNextCase(main, current, done, score)).toBe(main[i + 1] ?? null);
+      }
+      if (i < main.length - 2) {
+        expect(pickRandomCase(main, { completedIds: done, rng: () => 0.999 })).not.toBe(main.at(-1));
+      }
+    }
+    expect(pickNextCase(main, main[5], [main[0].id, main[5].id])).toBe(main[1]);
+  });
+
+  it('shelves every archive box under a stamp and offers both lengths for every filter', () => {
+    expect(Object.keys(ARCHIVE_INDEX).sort()).toEqual(archive.map(c => c.id).sort());
+    const stamps = ['biscuits', 'laugh', 'flask', 'headache', 'record'] as const;
+    const primary = archive.map(c => ARCHIVE_INDEX[c.id]!.stamps[0]);
+    expect([...new Set(primary)]).toEqual(stamps);
+    expect(primary).toEqual([...primary].sort((a, b) => stamps.indexOf(a) - stamps.indexOf(b)));
+    for (const stamp of stamps) {
+      const boxes = archive.filter(c => ARCHIVE_INDEX[c.id]!.stamps.includes(stamp));
+      expect(new Set(boxes.map(c => Boolean(c.isShort))), stamp).toEqual(new Set([true, false]));
+    }
   });
 
   it('promotes every two cases of a twelve-case main game, and brings each tool in the first half', () => {

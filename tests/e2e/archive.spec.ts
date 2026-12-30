@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { ARCHIVE_INDEX } from '../../case/archiveIndex';
 import { MAIN_GAME } from '../../case/index';
 import {
   CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, type CaseResult,
@@ -9,7 +10,7 @@ import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
 const archive = CASE_POOL.slice(MAIN_GAME.length);
 const [lent] = archive;
-const last = main.find((c) => c.isShort)!;
+const last = main.at(-1)!;
 const tally = { heldUp: 0, total: 0 };
 const result: CaseResult = {
   score: 80, caught: 1, totalFindings: 1, wronglyAccused: 0,
@@ -45,7 +46,33 @@ for (const phone of [true, false]) {
   test.describe(`${width}px wide`, () => {
     test.use({ viewport: { width, height }, hasTouch: phone, reducedMotion: 'reduce' });
     const fits = async (page: Page) =>
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    test('the welcome review leads straight to the second case', async ({ page }) => {
+      await page.goto('/');
+      const start = page.getByRole('button', { name: 'Start your first review' });
+      await expect(page.locator('.welcome__first')).toContainText(main[0].title);
+      await shoot(page, `welcome-${width}`);
+      await expect(start).toBeInViewport({ ratio: 1 });
+      if (phone) {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await shoot(page, 'welcome-320');
+        await expect(start).toBeInViewport({ ratio: 1 });
+      }
+      await start.click();
+      await expect(page.locator('.brief__words')).toContainText(main[0].briefLeadText);
+      await fileCase(page);
+      await expect(page.locator('#next-case')).toContainText(main[1].title);
+      const next = page.getByRole('button', { name: /Next case · 5 minutes/ });
+      await expect(next).toContainText(main[1].title);
+      await fits(page);
+      if (process.env.SHOT) {
+        await next.scrollIntoViewIfNeeded();
+        await shoot(page, `handoff-${width}`);
+      }
+      await next.click();
+      await expect(page.locator('.brief__words')).toContainText(main[1].briefLeadText);
+    });
 
     test('Noor’s index narrows the shelf without changing the box numbers', async ({ page }) => {
       const quick = archive.find(c => c.isShort)!;
@@ -84,6 +111,12 @@ for (const phone of [true, false]) {
       await index.getByRole('checkbox').check();
       await expect(first).toHaveCount(0);
       await expect(index.getByRole('status')).toHaveText(`${short.length - 1} of ${archive.length} boxes`);
+      const favourites = index.getByRole('button', { name: /The Good Biscuits/ });
+      await favourites.click();
+      await expect(boxes).toHaveCount(short.filter(c =>
+        c !== quick && ARCHIVE_INDEX[c.id]?.stamps.includes('biscuits')
+      ).length);
+      await index.getByRole('button', { name: /Just browsing/ }).click();
       const key = index.getByRole('button', { name: 'Stamp key' });
       if (await key.isVisible()) await key.click();
       await expect(index.getByText('Office favourites', { exact: true }).last()).toBeVisible();

@@ -108,7 +108,7 @@ export const Archive: React.FC<ArchiveProps> = ({
         </h2>
         <p>
           {open
-            ? 'Clients from before your time, in tin. Open whichever box you like the look of. Nobody is counting.'
+            ? 'Client files, in tin. Open whichever box you like the look of. Nobody is counting.'
             : `Locked. Noor keeps the key until you have finished ${mainLeft} more case${mainLeft === 1 ? '' : 's'}.`}
           {hasReplies && ' Tap Noor’s notes to see who’s written back.'}
         </p>
