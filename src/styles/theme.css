@@ -10501,6 +10501,7 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 /* Somebody on the committee wrote it by hand, in passing. */
+.review__ask > .in-pencil,
 .marked > p.in-pencil {
   margin: 16px 0 6px 8px;
   color: #54586f;
@@ -11989,6 +11990,22 @@ html.low-graphics {
   font-weight: 700;
 }
 
+.review:has(> .review__next[hidden])::after,
+.review__next[hidden],
+.review__verdict[hidden] {
+  display: none;
+}
+
+.review__ask {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sheet-rule);
+}
+
+.review__ask > :is(.btn-slate, .tray) {
+  margin-top: 14px;
+}
+
 .review__verdict {
   display: flex;
   flex-wrap: wrap;
@@ -12048,7 +12065,7 @@ html.low-graphics {
     font-size: 1.3rem;
   }
   /* The stamp must land where it can be seen. */
-  .review__sheet .strip {
+  .review__sheet .gap-row .strip {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;

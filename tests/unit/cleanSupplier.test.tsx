@@ -202,6 +202,7 @@ describe('Clean supplier', () => {
             caseDef={CLEAN_CASE}
             state={{ ...createInitialGameState(CLEAN_CASE), findings: [finding] }}
             submission={file('approve')}
+            onAnswer={() => {}}
             onDone={() => {}}
           />
         )

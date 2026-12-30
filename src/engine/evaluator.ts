@@ -3,6 +3,7 @@ import { buildPinRegistry, pinLabel, pinPlace } from './pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 import type {
   BoardConnection,
+  BoardPin,
   CaseDefinition,
   CaseSolution,
   Confidence,
@@ -90,7 +91,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -205,10 +206,14 @@ function riskDistance(a: RiskLevel, b: RiskLevel): number {
   return Math.abs(RISK_ORDER[a] - RISK_ORDER[b]);
 }
 
+/** The other functions that a report of this version may use. */
+export const acceptedViews = (sf: SolutionFinding, version: number) =>
+  (sf.acceptedCsf ?? []).filter((a) => version >= (a.from ?? 6));
+
 /** The functions that earn full marks, the best fit first. */
 export const acceptedFunctions = (sf: SolutionFinding, version: number): NistCsfFunction[] => [
   sf.csfFunction,
-  ...(version >= 6 ? (sf.acceptedCsf ?? []).map((a) => a.csfFunction) : []),
+  ...acceptedViews(sf, version).map((a) => a.csfFunction),
 ];
 
 /**
@@ -242,6 +247,61 @@ const carriesRating = ({ alsoStands }: SolutionFinding, { impactPartId }: Player
   Boolean(
     alsoStands?.pinIds?.some((id) => cells.includes(id)) || alsoStands?.impactPartIds?.includes(impactPartId)
   );
+
+const secondRating = (sf: SolutionFinding, version: number) =>
+  version >= (sf.alsoStands?.from ?? 8) ? sf.alsoStands : undefined;
+
+/** The rating to talk about: the one that could be defended, or else the one that is off. */
+function ratingInDoubt(
+  sf: SolutionFinding,
+  pf: PlayerFinding,
+  version: number
+): { part: 'likelihood' | 'impact'; canStand: boolean } {
+  const second = secondRating(sf, version);
+  for (const part of ['likelihood', 'impact'] as const) {
+    if (second?.[part] && pf[part] === second[part] && pf[part] !== sf[part]) return { part, canStand: true };
+  }
+  return { part: pf.impact !== sf.impact ? 'impact' : 'likelihood', canStand: false };
+}
+
+/** The line that would have let a rating stand. The player's own pins come first. */
+export function lineForRating(
+  pinRegistry: PinRegistry,
+  sf: SolutionFinding,
+  pf: PlayerFinding,
+  version: number,
+  pinned: readonly string[]
+): { part: 'likelihood' | 'impact'; pinId: string; isPinned: boolean; why: string } | undefined {
+  const { part, canStand } = ratingInDoubt(sf, pf, version);
+  const { pinIds = [], why = '' } = secondRating(sf, version) ?? {};
+  if (!canStand || !pinIds.length) return undefined;
+  const own = pinned.find((id) => cellsOf(pinRegistry, id).some((cell) => pinIds.includes(cell)));
+  return { part, pinId: own ?? pinIds[0], isPinned: own !== undefined, why };
+}
+
+/**
+ * The one rating that the committee asks about before it stamps. It asks whether or not the rating can be
+ * defended, so the question is no hint. Of several, it takes one that the player has the line for.
+ */
+export function findQuestion(
+  caseDef: CaseDefinition,
+  { caught, scoring: { version } }: DebriefEvaluation,
+  submission: PlayerSubmission,
+  pins: readonly BoardPin[]
+): { findingId: string; part: 'likelihood' | 'impact'; yours: RiskLevel; ours: RiskLevel; pinIds: string[] } | undefined {
+  if (version < 11 || !caseDef.asksForLine || submission.answer) return undefined;
+  const pinRegistry = buildPinRegistry(caseDef);
+  const open = caught
+    .filter((c) => c.deductions.ratingPoints > 0)
+    .map((c) => ({ ...c, spare: pins.map((p) => p.pinId).filter((id) => !c.playerFinding.pinIds.includes(id)) }))
+    .filter((c) => c.spare.length > 0);
+  const asked =
+    open.find((c) => lineForRating(pinRegistry, c.solutionFinding, c.playerFinding, version, c.spare)?.isPinned) ?? open[0];
+  if (!asked) return undefined;
+  const { solutionFinding: sf, playerFinding: pf, spare } = asked;
+  const { part } = ratingInDoubt(sf, pf, version);
+  return { findingId: pf.id, part, yours: pf[part], ours: sf[part], pinIds: spare };
+}
 
 /** What some pins prove about a problem. Marks, the debrief and the board all go by this. */
 interface ProofJudgement {
@@ -341,7 +401,7 @@ export function sortPins(
         ...finding.evidenceGroups.flatMap((grp) => grp.pinIds),
         ...parts.flatMap((part) => part.routes.flat(2)),
         ...(finding.background ?? []),
-        ...(version >= 8 ? finding.alsoStands?.pinIds ?? [] : []),
+        ...(secondRating(finding, version)?.pinIds ?? []),
       ])
     : [];
   return {
@@ -487,15 +547,22 @@ export function evaluateCaseSubmission(
       }
     }
 
-    const second = version >= 8 && carriesRating(sf, pf, pinIdsOf(pf)) ? sf.alsoStands : undefined;
+    const answer = version >= 11 && submission.answer?.findingId === pf.id ? submission.answer : undefined;
+    const shownPins = answer?.pinId ? cellsOf(pinRegistry, answer.pinId) : [];
+    const second = carriesRating(sf, pf, [...pinIdsOf(pf), ...shownPins]) ? secondRating(sf, version) : undefined;
     const lStands = second !== undefined && pf.likelihood === second.likelihood;
     const iStands = second !== undefined && pf.impact === second.impact;
     const lDist = lStands ? 0 : riskDistance(pf.likelihood, sf.likelihood);
     const iDist = iStands ? 0 : riskDistance(pf.impact, sf.impact);
+    // Of several pins, it says which one did it.
+    const carrier = [...pf.pinIds, ...(answer?.pinId ? [answer.pinId] : [])].find((id) =>
+      cellsOf(pinRegistry, id).some((cell) => second?.pinIds?.includes(cell))
+    );
+    const because = carrier ? ` because of ${pinLabel(pinRegistry.get(carrier)!)}` : '';
     const standing = lStands
-      ? `Your ${pf.likelihood} likelihood stands. The committee had ${sf.likelihood}. ${second.why}`
+      ? `Your ${pf.likelihood} likelihood stands${because}. The committee had ${sf.likelihood}. ${second.why}`
       : iStands
-        ? `Your ${pf.impact} impact stands. The committee had ${sf.impact}. ${second.why}`
+        ? `Your ${pf.impact} impact stands${because}. The committee had ${sf.impact}. ${second.why}`
         : undefined;
     if (lDist > 1 || iDist > 1) {
       const tooFar = 'A rating that is two steps off makes a finding only partly right.';
@@ -550,6 +617,11 @@ export function evaluateCaseSubmission(
         likelihoodPoints = lDist * RATING_STEP_COST;
         impactPoints = iDist * RATING_STEP_COST;
         notes.push(ratingNote);
+        const shownPin = answer?.pinId && !standing ? pinRegistry.get(answer.pinId) : undefined;
+        if (shownPin) {
+          const { part } = ratingInDoubt(sf, pf, version);
+          notes.push(`You showed the committee ${pinLabel(shownPin)}. It does not make the ${part} ${pf[part]}.`);
+        }
       } else if (lDist === 1 || iDist === 1) {
         pts -= 1;
         ratingPoints = 1;
@@ -733,17 +805,22 @@ export function evaluateCaseSubmission(
       (f) => caught.some((c) => c.solutionFinding.id === f.id) && !dealtWith.includes(f.id)
     );
     if (version >= 10 && solution.clauses?.some((c) => c.without)) {
+      const answeredId = version >= 11 ? submission.answer?.findingId : undefined;
       // A rating that stood is the player's to act on. Any other is the committee's.
       const worst = new Set(
         caught
           .filter(({ solutionFinding, playerFinding, deductions }) => {
-            const { likelihood, impact } = deductions.ratingPoints > 0 ? solutionFinding : playerFinding;
+            // The conditions were chosen before the committee asked, so an answer never counts against them.
+            const { likelihood, impact } =
+              deductions.ratingPoints > 0 || playerFinding.id === answeredId ? solutionFinding : playerFinding;
             return likelihood === 'high' && impact === 'high';
           })
           .map((c) => c.solutionFinding.id)
       );
       const wellUsed = strong?.filter((c) => c.without || worst.has(c.findingId!)).length ?? 0;
       if (wellUsed < MAX_CLAUSES) {
+        const conceded = caught.find((c) => c.playerFinding.id === answeredId && c.deductions.ratingPoints === 0);
+        worst.delete(conceded?.solutionFinding.id ?? '');
         worstLeftOpen = leftOpen.filter((f) => worst.has(f.id) && solution.clauses?.some((c) => c.findingId === f.id));
       }
     }

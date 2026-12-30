@@ -199,6 +199,18 @@ export function recordFirstResult(
   return saveCaseResults(results);
 }
 
+/** An answer to the committee comes after the first result is stored, and can only raise its score. */
+export function raiseFirstResult(caseId: string, evaluation: DebriefEvaluation): boolean {
+  const result = loadCaseResults()[caseId];
+  if (!result || result.score >= evaluation.normalizedScore) return true;
+  return saveCaseResult(caseId, {
+    ...result,
+    score: evaluation.normalizedScore,
+    ...(evaluation.cappedFrom !== undefined && { capped: true }),
+    judgements: listJudgements(evaluation),
+  });
+}
+
 /** Notes the job on the last report, for saves from before jobs were kept and for a main game that got shorter. */
 export function keepRank(cases: readonly CaseSummary[]): void {
   const results = loadCaseResults();

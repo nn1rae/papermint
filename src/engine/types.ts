@@ -510,8 +510,8 @@ export interface SolutionFinding {
   csfSubcategoryText: string;
   /** Why `csfFunction` fits this case. Needed when `acceptedCsf` offers another view. */
   csfReason?: string;
-  /** Other functions that a careful analyst could defend. They earn full marks from scoring version 6 on. */
-  acceptedCsf?: { csfFunction: NistCsfFunction; reason: string }[];
+  /** Other functions that a careful analyst could defend. They earn full marks from scoring version 6 on, or from `from`. */
+  acceptedCsf?: { csfFunction: NistCsfFunction; reason: string; from?: number }[];
   /** One sentence each on why the reference rating is what it is. */
   likelihoodReason: string;
   impactReason: string;
@@ -522,7 +522,10 @@ export interface SolutionFinding {
     /** Any one of these lines among the proof is enough. So is any one of these reasons. */
     pinIds?: string[];
     impactPartIds?: string[];
+    /** The debrief can show it under a line that the player never clipped, so it says “that line”. */
     why: string;
+    /** The scoring version that it was added in, so that a filed report keeps its score. */
+    from?: number;
   };
   /**
    * What the client does about it when no condition covers it, in the client's own words. Needed on each
@@ -746,6 +749,8 @@ export interface PlayerSubmission {
   /** The pinned line that a verdict without conditions stands on, in the cases that ask for one. */
   decidingPinId?: string;
   submittedAtSlot: number;
+  /** What the player said when the committee asked about a rating. No pin means that they gave way. */
+  answer?: { findingId: string; pinId?: string };
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
@@ -755,9 +760,10 @@ export interface PlayerSubmission {
    * 8 asks some cases for the line that a verdict stands on, and lets a rating stand that the proof carries.
    * 9 charges for leaving out a condition that the advice cannot do without, where a case has one.
    * 10 charges the same when a place was free for a proved problem that is high for both, and caps the score.
+   * 11 lets a pin that was not in the finding carry its rating, when the committee asks.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 }
 
 export interface GameState {

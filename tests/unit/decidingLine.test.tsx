@@ -158,7 +158,7 @@ describe('The line that decides it', () => {
     expect([without.pointsAwarded, without.judged?.impact]).toEqual([17, 1]);
     const carried = rated('The Gorilla', 'F8', { impact: 'high' }, ['d03-p16']);
     expect([carried.pointsAwarded, carried.judged?.impact, carried.deductions.impactDistance]).toEqual([20, 0, 0]);
-    expect(carried.notes).toEqual([expect.stringContaining('Your high impact stands. The committee had medium.')]);
+    expect(carried.notes).toEqual([expect.stringMatching(/^Your high impact stands because of \[.*\] .*\. The committee had medium\./)]);
     expect(rated('The Gorilla', 'F8', { impact: 'high' }, ['d03-p16'], 7).pointsAwarded).toBe(17);
     // The reason that the player gave can carry it too.
     expect(rated('The Gorilla', 'F7', { impact: 'medium' }).pointsAwarded).toBe(20);

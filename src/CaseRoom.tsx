@@ -28,7 +28,7 @@ import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from
 import { soundEngine, type Paper } from './engine/audio';
 import { addHoles, freePlace } from './engine/board';
 import { readCareer } from './engine/career';
-import { caseNumber, folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
+import { caseNumber, folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, raiseFirstResult, recordFirstResult } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
@@ -94,7 +94,8 @@ const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
 function recordReport(
   caseDef: CaseDefinition,
   { findings, connections }: GameState,
-  submission: PlayerSubmission
+  submission: PlayerSubmission,
+  isFirst = false
 ): boolean {
   // A fresh version earns marks in its own debrief only, even if an old backup lacks results.
   if (caseDef.replayVersion) return true;
@@ -110,7 +111,7 @@ function recordReport(
     linkedIssueMissed(caseDef, evaluation, connections)
   );
   if (recorded) markCaseCompleted(caseDef.id);
-  return recorded;
+  return recorded && (!isFirst || !submission.answer || raiseFirstResult(caseDef.id, evaluation));
 }
 
 interface CaseRoomProps {
@@ -266,6 +267,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     return () => window.clearTimeout(timer);
   }, [canKnock]);
 
+  /** The report that was just filed is the one that counts in the track record. */
+  const isFirstReport = useRef(false);
   const unsaved = useRef(false);
   /** The state that another copy of the game saved. Saving it again could undo something newer. */
   const adopted = useRef<GameState | null>(null);
@@ -274,7 +277,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const { submission } = state;
     const saved = saveGameState(state);
     // Tries again if there was no room for the score when the report was filed.
-    const recorded = !submission || recordReport(caseDef, state, submission);
+    const recorded = !submission || recordReport(caseDef, state, submission, isFirstReport.current);
     unsaved.current = !saved || !recorded;
     onSaveFailed(unsaved.current);
   }, [caseDef, state, onSaveFailed]);
@@ -730,10 +733,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
       decidingPinId,
-      scoringVersion: 10,
+      scoringVersion: 11,
     };
     // Only a first report earns a tea, so this counts before the report is recorded.
     setTea(caseDef.replayVersion ? 0 : nextTea(PLAYABLE_CASES, caseDef.id));
+    isFirstReport.current = !loadCaseResults()[caseDef.id] && !loadCompletedCaseIds().includes(caseDef.id);
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
     if (!friday && !caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
@@ -856,6 +860,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           caseDef={caseDef}
           state={state}
           submission={state.submission}
+          onAnswer={(findingId, pinId) =>
+            setState((prev) =>
+              prev.submission
+                ? { ...prev, submission: { ...prev.submission, answer: { findingId, ...(pinId && { pinId }) } } }
+                : prev
+            )
+          }
           onDone={() => {
             soundEngine.playControlTap();
             setReviewing(false);

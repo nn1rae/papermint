@@ -28,6 +28,7 @@ import type {
   Confidence,
   NistCsfFunction,
   PlayerFinding,
+  PlayerSubmission,
   RiskLevel,
   SolutionEvidenceGroup,
   SolutionFinding,
@@ -80,24 +81,26 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     }
   });
 
-  it('accepts a second NIST function from version 6 on, with a reason, and never calls it a slip', () => {
+  it('accepts a second NIST function from its own version on, with a reason, and never calls it a slip', () => {
     const accepted = CASE_POOL.flatMap((caseDef) => {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       return solution.findings.flatMap((sf) => (sf.acceptedCsf ?? []).map((a) => ({ caseDef, solution, sf, a })));
     });
-    expect(accepted).toHaveLength(31);
+    expect(accepted).toHaveLength(41);
     for (const { caseDef, solution, sf, a } of accepted) {
       const finding = perfectFindings(caseDef).find((f) => f.id === `pf-${sf.id}`)!;
-      const mark = (csfFunction: NistCsfFunction, scoringVersion: 5 | 6) => {
+      const mark = (csfFunction: NistCsfFunction, scoringVersion: PlayerSubmission['scoringVersion']) => {
         const evaluation = evaluateCaseSubmission(caseDef, solution, [{ ...finding, csfFunction }], {
           verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
         });
         return { points: evaluation.caught[0].pointsAwarded, judged: listJudgements(evaluation)[0] };
       };
-      expect(mark(sf.csfFunction, 6).points).toBe(20);
-      expect(mark(a.csfFunction, 6)).toMatchObject({ points: 20, judged: { csf: a.csfFunction, rated: { csf: a.csfFunction } } });
-      expect(mark('RC', 6)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction, rated: { csf: 'RC' } } });
-      expect(mark(a.csfFunction, 5)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction } });
+      const [before, since] = a.from === 11 ? ([10, 11] as const) : ([5, 6] as const);
+      expect(mark(sf.csfFunction, since).points).toBe(20);
+      expect(mark(a.csfFunction, since)).toMatchObject({ points: 20, judged: { csf: a.csfFunction, rated: { csf: a.csfFunction } } });
+      const wrong = (['RC', 'RS'] as const).find((code) => ![sf.csfFunction, a.csfFunction].includes(code))!;
+      expect(mark(wrong, since)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction, rated: { csf: wrong } } });
+      expect(mark(a.csfFunction, before)).toMatchObject({ points: 18, judged: { csf: sf.csfFunction } });
     }
   });
 

@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { pressFor } from '../engine/inkPad';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { decodeCaseSolution } from '../engine/codec';
-import { evaluateCaseSubmission, MAX_FINDING_POINTS } from '../engine/evaluator';
+import { evaluateCaseSubmission, findQuestion, MAX_FINDING_POINTS } from '../engine/evaluator';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { tipLight } from '../engine/shine';
 import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
 import { Claim } from './Claim';
 import { Filling, GAPS } from './FindingPage';
+import { Tray, usePinStrips } from './Tray';
 
 const PAUSE_MS = 1200;
 
@@ -24,6 +25,8 @@ interface CommitteeReviewProps {
   caseDef: CaseDefinition;
   state: GameState;
   submission: PlayerSubmission;
+  /** Without a pin, the player gives way. */
+  onAnswer: (findingId: string, pinId?: string) => void;
   onDone: () => void;
 }
 
@@ -32,31 +35,39 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   caseDef,
   state,
   submission,
+  onAnswer,
   onDone,
 }) => {
   const [idx, setIdx] = useState(0);
   const [stamped, setStamped] = useState(prefersReducedMotion);
 
   // The report is sealed by now, so the solution may be decoded.
-  const outcomes = useMemo(() => {
+  const { outcomes, question } = useMemo(() => {
     const ev = evaluateCaseSubmission(
       caseDef,
       decodeCaseSolution(caseDef.encodedSolution),
       state.findings,
       submission
     );
-    return new Map<string, { kind: keyof typeof OUTCOMES; points: number; notes: readonly string[] }>([
+    const outcomes = new Map<string, { kind: keyof typeof OUTCOMES; points: number; notes: readonly string[] }>([
       ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded, notes: f.notes }] as const),
       ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded, notes: f.issues }] as const),
       ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [f.reason] }] as const),
       ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0, notes: [] }] as const),
     ]);
-  }, [caseDef, state.findings, submission]);
+    return { outcomes, question: findQuestion(caseDef, ev, submission, state.pins) };
+  }, [caseDef, state.findings, state.pins, submission]);
 
   const finding = state.findings[idx];
   const { kind, points, notes } = outcomes.get(finding.id)!;
   const isLast = idx === state.findings.length - 1;
-  const isVoid = stamped && kind === 'caught';
+  const asked = question?.findingId === finding.id ? question : undefined;
+  const isAsking = asked !== undefined;
+  const otherPins = usePinStrips(caseDef, state.pins).filter((pin) => asked?.pinIds.includes(pin.id));
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const isStamped = stamped && !isAsking;
+  const isVoid = isStamped && kind === 'caught';
 
   const stampHandleRef = useRef<ScheduledCue | null>(null);
   const playOutcomeStamp = (outcome: keyof typeof OUTCOMES, reduced: boolean) => {
@@ -68,13 +79,22 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (stamped) return;
+    if (stamped || isAsking) return;
     const timer = window.setTimeout(() => setStamped(true), PAUSE_MS);
     return () => window.clearTimeout(timer);
-  }, [idx, stamped]);
+  }, [idx, stamped, isAsking]);
+
+  // The question takes the place of the button, and the button comes back after the answer.
+  useEffect(() => {
+    if (!isAsking) return;
+    const next = nextRef.current;
+    questionRef.current?.focus({ preventScroll: true });
+    questionRef.current?.scrollIntoView({ block: 'center' });
+    return () => next?.focus({ preventScroll: true });
+  }, [isAsking]);
 
   useEffect(() => {
-    if (!stamped) return;
+    if (!isStamped) return;
     if (prefersReducedMotion()) {
       playOutcomeStamp(kind, true);
     }
@@ -85,7 +105,13 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       stampHandleRef.current?.cancel();
       stampHandleRef.current = null;
     };
-  }, [idx, stamped, kind]);
+  }, [idx, isStamped, kind]);
+
+  const answer = (pinId?: string) => {
+    if (pinId) soundEngine.playPin(true);
+    else soundEngine.playControlTap();
+    onAnswer(finding.id, pinId);
+  };
 
   const next = () => {
     if (!stamped) return setStamped(true);
@@ -140,8 +166,20 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
             <span>{SURE[finding.confidence]}</span>
           </p>
         )}
-        <div className="review__verdict" role="status">
-          {stamped && (
+        {asked && (
+          <section className="review__ask" aria-labelledby="review-question">
+            <h3 id="review-question" ref={questionRef} tabIndex={-1} className="in-pencil">
+              You have the {asked.part} at {asked.yours}. We had {asked.ours}. What else did you see?
+            </h3>
+            <p>We have read the pins in this finding. Show us one of your others, if it is the reason.</p>
+            <button type="button" className="btn-slate" onClick={() => answer()}>
+              {asked.ours[0].toUpperCase() + asked.ours.slice(1)} is fair
+            </button>
+            <Tray title="Your other pins" strips={otherPins} usedIn={() => false} onChoose={(id) => answer(id)} />
+          </section>
+        )}
+        <div className="review__verdict" role="status" hidden={isAsking}>
+          {isStamped && (
             <>
               <span
                 className={`ink${kind === 'duplicate' ? ' ink--dull' : ''} review__stamp review__stamp--${kind} ${pressFor(finding.id)}`}
@@ -177,7 +215,8 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
         </div>
       </article>
 
-      <button type="button" className="btn-mint review__next" onClick={next}>
+      {/* Hidden while the committee asks: a quick second click on “Next finding” must not be an answer. */}
+      <button ref={nextRef} type="button" className="btn-mint review__next" hidden={isAsking} onClick={next}>
         {!stamped ? 'Stamp it' : isLast ? 'See your score' : 'Next finding'}
       </button>
     </main>

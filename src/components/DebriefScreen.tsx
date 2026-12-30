@@ -13,9 +13,11 @@ import {
   type CommitteeJumpTarget,
 } from '../engine/committeeNote';
 import {
+  acceptedViews,
   evaluateCaseSubmission,
   findProof,
   followStrings,
+  lineForRating,
   readDoubts,
   ESSENTIAL_STAKE,
   LINE_STAKE,
@@ -266,6 +268,19 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       <span className="clip__text">{pin.text}</span>
     </p>
   );
+  /** A rating that the committee did not share, and the line that would have carried it. */
+  const lostLine = (finding: SolutionFinding, playerFinding: PlayerFinding) => {
+    const line = lineForRating(pinRegistry, finding, playerFinding, version, state.pins.map((p) => p.pinId));
+    return line && (
+      <div className="line-read" data-testid="debrief-rating-line">
+        <h4>
+          {line.isPinned ? 'You had a line for' : 'A line for'} {playerFinding[line.part]} {line.part}
+        </h4>
+        {clipping(pinRegistry.get(line.pinId)!)}
+        <p>{line.why}</p>
+      </div>
+    );
+  };
   /** What the player's pins did for a problem. `leadsTold` when the notes above explain the leads. */
   const pinsSorted = (finding: SolutionFinding, { pinIds, evidencePartId }: PlayerFinding, leadsTold = false) => {
     // Older reports had no such rule, so a line could look useless beside full marks.
@@ -616,7 +631,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           Your report, marked
         </h2>
         <ul className="marks">
-          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes }) => {
+          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes, deductions }) => {
             const id = markId.caught(playerFinding.id);
             return (
               <Marked
@@ -632,6 +647,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 exhibits={ownWords(playerFinding, true)}
                 notes={notes}
               >
+                {deductions.ratingPoints > 0 && lostLine(solutionFinding, playerFinding)}
                 {pinsSorted(solutionFinding, playerFinding)}
                 <Explained
                   finding={solutionFinding}
@@ -663,6 +679,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                     : issues
                 }
               >
+                {breakdown.ratingCost > 0 && lostLine(solutionFinding, playerFinding)}
                 {pinsSorted(solutionFinding, playerFinding, !breakdown.proven)}
                 <Explained
                   finding={solutionFinding}
@@ -1170,7 +1187,7 @@ const Explained: React.FC<{
 }> = ({ finding, playerFinding, verdict, version, sourceNames }) => {
   const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
   const guide = CSF_GUIDE[finding.csfSubcategoryId];
-  const accepted = version >= 6 ? (finding.acceptedCsf ?? []) : [];
+  const accepted = acceptedViews(finding, version);
   const views = [
     {
       csfFunction: finding.csfFunction,
