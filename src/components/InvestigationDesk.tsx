@@ -24,7 +24,11 @@ interface InvestigationDeskProps {
   caseDef: CaseDefinition;
   state: GameState;
   tools: readonly DeskTool[];
-  teaRings: number;
+  /** The mug is in the player's hand. A file that they click gets it. */
+  mugInHand: boolean;
+  onStandMug: (docId: string) => void;
+  onLiftMug: () => void;
+  onPutMugBack: () => void;
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
   onRequestDocument: (requestId: string) => void;
   onReadEmail: () => void;
@@ -38,7 +42,10 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
   tools,
-  teaRings,
+  mugInHand,
+  onStandMug,
+  onLiftMug,
+  onPutMugBack,
   onOpenDocument,
   onRequestDocument,
   onReadEmail,
@@ -195,7 +202,6 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         slotsSpent={state.slotsSpent}
         log={state.timelineLog}
         deadline={caseDef.decisionDeadlineSummary}
-        teaRings={teaRings}
         onReadEmail={onReadEmail}
       />
 
@@ -250,7 +256,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           />
         )}
 
-        <ul className="papers">
+        <ul className={`papers${mugInHand ? ' papers--mug' : ''}`}>
           {unlockedDocs.map((doc) => {
             const isOpened = openedSet.has(doc.id);
             const pinned = countPinned(doc, pinnedIds);
@@ -267,7 +273,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   type="button"
                   className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
                   data-doc-id={doc.id}
-                  onClick={() => onOpenDocument(doc)}
+                  onClick={(e) => {
+                    if (mugInHand && isOpened) onStandMug(doc.id);
+                    else if ((e.target as Element).closest('.mug-mark--mug')) onLiftMug();
+                    else onOpenDocument(doc);
+                  }}
                 >
                   <span className="paper__head">
                     <span className="paper__code">{doc.code}</span>
@@ -282,11 +292,33 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                     {isOpened ? 'Opened' : `Unread · ${readingMinutes(doc)} min`}
                   </span>
                   <Sticker doc={doc} />
+                  {(state.mugOn === doc.id || state.mugRings?.includes(doc.id)) && (
+                    <span className={`mug-mark${state.mugOn === doc.id ? ' mug-mark--mug' : ''}`}>
+                      <span className="visually-hidden">
+                        {state.mugOn === doc.id ? 'Your mug stands here: you doubt it' : 'A ring from your mug: you doubted it'}
+                      </span>
+                    </span>
+                  )}
+                  {mugInHand && isOpened && <span className="visually-hidden">Stand your mug here</span>}
                 </button>
               </li>
             );
           })}
         </ul>
+        <div role="status" className="mug-note">
+          {mugInHand && (
+            <div className="mug-hand paper-surface">
+              <p>
+                {openedCount > 0
+                  ? 'Your mug is in your hand. Stand it on a file that you do not believe yet.'
+                  : 'Your mug is in your hand. Read a file first, then stand it on what you do not believe.'}
+              </p>
+              <button type="button" className="quiet-text-btn" onClick={onPutMugBack}>
+                Put it back
+              </button>
+            </div>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="data-room-heading">

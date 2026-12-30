@@ -800,6 +800,44 @@ export function followStrings(
   return reached;
 }
 
+export interface Doubt {
+  docId: string;
+  /** The problems that the player reported with a line of this file. */
+  reported: SolutionFinding[];
+  /** The problems that this file is part of and the report missed. */
+  missed: SolutionFinding[];
+  /** The problems that this file is part of, which the player reported from other files. */
+  elsewhere: SolutionFinding[];
+}
+
+/**
+ * What was in the files that the player's mug stood on. Most files belong to some problem, so this names the
+ * problem and pays nothing: being right to doubt a file is easy, and following the doubt is the work.
+ */
+export function readDoubts(
+  caseDef: CaseDefinition,
+  { caught, misjudged, missed }: Pick<DebriefEvaluation, 'caught' | 'misjudged' | 'missed'>,
+  docIds: readonly string[]
+): Doubt[] {
+  const pinRegistry = buildPinRegistry(caseDef);
+  return docIds.map((docId) => {
+    const lines = new Set(
+      [...pinRegistry.values()].filter((pin) => pin.sourceId === docId).flatMap((pin) => cellsOf(pinRegistry, pin.pinId))
+    );
+    const holds = (problem: SolutionFinding) =>
+      [...problem.evidenceGroups.flatMap((g) => g.pinIds), ...(problem.promises ?? [])].some((id) => lines.has(id));
+    const raised = [...caught, ...misjudged].filter((f) => holds(f.solutionFinding));
+    const used = (f: (typeof raised)[number]) =>
+      f.playerFinding.pinIds.some((id) => pinRegistry.get(id)?.sourceId === docId);
+    return {
+      docId,
+      reported: raised.filter(used).map((f) => f.solutionFinding),
+      missed: missed.filter(holds),
+      elsewhere: raised.filter((f) => !used(f)).map((f) => f.solutionFinding),
+    };
+  });
+}
+
 /** How many loose ends Selwyn pays for. */
 export const countPaidStrings = (
   caseDef: CaseDefinition,

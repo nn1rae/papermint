@@ -64,7 +64,7 @@ test('larger text keeps Start work in view and the Report and tea targets separa
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.press('Enter');
   const report = page.locator('.nav-tab', { hasText: 'Report' });
-  const tea = page.getByRole('button', { name: 'Drink some tea' });
+  const tea = page.getByRole('button', { name: 'Pick up your mug' });
   for (const width of [1280, 1160, 401]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(tea).toBeInViewport({ ratio: 1 });

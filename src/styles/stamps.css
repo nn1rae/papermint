@@ -136,49 +136,111 @@
   translate: 2px 0.5px;
 }
 
-/* The mug stood here. */
-.planner__tea {
-  --ring-size: 118px;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
+/* ---------- The mug, which stands on what the player does not believe ---------- */
+/* It takes the place of the seal, so that it covers the shine. */
+.mug-mark {
+  z-index: 1;
+  width: 44px;
+  height: 44px;
   pointer-events: none;
 }
 
-.planner__tea i {
+.mug-mark::before {
+  content: '';
   position: absolute;
-  right: 23%;
-  top: -22px;
-  width: var(--ring-size);
-  height: var(--ring-size);
+  top: 50%;
+  left: 50%;
+  width: 104px;
+  height: 104px;
+  margin: -52px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cfilter id='w' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3' seed='5'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='7'/%3E%3C/filter%3E%3Cg filter='url(%23w)' fill='none' stroke='%237a4a1c'%3E%3Cpath d='M60 14a46 46 0 1 1-31 12' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='60' r='43.5' opacity='.6'/%3E%3Cpath d='M96 92a46 46 0 0 1-30 14' stroke-width='6' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
   mix-blend-mode: multiply;
-  opacity: 0.45;
+  opacity: 0.85;
+  rotate: 70deg;
 }
 
-.planner__tea i:nth-child(2) {
-  right: 58%;
-  top: auto;
-  bottom: -52px;
-  rotate: 130deg;
-  opacity: 0.32;
+.mug-mark--mug {
+  pointer-events: auto;
 }
 
-.planner__tea i:nth-child(3) {
-  right: -30px;
-  top: auto;
-  bottom: -34px;
-  rotate: 245deg;
-  opacity: 0.38;
+.mug-mark--mug::before {
+  width: 112px;
+  height: 84px;
+  margin: -42px;
+  background-image: url('./mug.svg');
+  mix-blend-mode: normal;
+  opacity: 1;
+  rotate: -112deg;
+  /* The middle of the mug, and not of the picture with its handle */
+  transform-origin: 42px 42px;
+  filter: drop-shadow(-7px -2px 4px rgba(5, 8, 25, 0.55));
 }
 
-@container (max-width: 620px) {
-  .planner__tea {
-    --ring-size: 84px;
+@media (prefers-reduced-motion: no-preference) {
+  .mug-mark--mug::before {
+    animation: mug-down 220ms cubic-bezier(0.3, 0, 0.4, 1);
   }
+}
 
-  /* The entries are down here on a phone, and a ring would run through their small words. */
-  .planner__tea i:not(:first-child) {
-    display: none;
+@keyframes mug-down {
+  from {
+    scale: 1.22;
+  }
+}
+
+/* The mug goes where the hand goes. A phone has no pointer, and gets the note only. */
+.papers--mug .paper--opened {
+  cursor: url('./mug.svg') 36 36, pointer;
+}
+
+/* It stays in view, because on a phone the files start below the planner. */
+.mug-note {
+  position: fixed;
+  inset: auto 12px 16px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.mug-hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  width: fit-content;
+  margin: 0 auto;
+  pointer-events: auto;
+  padding: 8px 18px;
+  color: var(--sheet-ink);
+  box-shadow: var(--paper-shadow-lifted);
+}
+
+.mug-hand p {
+  margin: 0;
+}
+
+.doubts {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doubts li {
+  margin-top: 12px;
+}
+
+/* The bar has no room for the mug here, so the menu has it. */
+.header-menu .menu-mug {
+  display: none;
+}
+
+@media (max-width: 384px) {
+  .header-menu .menu-mug {
+    display: block;
+  }
+}
+
+@media (max-width: 400px) {
+  .large-text .header-menu .menu-mug {
+    display: block;
   }
 }

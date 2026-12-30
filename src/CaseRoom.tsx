@@ -41,6 +41,7 @@ import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek'
 import { prefersReducedMotion } from './engine/motion';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
+import { liftMug, standMug } from './engine/mug';
 import { gossipFor } from './engine/office';
 import {
   caseSlot,
@@ -286,21 +287,53 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     window.setTimeout(() => setLogoWiggling(false), 460);
   };
 
-  const [sips, setSips] = useState(0);
-  const handleSipTea = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setSips(sips + 1);
-    if ((sips + 1) % SIPS_PER_MUG === 0) findSecret('pound');
+  const [mugInHand, setMugInHand] = useState(false);
+  const putMugBack = useCallback(() => {
+    soundEngine.playTeaClink();
+    setMugInHand(false);
+  }, []);
+  useEffect(() => {
+    // Escape closes an open file first.
+    if (!mugInHand || openDocumentId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) putMugBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mugInHand, openDocumentId, putMugBack]);
+  const takeMug = () => {
+    soundEngine.playTeaClink();
+    setState((prev) => ({ ...prev, ...liftMug(prev) }));
+    setMugInHand(true);
+  };
+  const handleStandMug = (docId: string) => {
+    soundEngine.playTeaClink();
+    setState((prev) => ({ ...prev, ...standMug(prev, docId) }));
+    setMugInHand(false);
+  };
+
+  const sips = useRef(0);
+  const handleMug = (e: React.MouseEvent<HTMLButtonElement>) => {
+    sips.current++;
+    if (sips.current % SIPS_PER_MUG === 0) findSecret('pound');
     const rect = e.currentTarget.getBoundingClientRect();
     emitMintBurst(rect.left + rect.width * 0.5, rect.top + 4, 'tea');
-    soundEngine.playTeaClink();
+    if (mugInHand) putMugBack();
+    else {
+      if (activeTab !== 'desk') switchTab('desk');
+      takeMug();
+    }
     setTeaWiggling(false);
     window.requestAnimationFrame(() => setTeaWiggling(true));
     window.setTimeout(() => setTeaWiggling(false), 460);
   };
 
+  const mugLabel = mugInHand ? 'Put your mug back' : 'Pick up your mug';
+
   const goToTab = (tab: WorkspaceTab) => {
     if (activeTab === 'board') boardPlace.current.top = window.scrollY;
     soundEngine.playSection(tab);
+    setMugInHand(false);
     setActiveTab(tab);
   };
 
@@ -859,11 +892,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               <button
                 type="button"
                 className={`cozy-prop-btn ${teaWiggling ? 'mint-wiggle' : ''}`}
-                aria-label="Drink some tea"
-                title="Your mint tea"
-                onClick={handleSipTea}
+                aria-label={mugLabel}
+                title={mugInHand ? undefined : 'Your mint tea. Stand it on a file that you do not believe.'}
+                onClick={handleMug}
               >
-                <TeaMug size={20} />
+                <TeaMug size={20} away={mugInHand || Boolean(state.mugOn)} />
               </button>
               <DeskClock {...clockAt(caseDef.schedule, state.slotsSpent, caseDef.decisionDeadlineSummary)} />
               <span className="slot-meter__when">
@@ -903,6 +936,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               >
                 Brief
               </button>
+              <button type="button" className="quiet-header-btn menu-mug" onClick={handleMug}>
+                {mugLabel}
+              </button>
               <button type="button" className="quiet-header-btn" onClick={() => setShowTerms(true)}>
                 Terms
               </button>
@@ -932,8 +968,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             caseDef={caseDef}
             state={state}
             tools={tools}
-            // One ring for each mug, and three are enough for anybody.
-            teaRings={Math.min(3, Math.ceil(sips / SIPS_PER_MUG))}
+            mugInHand={mugInHand}
+            onStandMug={handleStandMug}
+            onLiftMug={takeMug}
+            onPutMugBack={putMugBack}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
             onRequestDocument={handleRequestDocument}
             onReadEmail={() => setReadingEmail('midweek')}

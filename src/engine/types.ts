@@ -740,4 +740,8 @@ export interface GameState {
   midweek?: 'pending' | 'unread' | 'read';
   /** People stop looking at papers when their tea is gone. Missing in cases started before that rule. */
   hasTea?: true;
+  /** The file that the player's mug stands on: they do not believe it yet. Missing while the mug is at home. */
+  mugOn?: string;
+  /** Files where the mug stood before, oldest first. */
+  mugRings?: string[];
 }

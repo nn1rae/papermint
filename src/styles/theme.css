@@ -4988,7 +4988,7 @@ body:has(.aftermath-bar) {
   rotate: calc(var(--turn) + var(--askew));
 }
 
-.paper > :is(.sticker, .ink-seal) {
+.paper > :is(.sticker, .ink-seal, .mug-mark) {
   position: absolute;
   right: calc(10px + var(--across, 0) * 100%);
   bottom: calc(10px + var(--up, 0) * 58px);
@@ -5046,7 +5046,7 @@ body:has(.aftermath-bar) {
     var(--kind);
 }
 
-.paper--log > .sticker {
+.paper--log > :is(.sticker, .mug-mark) {
   right: calc(27px + var(--across) * 80%);
 }
 
@@ -5108,7 +5108,7 @@ body:has(.aftermath-bar) {
   text-align: left;
 }
 
-.paper--certificate > .sticker {
+.paper--certificate > :is(.sticker, .mug-mark) {
   right: calc(14px + var(--across) * 30%);
   bottom: calc(14px + var(--up) * 26px);
 }

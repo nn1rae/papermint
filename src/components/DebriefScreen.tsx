@@ -15,6 +15,7 @@ import {
   evaluateCaseSubmission,
   findProof,
   followStrings,
+  readDoubts,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
@@ -25,6 +26,7 @@ import {
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
+import { doubtedFiles } from '../engine/mug';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
@@ -190,6 +192,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     markedRefs.current[id] = el;
   };
 
+  const doubts = readDoubts(caseDef, evaluation, doubtedFiles(state));
+  const titles = (problems: readonly SolutionFinding[]) => problems.map((p) => `“${p.title}”`).join(' and ');
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
   const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));
   const sourceNames = new Map([
@@ -730,6 +734,32 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </li>
         </ul>
       </section>
+
+      {doubts.length > 0 && (
+        <section aria-labelledby="doubts-heading" data-testid="debrief-doubts">
+          <h2 id="doubts-heading" className="section-title">
+            Where your mug stood
+          </h2>
+          <p className="section-subtitle">
+            You did not believe these files. A doubt is only a start: it counts once the report proves it.
+          </p>
+          <ul className="doubts">
+            {doubts.map(({ docId, reported, missed: overlooked, elsewhere }) => (
+              <li key={docId} className="marked paper-surface">
+                <h3>{sourceNames.get(docId)}</h3>
+                {reported.length > 0 && <p>You followed this doubt into the report: {titles(reported)}.</p>}
+                {overlooked.length > 0 && (
+                  <p>It was part of {titles(overlooked)}, and that never reached your report.</p>
+                )}
+                {elsewhere.length > 0 && <p>It was part of {titles(elsewhere)}, which you reported from other files.</p>}
+                {reported.length + overlooked.length + elsewhere.length === 0 && (
+                  <p>It held no part of a problem. Asking cost you nothing.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {earlyShowings.length > 0 && (
         <section aria-labelledby="early-evidence-heading" data-testid="debrief-early-evidence">

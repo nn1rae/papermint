@@ -108,8 +108,8 @@ export const MintLogo: React.FC<{ size?: number; shade?: boolean }> = ({ size = 
   );
 };
 
-/** A mug of hot mint tea, for the bar at the top */
-export const TeaMug: React.FC<{ size?: number }> = ({ size = 20 }) => (
+/** A mug of hot mint tea, for the bar at the top. When it is `away`, only its coaster is left. */
+export const TeaMug: React.FC<{ size?: number; away?: boolean }> = ({ size = 20, away }) => (
   <svg
     viewBox="0 0 24 24"
     width={size}
@@ -122,7 +122,13 @@ export const TeaMug: React.FC<{ size?: number }> = ({ size = 20 }) => (
     aria-hidden="true"
     className="tea-mug"
   >
-    <path d="M4 10h12v7.5a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 4 17.5zM16 12h2a2.8 2.8 0 0 1 0 5.6h-2" />
-    <path className="tea-mug__steam" d="M7.5 6.5q-2-2 0-4M12 6.5q-2-2 0-4" />
+    {away ? (
+      <circle cx="12" cy="12" r="8.5" strokeDasharray="3.3 3.4" />
+    ) : (
+      <>
+        <path d="M4 10h12v7.5a3.5 3.5 0 0 1-3.5 3.5h-5A3.5 3.5 0 0 1 4 17.5zM16 12h2a2.8 2.8 0 0 1 0 5.6h-2" />
+        <path className="tea-mug__steam" d="M7.5 6.5q-2-2 0-4M12 6.5q-2-2 0-4" />
+      </>
+    )}
   </svg>
 );
