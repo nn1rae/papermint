@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { pressFor } from '../engine/inkPad';
 import { REPLAY_LOADERS } from '../../case/index';
+import { FRIDAY_CASE } from '../activeCase';
 import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
 import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer, SELWYN } from '../engine/career';
 import {
@@ -18,6 +19,7 @@ import { hasOtherKey, keepOtherKey } from '../engine/secrets';
 import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
+import { finishedMain } from '../engine/week';
 import { prefersReducedMotion } from '../engine/motion';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
@@ -26,11 +28,13 @@ import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CoverPicture } from './CoverPicture';
+import { FridayFolder } from './FridayFolder';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
 import { Pencil } from './Pencil';
 import { InkSeal } from './InkSeal';
+import { OfficeWeek } from './OfficeWeek';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
 import { SouvenirDisplay } from './SouvenirDisplay';
@@ -71,7 +75,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     }
   }, [cases]);
 
-  const { tiles, completedIds, lastScore, record, career, note } = useMemo(() => {
+  const { tiles, friday, finished, completedIds, lastScore, record, career, note } = useMemo(() => {
     const completed = loadCompletedCaseIds();
     const results = loadCaseResults();
     const caseTiles = cases.map((caseDef) => ({
@@ -90,6 +94,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     });
     return {
       tiles: caseTiles,
+      friday: readTile(cases, FRIDAY_CASE, completed, results),
+      finished: finishedMain(cases, results, completed),
       completedIds: completed,
       lastScore: latestScore,
       career: readCareer(cases, results, completed),
@@ -118,6 +124,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     if (tile.fresh?.inProgress) open.push(tile.fresh);
     return open;
   });
+  if (friday.inProgress) onDesk.push(friday);
   const isNew = !record && onDesk.length === 0;
   const firstCase = cases.find((c) => c.isShort) ?? cases[0];
   // Beside an open case there is room for them anyway.
@@ -241,6 +248,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </div>
       )}
 
+      {career.mainLeft === 0 && !friday.inProgress && !friday.done && (
+        <FridayFolder tile={friday} onChooseCase={onChooseCase} />
+      )}
+
+      {finished.length > 0 && (
+        <OfficeWeek finished={finished} mainLeft={career.mainLeft} fridayDone={friday.done} />
+      )}
+
+      {friday.done && !friday.inProgress && <FridayFolder tile={friday} onChooseCase={onChooseCase} />}
+
       {record && (
         <section aria-labelledby="track-record-heading" className="career">
           <div className="pass paper-surface">
@@ -346,7 +363,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
 export interface CaseTile {
   caseDef: CaseSummary;
-  /** Its place in its drawer, from 1. */
+  /** Its place in its drawer, from 1. The last case is in no drawer, and has 0. */
   number: number;
   done: boolean;
   inProgress: boolean;
@@ -458,7 +475,7 @@ export const CaseFolder: React.FC<{
     <span className={`case-folder__body color-tile--${folder}`}>
       <span className="case-folder__value">
         <span>
-          {caseDef.isShort ? 'Quick' : 'Case'} {String(number).padStart(2, '0')}
+          {number ? `${caseDef.isShort ? 'Quick' : 'Case'} ${String(number).padStart(2, '0')}` : 'Friday'}
         </span>
         {done ? <PenMark score={result?.score} /> : <span>{caseDef.isShort ? '5 min' : '5 days'}</span>}
       </span>

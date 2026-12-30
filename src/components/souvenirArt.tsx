@@ -2034,4 +2034,36 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'friday-june-2031': {
+    name: 'A tin with five in it',
+    sound: 'metal',
+    line: 'It is her second-best tin. She says it is only a loan, and that she will want it back full. On the inside of the lid, in pencil: “Read to the end.”',
+    size: [88, 62],
+    art: (
+      <>
+        <Shown>
+          <path d="M8 30c0-6 16-10 36-10s36 4 36 10v8H8z" fill="#2b1808" />
+          {[18, 31, 44, 57, 70].map((x, i) => (
+            <g key={x} transform={`rotate(${i * 5 - 10} ${x} 28)`}>
+              <circle cx={x} cy="27" r="9.5" fill="#a8632c" />
+              <circle cx={x - 0.6} cy="26.200" r="8.5" fill="#e0a35c" />
+              <path d={`M${x - 4} 23h.1M${x + 2} 22h.1M${x - 1} 27h.1M${x + 4} 27h.1`} stroke="#8a4a26" strokeWidth="2.2" strokeLinecap="round" />
+            </g>
+          ))}
+        </Shown>
+        <path d="M6 30h76v24c0 5-17 8-38 8S6 59 6 54z" fill="#5b3f8c" />
+        <path d="M6 30h20v29C14 58 6 56 6 54z" fill="#8a6bc4" />
+        <path d="M68 30h14v24c0 2-5 4-14 5.500z" fill="#3f2a68" />
+        <path d="M6 47c12 5 64 5 76 0v3c-12 5-64 5-76 0z" fill="#ffc93c" />
+        <path d="M30 36h28v11H30z" fill="#fbf8f1" />
+        <Lettering x={44} y={44.500} size={8}>OURS</Lettering>
+        <Part open="translate(6px, -30px) rotate(-14deg)" at="44px 26px">
+          <path d="M4 24h80v8c0 4-18 7-40 7S4 36 4 32z" fill="#3f2a68" />
+          <ellipse cx="44" cy="24" rx="40" ry="9" fill="#8a6bc4" />
+          <ellipse cx="43" cy="23" rx="33" ry="6.500" fill="#a98be0" />
+          <path d="M16 21c8-4 20-5 30-4" stroke="#fff" strokeWidth="2.500" fill="none" strokeLinecap="round" opacity=".8" />
+        </Part>
+      </>
+    ),
+  },
 };

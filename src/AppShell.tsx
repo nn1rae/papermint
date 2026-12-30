@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { loadCase, PLAYABLE_CASES } from './activeCase';
+import { FRIDAY_CASE, loadCase, PLAYABLE_CASES } from './activeCase';
 import { ArchiveOpening, liftBox, type OpeningBox } from './components/ArchiveOpening';
 import { CaseOpening, liftFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseLoading } from './components/CaseLoading';
@@ -55,15 +55,19 @@ const showDayLight = (day: Light) => showLight({ day });
 // Start both downloads together, during the lift when there is one. Once inside,
 // the whole investigation through to the report must work without a connection.
 async function loadRoom(id: string, replayVersion?: number) {
-  const [caseDef, { CaseDoor }] = await Promise.all([loadCase(id, replayVersion), import('./CaseRoom')]);
-  return { caseDef, CaseDoor };
+  const [caseDef, { CaseDoor }, friday] = await Promise.all([
+    loadCase(id, replayVersion),
+    import('./CaseRoom'),
+    id === FRIDAY_CASE.id ? import('./components/LastFriday') : undefined,
+  ]);
+  return { caseDef, CaseDoor, friday };
 }
 
 /** The case list and everything around the open case, which downloads when it is chosen. */
 export const App: React.FC = () => {
   const [active, setActive] = useState<CaseSummary | null>(() => {
     keepRank(PLAYABLE_CASES);
-    return loadActiveCase(PLAYABLE_CASES);
+    return loadActiveCase([...PLAYABLE_CASES, FRIDAY_CASE]);
   });
   const [lastCaseId, setLastCaseId] = useState<string | null>(active?.id ?? null);
   const [room, setRoom] = useState<Awaited<ReturnType<typeof loadRoom>> | null>(null);
@@ -353,13 +357,14 @@ export const App: React.FC = () => {
     );
   }
 
-  const { CaseDoor, caseDef } = room;
+  const { CaseDoor, caseDef, friday } = room;
   return (
     <>
       {overlays}
       <CaseDoor
         key={visit}
         caseDef={caseDef}
+        friday={friday}
         onAskFirst={setConfirmRequest}
         onDayLight={showDayLight}
         onSaveFailed={setSaveFailed}

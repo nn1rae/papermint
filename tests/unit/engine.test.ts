@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { claimAftermath, readAftermath } from '../../src/engine/aftermath';
 import { loadCaseResults, pickRandomCase, saveCaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
@@ -56,7 +56,7 @@ const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
 
 describe('Case codec, validator, evaluator, and exporter', () => {
   it('keeps the published full marks and classification deductions across the pool and every version', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of [...CASE_POOL, FRIDAY]) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const complete = perfectFindings(caseDef);
       for (const scoringVersion of [undefined, 2, 3, 4, 5, 6, 7] as const) {
@@ -530,7 +530,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('caps a wrong verdict at 60, but not on reports filed before the cap', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of [...CASE_POOL, FRIDAY]) {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       const { recommended, arguableAlternative } = solution.verdict;
       const wrong = (['approve', 'approve_with_conditions', 'reject'] as const).find(
@@ -758,7 +758,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
 
   it('answers for their own work with a line of its own, and never a clue', () => {
     let checked = 0;
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of [...CASE_POOL, FRIDAY]) {
       const pins = [...buildPinRegistry(caseDef).values()];
       for (const person of caseDef.people) {
         const triggers = new Set(person.pinReactions.flatMap((r) => r.triggerPinIds));
@@ -972,7 +972,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       '[INT-PERSON-01] Ann on Backups'
     );
 
-    for (const caseDef of [DEMO_CASE, ...CASE_POOL]) {
+    for (const caseDef of [DEMO_CASE, ...CASE_POOL, FRIDAY]) {
       for (const meta of buildPinRegistry(caseDef).values()) {
         expect(pinPlace(meta)).not.toBe('');
         expect(pinLabel(meta).split(meta.sourceCode)).toHaveLength(2);

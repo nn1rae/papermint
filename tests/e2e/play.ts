@@ -116,7 +116,13 @@ export async function readScore(page: Page): Promise<number> {
   await expect(page.getByRole('heading', { name: 'Report filed' })).toBeVisible();
   await hearCommittee(page);
   const skip = page.getByRole('button', { name: 'Skip to the score' });
-  await expect(skip.or(page.getByTestId('debrief-screen'))).toBeVisible();
+  const handOver = page.getByRole('button', { name: 'Give her the report' });
+  await expect(skip.or(page.getByTestId('debrief-screen')).or(handOver)).toBeVisible();
+  // Only the last case stops here first.
+  if (await handOver.isVisible()) {
+    await handOver.click();
+    await expect(skip.or(page.getByTestId('debrief-screen'))).toBeVisible();
+  }
   if (await skip.isVisible()) await skip.click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
   const text = (await page.getByTestId('debrief-score').textContent()) ?? '';

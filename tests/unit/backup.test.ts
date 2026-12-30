@@ -32,6 +32,7 @@ const FULL: Record<string, string> = {
   'papermint:shelf-display:v1': JSON.stringify([first.id]),
   'papermint:secrets:v1': '["cat"]',
   'papermint:key:v1': 'true',
+  'papermint:teas:v1': '[1,4]',
   'papermint:intake-best:v1': '12',
   'papermint:last-seen:v1': '1766500000000',
   'papermint:settings:v1': '{"soundOn":false,"volume":0.4,"lowGraphics":true}',

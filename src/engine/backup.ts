@@ -9,6 +9,7 @@ import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { TEAS_KEY } from './week';
 import { REVIEW_CITATIONS, REVIEW_DECISIONS } from './types';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
 
@@ -195,6 +196,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
   [SHELF_DISPLAY_KEY, json(list(text))],
   [SECRETS_KEY, json(list(text))],
   [KEY_KEY, (raw) => raw === 'true'],
+  [TEAS_KEY, json(list(num))],
   [INTAKE_BEST_KEY, wholeNumber],
   [LAST_SEEN_KEY, wholeNumber],
   [SOUND_PREF_KEY, (raw) => raw === 'true' || raw === 'false'],

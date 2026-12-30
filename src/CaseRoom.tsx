@@ -110,6 +110,8 @@ function recordReport(
 
 interface CaseRoomProps {
   caseDef: CaseDefinition;
+  /** Only in the last case: its own scenes. */
+  friday?: typeof import('./components/LastFriday');
   onAskFirst: (request: ConfirmRequest) => void;
   onDayLight: (day: Light) => void;
   onSaveFailed: (failed: boolean) => void;
@@ -124,6 +126,7 @@ interface CaseRoomProps {
 /** One open case, from its brief to its debrief. */
 const CaseRoom: React.FC<CaseRoomProps> = ({
   caseDef,
+  friday,
   onAskFirst,
   onDayLight,
   onSaveFailed,
@@ -183,6 +186,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
+  const [sitting, setSitting] = useState<boolean>(false);
   useScreenFocus(
     !state.submission
       ? state.hasCompletedIntro
@@ -190,7 +194,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         : 'brief'
       : showSealTheatre
         ? 'filed'
-        : reviewing
+        : sitting
+          ? 'sitting'
+          : reviewing
           ? 'review'
           : 'debrief'
   );
@@ -204,7 +210,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     [state.submission]
   );
 
-  const filing = showSealTheatre || reviewing;
+  const filing = showSealTheatre || sitting || reviewing;
   const dayLight = state.submission
     ? // The committee meets in the evening. The debrief is the next morning.
       filing
@@ -500,7 +506,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       : [];
 
   const aftermathAfterSpending = (slotCost: number): Partial<GameState> => {
-    if (caseDef.replayVersion || state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
+    // Nobody writes to the firm this week. It is the client.
+    if (friday || caseDef.replayVersion || state.aftermathCaseId || state.slotsSpent + slotCost < AFTERMATH_SLOT) return {};
     const aftermathCaseId = claimAftermath(PLAYABLE_CASES, caseDef.id);
     if (!aftermathCaseId) return {};
     const aftermathLater = Boolean(loadCaseResults()[aftermathCaseId]?.laterTold) || undefined;
@@ -702,7 +709,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     };
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
-    if (!caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
+    if (!friday && !caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
@@ -774,15 +781,37 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           colour={folderColour(PLAYABLE_CASES, caseDef)}
           verdict={state.submission.verdict}
           supplier={caseDef.supplierName}
-          label={`${caseDef.isShort ? 'Quick' : 'Case'} ${String(caseNumber(PLAYABLE_CASES, caseDef) + 1).padStart(2, '0')}`}
+          label={friday ? 'Friday' : `${caseDef.isShort ? 'Quick' : 'Case'} ${String(caseNumber(PLAYABLE_CASES, caseDef) + 1).padStart(2, '0')}`}
           sealedBy={sealedBy(caseDef)}
           summary={`${caseDef.supplierName}. ${state.findings.length} finding${
             state.findings.length === 1 ? '' : 's'
           }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
+          gossip={
+            state.submission.submittedAtSlot < totalSlots || prefersReducedMotion()
+              ? gossipFor(caseDef.id, caseDef.schedule.days.length, true)
+              : undefined
+          }
           onReveal={() => {
             soundEngine.playControlTap();
             setShowSealTheatre(false);
+            setSitting(Boolean(friday));
             setReviewing(state.findings.length > 0);
+          }}
+        />
+      </>
+    );
+  }
+
+  if (sitting && friday) {
+    return (
+      <>
+        {dialogs}
+        <friday.CommitteeSits
+          look={caseDef.people.at(-1)!.look}
+          onDone={() => {
+            soundEngine.playSheetOpen();
+            setSitting(false);
+            window.scrollTo({ top: 0 });
           }}
         />
       </>
@@ -815,6 +844,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         <DebriefScreen
           cases={PLAYABLE_CASES}
           caseDef={caseDef}
+          friday={friday}
           state={state}
           onExportMarkdown={handleExportMarkdown}
           onShowTerms={() => setShowTerms(true)}

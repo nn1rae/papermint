@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { CASE_05 } from '../../case/case05';
 import { CASE_10 } from '../../case/case10';
 import { CASE_11 } from '../../case/case11';
@@ -1726,7 +1726,7 @@ describe('Quick 36', () => {
 
 describe('Proof in every case', () => {
   // Give each case its own timeout and reproducible samples, independent of the pool order.
-  for (const caseDef of CASE_POOL) {
+  for (const caseDef of [...CASE_POOL, FRIDAY]) {
     it(`${caseDef.id} shows pins that prove the problem when filed again`, () => {
       let seed = 11;
       const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -1756,7 +1756,7 @@ describe('Proof in every case', () => {
   }
 
   it('can be found in full, with four slots to spare, or one of the two in a quick case', () => {
-    for (const caseDef of CASE_POOL) {
+    for (const caseDef of [...CASE_POOL, FRIDAY]) {
       const check = validateCase(caseDef);
       expect(check.errors, caseDef.id).toEqual([]);
       if (decodeCaseSolution(caseDef.encodedSolution).findings.length) {

@@ -41,7 +41,7 @@ export const Welcome: React.FC<{
 );
 
 /** Our own letters are typed on plain paper. We have nothing to prove. */
-export const WelcomeLetter: React.FC = () => (
+export const WelcomeLetter: React.FC<{ signature?: React.ReactNode }> = ({ signature }) => (
   <div className="welcome-letter paper-surface">
     <p>
       Welcome to PaperMint. You are our new risk analyst. Every folder below is a client who is
@@ -49,11 +49,13 @@ export const WelcomeLetter: React.FC = () => (
       evidence, and tell the client whether to sign. A certificate is not evidence. Nor is a nice
       hologram.
     </p>{' '}
-    <p>
-      <HiddenButton secret="signature" clicks={3} className="signature">
-        Selwyn Mint
-      </HiddenButton>
-      , founder
-    </p>
+    {signature ?? (
+      <p>
+        <HiddenButton secret="signature" clicks={3} className="signature">
+          Selwyn Mint
+        </HiddenButton>
+        , founder
+      </p>
+    )}
   </div>
 );

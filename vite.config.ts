@@ -1,8 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { CASE_POOL } from './case/all';
-import { MAIN_GAME } from './case/index';
+import { LAST_CASE, MAIN_GAME } from './case/index';
 import { summariseCase, withoutReviewText } from './src/engine/caseSummary';
+import { encodeCaseSolution } from './src/engine/codec';
+
+const lastSummary = summariseCase(await LAST_CASE());
 
 /** Puts a short summary of every case in the main script, so the cases can load one at a time. */
 const caseSummaries: Plugin = {
@@ -15,7 +18,8 @@ const caseSummaries: Plugin = {
             ...withoutReviewText(summariseCase(c)),
             archived: i >= MAIN_GAME.length || undefined,
           }))
-        )}`
+        )};
+        export const lastCase = ${JSON.stringify(encodeCaseSolution(lastSummary as never))};`
       : undefined,
 };
 

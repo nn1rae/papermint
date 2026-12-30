@@ -77,6 +77,7 @@ Run the build before the tests, because they check the built files. `npm run tes
 | `src/engine/` | Case types, scoring, saving, validation and sound |
 | `src/components/` | The React interface |
 | `src/demoCase/` | A small case used by the tests |
+| `src/story/` | What your colleagues say over tea (spoilers) |
 | `case/` | The playable cases (spoilers) |
 | `tests/` | Vitest unit tests and Playwright playthroughs |
 
@@ -92,7 +93,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
 3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
 4. For a five-minute case, set `isShort`: one day, four to six documents and up to one finding.
-5. Add one line for the case to `ARCHIVE` in [case/index.ts](case/index.ts). Give it a primary stamp in [case/archiveIndex.ts](case/archiveIndex.ts) and shelve it with that group. To put it in the main game instead, add it to `MAIN_GAME` in recommended play order and move the outgoing case to `ARCHIVE` and the index. A unit test holds the main list to `MAIN_GAME_SIZE`. Nobody loses a job or the archive key when cases move. The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
+5. Add one line for the case to `ARCHIVE` in [case/index.ts](case/index.ts). Give it a primary stamp in [case/archiveIndex.ts](case/archiveIndex.ts) and shelve it with that group. To put it in the main game instead, add it to `MAIN_GAME` in recommended play order and move the outgoing case to `ARCHIVE` and the index. A unit test holds the main list to `MAIN_GAME_SIZE`. Nobody loses a job or the archive key when cases move. `LAST_CASE` in the same file is in neither list on purpose, so leave it there. Each place in the main game has one tea in `src/story/`, so change the teas too if the number of cases changes. The build makes the summary that the case list shows, and the rest downloads when a player opens the case. Also add a souvenir from it to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
 6. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
 ## File a case in Noor’s index

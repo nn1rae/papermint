@@ -13452,3 +13452,155 @@ html.low-graphics {
     display: inline;
   }
 }
+
+/* ---------- The week, tea, and the last Friday ---------- */
+
+.office-week {
+  margin-top: 14px;
+}
+
+/* A title and the tea that followed it. Both must be readable, so nothing is cut off here. */
+.office-week .planner__entries li {
+  display: block;
+}
+
+.office-week__tea {
+  display: block;
+  min-height: 32px;
+}
+
+.office-week__tea--had {
+  text-decoration-line: none;
+}
+
+@media (pointer: coarse) {
+  .office-week__tea {
+    min-height: 44px;
+  }
+}
+
+.stay-for-tea {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.tea-break__head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.tea-break__head .oval,
+.last-friday__scene > .oval {
+  flex: 0 0 96px;
+  margin: 0;
+  color: var(--sheet-ink);
+}
+
+.tea-break__head h2,
+.tea-break__head p {
+  margin: 0;
+}
+
+.tea-break__said,
+.last-friday__scene blockquote {
+  margin: 14px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  line-height: 1.42;
+}
+
+.tea-break__said:focus {
+  outline: none;
+}
+
+.aftermath-dialog__body > .tea-break__asked,
+.last-friday__scene .tea-break__asked {
+  margin: 18px 0 0;
+  color: var(--violet-ink);
+  font-weight: 700;
+}
+
+.tea-break__asks {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 18px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.tea-break__asks button {
+  text-align: left;
+}
+
+.last-friday__scene {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 18px;
+}
+
+.last-friday__after {
+  display: grid;
+  gap: 12px;
+  padding: 22px clamp(18px, 4vw, 34px) 20px;
+  box-shadow: var(--paper-shadow);
+}
+
+.last-friday__after h2,
+.last-friday__after p {
+  margin: 0;
+}
+
+.last-friday__after p {
+  max-width: 68ch;
+  font-size: 1.06rem;
+  line-height: 1.55;
+}
+
+.last-friday__monday {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+.last-friday__monday .welcome-letter {
+  margin-top: 0;
+}
+
+.last-friday__sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.last-friday__sign input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--sheet-ink);
+  border-radius: 2px;
+  background: #fffdf6;
+  color: var(--sheet-ink);
+  font: inherit;
+}
+
+@media (max-width: 700px) {
+  .last-friday__scene {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tea-break__head .oval,
+  .last-friday__scene > .oval {
+    flex-basis: auto;
+    width: 76px;
+  }
+}

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { REPLAY_LOADERS } from '../../case/index';
 import { loadCase, PLAYABLE_CASES } from '../../src/activeCase';
@@ -18,9 +18,10 @@ import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { buildShareText, GAME_URL } from '../../src/engine/shareText';
 import { createInitialGameState } from '../../src/engine/storage';
 import { validateCase } from '../../src/engine/validator';
+import { TEAS } from '../../src/story/teas';
 
 const editions = await Promise.all(REPLAY_LOADERS.map(r => r.load()));
-const papers = [...CASE_POOL, ...editions];
+const papers = [...CASE_POOL, ...editions, FRIDAY];
 
 describe('Playable case pool validation and pre-debrief neutrality', () => {
   it('keeps the heading “Source IP” for logs that mostly hold IP addresses', () => {
@@ -104,6 +105,10 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       expect(script).not.toContain(caseDef.encodedSolution);
       expect(script).not.toContain(caseDef.people[0].openingLine.slice(0, 24));
     }
+    // Nobody should learn from the source that there is a thirteenth case, or what it is about.
+    expect(script).not.toContain(FRIDAY.title);
+    expect(script).not.toContain(FRIDAY.briefLeadText);
+    expect(script).not.toContain(TEAS[0].opening);
   });
 
   it('has a link preview whose image is in the build at the size it states', () => {

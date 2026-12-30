@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { createBackup } from '../../src/engine/backup';
 import { pickNextCase } from '../../src/engine/caseSelector';
@@ -1310,7 +1310,7 @@ test('the strips lie in the order of the alphabet, so position never links match
   }
 });
 
-CASE_POOL.forEach((caseDef, caseIndex) => {
+[...CASE_POOL, FRIDAY].forEach((caseDef, caseIndex) => {
   const label = `Case #${caseIndex + 1}`;
 
   test(`${label}: pre-debrief DOM contains no spoilers or markers separating key evidence`, async ({
@@ -2351,7 +2351,8 @@ test('the case list needs no case files, and opening a case downloads only that 
     window.localStorage.setItem(key, JSON.stringify(results));
   }, told.map((c) => c.id));
   await page.goto('/');
-  await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length);
+  // And the last case, which the main game has earned
+  await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length + 1);
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
   await expect(

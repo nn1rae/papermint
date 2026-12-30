@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { readDrawing } from '../../src/components/artKit';
 import { COVERS } from '../../src/components/covers';
 import { portraitArt } from '../../src/components/portraitArt';
@@ -53,7 +53,7 @@ describe('Engraved pictures', () => {
   });
 
   it('clips every part of a person with a single path, because Safari can lose a clip with more', () => {
-    for (const { look } of CASE_POOL.flatMap((c) => c.people)) {
+    for (const { look } of [...CASE_POOL, FRIDAY].flatMap((c) => c.people)) {
       const clips = [...portraitArt(look).matchAll(/<clipPath[^>]*>(.*?)<\/clipPath>/g)];
       for (const [, shapes] of clips) expect(shapes.match(/<path/g)).toHaveLength(1);
     }
@@ -73,7 +73,7 @@ describe('Engraved pictures', () => {
   });
 
   it('has a picture for every case, with the missing piece inside its frame', () => {
-    expect(Object.keys(COVERS).sort()).toEqual(CASE_POOL.map((c) => c.id).sort());
+    expect(Object.keys(COVERS).sort()).toEqual([...CASE_POOL, FRIDAY].map((c) => c.id).sort());
     for (const { art, piece: [x, y, width, height] } of Object.values(COVERS)) {
       expect(readDrawing(art)).toContain('<path');
       expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);

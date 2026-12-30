@@ -22,6 +22,9 @@ export const MAIN_GAME: readonly CaseLoader[] = [
   () => import('./case24').then((m) => m.CASE_24),
 ];
 
+/** It opens when the main game is done. It is in neither list, so it never counts towards a job, a drawer or a draw. */
+export const LAST_CASE: CaseLoader = () => import('./case25').then((m) => m.CASE_25);
+
 /** Shelved by primary stamp. Additional stamps in archiveIndex.ts make a box findable in several ways. */
 export const ARCHIVE: readonly CaseLoader[] = [
   // The Good Biscuits

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FRIDAY_CASE } from '../activeCase';
 import { pressFor } from '../engine/inkPad';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
@@ -31,6 +32,7 @@ import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
+import { finishedMain, loadTeas, teaWith } from '../engine/week';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
 import { hasOtherKey } from '../engine/secrets';
 import { KeyDeed } from './Archive';
@@ -40,15 +42,19 @@ import { Claim } from './Claim';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CopyNote, useCopyText } from './CopyText';
+import { FridayFolder } from './FridayFolder';
 import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
 import { SouvenirDisplay } from './SouvenirDisplay';
+import { TeaButton } from './TeaButton';
 
 interface DebriefScreenProps {
   cases: readonly CaseSummary[];
   caseDef: CaseDefinition;
+  /** Only in the last case: its own scenes. */
+  friday?: typeof import('./LastFriday');
   state: GameState;
   onExportMarkdown: () => void;
   onShowTerms: () => void;
@@ -84,6 +90,7 @@ const outOf = (points: number, most: number) => `${points} of ${most}`;
 export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   cases,
   caseDef,
+  friday,
   state,
   onExportMarkdown,
   onShowTerms,
@@ -109,11 +116,18 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const results = loadCaseResults();
   const completedIds = loadCompletedCaseIds();
   const career = readCareer(cases, results, completedIds);
-  const nextCase = pickNextCase(dealtCases(cases, career), caseDef, completedIds, normalizedScore);
+  // The last case ends on Monday, and hands over nothing.
+  const nextCase = friday ? null : pickNextCase(dealtCases(cases, career), caseDef, completedIds, normalizedScore);
   const firstResult = results[caseDef.id];
   const fresh = Boolean(caseDef.replayVersion);
-  const step = !fresh && readCareerStep(cases, results, caseDef.id, completedIds);
+  const step = !friday && !fresh && readCareerStep(cases, results, caseDef.id, completedIds);
   const summary = cases.find((c) => c.id === caseDef.id);
+  const isMain = Boolean(summary && !summary.archived && !fresh);
+  const tea = isMain ? finishedMain(cases, results, completedIds).findIndex((c) => c.id === caseDef.id) + 1 : 0;
+  const [teaWaits] = useState(() => tea > 0 && !loadTeas().includes(tea));
+  const lastTile = isMain && career.mainLeft === 0 ? readTile(cases, FRIDAY_CASE, completedIds, results) : undefined;
+  // Friday comes before anything from the Archive.
+  const upNext = lastTile && !lastTile.done ? FRIDAY_CASE : nextCase;
   const otherVersion = summary && !fresh && readFreshTile(cases, summary, completedIds, results);
   const news = summary && firstResult?.aftermathTold ? readAftermath(summary, firstResult) : null;
 
@@ -486,16 +500,16 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </div>
 
         <div className="cover__actions">
-          {nextCase && (
+          {upNext && (
             <button
               type="button"
               className="btn-mint cover__next"
-              onClick={() => onChooseCase(nextCase)}
+              onClick={() => onChooseCase(upNext)}
             >
-              {nextCase.archived ? 'Next case' : (
+              {upNext.archived ? 'Next case' : (
                 <>
-                  <span>Next case · {nextCase.isShort ? '5 minutes' : 'Full case'}</span>
-                  <strong>{nextCase.title}</strong>
+                  <span>Next case · {upNext.isShort ? '5 minutes' : 'Full case'}</span>
+                  <strong>{upNext.title}</strong>
                 </>
               )}
             </button>
@@ -547,6 +561,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               </h2>
               {pay}
             </div>
+          )}
+          {teaWaits && (
+            <p className="stay-for-tea">
+              {teaWith(tea).name.split(' ')[0]} has put the kettle on.{' '}
+              <TeaButton n={tea} className="btn-slate">Stay for tea</TeaButton>
+            </p>
           )}
         </section>
       )}
@@ -891,6 +911,14 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </details>
       </section>
 
+      {lastTile && !lastTile.done && <FridayFolder tile={lastTile} onChooseCase={onChooseCase} />}
+
+      {friday ? (
+        <>
+          <friday.TheGoodBiscuits caseId={caseDef.id} verdict={submission.verdict} />
+          <friday.Monday verdict={submission.verdict} onShowCases={onShowCases} />
+        </>
+      ) : (
       <section id="next-case" className="next-case" aria-labelledby="next-case-heading">
         {step && step.opensArchive ? (
           <>
@@ -935,6 +963,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           </>
         )}
       </section>
+      )}
     </main>
   );
 };

@@ -89,7 +89,8 @@ for (const phone of [true, false]) {
       const skipPass = await page.locator('.pass').innerText();
       const skipFolders = await page.locator('[data-case-id]').count();
       expect(skipPass).toContain('Managing Partner');
-      expect(skipFolders).toBe(CASE_POOL.length);
+      // The main game is done, so there is one more folder than there are cases.
+      expect(skipFolders).toBe(CASE_POOL.length + 1);
       // The shelf is a separate download, so wait for it.
       await expect(page.locator('[data-souvenir]')).toHaveCount(4);
       await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
