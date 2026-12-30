@@ -211,7 +211,10 @@ function collectReasons({
       summary: clipped
         ? `the line that you clipped does not carry “${playerVerdict}”`
         : `you clipped no line for “${playerVerdict}” to rest on`,
-      lesson: 'Before you file, find the one line that would make you say the opposite if it were not there.',
+      lesson:
+        submission.verdict === 'approve'
+          ? 'Before you approve, find the line that shows why nothing needs a condition.'
+          : 'Before you reject, find the line that shows why a condition would not be enough.',
       targets: [
         {
           targetId: markId.verdict(),

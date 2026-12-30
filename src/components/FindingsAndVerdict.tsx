@@ -234,7 +234,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   );
 };
 
-/** One pin that the whole advice rests on. The words are the same in every case, so they are no hint. */
+/** One pin that the whole advice rests on. The words go by the verdict and never by the case, so they are no hint. */
 const DecidingLineGap: React.FC<{
   caseDef: CaseDefinition;
   state: GameState;
@@ -260,8 +260,9 @@ const DecidingLineGap: React.FC<{
     <div className="finding__block" role="group" aria-labelledby="line-label" aria-describedby="line-hint">
       <h3 id="line-label">The line that decides it</h3>
       <p id="line-hint" className="finding__hint">
-        Clip the one pin that your advice rests on. If it carries the advice, the advice stands, even where the committee
-        would have said something else. If nothing does, that costs {LINE_STAKE} points.
+        Clip the one pin that shows why{' '}
+        {state.draftVerdict === 'approve' ? 'it needs no conditions' : 'conditions would not be enough'}. If it does, the
+        advice stands, even where the committee would have said something else. If it does not, that costs {LINE_STAKE} points.
       </p>
       <div className="clips clips--line">
         {line && (

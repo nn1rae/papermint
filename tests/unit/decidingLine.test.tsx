@@ -86,6 +86,16 @@ describe('The line that decides it', () => {
     }
   });
 
+  it('counts the plainest proof too, and not only the cleverest line', () => {
+    // A confession, a discovery or a harm that is done. A fair player reaches for these first.
+    const plain = { Kevin: ['p01-r01-pin', 'd03-e06'], 'The Cat': ['p01-r01-pin'], 'Please Stop': ['d04-e13'], 'Leave the Books': ['d03-m03-p01'], 'Nobody Has': ['d11-p18'] };
+    for (const [title, pinIds] of Object.entries(plain)) {
+      for (const decidingPinId of pinIds) {
+        expect(file(byTitle(title), 'reject', { decidingPinId }).evaluation.lineCut, `${title} ${decidingPinId}`).toBe(0);
+      }
+    }
+  });
+
   it('gives each line one reason, so that the debrief can only say one thing about it', () => {
     for (const caseDef of [...main, SHORT_20_V1]) {
       for (const own of Object.values(decodeCaseSolution(caseDef.encodedSolution).verdict.lines!)) {
@@ -242,6 +252,7 @@ describe('The line in the debrief', () => {
     const asked = read(gorilla, 'reject', { decidingPinId: 'd01-p09' }, ['d01-p09', 'i06-p06']);
     expect(asked).toMatchObject({ stamp: 'Arguable', pencil: 'Why, though?', fold: undefined });
     expect(asked.notes[0]).toBe('−6: the line that you clipped does not carry this advice.');
+    expect(asked.line).toContain('somebody could still ask for conditions');
     expect(asked.better).toContain('You had one on your board');
     expect(asked.better).toContain('I did not ask her where');
     expect(read(gorilla, 'reject').better).toContain('One that would have carried it');

@@ -753,7 +753,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <div className="line-read" data-testid="debrief-line">
                   {clipping(clippedLine)}
                   <p>
-                    {decidingLine?.why ?? 'You could have clipped this and given the opposite advice.'}
+                    {decidingLine?.why ??
+                      (submission.verdict === 'approve'
+                        ? 'With this on the table, something could still need mending.'
+                        : 'With this on the table, somebody could still ask for conditions.')}
                   </p>
                 </div>
               )
