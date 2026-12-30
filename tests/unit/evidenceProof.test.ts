@@ -25,6 +25,7 @@ import { SHORT_29 } from '../../case/short29';
 import { SHORT_30 } from '../../case/short30';
 import { SHORT_31 } from '../../case/short31';
 import { SHORT_32 } from '../../case/short32';
+import { SHORT_33 } from '../../case/short33';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1501,6 +1502,54 @@ describe('Quick 32', () => {
 
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_32);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 33', () => {
+  const quick33 = desk(SHORT_33);
+
+  it.each([
+    // The board and the book side by side, with nothing yet to say why they agree
+    'd02-w06-c4 d03-n09',
+    'd02-w04-c4 d03-n07 d02-w06-c4',
+    'd02-w06-c4 d03-n09 d03-n11 d03-n12',
+    // The bench by itself could still be somebody who climbed in
+    'd03-n12 d02-w06-c4 p01-q01-pin d03-n09',
+    'd03-n12 d06-s21 d06-s22 d03-n09 d03-n10',
+    // Two telephones by themselves are only two telephones
+    'd03-n11 d02-w06-c4 p01-q01-pin d03-n09',
+    // One witness speaks for one person, and the other could still have climbed in
+    'd04-m02-p01 p01-q01-pin d03-n09 d02-w06-c4',
+    'd04-m02-p01 d03-n12 p01-q01-pin d03-n09 d02-w06-c4',
+    'd04-m03-p01 d03-n11 p01-q01-pin d03-n09 d02-w06-c4',
+    // He came out twice, with nothing to say that it was for anybody
+    'd05-e04 d05-e05 d03-n07 d05-e10 d04-m02-p01 d04-m03-p01',
+    // Something tall, and nobody yet to say whose hat it is
+    'd05-e04 d05-e05 d05-e10 d04-m02-p01 d04-m03-p01',
+    // The gap, with nothing yet about how he comes out
+    'd06-s21 d03-n09 d03-n10 d04-m02-p01 d04-m03-p01',
+    // How he does it, with nothing yet about Tuesday
+    'p01-q01-pin d02-w04-c4 d03-n12 d03-n11',
+    // The other suspects
+    'd01-r05-c d03-n01 d05-e03',
+    'd04-m01-p02 d04-m01-p01 d03-n12',
+  ])('is not proved by %s', (pins) => expect(quick33.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the gate’s own record
+    'd05-e05 d03-n07 d03-n09 d05-e10 d04-m02-p01 d04-m03-p01',
+    'd05-e04 d03-n07 d03-n09 d02-w06-c4 d03-n11 d03-n12',
+    // With the agreement
+    'd06-s21 d06-s22 d03-n09 d02-w06-c4 d04-m02-p01 d04-m03-p01',
+    'd06-s21 d03-n07 d03-n09 d03-n10 d03-n11 d03-n12',
+    // With the interview
+    'p01-q01-pin d03-n09 d02-w06-c4 d03-n11 d03-n12',
+    'p01-r01-pin d02-w06-c4 d04-m02-p01 d04-m03-p01',
+  ])('is proved by %s', (pins) => expect(quick33.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_33);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });

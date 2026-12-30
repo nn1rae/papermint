@@ -1912,4 +1912,38 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'quayle-lastout-2033': {
+    name: 'The Finder’s hat',
+    sound: 'soft',
+    line: 'There is a biscuit tin under it, with two telephones inside. One of them is ringing. It says MOTHER. You put the hat back.',
+    size: [74, 88],
+    art: (
+      <>
+        <path d="M21 63h11v14H21z" fill="#22292f" transform="rotate(-9 26 70)" />
+        <path d="M22.500 65h8v9h-8z" fill="#8b98a3" transform="rotate(-9 26 70)" />
+        <path d="M40 60h12v16H40z" fill="#22292f" transform="rotate(7 46 68)" />
+        <path d="M41.500 62h9v11h-9z" fill="#7fe0c8" transform="rotate(7 46 68)" />
+        <Shown>
+          <path d="M56 55c4 1 7 4 8 8M57 49c7 1 12 6 14 13M35 57c-3 0-5 2-7 4" stroke="#19a894" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </Shown>
+        <path d="M15 71h44v14a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2z" fill="#a51d2a" />
+        <path d="M15 71h13v16H17a2 2 0 0 1-2-2z" fill="#d6404a" />
+        <path d="M14 69h46v4H14z" fill="#e7b93c" /><path d="M14 72h46v1.500H14z" fill="#a87a1c" />
+        <path d="M30 77h14v6H30z" fill="#f3d3a4" /><path d="M33 80h8" stroke="#8a5a2c" strokeWidth="1.400" strokeLinecap="round" />
+        <Part shut="none" open="translate(0px, -34px) rotate(-7deg)" at="37px 84px">
+          <path d="M37 22V2" stroke="#5f3b18" strokeWidth="2.400" strokeLinecap="round" />
+          <path d="M38 2c8-4 12 5 23 1-4 4-4 7-1 11-9 2-14-5-22-1z" fill="#ef6c1a" />
+          <path d="M38 9c8-4 13 3 21 1.500L60 14c-9 2-14-5-22-1z" fill="#b94a0b" />
+          <path d="M14 80c2-18 1-38-2-56 8-5 42-5 50 0-3 18-4 38-2 56z" fill="#1f5a44" />
+          <path d="M14 80c2-18 1-38-2-56 3-2 8-3 13-3.500-2 18-1 40 0 59.500z" fill="#3c8a6b" />
+          <path d="M51 21c5 .6 9 1.600 11 3-3 18-4 38-2 56H49c2-19 3-40 2-59z" fill="#123c2d" />
+          <path d="M12 24c8-5 42-5 50 0-8 4-42 4-50 0z" fill="#52a585" />
+          <path d="M14.500 66h45l.3 9h-45.500z" fill="#ef6c1a" /><path d="M50 66h9.500l.3 9H50z" fill="#b94a0b" /><path d="M14.500 66h10v9H14.300z" fill="#ffa15c" />
+          <path d="M0 80c0-5 9-7 14-5 8 4 38 4 46 0 5-2 14 0 14 5 0 5-16 8-37 8S0 85 0 80z" fill="#1f5a44" />
+          <path d="M2 79c2-3 8-4 12-2 8 4 38 4 46 0 4-2 10-1 12 2" stroke="#52a585" strokeWidth="1.800" fill="none" strokeLinecap="round" />
+          <path d="M20 32c-1 8 0 18 .5 27" stroke="#8fd0b5" strokeWidth="2.600" fill="none" strokeLinecap="round" opacity=".7" />
+        </Part>
+      </>
+    ),
+  },
 };
