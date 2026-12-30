@@ -203,10 +203,110 @@
   padding: 6px 18px 2px;
 }
 
+/* Each colleague's own stamp. The strike sets its angle and its wear. */
+.ink-seal--own text {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.ink-seal--own .ink-seal__left text {
+  text-anchor: start;
+}
+
+.ink-seal--own .ink-seal__serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+.ink-seal--own .ink-seal__italic {
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* A slip shows beside the lines. The frame of the drawing is not a part of the rubber. */
+.ink-seal--own.press--twice {
+  box-shadow: none;
+  filter: drop-shadow(2px 1.5px 0 rgba(44, 31, 136, 0.38));
+}
+
+.pass .ink-seal--own {
+  top: 5px;
+  right: 12px;
+  width: 76px;
+}
+
+.intake__rules .ink-seal--own {
+  top: 3px;
+  right: 8px;
+  width: 96px;
+}
+
+.intake__rules:has(.ink-seal--own) h2 {
+  margin-right: 104px;
+}
+
+.first-steps .ink-seal--own {
+  top: 16px;
+  right: 14px;
+  width: 108px;
+}
+
+.first-steps:has(.ink-seal--own) {
+  padding-right: 134px;
+}
+
+.intake__end .ink-seal--own {
+  width: 150px;
+}
+
 .colleague-quote > .ink-seal {
-  flex: 0 0 64px;
+  flex: 0 0 84px;
   align-self: flex-end;
   margin-left: auto;
+}
+
+.colleague-quote > .ink-seal--wide {
+  flex-basis: 112px;
+}
+
+@media (max-width: 620px) {
+  .first-steps:has(.ink-seal--own) {
+    padding-right: 20px;
+  }
+  .first-steps .ink-seal--own {
+    top: 12px;
+    right: 10px;
+    width: 88px;
+  }
+  .first-steps:has(.ink-seal--own) h2 {
+    padding-right: 90px;
+  }
+  .intake__end .ink-seal--own {
+    width: 112px;
+  }
+  /* It stands beside the name, so that the words keep the whole width. */
+  .colleague-quote:has(> .ink-seal--own) {
+    position: relative;
+  }
+  .colleague-quote:has(> .ink-seal--own) figcaption {
+    min-height: 74px;
+    padding-right: 92px;
+  }
+  .colleague-quote > .ink-seal--own {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 72px;
+  }
+  .colleague-quote:has(> .ink-seal--wide) figcaption {
+    padding-right: 112px;
+  }
+  .colleague-quote > .ink-seal--wide {
+    width: 98px;
+  }
 }
 
 /* ---------- A week that somebody worked through ---------- */

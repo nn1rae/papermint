@@ -22,7 +22,7 @@ import {
 import { Autograph, Crest } from './Artwork';
 import { Hologram } from './Hologram';
 import { MintLogo } from './MintIcons';
-import { InkSeal } from './InkSeal';
+import { ColleagueStamp } from './ColleagueStamp';
 import { RubberStamp } from './RubberStamp';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { HiddenButton } from './Secrets';
@@ -179,7 +179,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
 
       {over ? (
         <section className="intake__end paper-surface" role="status">
-          <InkSeal by={WILBUR.name} />
+          <ColleagueStamp by={WILBUR} on={`shift ${score} ${file.supplier}`} />
           <h2>Shift over</h2>
           <p className="display-hero">{score}</p>
           <p>
@@ -200,7 +200,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
         <>
           <div className="intake__desk">
             <section className="intake__rules paper-surface" aria-labelledby="intake-rules-title">
-              <InkSeal by={NOOR.name} />
+              <ColleagueStamp by={NOOR} on="house rules" />
               <h2 id="intake-rules-title">House rules</h2>
               <ol>
                 {rules.map((rule) => (

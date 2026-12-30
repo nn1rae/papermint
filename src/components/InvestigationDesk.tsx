@@ -20,7 +20,7 @@ import { kindLabel, Sketch, Sticker } from './Artwork';
 import { ObjectSpot } from './DeskObject';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
-import { InkSeal } from './InkSeal';
+import { ColleagueStamp } from './ColleagueStamp';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
@@ -224,7 +224,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
       {isFirstCase && state.findings.length === 0 && (
         <section className="first-steps paper-surface" aria-labelledby="first-steps-heading">
-          <InkSeal by={NOOR.name} />
+          <ColleagueStamp by={NOOR} on="first steps" />
           <h2 id="first-steps-heading">Your first case, in three steps</h2>
           <ol>
             <li>

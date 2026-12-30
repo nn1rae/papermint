@@ -34,7 +34,7 @@ import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
 import { Pencil, STUB } from './Pencil';
-import { InkSeal } from './InkSeal';
+import { ColleagueStamp } from './ColleagueStamp';
 import { OfficeWeek } from './OfficeWeek';
 import { NoorLeft, StampButton } from './OwnStamp';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
@@ -266,7 +266,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       {record && (
         <section aria-labelledby="track-record-heading" className="career">
           <div className="pass paper-surface">
-            <InkSeal by={SELWYN.name} />
+            <ColleagueStamp by={SELWYN} on={`pass ${completedIds.length}`} />
             <h2 id="track-record-heading" className="pass__title">
               Your track record
             </h2>

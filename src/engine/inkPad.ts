@@ -27,6 +27,23 @@ const pick = <T,>(from: readonly T[], name: string) => from[(stableHash(name) >>
 /** The class of a stamp that stays on the paper. It goes by the name of the mark, so it never changes shape. */
 export const pressFor = (name: string) => `press--${pick(UNEVEN, name)}`;
 
+/** How each of them stamps: how far the stamp may turn, and what the ink may do. Nobody ever does it the same way twice. */
+const HANDS: Record<string, { turn: readonly [from: number, to: number]; presses: readonly Press[] }> = {
+  // Straight, and nearly always complete
+  [NOOR.name]: { turn: [-1, 1], presses: ['middle', 'top', 'left', 'corner'] },
+  // Too much ink, and in a hurry
+  [WILBUR.name]: { turn: [7, 21], presses: ['wet', 'twice', 'wet', 'corner'] },
+  // Upside down
+  [SELWYN.name]: { turn: [164, 187], presses: ['left', 'dry', 'corner', 'top', 'middle'] },
+};
+
+/** One strike of a colleague's own stamp. It goes by what they stamped, so the mark never changes on its paper. */
+export function strike(by: string, on: string) {
+  const { turn: [from, to], presses } = HANDS[by];
+  const seed = (part: string) => stableHash(`${on} ${part}`) >>> 8;
+  return { press: pick(presses, `${on} ink`), turn: from + (seed('turn') % (to - from + 1)), cross: seed('pen') };
+}
+
 /** The player presses as hard as they are sure. It repeats their own answer, and nothing else. */
 export const SURE_PRESS = { hunch: 'dryer', likely: 'left', certain: 'twice' } as const;
 
