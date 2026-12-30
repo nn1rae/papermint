@@ -5,7 +5,7 @@ import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
 
 export type StickerShape = 'seal' | 'round' | 'label' | 'hexagon';
 
-const point = (radius: number, degrees: number) => {
+export const point = (radius: number, degrees: number) => {
   const angle = (degrees * Math.PI) / 180;
   return `${(50 + radius * Math.cos(angle)).toFixed(2)} ${(50 + radius * Math.sin(angle)).toFixed(2)}`;
 };
@@ -40,10 +40,10 @@ const VOIDS = `<clipPath id="c"><circle cx="50" cy="50" r="28.5"/></clipPath><g 
 ).join('')}</g></g>`;
 
 /** An etched line catches the light on one side, and its other side is in shadow. */
-const etched = (art: string) =>
-  `<g fill="none" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"><g stroke="#12173a" stroke-opacity=".42" transform="translate(.25 .32)">${art}</g><g stroke="#f6f8fc" stroke-opacity=".86" transform="translate(-.15 -.2)">${art}</g></g>`;
+export const etched = (art: string, dark = '#12173a', light = '#f6f8fc') =>
+  `<g fill="none" stroke-width=".5" stroke-linejoin="round" stroke-linecap="round"><g stroke="${dark}" stroke-opacity=".42" transform="translate(.25 .32)">${art}</g><g stroke="${light}" stroke-opacity=".86" transform="translate(-.15 -.2)">${art}</g></g>`;
 
-const picture = (inner: string) =>
+export const picture = (inner: string) =>
   svgCssUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${inner}</svg>`);
 
 // Every sticker uses the same few pictures, so they are made once as static stylesheet rules (not :root custom properties).

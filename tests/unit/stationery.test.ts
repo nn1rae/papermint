@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
-import { LOOKS, stationery, stickerPlace } from '../../src/engine/stationery';
+import { FOILS, LOOKS, stationery, stickerPlace } from '../../src/engine/stationery';
 
 describe('The paper of a file', () => {
   it('stays the same, and differs from the file of that kind before it', () => {
@@ -9,15 +9,20 @@ describe('The paper of a file', () => {
       for (const doc of c.documents) {
         const paper = stationery(c, doc.id);
         expect(stationery(structuredClone(c), doc.id)).toBe(paper);
-        expect(paper).not.toBe(last.get(doc.kind));
-        last.set(doc.kind, paper);
+        for (const part of paper.split(' ').slice(1)) {
+          const key = `${doc.kind} ${part.split('--')[0]}`;
+          expect(part).not.toBe(last.get(key));
+          last.set(key, part);
+        }
       }
     }
   });
 
-  it('uses every look of every kind across the cases, and moves the stickers', () => {
-    const papers = new Set(CASE_POOL.flatMap((c) => c.documents.map((doc) => stationery(c, doc.id))));
-    expect(papers.size).toBe(new Set(CASE_POOL.flatMap((c) => c.documents.map((doc) => doc.kind))).size * LOOKS);
+  it('uses every look and every foil of every kind across the cases, and moves the stickers', () => {
+    const papers = CASE_POOL.flatMap((c) => c.documents.map((doc) => stationery(c, doc.id).split(' ')));
+    const kinds = new Set(papers.map(([kind]) => kind)).size;
+    expect(new Set(papers.map(([kind, look]) => kind + look)).size).toBe(kinds * LOOKS);
+    expect(new Set(papers.map(([kind, , foil]) => kind + foil)).size).toBe(kinds * FOILS);
     const places = new Set(CASE_POOL.map((c) => JSON.stringify(stickerPlace(c.id, 'doc-01'))));
     expect(places.size).toBeGreaterThan(CASE_POOL.length * 0.9);
   });

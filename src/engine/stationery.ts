@@ -4,19 +4,23 @@ import type { CaseDefinition } from './types';
 
 /** How many looks `papers.css` has for each kind of file. Look 0 is the plain one in `theme.css`. */
 export const LOOKS = 4;
+/** How many foils `foils.css` has for the stickers and the ribbons. Foil 0 is the silver hologram in `theme.css`. */
+export const FOILS = 6;
 
 type Papers = Pick<CaseDefinition, 'id' | 'documents'>;
 
 /**
- * The classes for the paper of a file. The case and the kind pick the first look, and each further file of
- * that kind takes the next one. So a file always looks the same, files that follow each other never do,
- * and the paper says nothing about what is written there. An interview has the plain paper of our own record.
+ * The classes for the paper of a file and for the foil on it. The case and the kind pick the first look, and
+ * each further file of that kind takes the next one. The foil goes by the same rule, on its own. So a file always
+ * looks the same, files that follow each other never do, and neither says anything about what is written there.
+ * An interview has the plain paper of our own record.
  */
 export function stationery({ id, documents }: Papers, docId?: string): string {
   const doc = documents.find((d) => d.id === docId);
   if (!doc) return 'kind--interview';
   const place = documents.filter((d) => d.kind === doc.kind).indexOf(doc);
-  return `kind--${doc.kind} look--${((stableHash(`${id} ${doc.kind}`) >>> 8) + place) % LOOKS}`;
+  const next = (salt: string, looks: number) => ((stableHash(`${id} ${salt}${doc.kind}`) >>> 8) + place) % looks;
+  return `kind--${doc.kind} look--${next('', LOOKS)} foil--${next('foil ', FOILS)}`;
 }
 
 /**

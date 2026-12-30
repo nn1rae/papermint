@@ -1,0 +1,151 @@
+/* More foils for the stickers and the ribbons. `stationery` picks one from the case and the kind, apart from the
+   paper. Gold is not better than silver: the foil says nothing about what is written there. */
+.foil--1 .holo__foil {
+  background:
+    radial-gradient(closest-side, transparent 57%, rgba(70, 40, 0, 0.5) 60%, rgba(255, 248, 214, 0.75) 63.5%, transparent 67% 80%, rgba(255, 248, 214, 0.7) 83%, rgba(70, 40, 0, 0.45) 87%, transparent 91%),
+    repeating-conic-gradient(rgba(255, 250, 220, 0.2) 0 2.045deg, rgba(80, 46, 4, 0.2) 2.045deg 4.09deg),
+    conic-gradient(from calc(var(--shine) * 1.3deg), #9a7026, #f3dd98 11%, #c39a45 24%, #86601c 41%, #ecd189 57%, #ae8436 77%, #9a7026);
+}
+
+.foil--1 .holo__ring {
+  opacity: 0.1;
+}
+
+.foil--1 .holo__net {
+  opacity: 0.25;
+}
+
+.foil--1 .holo__words text {
+  fill: #3a2204;
+}
+
+.foil--2 .holo__foil {
+  background: var(--foil-grid), conic-gradient(from calc(var(--shine) * -1.1deg), #59627c, #b4bccd 14%, #656e88 30%, #4b546e 50%, #a5aec2 66%, #59627c 84%);
+}
+
+.foil--2 .holo__ring {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  background: repeating-conic-gradient(from calc(var(--shine) * var(--speed)), #dfe7f5 0 3%, #3fb4e0 9%, #5a78ee 15%, #9a66ea 21%, transparent 27% 33.333%);
+  opacity: 0.85;
+}
+
+.foil--2 .holo__ring + .holo__ring {
+  opacity: 0.2;
+}
+
+.foil--2 .holo__ring + .holo__ring + .holo__ring {
+  opacity: 0.8;
+}
+
+.foil--2 .holo__net {
+  display: none;
+}
+
+/* Ink that changes its colour with the angle, as on the number of a banknote */
+.foil--3 .holo__foil {
+  --at: calc(var(--shine) * 0.8%);
+  background:
+    var(--foil-grid),
+    repeating-linear-gradient(125deg, #14614c var(--at), #3f9f78 calc(var(--at) + 26%), #a9a552 calc(var(--at) + 48%), #2c8a86 calc(var(--at) + 72%), #234f8c calc(var(--at) + 100%), #14614c calc(var(--at) + 130%));
+}
+
+.foil--3 .holo__ring {
+  opacity: 0.12;
+}
+
+.foil--3 .holo__words text {
+  fill: #03181a;
+}
+
+.foil--4 .holo__foil {
+  background:
+    radial-gradient(closest-side, transparent 57%, rgba(30, 0, 8, 0.6) 60%, rgba(255, 190, 180, 0.4) 63.5%, transparent 67% 80%, rgba(255, 190, 180, 0.4) 83%, rgba(30, 0, 8, 0.5) 87%, transparent 91%),
+    conic-gradient(from calc(var(--shine) * 1.3deg), #5a1022, #a83a4c 12%, #771c30 26%, #480a1a 44%, #9c3245 60%, #6a1629 80%, #5a1022);
+}
+
+.foil--4 .holo__ring {
+  opacity: 0.08;
+}
+
+.foil--4 .holo__net {
+  opacity: 0.3;
+}
+
+.foil--4 .holo__words text {
+  fill: #f3d798;
+}
+
+.foil--4 .certificate__seal > i {
+  background: linear-gradient(90deg, #6a1629, #a83a4c 38%, #7c2036 62%, #4e0c1c);
+}
+
+.foil--5 .holo__ring {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  opacity: 0.62;
+}
+
+.foil--5 .holo__ring + .holo__ring {
+  opacity: 0.5;
+}
+
+.foil--5 .holo__ring + .holo__ring + .holo__ring {
+  opacity: 0.62;
+}
+
+.foil--5 .holo__net {
+  display: none;
+}
+
+/* ---------- The ribbon of a policy ---------- */
+.foil--1 .foil-strip__foil,
+.foil--3 .foil-strip__foil,
+.foil--4 .foil-strip__foil {
+  background:
+    linear-gradient(90deg, rgba(20, 24, 60, 0.26), transparent 18% 82%, rgba(20, 24, 60, 0.26)),
+    var(--foil-grid),
+    repeating-linear-gradient(155deg, var(--a) var(--at), var(--b) calc(var(--at) + 30px), var(--c) calc(var(--at) + 58px), var(--d) calc(var(--at) + 92px), var(--a) calc(var(--at) + 130px));
+}
+
+.foil--1 .foil-strip {
+  --a: #9a7026;
+  --b: #f0d892;
+  --c: #c39a45;
+  --d: #86601c;
+}
+
+.foil--3 .foil-strip {
+  --a: #14614c;
+  --b: #4aa57f;
+  --c: #a9a552;
+  --d: #2a5f94;
+}
+
+.foil--4 .foil-strip {
+  --a: #6a1629;
+  --b: #bd5a63;
+  --c: #8a2a3d;
+  --d: #4e0c1c;
+}
+
+:is(.foil--1, .foil--3, .foil--4) .foil-strip__colour {
+  opacity: 0.16;
+}
+
+/* A thread that the paper mill wove in: it goes under the paper and comes up again. */
+.foil--2 .foil-strip {
+  box-shadow: none;
+  -webkit-mask: linear-gradient(#000 0 72%, rgba(0, 0, 0, 0.13) 72% 100%) 0 0 / 100% 46px;
+  mask: linear-gradient(#000 0 72%, rgba(0, 0, 0, 0.13) 72% 100%) 0 0 / 100% 46px;
+}
+
+.foil--5 .foil-strip__colour:not(.foil-strip__colour--spots) {
+  -webkit-mask: conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0) 0 0 / 5.5px 5.5px;
+  mask: conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0) 0 0 / 5.5px 5.5px;
+  opacity: 0.8;
+}

@@ -4,6 +4,7 @@ import { seededRandom } from '../engine/audio/variation';
 import { GLOSSARY } from '../glossary';
 import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
 import { FoilStrip, Hologram, PressableSeal, type StickerShape } from './Hologram';
+import './foils';
 import { InkSeal } from './InkSeal';
 
 type Kind = EvidenceDocument['kind'];
