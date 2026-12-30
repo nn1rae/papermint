@@ -51,8 +51,13 @@ for (const width of [320, 1280]) {
     await endDay(page);
     await expect(card(page)).toContainText('Thursday');
     await expect(bar(page)).toHaveCount(0);
+    // Whoever knocks does not move the page that the player reads.
+    const slip = page.locator('.slip').last();
+    await slip.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const before = (await slip.boundingBox())!.y;
     await page.keyboard.press('Enter');
     await expect(bar(page)).toBeVisible();
+    expect(Math.abs((await slip.boundingBox())!.y - before)).toBeLessThan(2);
 
     // Closing the book leaves the caller waiting.
     await bar(page).getByRole('button', { name: 'Open the book' }).click();

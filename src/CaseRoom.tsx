@@ -376,6 +376,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       setHighlightPinId(null);
       goToTab(tab);
       if (tab !== 'board') window.scrollTo({ top: 0 });
+    } else if (tab === 'desk' && notice) {
+      // What waits lies at the top of the desk.
+      window.scrollTo({ top: 0 });
     }
   };
 
@@ -980,7 +983,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                   onClick={() => switchTab(tab)}
                 >
                   {name}
-                  {tab === 'desk' && notice && !atDesk && <DeskPost />}
+                  {tab === 'desk' && notice && <DeskPost />}
                   <span key={count} className="nav-count counter-balloon-pop">
                     {count}
                   </span>
@@ -1063,6 +1066,54 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       </header>
 
       <DeskLines pattern={activeTab} paused={covered} />
+      {/* One notice at a time: news about this case goes first. */}
+      {notice === 'midweek' && midweekEvent ? (
+        <EmailBar
+          inert={covered}
+          away={!atDesk}
+          kicker="Email about this case"
+          subject={midweekEvent.email.subject}
+          onRead={() => setReadingEmail('midweek')}
+          // The investigation log can open it again.
+          onDismiss={() => {
+            setState((prev) => ({ ...prev, midweek: 'read' }));
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
+        />
+      ) : notice === 'door' && caller ? (
+        <EmailBar
+          key="door"
+          inert={covered}
+          away={!atDesk}
+          kicker="Not about this case"
+          subject={caller.note}
+          readLabel="Open the book"
+          dismissLabel="Leave it to Noor"
+          onArrive={knock}
+          onRead={() => setShowVisitors(true)}
+          onDismiss={() => {
+            setState((prev) => ({ ...prev, caller: 'noor' }));
+            requestAnimationFrame(() => focusVisibleInMain());
+          }}
+        />
+      ) : (
+        notice === 'aftermath' &&
+        aftermathNews && (
+          <EmailBar
+            inert={covered}
+            away={!atDesk}
+            kicker={state.aftermathLater ? 'Follow-up on an earlier case' : 'Email about an earlier case'}
+            subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
+            onRead={() => setReadingEmail('aftermath')}
+            // It stays unread in the inbox on the case list.
+            onDismiss={() => {
+              setState((prev) => ({ ...prev, aftermathRead: true }));
+              requestAnimationFrame(() => focusVisibleInMain());
+            }}
+          />
+        )
+      )}
+
       <main className="workspace-container" inert={covered}>
         {caseDef.replayVersion && (
           <p className="replay-banner">
@@ -1287,54 +1338,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           />
         )}
       </main>
-
-      {/* One notice at a time: news about this case goes first. */}
-      {notice === 'midweek' && midweekEvent ? (
-        <EmailBar
-          inert={covered}
-          away={!atDesk}
-          kicker="Email about this case"
-          subject={midweekEvent.email.subject}
-          onRead={() => setReadingEmail('midweek')}
-          // The investigation log can open it again.
-          onDismiss={() => {
-            setState((prev) => ({ ...prev, midweek: 'read' }));
-            requestAnimationFrame(() => focusVisibleInMain());
-          }}
-        />
-      ) : notice === 'door' && caller ? (
-        <EmailBar
-          key="door"
-          inert={covered}
-          away={!atDesk}
-          kicker="Not about this case"
-          subject={caller.note}
-          readLabel="Open the book"
-          dismissLabel="Leave it to Noor"
-          onArrive={knock}
-          onRead={() => setShowVisitors(true)}
-          onDismiss={() => {
-            setState((prev) => ({ ...prev, caller: 'noor' }));
-            requestAnimationFrame(() => focusVisibleInMain());
-          }}
-        />
-      ) : (
-        notice === 'aftermath' &&
-        aftermathNews && (
-          <EmailBar
-            inert={covered}
-            away={!atDesk}
-            kicker={state.aftermathLater ? 'Follow-up on an earlier case' : 'Email about an earlier case'}
-            subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
-            onRead={() => setReadingEmail('aftermath')}
-            // It stays unread in the inbox on the case list.
-            onDismiss={() => {
-              setState((prev) => ({ ...prev, aftermathRead: true }));
-              requestAnimationFrame(() => focusVisibleInMain());
-            }}
-          />
-        )
-      )}
 
       {caller && showVisitors && (
         <VisitorsBook

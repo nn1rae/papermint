@@ -242,10 +242,6 @@ html.large-text:has(.app-header) {
   scroll-padding-top: 84px;
 }
 
-html:has(.aftermath-bar:not(.aftermath-bar--away)) {
-  scroll-padding-bottom: 140px;
-}
-
 html,
 body {
   margin: 0;
@@ -1310,6 +1306,22 @@ h3 {
 /* Something waits on the desk. It sits between two tabs and covers no words. */
 .nav-tab:has(.desk-post) {
   position: relative;
+}
+
+/* The paper of the tab in front is cut at an angle. Here only the paper is cut, not the envelope. */
+.nav-tab--active:has(.desk-post) {
+  isolation: isolate;
+  background: none;
+  clip-path: none;
+}
+
+.nav-tab--active:has(.desk-post)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--sheet-bg);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
 }
 
 .desk-post {
@@ -4466,17 +4478,18 @@ button.out-gap {
   }
 }
 
-/* Something came in the post while you work. */
+/* Something came in the post while you work. It has its own place above the desk and covers nothing. */
 .aftermath-bar {
   --band: 9px;
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 60;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 24px;
-  max-width: min(560px, calc(100vw - 28px));
+  width: fit-content;
+  max-width: min(560px, calc(100% - 28px));
+  margin: 28px auto 0;
   padding: 25px 18px 18px 22px;
   box-shadow: var(--paper-shadow-lifted);
   rotate: -0.6deg;
@@ -4485,12 +4498,8 @@ button.out-gap {
 
 /* On the other pages it is only an envelope on the Desk tab. */
 .aftermath-bar--away {
+  position: absolute;
   visibility: hidden;
-}
-
-/* Room to scroll the last button on a page clear of the bar. */
-body:has(.aftermath-bar:not(.aftermath-bar--away)) {
-  padding-bottom: 190px;
 }
 
 .aftermath-bar__subject {
@@ -4520,18 +4529,10 @@ body:has(.aftermath-bar:not(.aftermath-bar--away)) {
 }
 
 @media (max-height: 480px) {
-  html:has(.aftermath-bar:not(.aftermath-bar--away)) {
-    scroll-padding-bottom: 92px;
-  }
-  body:has(.aftermath-bar:not(.aftermath-bar--away)) {
-    padding-bottom: 96px;
-  }
   .aftermath-bar {
     --band: 6px;
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    max-width: none;
+    max-width: calc(100% - 16px);
+    margin-top: 20px;
     gap: 10px;
     padding: 12px 12px 10px 14px;
     rotate: 0deg;
@@ -4847,10 +4848,6 @@ body:has(.aftermath-bar:not(.aftermath-bar--away)) {
     font-size: 1.12rem;
   }
   .aftermath-bar {
-    right: 14px;
-    bottom: 14px;
-    left: 14px;
-    justify-content: space-between;
     gap: 14px;
   }
   .settings-row {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadCase } from '../activeCase';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { readAftermath, type AftermathNews } from '../engine/aftermath';
@@ -451,8 +451,20 @@ export const EmailBar: React.FC<EmailBarProps> = ({
     };
   }, [onArrive]);
 
+  // It takes room above the desk. If that is off the screen, the page holds still.
+  const barRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = barRef.current!;
+    if (away) return;
+    const room = bar.offsetHeight + parseFloat(getComputedStyle(bar).marginTop);
+    if (window.scrollY > room) window.scrollBy({ top: room, behavior: 'instant' });
+    // Only when it arrives. A change of page scrolls by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div
+      ref={barRef}
       // Hidden and not removed, so that it does not drop in again on every visit to the desk.
       className={`aftermath-bar paper-surface kind--email${away ? ' aftermath-bar--away' : ''}`}
       role="status"
