@@ -1,14 +1,17 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
+import { NOOR, SELWYN, WILBUR } from '../engine/career';
 import { stableHash } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { pressFor } from '../engine/inkPad';
 import { prefersReducedMotion } from '../engine/motion';
 import {
-  filedReports, hasGap, LENT_AFTER, loadOwnStamp, readLetters, saveOwnStamp, stampedReports, swapsReports, TWICE, withDots,
+  filedReports, hasGap, LENT_AFTER, loadOwnStamp, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
+  whatNoorLeft, withDots,
   type OwnStamp,
 } from '../engine/ownStamp';
+import { ColleagueStamp } from './ColleagueStamp';
 import { LEAF } from './InkSeal';
 import { useCardDialog } from './useCardDialog';
 
@@ -86,6 +89,7 @@ const BookPage: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[] }> =
             </tr>
             {i + 1 === LENT_AFTER && note('Lent to W.R., for the radiator. It did not help the radiator. N.H.')}
             {i + 1 === TWICE && stamp.answered && note('Came back as two. Ours has the gap. N.H.')}
+            {i + 1 === SLIP_AFTER && stamp.counted && note('S.M. asked to borrow this one as well, to save time. He may not. N.H.')}
           </React.Fragment>
         ))}
       </tbody>
@@ -99,6 +103,10 @@ const UNWRAP_SOUND = {
 };
 const ENVELOPE_SOUND = {
   open: () => soundEngine.playThickEnvelopeOpen(prefersReducedMotion()),
+  close: () => soundEngine.playSheetClose(),
+};
+const SLIP_SOUND = {
+  open: () => soundEngine.playSheetOpen('sheet'),
   close: () => soundEngine.playSheetClose(),
 };
 const BOOK_SOUND = {
@@ -295,18 +303,97 @@ const TwoReports: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[]; o
   );
 };
 
-/** What Noor has left for the player: first the stamp, and much later an envelope. */
+const COLLEAGUES = [NOOR, WILBUR, SELWYN];
+const COUNTS = ['One', 'Two', 'Three'] as const;
+const REPLIES: Record<(typeof COUNTS)[number], string> = {
+  One: 'One. It is the right number, and I wish that it were not.',
+  Two: 'I have asked Wilbur, and I have asked myself. Have a look at which way up they are.',
+  Three: 'It does say three. Have a look at which way up they are.',
+};
+
+/** Three stamps, and one hand. The player has seen all of them before, on the papers of whoever they belong to. */
+const Slip: React.FC<{ stamp: OwnStamp; onClose: () => void }> = ({ stamp, onClose }) => {
+  const [count, setCount] = useState<(typeof COUNTS)[number]>();
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The buttons have gone, and would take the focus with them.
+    if (count) answer.current?.focus();
+  }, [count]);
+  return (
+    <Card title="A slip with three stamps" onClose={onClose} sound={SLIP_SOUND} foot={count ? undefined : 'Noor will wait.'}>
+      <p className="tea-break__said">
+        “This has been round the office. It came back with every stamp on it, so I filed it. Then I took it out again.”
+      </p>
+      <section className="office-slip" aria-label="The slip">
+        <h3>If the bell rings</h3>
+        <p>We no longer meet at the front gate. We meet at the bus stop.</p>
+        <p>Stamp this when you have read it, and pass it on.</p>
+        <div className="office-slip__stamps">
+          {COLLEAGUES.map((by) => (
+            <ColleagueStamp key={by.name} by={by} hand={SELWYN} on={`slip ${by.name}`} isRead />
+          ))}
+        </div>
+      </section>
+      {count ? (
+        <div ref={answer} tabIndex={-1} className="two-reports__answer">
+          <p className="two-reports__chosen">Your answer: {count.toLowerCase()}</p>
+          <p className="tea-break__said">“{REPLIES[count]}”</p>
+          <p className="tea-break__said">
+            “Selwyn stamped it for all of us, to save time. He says that he read it three times, so that it would be fair.
+            Then the bell rang. Wilbur and I stood at the front gate. Selwyn stood at the bus stop, and a bus stopped.”
+          </p>
+          <p className="tea-break__said">“It is going round again. This time I am walking behind it.”</p>
+        </div>
+      ) : (
+        <>
+          <p id="slip-question" className="tea-break__said">“How many people have read it?”</p>
+          <div className="first-strike__row" role="group" aria-labelledby="slip-question">
+            {COUNTS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="btn-slate"
+                onClick={() => {
+                  soundEngine.playPenSignature('short');
+                  saveOwnStamp({ ...stamp, counted: true });
+                  setCount(n);
+                }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <details className="fold">
+        <summary>The same stamps on other papers</summary>
+        <div className="other-strikes">
+          {COLLEAGUES.flatMap((by) =>
+            ['the kettle', 'the post', 'the good chairs'].map((on) => <ColleagueStamp key={`${by.name} ${on}`} by={by} on={on} isRead />)
+          )}
+        </div>
+      </details>
+    </Card>
+  );
+};
+
+const LEFT = {
+  stamp: { says: 'It is small, and it is wrapped in a form.', button: 'Unwrap it' },
+  envelope: { says: 'It is one envelope, and it is rather thick.', button: 'Open the envelope' },
+  slip: { says: 'It is one sheet, and everybody has had it before you.', button: 'Read the slip' },
+};
+
+/** What Noor has left for the player: first the stamp, much later an envelope, and then a slip. */
 export const NoorLeft: React.FC<{ cases: readonly CaseSummary[]; stamp?: OwnStamp; onChange: () => void }> = ({
   cases, stamp, onChange,
 }) => {
-  const [isOpen, setOpen] = useState(false);
-  const reports = stamp ? stampedReports(cases, stamp) : [];
+  const waiting = whatNoorLeft(cases, stamp);
   // While a card is open, it stays what it was when it was opened.
-  const [held, setHeld] = useState(stamp);
-  const waits = stamp ? !stamp.answered && reports.length >= TWICE : filedReports(cases).length > 0;
-  if (!waits && !isOpen) return null;
+  const [open, setOpen] = useState<typeof waiting>();
+  const left = open ?? waiting;
+  if (!left) return null;
   const close = () => {
-    setOpen(false);
+    setOpen(undefined);
     onChange();
     // Whatever was opened is no longer there to take the focus back.
     requestAnimationFrame(() => {
@@ -317,24 +404,18 @@ export const NoorLeft: React.FC<{ cases: readonly CaseSummary[]; stamp?: OwnStam
     <section className="intake-door paper-surface" aria-labelledby="noor-left-title">
       <div>
         <h2 id="noor-left-title" className="section-title">Noor has left you something</h2>
-        <p>{stamp ? 'It is one envelope, and it is rather thick.' : 'It is small, and it is wrapped in a form.'}</p>
+        <p>{LEFT[left].says}</p>
       </div>
       <button
         type="button"
         className="btn-slate"
-        onClick={() => {
-          setHeld(stamp);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(left)}
       >
-        {stamp ? 'Open the envelope' : 'Unwrap it'}
+        {LEFT[left].button}
       </button>
-      {isOpen &&
-        (held ? (
-          <TwoReports stamp={held} reports={reports} onClose={close} />
-        ) : (
-          <FirstStrike after={filedReports(cases).length} onClose={close} />
-        ))}
+      {open === 'stamp' && <FirstStrike after={filedReports(cases).length} onClose={close} />}
+      {open === 'envelope' && stamp && <TwoReports stamp={stamp} reports={stampedReports(cases, stamp)} onClose={close} />}
+      {open === 'slip' && stamp && <Slip stamp={stamp} onClose={close} />}
     </section>
   );
 };

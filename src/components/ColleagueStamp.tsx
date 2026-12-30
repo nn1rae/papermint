@@ -39,7 +39,7 @@ const PEN = [
 ];
 
 /** The printer thought that we sell sweets. */
-const WilburStamp: React.FC<{ cross: number }> = ({ cross }) => (
+const WilburStamp: React.FC<{ cross?: number }> = ({ cross }) => (
   <>
     <rect x="2" y="10" width="146" height="80" rx="7" strokeWidth="3" />
     <rect x="7" y="15" width="136" height="70" rx="3.5" />
@@ -54,7 +54,7 @@ const WilburStamp: React.FC<{ cross: number }> = ({ cross }) => (
       <path d={WRAPPER} strokeWidth="1.3" />
       <path transform="scale(-1 1)" d={WRAPPER} strokeWidth="1.3" />
     </g>
-    <path d={PEN[cross % PEN.length]} fill="var(--sheet-ink)" stroke="none" />
+    {cross !== undefined && <path d={PEN[cross % PEN.length]} fill="var(--sheet-ink)" stroke="none" />}
   </>
 );
 
@@ -87,21 +87,28 @@ const SelwynStamp: React.FC<{ clip: string }> = ({ clip }) => (
 /**
  * Each colleague's own stamp, for what one of them says alone. The brief and the report get the seal of the house,
  * `InkSeal`. `on` is what they stamped: it decides how this strike came out, so the mark stays the same on its paper.
+ * `hand` is who held it, if that was somebody else. `isRead` is for a place where the look of the mark matters.
  */
-export const ColleagueStamp: React.FC<{ by: Colleague; on: string }> = ({ by, on }) => {
+export const ColleagueStamp: React.FC<{ by: Colleague; on: string; hand?: Colleague; isRead?: boolean }> = ({
+  by, on, hand = by, isRead = false,
+}) => {
   const clip = `bow${useId().replace(/\W/g, '')}`;
-  const { press, turn, cross } = strike(by.name, on);
+  const { press, turn, cross } = strike(hand.name, on);
+  // Only Wilbur minds the S.
+  const pen = by.name === WILBUR.name && hand.name === WILBUR.name ? cross : undefined;
+  const angle = Math.abs(turn) < 2 ? 'straight' : turn < 90 ? 'crooked' : 'upside down';
+  const says = `${by.name}: ${angle}${by.name === WILBUR.name ? `, the S ${pen === undefined ? 'not ' : ''}crossed out` : ''}`;
   const isWide = by.name !== SELWYN.name;
   return (
     <svg
       className={`ink-seal ink-seal--own${isWide ? ' ink-seal--wide' : ''} press--${press}`}
       viewBox={isWide ? '0 0 150 100' : '0 0 100 100'}
       style={{ rotate: `${turn}deg` }}
-      aria-hidden="true"
+      {...(isRead ? { role: 'img', 'aria-label': says } : { 'aria-hidden': true })}
     >
       <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         {by.name === NOOR.name && <NoorStamp />}
-        {by.name === WILBUR.name && <WilburStamp cross={cross} />}
+        {by.name === WILBUR.name && <WilburStamp cross={pen} />}
         {by.name === SELWYN.name && <SelwynStamp clip={clip} />}
       </g>
     </svg>

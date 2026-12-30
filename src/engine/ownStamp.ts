@@ -7,6 +7,8 @@ export const OWN_STAMP_KEY = 'papermint:stamp:v1';
 export const LENT_AFTER = 3;
 /** The report that comes back twice, by its number in the book. */
 export const TWICE = 5;
+/** Reports in the book when the slip has been round the office. By then, everybody's stamp has been seen many times. */
+export const SLIP_AFTER = 8;
 
 export interface OwnStamp {
   /** Two capitals, without the dots. */
@@ -15,6 +17,8 @@ export interface OwnStamp {
   after: number;
   /** The player has said which of the two reports is ours. */
   answered?: true;
+  /** The player has said how many people read the slip. */
+  counted?: true;
 }
 
 /** The people whose initials are in the house already. Nobody says who the last one is. */
@@ -30,13 +34,14 @@ export function readLetters(typed: string): { letters: string } | { refusal: str
 export const withDots = (letters: string) => [...letters].map((letter) => `${letter}.`).join('');
 
 export const isOwnStamp = (value: unknown): value is OwnStamp => {
-  const { letters, after, answered } = (value ?? {}) as Partial<OwnStamp>;
+  const { letters, after, answered, counted } = (value ?? {}) as Partial<OwnStamp>;
   return (
     typeof letters === 'string' &&
     /^\p{L}{2}$/u.test(letters) &&
     Number.isInteger(after) &&
     after! >= 0 &&
-    (answered === undefined || answered === true)
+    (answered === undefined || answered === true) &&
+    (counted === undefined || counted === true)
   );
 };
 
@@ -69,6 +74,14 @@ export const stampedReports = (cases: readonly CaseSummary[], stamp: OwnStamp) =
 
 /** Whether the ring has its gap by the time of this number in the book. */
 export const hasGap = (n: number) => n > LENT_AFTER;
+
+/** What Noor has for the player now. One thing at a time, and the envelope comes before the slip. */
+export function whatNoorLeft(cases: readonly CaseSummary[], stamp?: OwnStamp): 'stamp' | 'envelope' | 'slip' | undefined {
+  if (!stamp) return filedReports(cases).length > 0 ? 'stamp' : undefined;
+  const count = stampedReports(cases, stamp).length;
+  if (!stamp.answered) return count >= TWICE ? 'envelope' : undefined;
+  return !stamp.counted && count >= SLIP_AFTER ? 'slip' : undefined;
+}
 
 /** Which of the two reports lies on the left. It goes by the letters, so it stays the same after a reload. */
 export const swapsReports = (stamp: OwnStamp) => (stableHash(`twice ${stamp.letters}`) >>> 8) % 2 === 1;

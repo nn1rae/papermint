@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import {
-  filedReports, hasGap, LENT_AFTER, loadOwnStamp, OWN_STAMP_KEY, readLetters, saveOwnStamp, stampedReports, swapsReports, TWICE, withDots,
+  filedReports, hasGap, LENT_AFTER, loadOwnStamp, OWN_STAMP_KEY, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
+  whatNoorLeft, withDots,
 } from '../../src/engine/ownStamp';
 
 const ids = PLAYABLE_CASES.map((c) => c.id);
@@ -30,7 +31,7 @@ describe('The player’s own stamp', () => {
   it('is kept, and survives a damaged save', () => {
     saveOwnStamp({ letters: 'JT', after: 1 });
     expect(loadOwnStamp()).toEqual({ letters: 'JT', after: 1 });
-    for (const damaged of ['{broken', 'null', '3', '{"letters":"JTT","after":1}', '{"letters":"JT","after":-1}', '{"letters":"JT"}']) {
+    for (const damaged of ['{broken', 'null', '3', '{"letters":"JTT","after":1}', '{"letters":"JT","after":-1}', '{"letters":"JT"}', '{"letters":"JT","after":1,"counted":3}']) {
       localStorage.setItem(OWN_STAMP_KEY, damaged);
       expect(loadOwnStamp()).toBeUndefined();
     }
@@ -46,6 +47,21 @@ describe('The player’s own stamp', () => {
     expect(hasGap(LENT_AFTER)).toBe(false);
     expect(hasGap(LENT_AFTER + 1)).toBe(true);
     expect(TWICE).toBeGreaterThan(LENT_AFTER);
+  });
+
+  it('leaves one thing at a time, in order, and each of them once', () => {
+    const left = (done: number, stamp?: Parameters<typeof whatNoorLeft>[1]) => {
+      finish(...ids.slice(0, done));
+      return whatNoorLeft(PLAYABLE_CASES, stamp);
+    };
+    const stamp = { letters: 'JT', after: 1 };
+    expect([left(0), left(1)]).toEqual([undefined, 'stamp']);
+    expect([left(TWICE, stamp), left(TWICE + 1, stamp)]).toEqual([undefined, 'envelope']);
+    // A player who never opened the envelope still gets it first.
+    expect(left(SLIP_AFTER + 1, stamp)).toBe('envelope');
+    const answered = { ...stamp, answered: true as const };
+    expect([left(SLIP_AFTER, answered), left(SLIP_AFTER + 1, answered)]).toEqual([undefined, 'slip']);
+    expect(left(SLIP_AFTER + 1, { ...answered, counted: true })).toBeUndefined();
   });
 
   it('puts our report on either side, by the letters', () => {

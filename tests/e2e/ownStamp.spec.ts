@@ -89,6 +89,44 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 
+  test(`three stamps on a slip come from one hand, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    // A save from before there was a slip
+    await page.evaluate((key) => localStorage.setItem(key, '{"letters":"JT","after":1,"answered":true}'), OWN_STAMP_KEY);
+    await finish(page, 8);
+    await expect(page.getByText('Noor has left you something')).toBeHidden();
+    await finish(page, 9);
+    const before = await page.evaluate(() => localStorage.getItem('papermint:case-results:v1'));
+    const card = page.locator('dialog[open]');
+    await page.getByRole('button', { name: 'Read the slip' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Read the slip' }).click();
+    const slip = card.getByRole('region', { name: 'The slip' });
+    await expect(slip.getByRole('img', { name: 'upside down' })).toHaveCount(3);
+    await expect(slip.getByRole('img', { name: 'the S not crossed out' })).toHaveCount(1);
+    await shoot(page, `slip-${width}`);
+    await card.getByText('The same stamps on other papers').click();
+    await expect(card.locator('.other-strikes').getByRole('img', { name: 'upside down' })).toHaveCount(3);
+    await expect(card.locator('.other-strikes').getByRole('img', { name: 'the S crossed out' })).toHaveCount(3);
+    await card.locator('.other-strikes').scrollIntoViewIfNeeded();
+    await shoot(page, `slip-others-${width}`);
+    expect(await fits(page)).toBe(true);
+    await card.getByRole('button', { name: 'Three', exact: true }).click();
+    await expect(card.locator('.two-reports__answer')).toBeFocused();
+    await expect(card.getByText('a bus stopped')).toBeVisible();
+    await shoot(page, `slip-answer-${width}`);
+    await page.getByRole('button', { name: 'Back to work' }).click();
+    await expect(page.getByText('Noor has left you something')).toBeHidden();
+    await page.getByRole('button', { name: 'Your stamp book' }).click();
+    await expect(card.getByText('S.M. asked to borrow this one as well')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Your stamp book' })).toBeVisible();
+    await expect(page.getByText('Noor has left you something')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('papermint:case-results:v1'))).toBe(before);
+  });
+
   test(`the barometer goes home at the height where it was left, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
