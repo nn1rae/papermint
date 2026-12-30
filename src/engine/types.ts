@@ -524,6 +524,11 @@ export interface SolutionFinding {
     impactPartIds?: string[];
     why: string;
   };
+  /**
+   * What the client does about it when no condition covers it, in the client's own words. Needed on each
+   * problem without an essential clause, in a case that has one. It must stay true whatever else was picked.
+   */
+  livedWith?: string;
   /** The UK GDPR rules that the problem touches, when it involves personal data. */
   ukGdpr?: string;
   evidenceGroups: SolutionEvidenceGroup[];
@@ -749,9 +754,10 @@ export interface PlayerSubmission {
    * the sentence where a case lists them, and halves the confidence cut for a discovery that falls short.
    * 8 asks some cases for the line that a verdict stands on, and lets a rating stand that the proof carries.
    * 9 charges for leaving out a condition that the advice cannot do without, where a case has one.
+   * 10 charges the same when a place was free for a proved problem that is high for both, and caps the score.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 }
 
 export interface GameState {

@@ -22,6 +22,7 @@ import {
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
+  OPEN_RISK_CAP,
   sortPins,
   STRINGS_READ,
   tallyConfidence,
@@ -302,19 +303,27 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const picked = (clauseId: string) => submission.clauseIds?.includes(clauseId);
   const clauses = submission.clauseIds ? (solution.clauses ?? []) : [];
   const strongLeftOut = clauses.filter((c) => c.findingId && !picked(c.clauseId));
-  const clauseGroups = [
+  const { essentialsLeftOut, worstLeftOpen, openRiskCappedFrom } = evaluation;
+  const worstClauses = strongLeftOut.filter((c) => worstLeftOpen.some((f) => f.id === c.findingId));
+  const livedWith = evaluation.leftOpen.filter((f) => f.livedWith);
+  const clauseGroups: { title: string; clauses: typeof clauses; folded?: boolean }[] = [
     {
       title: wrongVerdict ? 'Strong clauses, on the wrong verdict' : 'Strong picks',
       clauses: clauses.filter((c) => c.findingId && picked(c.clauseId)),
     },
     { title: 'Weak picks', clauses: clauses.filter((c) => !c.findingId && picked(c.clauseId)) },
-    // One that the advice cannot do without has its own place, above.
-    { title: 'Strong clauses you left out', clauses: strongLeftOut.filter((c) => !evaluation.essentialsLeftOut.includes(c)) },
+    // What cost points for being left out has its own place, above.
+    {
+      title: 'Strong clauses you left out',
+      clauses: strongLeftOut.filter((c) => !essentialsLeftOut.includes(c) && !worstClauses.includes(c)),
+      // The client has just answered for them.
+      folded: livedWith.length > 0,
+    },
   ].filter((group) => group.clauses.length > 0);
 
   // Says why the verdict lost points. Each reason matches one deduction in the evaluator.
   const verdictNotes: string[] = [];
-  const { decidingLine, essentialsLeftOut, verdictStands } = evaluation;
+  const { decidingLine, verdictStands } = evaluation;
   const askedForLine = version >= 8 && caseDef.asksForLine && submission.verdict !== 'approve_with_conditions';
   const clippedLine = pinRegistry.get(submission.decidingPinId ?? '');
   if (askedForLine && !decidingLine && !wrongVerdict) {
@@ -334,6 +343,10 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   }
   if (essentialsLeftOut.length > 0) {
     verdictNotes.push(`−${ESSENTIAL_STAKE}: you left out a condition that this advice cannot do without.`);
+  } else if (worstLeftOpen.length > 0) {
+    verdictNotes.push(
+      `−${ESSENTIAL_STAKE}: you had a place for one of the worst problems, high for both likelihood and impact, and you left it open.`
+    );
   }
   if (!isClean && !wrongVerdict) {
     if (submission.clauseIds && clauses.filter((c) => c.findingId && picked(c.clauseId)).length < MAX_CLAUSES) {
@@ -783,7 +796,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 </p>
               </details>
             )}
-            {essentialsLeftOut.length > 0 && (
+            {essentialsLeftOut.length + worstClauses.length > 0 && (
               <div className="line-read" data-testid="debrief-essential">
                 <h4>What your conditions let through</h4>
                 {essentialsLeftOut.map((c) => (
@@ -794,6 +807,29 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                     </p>
                   </div>
                 ))}
+                {worstClauses.map((c) => (
+                  <div key={c.clauseId}>
+                    <p>“{worstLeftOpen.find((f) => f.id === c.findingId)?.title}” was waiting for this one:</p>
+                    <p>
+                      <strong>{clauseText.get(c.clauseId)}</strong> {c.explanation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {livedWith.length > 0 && (
+              <div className="lived-with" data-testid="debrief-lived-with">
+                <h4>Not in the conditions</h4>
+                <p>You proved these as well, and no condition covers them. {caseDef.managerName} has read them, and has signed for them.</p>
+                <dl>
+                  {livedWith.map((f) => (
+                    <div key={f.id}>
+                      <dt>{f.title}</dt>
+                      <dd>{f.livedWith}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="lived-with__signed">{caseDef.managerName}</p>
               </div>
             )}
             {submission.clauseIds && (
@@ -804,9 +840,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   {wrongVerdict &&
                     ' Conditions were the wrong verdict here, so no pick could earn anything.'}
                 </p>
-                {clauseGroups.map(({ title, clauses: group }) => (
-                  <div key={title}>
-                    <h4>{title}</h4>
+                {clauseGroups.map(({ title, clauses: group, folded }) => {
+                  const list = (
                     <ul>
                       {group.map((c) => (
                         <li key={c.clauseId}>
@@ -814,8 +849,19 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                         </li>
                       ))}
                     </ul>
-                  </div>
-                ))}
+                  );
+                  return folded ? (
+                    <details key={title} className="fold">
+                      <summary>{title}</summary>
+                      {list}
+                    </details>
+                  ) : (
+                    <div key={title}>
+                      <h4>{title}</h4>
+                      {list}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Marked>
@@ -829,7 +875,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </header>
             <p>
               Shown as a score out of 100
-              {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}.
+              {evaluation.cappedFrom !== undefined && `, capped at ${MISALIGNED_CAP}`}
+              {openRiskCappedFrom !== undefined && `, held at ${OPEN_RISK_CAP} because of what your conditions left open`}.
               {evaluation.totalScore === 0 && ' A total never goes below 0.'}
             </p>
           </li>

@@ -90,7 +90,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -120,6 +120,12 @@ export interface DebriefEvaluation {
   decidingLine?: DecidingLine;
   /** The conditions that the advice cannot do without, and that the player left out. */
   essentialsLeftOut: SolutionClause[];
+  /** Problems that the player proved and that no chosen condition covers. An essential left out is not repeated here. */
+  leftOpen: SolutionFinding[];
+  /** Those of them that were high for both ratings, while a place was free or went to something smaller. */
+  worstLeftOpen: SolutionFinding[];
+  /** The score before `OPEN_RISK_CAP`, where that cap lowered it. */
+  openRiskCappedFrom?: number;
   caught: CaughtFindingResult[];
   misjudged: MisjudgedFindingResult[];
   missed: SolutionFinding[];
@@ -144,7 +150,7 @@ export const MAX_CLAUSES = 3;
 /** The verdict points lost where a case asks for a line and none carries the verdict. */
 export const LINE_STAKE = 6;
 export const CLAUSE_STAKE = 2;
-/** The verdict points lost, once, for leaving out what the advice cannot do without. */
+/** The verdict points lost, once, for leaving out what the advice cannot do without, or the worst that was proved. */
 export const ESSENTIAL_STAKE = 6;
 
 /** The least a partly right finding earns from version 5 on, however sure the player was. */
@@ -155,6 +161,9 @@ export const RATING_STEP_COST = 3;
 
 /** The best score out of 100 for a report whose verdict the committee cannot accept. */
 export const MISALIGNED_CAP = 60;
+
+/** The best score for conditions that leave the worst open, so that it is never called outstanding. */
+export const OPEN_RISK_CAP = 89;
 
 /** Keeps the original scoring for findings saved before confidence ratings existed. */
 const UNRATED_STAKES = { right: 20, wrong: 14 };
@@ -688,6 +697,8 @@ export function evaluateCaseSubmission(
   const baseVerdictPoints = verdictPoints;
   let clauseDeduction = 0;
   let essentialsLeftOut: SolutionClause[] = [];
+  let leftOpen: SolutionFinding[] = [];
+  let worstLeftOpen: SolutionFinding[] = [];
   let strongClausesPicked: number | undefined;
   let weakClausesPicked: number | undefined;
   let missingClausesCount: number | undefined;
@@ -716,8 +727,27 @@ export function evaluateCaseSubmission(
       essentialsLeftOut = (solution.clauses ?? []).filter(
         (c) => c.without && !submission.clauseIds?.includes(c.clauseId)
       );
-      if (essentialsLeftOut.length > 0) verdictPoints -= ESSENTIAL_STAKE;
     }
+    const dealtWith = [...(strong ?? []), ...essentialsLeftOut].map((c) => c.findingId);
+    leftOpen = solution.findings.filter(
+      (f) => caught.some((c) => c.solutionFinding.id === f.id) && !dealtWith.includes(f.id)
+    );
+    if (version >= 10 && solution.clauses?.some((c) => c.without)) {
+      // A rating that stood is the player's to act on. Any other is the committee's.
+      const worst = new Set(
+        caught
+          .filter(({ solutionFinding, playerFinding, deductions }) => {
+            const { likelihood, impact } = deductions.ratingPoints > 0 ? solutionFinding : playerFinding;
+            return likelihood === 'high' && impact === 'high';
+          })
+          .map((c) => c.solutionFinding.id)
+      );
+      const wellUsed = strong?.filter((c) => c.without || worst.has(c.findingId!)).length ?? 0;
+      if (wellUsed < MAX_CLAUSES) {
+        worstLeftOpen = leftOpen.filter((f) => worst.has(f.id) && solution.clauses?.some((c) => c.findingId === f.id));
+      }
+    }
+    if (essentialsLeftOut.length + worstLeftOpen.length > 0) verdictPoints -= ESSENTIAL_STAKE;
   }
 
   // Only award full verdict credit if backed by at least one caught or misjudged finding
@@ -746,11 +776,13 @@ export function evaluateCaseSubmission(
       : 0;
   const isCapped =
     version >= 4 && verdictAlignment === 'misaligned' && uncappedScore > MISALIGNED_CAP;
+  const isOpenCapped =
+    version >= 10 && essentialsLeftOut.length + worstLeftOpen.length > 0 && uncappedScore > OPEN_RISK_CAP;
 
   return {
     totalScore,
     maxPossibleScore,
-    normalizedScore: isCapped ? MISALIGNED_CAP : uncappedScore,
+    normalizedScore: isCapped ? MISALIGNED_CAP : isOpenCapped ? OPEN_RISK_CAP : uncappedScore,
     cappedFrom: isCapped ? uncappedScore : undefined,
     verdictPoints,
     maxVerdictPoints,
@@ -759,6 +791,9 @@ export function evaluateCaseSubmission(
     lineCut,
     decidingLine,
     essentialsLeftOut,
+    leftOpen,
+    worstLeftOpen,
+    openRiskCappedFrom: isOpenCapped ? uncappedScore : undefined,
     caught,
     misjudged,
     missed,

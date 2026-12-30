@@ -405,6 +405,11 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     ) {
       errors.push('ESSENTIAL_CLAUSE_INVALID');
     }
+    // An essential clause that was left out tells its own story, so its problem needs no line.
+    const needsLine = (id: string) => essential.length > 0 && !essential.some((c) => c.findingId === id);
+    if (solution.findings.some((f) => (needsLine(f.id) ? !filled(f.livedWith) : f.livedWith !== undefined))) {
+      errors.push('LIVED_WITH_INVALID');
+    }
     if (
       solution.aftermath &&
       !strong.some((c) => c.findingId === solution.aftermath?.findingId)

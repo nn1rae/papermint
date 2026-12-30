@@ -4,6 +4,7 @@ import {
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
+  OPEN_RISK_CAP,
   VERDICT_LABELS,
   type DebriefEvaluation,
 } from './evaluator';
@@ -264,13 +265,23 @@ function collectReasons({
       ],
     });
   }
-  if (evaluation.essentialsLeftOut.length > 0) {
+  const { essentialsLeftOut, worstLeftOpen, openRiskCappedFrom } = evaluation;
+  if (essentialsLeftOut.length + worstLeftOpen.length > 0) {
+    const capped = openRiskCappedFrom !== undefined;
     reasons.push({
       code: 'essential_condition',
-      weight: ESSENTIAL_STAKE,
+      // The cap is what set the score, so it comes first.
+      weight: capped ? evaluation.maxPossibleScore : ESSENTIAL_STAKE,
       shortLabel: 'a missing condition',
-      summary: 'you left out a condition that this advice cannot do without',
-      lesson: 'Before you file, ask what could still go wrong if the supplier kept only what you picked.',
+      summary:
+        (essentialsLeftOut.length > 0
+          ? 'you left out a condition that this advice cannot do without'
+          : 'you left one of the worst problems without a condition when you had a place for it') +
+        (capped ? `, and that holds a report to ${OPEN_RISK_CAP}` : ''),
+      lesson:
+        essentialsLeftOut.length > 0
+          ? 'Before you file, ask what could still go wrong if the supplier kept only what you picked.'
+          : 'Give your conditions to the worst problems first, and let the smaller ones wait.',
       targets: [
         {
           targetId: markId.verdict(),
