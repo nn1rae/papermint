@@ -33,7 +33,7 @@ export const Sticker: React.FC<{ doc: EvidenceDocument; pressable?: boolean }> =
   doc: { kind, title },
   pressable = false,
 }) => {
-  if (kind === 'brief') return <InkSeal by={bookedInBy(title)} />;
+  if (kind === 'brief') return <InkSeal by={bookedInBy(title)} half="left" />;
   if (kind === 'policy') return <FoilStrip />;
   const [shape, word, size, turn] = STICKERS[kind];
   const Seal = pressable ? PressableSeal : Hologram;

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { bookedInBy } from '../engine/inkPad';
+import { sealedBy } from '../engine/inkPad';
 import type { FolderColour } from '../engine/caseSelector';
 import type { CaseDefinition } from '../engine/types';
 import { stationery } from '../engine/stationery';
@@ -162,7 +162,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
                 {days.length === 1 ? 'One day' : `${days.length} working days`}, {totalSlots}&nbsp;slots.
                 Reading is free.
               </span>
-              <InkSeal by={bookedInBy(caseDef.documents.find((doc) => doc.kind === 'brief')?.title ?? caseDef.title)} />
+              <InkSeal by={sealedBy(caseDef)} />
             </div>
           </BriefDetails>
         </section>

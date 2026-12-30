@@ -39,7 +39,7 @@ for (const filing of [false, true]) {
       .mockReturnValue({ cancel, hasStarted: () => started });
     const play = vi.spyOn(soundEngine, filing ? 'playVerdictStamp' : 'playDayTear').mockImplementation(() => {});
     act(() => root.render(filing
-      ? <ReportFiled colour="mint" verdict="" summary="" onReveal={vi.fn()} />
+      ? <ReportFiled colour="mint" verdict="approve" supplier="" label="" sealedBy="Noor Haddad" summary="" onReveal={vi.fn()} />
       : <DayCard yesterday="Mon" today="Tue" slots={2} detail="" gossip="" onDone={() => root.render(null)} />
     ));
     if (filing) start('.filing__stamp', 'filing-stamp');
@@ -86,4 +86,14 @@ it('times speech to the first word, including the delay before the room goes qui
   expect(700 + voice[1]).toBe(parseFloat(firstWord.style.animationDelay));
   act(() => root.render(null));
   expect(cancel).toHaveBeenCalledTimes(2);
+});
+
+it.each(['approve', 'approve_with_conditions', 'reject'] as const)('closes the same seal over a report that says %s', (verdict) => {
+  act(() => root.render(
+    <ReportFiled colour="mint" verdict={verdict} supplier="A & B Ltd" label="Case 01" sealedBy="Noor Haddad" summary="" onReveal={vi.fn()} />
+  ));
+  const [brief, report] = ['brief', 'report'].map((name) => page.querySelector(`.filing__sheet--${name} .ink-seal`)!);
+  expect(brief.classList).toContain('ink-seal--noor');
+  expect(report.getAttribute('class')).toBe(brief.getAttribute('class'));
+  expect(page.querySelector('.filing__mark')!.textContent).toContain('A & B LTD');
 });

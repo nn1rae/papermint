@@ -96,6 +96,113 @@
   rotate: 171deg;
 }
 
+/* One stamp over two papers. Each paper cuts the seal at its edge, and the angle of the hand stays. */
+.half-seal {
+  position: absolute;
+  overflow: hidden;
+  width: calc(var(--seal) * 0.56);
+  height: calc(var(--seal) * 1.12);
+  pointer-events: none;
+}
+
+.half-seal .ink-seal {
+  position: absolute;
+  top: calc(var(--seal) * 0.06);
+  width: var(--seal);
+}
+
+.half-seal--left {
+  right: 0;
+}
+
+.half-seal--left .ink-seal {
+  left: calc(var(--seal) * 0.06);
+}
+
+.half-seal--right {
+  left: 0;
+}
+
+.half-seal--right .ink-seal {
+  left: calc(var(--seal) * -0.5);
+}
+
+.paper .half-seal {
+  --seal: 92px;
+  bottom: calc(20px + var(--up, 0) * 40px);
+}
+
+.sheet-head .half-seal {
+  --seal: 118px;
+  top: 26px;
+}
+
+/* It fits in the margin, and on a phone there is no margin. The halves still meet on the filed folder. */
+.verdict .half-seal {
+  --seal: 60px;
+  top: 92px;
+}
+
+@media (max-width: 680px) {
+  .verdict .half-seal {
+    display: none;
+  }
+}
+
+@container (max-width: 560px) {
+  .sheet-head:has(> .half-seal) {
+    padding-right: 26px;
+  }
+  .sheet-head .half-seal {
+    --seal: 92px;
+    top: 16px;
+  }
+}
+
+/* ---------- What we stamp in large letters ---------- */
+.verdict-ink {
+  display: block;
+  width: 100%;
+  -webkit-mask: var(--worn);
+  mask: var(--worn);
+}
+
+.verdict-ink path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+}
+
+.verdict-ink text {
+  fill: currentColor;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.verdict-ink .verdict-ink__small {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+/* The same rubber plate, for words of any length */
+:is(.debrief-score__stamp, .intake__stamp) {
+  border: 15px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' width='60' height='60' fill='none' stroke='%232c1f88'%3E%3Cpath d='M12 2H48A10 10 0 0 0 58 12V48A10 10 0 0 0 48 58H12A10 10 0 0 0 2 48V12A10 10 0 0 0 12 2Z' stroke-width='3.6'/%3E%3Cpath d='M15 7.500H45A14 14 0 0 0 52.500 15V45A14 14 0 0 0 45 52.500H15A14 14 0 0 0 7.500 45V15A14 14 0 0 0 15 7.500Z' stroke-width='1.2'/%3E%3C/svg%3E") 20 / 20px;
+  box-shadow: none;
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+.debrief-score__stamp {
+  padding: 5px 12px 3px;
+}
+
+.intake__stamp {
+  padding: 6px 18px 2px;
+}
+
 .colleague-quote > .ink-seal {
   flex: 0 0 64px;
   align-self: flex-end;
@@ -278,11 +385,11 @@
 
 .paws {
   position: absolute;
-  left: 0;
-  bottom: 4px;
+  /* Clear of the words "3 free" */
+  left: 64px;
+  bottom: 10px;
   z-index: -1;
-  width: 100%;
-  max-height: 46px;
+  width: min(104px, 100% - 64px);
   fill: #3a2aa0;
   -webkit-mask-image: var(--worn);
   mask-image: var(--worn);
@@ -300,7 +407,10 @@
   }
 
   .paws {
+    left: 0;
+    bottom: 4px;
     width: 200%;
+    max-height: 46px;
   }
 }
 

@@ -3,24 +3,31 @@ import { pressFor } from '../engine/inkPad';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import type { FolderColour } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
+import type { VerdictChoice } from '../engine/types';
+import { InkSeal } from './InkSeal';
+import { RubberStamp } from './RubberStamp';
+import { VerdictStamp } from './VerdictStamp';
 
 /** Contact offsets from each animation's own animationstart. Must match filing-* in theme.css. */
 const SHEET_SETTLE_MS = 110; // filing-drop 300ms cubic-bezier(0.16, 1, 0.3, 1) 90-95% settle
 const FOLDER_SHUT_MS = 270; // filing-shut 270ms cubic-bezier(0.7, 0, 1, 0.4)
 const STAMP_CONTACT_MS = 540; // filing-stamp 1400ms delay 1300ms, contact at 38.6% = 540.4ms (1840ms total)
 
-const INK = Array.from({ length: 16 }, (_, i) => {
-  const reach = 212 + ((i * 37) % 50);
-  return {
-    x: Math.round(Math.cos(i * 0.4) * reach),
-    y: Math.round(Math.sin(i * 0.4) * reach * 0.62),
-    size: 6 + (i % 4) * 4,
-  };
-});
+/** Ink runs to the lower edge of the rubber, so that is where it flies from: x, y, size and direction. */
+const DROPS = [
+  [152, 86, 7, 40], [166, 99, 2.6, 40], [172, 92, 1.5, 30], [139, 103, 1.8, 60],
+  [-196, 58, 4.6, 165], [-209, 63, 1.8, 165], [-204, 49, 1.2, 170],
+  [60, 101, 2.2, 80], [64, 110, 1.2, 85], [205, -38, 2.4, -15], [215, -43, 1.2, -15], [-120, 97, 1.4, 120],
+];
 
 interface ReportFiledProps {
   colour: FolderColour;
-  verdict: string;
+  verdict: VerdictChoice;
+  supplier: string;
+  /** The case and its number, for the tab */
+  label: string;
+  /** Who stamped the brief and the report */
+  sealedBy: string;
   /** Who and what was filed, in one line. */
   summary: string;
   onReveal: () => void;
@@ -30,6 +37,9 @@ interface ReportFiledProps {
 export const ReportFiled: React.FC<ReportFiledProps> = ({
   colour,
   verdict,
+  supplier,
+  label,
+  sealedBy,
   summary,
   onReveal,
 }) => {
@@ -112,23 +122,36 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           onAnimationStart={handleAnimationStart}
         >
           <div className="filing__back">
-            <span className="filing__tab" />
+            <span className="filing__tab">
+              <b>{label}</b>
+            </span>
           </div>
           <span className="filing__sheet" />
-          <span className="filing__sheet" />
-          <span className="filing__sheet" />
+          {/* The brief and the report come from under one stamp, so their halves meet whatever the verdict is. */}
+          <span className="filing__sheet filing__sheet--brief">
+            <InkSeal by={sealedBy} half="left" />
+          </span>
+          <span className="filing__sheet filing__sheet--report">
+            <InkSeal by={sealedBy} half="right" />
+          </span>
           <div className="filing__front" />
-          {INK.map(({ x, y, size }, i) => (
-            <span
-              key={i}
-              className="filing__ink"
-              style={{ '--x': x, '--y': y, '--size': size } as React.CSSProperties}
-            />
-          ))}
-          <div className={`filing__mark${verdict.length > 8 ? ' filing__mark--long' : ''}`}>
-            <span className={pressFor(summary)}>{verdict}</span>
+          <svg className="filing__ink" viewBox="-300 -200 600 400">
+            {DROPS.map(([x, y, size, turn]) => (
+              <path
+                key={x}
+                d="M-1.6 0C-.8-.6-.2-.9.3-.8C1.1-.6 1.1.6.3.8C-.3.8-.9.4-1.6 0z"
+                transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}
+              />
+            ))}
+          </svg>
+          <div className="filing__mark">
+            <span className={pressFor(summary)}>
+              <VerdictStamp verdict={verdict} supplier={supplier} />
+            </span>
           </div>
-          <div className="filing__stamp" />
+          <div className="filing__stamp">
+            <RubberStamp />
+          </div>
         </div>
         <div className="filing__words">
           <h1 id="filed-title" className="display-hero">

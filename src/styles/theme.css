@@ -5301,14 +5301,10 @@ body:has(.aftermath-bar) {
   rotate: calc(var(--turn) + var(--askew));
 }
 
-.paper > :is(.sticker, .ink-seal, .mug-mark) {
+.paper > :is(.sticker, .mug-mark) {
   position: absolute;
   right: calc(10px + var(--across, 0) * 100%);
   bottom: calc(10px + var(--up, 0) * 58px);
-}
-
-.paper > .ink-seal {
-  rotate: -8deg;
 }
 
 @media (max-width: 620px) {
@@ -6065,11 +6061,6 @@ body:has(.aftermath-bar) {
   position: static;
   width: min(300px, 100%);
   margin: 16px 0 0 auto;
-}
-
-.sheet-head > .ink-seal {
-  width: 88px;
-  rotate: -8deg;
 }
 
 .white-sheet__body h3 {
@@ -7073,9 +7064,6 @@ body:has(.aftermath-bar) {
     display: block;
     width: 240px;
     margin: 12px 0 0 -44px;
-  }
-  .sheet-head > .ink-seal {
-    width: 72px;
   }
   .sheet--email .white-sheet__body {
     padding-top: 44px;
@@ -9084,14 +9072,9 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 /* Pale, as if the pad was dry */
-.verdict__stamp .ink {
-  padding: 10px 14px 7px;
-  border-width: 3.4px;
+.verdict__stamp .verdict-ink {
+  width: min(168px, 100%);
   color: #5f6484;
-  font-size: 1.2rem;
-  line-height: 1.08;
-  text-wrap: balance;
-  white-space: normal;
   transition: transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
@@ -9108,7 +9091,7 @@ body:has(dialog[open]) .uv-lamp {
   box-shadow: inset 0 0 0 1.5px var(--violet-ink);
 }
 
-.verdict__stamp[aria-checked='true'] .ink {
+.verdict__stamp[aria-checked='true'] .verdict-ink {
   color: var(--violet-ink);
   transform: rotate(-5deg) scale(1.05);
 }
@@ -9291,12 +9274,25 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 .filing__tab {
-  left: 6%;
-  top: calc(-28 * var(--u));
-  width: 28%;
-  height: calc(40 * var(--u));
+  left: 4%;
+  top: calc(-44 * var(--u));
+  width: 30%;
+  height: calc(56 * var(--u));
   clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
   background: var(--paper-grain-card) color-mix(in srgb, var(--folder) 78%, #10163a);
+}
+
+/* A typed label, stuck on by hand */
+.filing__tab b {
+  inset: calc(9 * var(--u)) 15% auto;
+  background: #efe6cd;
+  color: #1b2040;
+  font-family: var(--font-mono);
+  font-size: calc(16 * var(--u));
+  line-height: 1.6;
+  text-align: center;
+  white-space: nowrap;
+  rotate: -1deg;
 }
 
 .filing__sheet {
@@ -9318,16 +9314,30 @@ body:has(dialog[open]) .uv-lamp {
   background: repeating-linear-gradient(rgba(44, 31, 136, 0.5) 0 5px, transparent 5px 20px);
 }
 
-.filing__sheet + .filing__sheet {
-  --tilt: 3deg;
-  left: 9%;
+/* Side by side above the folder, where the two halves of the seal meet */
+.filing__sheet--brief,
+.filing__sheet--report {
+  --tilt: 0deg;
+  left: 38%;
+  top: -37%;
+  width: 29%;
+  height: 80%;
   animation-delay: 560ms;
 }
 
-.filing__sheet + .filing__sheet + .filing__sheet {
-  --tilt: -1deg;
-  top: 1%;
+.filing__sheet--report {
+  left: 67%;
   animation-delay: 700ms;
+}
+
+.filing__sheet--brief::after,
+.filing__sheet--report::after {
+  content: none;
+}
+
+.filing__folder .half-seal {
+  --seal: calc(100 * var(--u));
+  top: calc(8 * var(--u));
 }
 
 .filing__front {
@@ -9360,51 +9370,32 @@ body:has(dialog[open]) .uv-lamp {
 /* The mask takes some ink away, so the stamp is not as flat as print. */
 .filing__mark span {
   position: static;
-  max-width: 90%;
-  padding: calc(22 * var(--u)) calc(30 * var(--u)) calc(14 * var(--u));
-  border: calc(8 * var(--u)) solid;
-  outline: calc(2.5 * var(--u)) solid;
-  outline-offset: calc(-15 * var(--u));
-  border-radius: calc(5 * var(--u));
+  width: 82%;
   -webkit-mask: var(--worn);
   mask: var(--worn);
   color: var(--violet-ink);
-  font-family: var(--font-mono);
-  font-size: calc(76 * var(--u));
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  text-wrap: balance;
   transform: rotate(-7deg);
 }
 
-.filing__mark--long span {
-  font-size: calc(45 * var(--u));
+.filing__mark .verdict-ink {
+  position: static;
+  -webkit-mask: none;
+  mask: none;
 }
 
 .filing__ink {
-  left: 50%;
-  top: 50%;
-  width: calc(var(--size) * var(--u));
-  height: calc(var(--size) * var(--u));
-  border-radius: 50%;
-  background: var(--violet-ink);
-  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u)));
+  left: -15%;
+  top: 0;
+  width: 130%;
+  height: 108%;
+  fill: var(--violet-ink);
   animation: filing-splat 420ms cubic-bezier(0.16, 1, 0.3, 1) 1840ms backwards;
 }
 
-/* Drawn from the bottom up: rubber, base, then the handle. */
 .filing__stamp {
   left: 14%;
-  bottom: 38%;
+  bottom: 16%;
   width: 72%;
-  height: calc(270 * var(--u));
-  background:
-    linear-gradient(var(--violet) 0 0) bottom / 92% 6% no-repeat,
-    linear-gradient(#5a69a3 4%, #343f70 4% 60%, #222b52 60%) 0 92% / 100% 24% no-repeat,
-    linear-gradient(90deg, #222b52, #54629a 34%, #2b3560 70%, #1a2144) 50% 48% / 14% 46% no-repeat,
-    radial-gradient(circle closest-side at 42% 38%, #7a88c4, #3a4678 50%, #1f284e 97%, transparent) top /
-      calc(100 * var(--u)) calc(100 * var(--u)) no-repeat;
   visibility: hidden;
   animation: filing-stamp 1400ms 1300ms;
 }
@@ -9448,6 +9439,11 @@ body:has(dialog[open]) .uv-lamp {
 .filing--skipped,
 .filing--skipped * {
   animation: none !important;
+}
+
+.filing__stamp svg {
+  bottom: 0;
+  width: 100%;
 }
 
 @keyframes filing-rise {
@@ -9504,7 +9500,7 @@ body:has(dialog[open]) .uv-lamp {
 @keyframes filing-splat {
   from {
     opacity: 0;
-    transform: none;
+    transform: scale(0.5);
   }
   5% {
     opacity: 1;
@@ -12493,9 +12489,6 @@ html.low-graphics {
   flex: none;
   width: 30px;
   margin: -4px 4px -2px 0;
-  fill: #1b1266;
-  stroke: #a79bff;
-  stroke-width: 2.4;
 }
 
 .intake__form > .btn-mint[aria-disabled='true'] .intake__tool {
@@ -12525,15 +12518,10 @@ html.low-graphics {
   left: 50%;
   width: 190px;
   margin: 0;
-  fill: #0e1430;
   translate: -50% -88%;
   transform-origin: 50% 90%;
   pointer-events: none;
   animation: intake-tool 400ms ease-out both;
-}
-
-.intake__paper .intake__tool path:last-child {
-  fill: var(--violet);
 }
 
 @keyframes intake-tool {

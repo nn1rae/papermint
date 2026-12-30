@@ -8,12 +8,15 @@ import type {
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
+import { sealedBy } from '../engine/inkPad';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
 import { Fold } from './Fold';
+import { InkSeal } from './InkSeal';
 import { useScreenFocus } from './useScreenFocus';
+import { VerdictStamp } from './VerdictStamp';
 
 interface FindingsAndVerdictProps {
   caseDef: CaseDefinition;
@@ -266,6 +269,7 @@ const Verdict: React.FC<{
 
   return (
     <section className="finding verdict paper-surface" aria-labelledby="final-decision-heading">
+      <InkSeal by={sealedBy(caseDef)} half="right" />
       <header className="finding__head">
         <h2 id="final-decision-heading">Our advice on {caseDef.supplierName}</h2>
         <span className="mono-timestamp">To {caseDef.clientOrganisation}</span>
@@ -324,7 +328,8 @@ const Verdict: React.FC<{
                   });
                 }}
               >
-                <b className="ink">{option.title}</b>
+                <b className="visually-hidden">{option.title}</b>
+                <VerdictStamp verdict={option.value} />
                 <small>{option.means}</small>
               </button>
             );

@@ -22,6 +22,7 @@ import { Autograph, Crest } from './Artwork';
 import { Hologram } from './Hologram';
 import { MintLogo } from './MintIcons';
 import { InkSeal } from './InkSeal';
+import { RubberStamp } from './RubberStamp';
 import { emitMintBurst } from './ReactiveWorldLayer';
 import { HiddenButton } from './Secrets';
 
@@ -42,21 +43,6 @@ function startShift() {
     over: false,
   };
 }
-
-const RubberStamp: React.FC<{ onAnimationStart?: React.AnimationEventHandler<SVGSVGElement> }> = ({
-  onAnimationStart,
-}) => (
-  <svg
-    className="intake__tool"
-    viewBox="0 0 120 150"
-    aria-hidden="true"
-    onAnimationStart={onAnimationStart}
-  >
-    <path d="M60 4a25 25 0 0 1 17 43c-6 6-8 20-7 40H50c1-20-1-34-7-40A25 25 0 0 1 60 4z" />
-    <path d="M18 87h84a8 8 0 0 1 8 8v28H10V95a8 8 0 0 1 8-8z" />
-    <path d="M6 123h108v14H6z" />
-  </svg>
-);
 
 interface IntakeTrayProps {
   onShowSettings: () => void;
@@ -295,6 +281,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                         {answer?.choice ? 'Sent back' : 'Passed'}
                       </span>
                       <RubberStamp
+                        className="intake__tool"
                         onAnimationStart={(e) => {
                           if (e.animationName !== 'intake-tool' || prefersReducedMotion()) return;
                           pendingRef.current.push(
@@ -335,7 +322,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 aria-disabled={Boolean(answer)}
                 onClick={(e) => choose(null, e.currentTarget)}
               >
-                <RubberStamp />
+                <RubberStamp className="intake__tool" />
                 Pass this file
               </button>
               {answer?.mistake && (

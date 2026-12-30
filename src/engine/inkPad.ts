@@ -1,5 +1,6 @@
 import { NOOR, SELWYN, WILBUR } from './career';
 import { stableHash } from './caseSelector';
+import type { CaseDefinition } from './types';
 
 /**
  * How a rubber stamp met the paper: `stamps.css` has a mask for each. Only our own office leaves marks like
@@ -31,3 +32,7 @@ export const SURE_PRESS = { hunch: 'dryer', likely: 'left', certain: 'twice' } a
 
 /** Who booked the client's brief in at our office. */
 export const bookedInBy = (briefTitle: string) => pick([NOOR, WILBUR, SELWYN], briefTitle).name;
+
+/** The same person stamped the brief and the report in one go. */
+export const sealedBy = ({ documents, title }: Pick<CaseDefinition, 'documents' | 'title'>) =>
+  bookedInBy(documents.find((doc) => doc.kind === 'brief')?.title ?? title);

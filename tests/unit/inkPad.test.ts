@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nextPress, pressFor, STAMPS_PER_INKING, SURE_PRESS } from '../../src/engine/inkPad';
+import { CASE_POOL } from '../../case/all';
+import { nextPress, pressFor, sealedBy, STAMPS_PER_INKING, SURE_PRESS } from '../../src/engine/inkPad';
 
 describe('The ink pad', () => {
   it('starts too wet, runs dry, and is inked again', () => {
@@ -21,5 +22,11 @@ describe('The ink pad', () => {
     for (const press of [...marks, ...['wet', 'dry', ...Object.values(SURE_PRESS)].map((p) => `press--${p}`)]) {
       expect(css).toContain(`.${press}`);
     }
+  });
+
+  it('has one hand for the brief and the report of a case, and gives everybody some work', () => {
+    const hands = CASE_POOL.map(sealedBy);
+    expect(CASE_POOL.map(sealedBy)).toEqual(hands);
+    expect(new Set(hands).size).toBe(3);
   });
 });

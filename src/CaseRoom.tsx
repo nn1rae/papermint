@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SURE_PRESS } from './engine/inkPad';
+import { sealedBy, SURE_PRESS } from './engine/inkPad';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CommitteeReview } from './components/CommitteeReview';
@@ -27,7 +27,7 @@ import { AFTERMATH_SLOT, claimAftermath, markAftermathRead, readAftermath } from
 import { soundEngine, type Paper } from './engine/audio';
 import { addHoles, freePlace } from './engine/board';
 import { readCareer } from './engine/career';
-import { folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
+import { caseNumber, folderColour, loadCaseResults, loadCompletedCaseIds, markCaseCompleted, recordFirstResult } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
@@ -772,7 +772,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         {dialogs}
         <ReportFiled
           colour={folderColour(PLAYABLE_CASES, caseDef)}
-          verdict={state.submission.verdict.replace(/_/g, ' ').toUpperCase()}
+          verdict={state.submission.verdict}
+          supplier={caseDef.supplierName}
+          label={`${caseDef.isShort ? 'Quick' : 'Case'} ${String(caseNumber(PLAYABLE_CASES, caseDef) + 1).padStart(2, '0')}`}
+          sealedBy={sealedBy(caseDef)}
           summary={`${caseDef.supplierName}. ${state.findings.length} finding${
             state.findings.length === 1 ? '' : 's'
           }, ${state.pins.length} pin${state.pins.length === 1 ? '' : 's'}. Sent to the committee.`}
