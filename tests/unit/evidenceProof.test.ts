@@ -19,6 +19,7 @@ import { SHORT_13 } from '../../case/short13';
 import { SHORT_16 } from '../../case/short16';
 import { SHORT_25 } from '../../case/short25';
 import { SHORT_26 } from '../../case/short26';
+import { SHORT_27 } from '../../case/short27';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1255,6 +1256,35 @@ describe('Quick 26', () => {
 
   it('can be proved after one wasted slot, whichever paper it was spent on', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_26);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 27', () => {
+  const quick27 = desk(SHORT_27);
+
+  it.each([
+    'd03-w04-c2 d02-m01-p02',
+    'd03-w04-c3 d02-m04-p01',
+    'd05-e07 d02-m04-p01',
+    'd05-e07 d06-s32',
+    'd03-w04-c2 d06-s32',
+    'd03-w07-c2 d05-e07',
+    'd04-s19-2 d02-m01-p01',
+    // Her word alone, and the rule alone
+    'p01-r01-pin p01-q02-pin d02-m01-p02',
+    'd03-w04-c2 d02-m01-p02 d06-s32',
+  ])('is not proved by %s', (pins) => expect(quick27.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    'd03-w04-c2 d05-e07',
+    'd03-w04-c1 p01-q02-pin',
+    'd03-w04-c3 d05-e07 d06-s32',
+    'p01-r01-pin d05-e07',
+  ])('is proved by %s', (pins) => expect(quick27.points('F1', pins)).toBe(20));
+
+  it('can be proved after one wasted slot, whichever paper it was spent on', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_27);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });

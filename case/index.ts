@@ -65,6 +65,7 @@ export const ARCHIVE: readonly CaseLoader[] = [
   () => import('./case23').then((m) => m.CASE_23),
   () => import('./case24').then((m) => m.CASE_24),
   () => import('./short26').then((m) => m.SHORT_26),
+  () => import('./short27').then((m) => m.SHORT_27),
 ];
 
 /** A unit test holds the main game to exactly this size. */

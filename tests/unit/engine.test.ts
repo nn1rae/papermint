@@ -85,7 +85,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
       const solution = decodeCaseSolution(caseDef.encodedSolution);
       return solution.findings.flatMap((sf) => (sf.acceptedCsf ?? []).map((a) => ({ caseDef, solution, sf, a })));
     });
-    expect(accepted).toHaveLength(23);
+    expect(accepted).toHaveLength(24);
     for (const { caseDef, solution, sf, a } of accepted) {
       const finding = perfectFindings(caseDef).find((f) => f.id === `pf-${sf.id}`)!;
       const mark = (csfFunction: NistCsfFunction, scoringVersion: 5 | 6) => {

@@ -1715,4 +1715,41 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'paperquip-groan-2030': {
+    name: 'A cracker, with the right joke in it',
+    sound: 'spark',
+    line: 'It has the snowman in it this time. On the back of the slip, in ink, somebody has written a nine.',
+    size: [104, 46],
+    art: (
+      <>
+        <Shown>
+          <path d="M20-5l66-4 2 27-66 4z" fill="#d9c394" />
+          <path d="M20-7l66-4 2 27-66 4z" fill="#fbf8f1" />
+          <Lettering x={53} y={0} size={6.4} fill="#4a5560">A SNOWMAN</Lettering>
+          <Lettering x={54} y={7} size={6.4} fill="#4a5560">AND A VAMPIRE?</Lettering>
+          <Lettering x={54} y={14} size={6.4} fill="#4a5560">FROSTBITE.</Lettering>
+        </Shown>
+        <Part open="translate(-13px, 13px) rotate(-7deg)" at="26px 24px">
+          <path d="M22 18C14 16 7 11 1 5l2 5-3 4 3 4-3 5 3 4-3 5 3 4-2 6c6-6 13-11 21-13z" fill="#1f7a5c" />
+          <path d="M22 18C14 16 7 11 1 5l2 5-3 4 3 4c7 1 13 2 19 2z" fill="#3fb489" />
+          <path d="M21 21L5 16M21 26L5 31" stroke="#12523d" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M22 11c1-3 3-4 6-4h24l-3 5 4 5-4 6 4 5-4 6 3 6H28c-3 0-5-1-6-4 1-9 1-17 0-25z" fill="#c22347" />
+          <path d="M22 11c1-3 3-4 6-4h24l-3 5 2 3H23z" fill="#f0708a" />
+          <path d="M22 36c1 3 3 4 6 4h24l-3-6-26-1z" fill="#7a1a30" />
+          <path d="M31 7h5v33h-5z" fill="#e7b93c" /><path d="M31 7h5v7h-5z" fill="#ffe9a3" />
+          <path d="M20 16h4v15h-4z" fill="#ffe9a3" />
+        </Part>
+        <Part open="translate(13px, 13px) rotate(7deg)" at="78px 24px">
+          <path d="M82 18c8-2 15-7 21-13l-2 5 3 4-3 4 3 5-3 4 3 5-3 4 2 6c-6-6-13-11-21-13z" fill="#1f7a5c" />
+          <path d="M82 18c8-2 15-7 21-13l-2 5 3 4-3 4c-7 1-13 2-19 2z" fill="#3fb489" />
+          <path d="M83 21l16-5M83 26l16 5" stroke="#12523d" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M82 11c-1-3-3-4-6-4H52l-3 5 4 5-4 6 4 5-4 6 3 6h24c3 0 5-1 6-4-1-9-1-17 0-25z" fill="#c22347" />
+          <path d="M82 11c-1-3-3-4-6-4H52l-3 5 2 3h30z" fill="#f0708a" />
+          <path d="M82 36c-1 3-3 4-6 4H52l-3-6 32-1z" fill="#7a1a30" />
+          <path d="M68 7h5v33h-5z" fill="#e7b93c" /><path d="M68 7h5v7h-5z" fill="#ffe9a3" />
+          <path d="M80 16h4v15h-4z" fill="#ffe9a3" />
+        </Part>
+      </>
+    ),
+  },
 };
