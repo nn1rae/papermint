@@ -27,6 +27,7 @@ import { SHORT_31 } from '../../case/short31';
 import { SHORT_32 } from '../../case/short32';
 import { SHORT_33 } from '../../case/short33';
 import { SHORT_34 } from '../../case/short34';
+import { SHORT_35 } from '../../case/short35';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1605,6 +1606,60 @@ describe('Quick 34', () => {
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_34);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 35', () => {
+  const quick35 = desk(SHORT_35);
+
+  it.each([
+    // What the supplier says that it is
+    'd04-m01-p01 d04-m01-p02',
+    'd03-e02 d04-m01-p02 d01-r01-c d02-w02-c2 d03-e03',
+    // One Monday could be clumsy fingers
+    'd03-e02 d04-m03-p01 d01-r01-c d04-m03-p02',
+    'd03-e12 d04-m03-p01 d02-head d02-w06-c2 d03-e13',
+    // Two Mondays, and nothing to say that it was not him
+    'd03-e02 d03-e04 d01-r01-c d02-w02-c2 d03-e03',
+    // Nothing yet to say what happens at nine
+    'd03-e02 d03-e04 d04-m03-p01 d04-m03-p02',
+    'p01-q02-pin d01-r03-c d04-m03-p02',
+    // Nothing yet to say what it cost him
+    'd03-e02 d03-e04 d04-m03-p01 d01-r01-c',
+    'p01-q02-pin d01-r03-c d01-r01-c',
+    // The parts and the door, on two different Mondays
+    'd03-e02 d03-e04 d04-m03-p01 d01-r01-c d02-w02-c2 d03-e05',
+    // The butler, with nothing to say what three wrong passwords do
+    'p01-q02-pin d02-head d04-m03-p02',
+    'p01-q03-pin d03-e02 d01-r01-c d04-m03-p02',
+    // A job at five to nine, with nothing to say what it was, or only the first of them
+    'd05-n01 d01-r03-c d02-head d04-m03-p02',
+    'd05-n01 d03-e02 d01-r01-c d04-m03-p02',
+    // The piano tuner was there for one of them
+    'd06-w05-c3 d03-e04 d01-r01-c d02-w03-c2 d03-e05',
+    // The one Monday when he did forget
+    'd03-e01 d04-m03-p01 d01-r01-c d02-w01-c2',
+    // The other suspects
+    'd02-w02-c4 d04-m02-p01 d01-r01-c',
+    'd03-e08 d04-m03-p04 d05-n03',
+  ])('is not proved by %s', (pins) => expect(quick35.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the opening papers
+    'd03-e02 d03-e04 d04-m03-p01 d01-r01-c d02-w02-c2 d03-e03',
+    'd03-e09 d03-e14 d04-m03-p01 d02-head d04-m03-p02',
+    // With the pantry book
+    'd05-n01 d03-e06 d01-r01-c d02-w04-c2 d03-e07',
+    // With the visitors’ book
+    'd06-w05-c3 d03-e06 d03-e04 d02-head d04-m03-p02',
+    // With the interview
+    'p01-q02-pin d01-r03-c d01-r01-c d04-m03-p02',
+    'p01-q02-pin d03-e12 d02-head d02-w06-c2 d03-e13',
+  ])('is proved by %s', (pins) => expect(quick35.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_35);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 0, []]);
   });
 });
 

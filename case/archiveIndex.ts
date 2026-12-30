@@ -64,4 +64,5 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'dunnockby-passingtrade-2033': { stamps: [] },   // We Came Here to Be Insulted
   'quayle-lastout-2033': { stamps: [] },           // There Are Minus Four People in the Maze
   'ditchett-plainsay-2033': { stamps: [] },        // The Vicar Has Failed the Lie Detector
+  'thrussell-placecard-2034': { stamps: [] },      // Mr Tiplady Would Like to Stop Being Murdered
 };

@@ -1979,4 +1979,29 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'thrussell-placecard-2034': {
+    name: 'The dish cover from Dudgeon Hall',
+    sound: 'metal',
+    line: 'You lift it. There is no dinner, only a place card in very neat handwriting. It says THE BUTLER. He has had it ready for nineteen years, in case anybody asked.',
+    size: [92, 66],
+    art: (
+      <>
+        <path d="M2 57h88c-3 6-14 9-44 9S5 63 2 57z" fill="#7f8f97" /><path d="M2 57h88c-1 2-3 3.500-6 4.500H8C5 60.500 3 59 2 57z" fill="#c4d0d5" />
+        <path d="M2 57c0-4 20-6 44-6s44 2 44 6-20 5-44 5S2 61 2 57z" fill="#eef4f6" /><path d="M14 57c0-2.500 14-3.800 32-3.800S78 54.500 78 57s-14 3-32 3-32-.5-32-3z" fill="#c4d0d5" />
+        <Shown>
+          <path d="M20 38h52l3 18H17z" fill="#fffaf0" /><path d="M17 56h58l-1-3H18z" fill="#d8cdb8" /><path d="M20 38h52l.5 3h-53z" fill="#fff" />
+          <Lettering x={46} y={50} size={7.500}>THE BUTLER</Lettering>
+        </Shown>
+        <Part shut="none" open="translate(4px, -46px) rotate(9deg)" at="46px 40px">
+          <path d="M8 56c0-26 15-42 38-42s38 16 38 42z" fill="#a9b9c0" />
+          <path d="M8 56c0-26 15-42 38-42-16 5-24 20-24 42z" fill="#dfe8eb" />
+          <path d="M84 56c0-26-15-42-38-42 18 6 26 21 26 42z" fill="#71838c" />
+          <path d="M19 46c1-13 7-22 17-26" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M66 28c4 5 6 11 7 18" stroke="#c4d0d5" strokeWidth="2.500" fill="none" strokeLinecap="round" />
+          <path d="M5 53h82v5H5z" fill="#7f8f97" /><path d="M5 53h82v2H5z" fill="#eef4f6" />
+          <path d="M42 9h8v6h-8z" fill="#7f8f97" /><circle cx="46" cy="6" r="5.500" fill="#c98a1b" /><circle cx="45" cy="5" r="4" fill="#ffc93c" /><circle cx="43.500" cy="3.500" r="1.300" fill="#fff" />
+        </Part>
+      </>
+    ),
+  },
 };
