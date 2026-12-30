@@ -130,7 +130,8 @@ const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & P
   const isPinned = Boolean(reading && pinnedIds.has(reading.pinId));
   const said = `${metres.toLocaleString('en-GB')} on the paper ring, ${feetAt(metres).toLocaleString('en-GB')} on the brass one`;
   const turnTo = (next: number) => {
-    if (next !== metres) soundEngine.playBarometerTick();
+    if (next === metres) return;
+    soundEngine.playBarometerTick();
     setMetres(next);
     onLeave(next);
   };
@@ -294,11 +295,11 @@ export const ObjectStudy: React.FC<
     object: DeskObject;
     startPinId?: string | null;
     left: GameState['objectLeft'];
-    onClose: (left: GameState['objectLeft']) => void;
+    onLeave: (left: number | null) => void;
+    onClose: () => void;
   } & PinProps
-> = ({ object, startPinId, left, onClose, ...pins }) => {
-  const leftNow = useRef(left);
-  const hands: LeftProps = { left, onLeave: (next) => void (leftNow.current = next) };
+> = ({ object, startPinId, left, onLeave, onClose, ...pins }) => {
+  const hands: LeftProps = { left, onLeave };
   const ref = useCardDialog({
     open: () => soundEngine.playDeskObjectPickup(object.art),
     close: () => soundEngine.playDeskObjectPutDown(object.art),
@@ -308,7 +309,7 @@ export const ObjectStudy: React.FC<
       ref={ref}
       className="study"
       aria-labelledby="study-title"
-      onClose={() => onClose(leftNow.current)}
+      onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <header className="study__head">

@@ -1356,10 +1356,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           isReadOnly={Boolean(state.submission)}
           onTogglePin={handleTogglePin}
           left={state.objectLeft}
-          onClose={(left) => {
-            setHeldObject(null);
-            if (left !== state.objectLeft && !state.submission) setState((prev) => ({ ...prev, objectLeft: left }));
+          onLeave={(left) => {
+            if (!state.submission) setState((prev) => (prev.objectLeft === left ? prev : { ...prev, objectLeft: left }));
           }}
+          onClose={() => setHeldObject(null)}
         />
       )}
 

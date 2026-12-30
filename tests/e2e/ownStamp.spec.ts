@@ -100,10 +100,12 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await thing.click();
     await hand.fill('1220');
     await page.keyboard.press('Escape');
+    await expect(page.locator('.study')).toHaveCount(0);
     await page.reload();
     await thing.click();
     await expect(hand).toHaveValue('1220');
     await page.keyboard.press('Escape');
+    await expect(page.locator('.study')).toHaveCount(0);
     await openTab(page, 'Report');
     await chooseVerdict(page, 2);
     await fileReport(page);
@@ -144,6 +146,7 @@ test('the box goes home with somebody in it', async ({ page }) => {
   await page.locator('[data-object-id]').click();
   await page.locator('dialog[open] [aria-pressed="false"]').first().click();
   await page.keyboard.press('Escape');
+  await expect(page.locator('.study')).toHaveCount(0);
   await chooseVerdict(page, 2);
   await fileReport(page);
   await hearCommittee(page);
