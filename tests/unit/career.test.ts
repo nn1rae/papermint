@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { MAIN_GAME_SIZE } from '../../case';
 import { PLAYABLE_CASES } from '../../src/activeCase';
 import { souvenirName } from '../../src/components/Souvenirs';
 import type { CaseResult } from '../../src/engine/caseSelector';
 import {
+  latestNote,
   noteAbout,
+  PRAISE,
   raiseFor,
   readCareer,
   readCareerStep,
@@ -70,5 +73,49 @@ describe('Career', () => {
     expect(text(good, good)).not.toBe(text(good));
     // Another kind of result in between does not bring the same note back.
     expect(text(good, fair, good)).not.toBe(text(good));
+  });
+
+  describe('praise', () => {
+    const wins = (n: number, score = 95) => Array.from({ length: n }, () => result(score));
+
+    it('has a line for every case of the main game, in both kinds', () => {
+      const size = MAIN_GAME_SIZE.short + MAIN_GAME_SIZE.full;
+      for (const score of [95, 80]) {
+        const heard = wins(size, score).map((_, i, all) => noteAbout(all.slice(0, i + 1)).text);
+        expect(new Set(heard).size).toBe(size);
+      }
+    });
+
+    it('is down to three short forms after the story', () => {
+      const heard = [13, 14, 15, 16].map((n) => noteAbout(wins(n)).text);
+      expect(heard).toEqual(['Stet.', 'No bet.', 'Filed.', 'Stet.']);
+    });
+
+    it('never says a line of praise twice in the main game, on the debrief or on the case list', () => {
+      const praise = new Set(Object.values(PRAISE).flatMap(({ story }) => story.flatMap((n) => [n.text, n.ifClean, n.ifMissed])));
+      // A fixed little generator, so that a failure can be run again.
+      let seed = 7;
+      const roll = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+      for (let career = 0; career < 150; career++) {
+        const results: Record<string, CaseResult> = {};
+        const heard: string[] = [];
+        for (const c of main) {
+          const judgements = Array.from({ length: 4 }, () => ({
+            csf: 'PR' as const,
+            rated: { likelihood: 0, impact: roll(2) ? -1 : 0, csf: roll(3) ? ('PR' as const) : ('DE' as const) },
+          }));
+          results[c.id] = result([95, 95, 80, 80, 50][roll(5)], { judgements });
+          const said = new Set([readCareerStep(PLAYABLE_CASES, results, c.id)!.note.text, latestNote(PLAYABLE_CASES, results)!.text]);
+          heard.push(...[...said].filter((text) => praise.has(text)));
+        }
+        expect(heard.filter((text, i) => heard.indexOf(text) !== i)).toEqual([]);
+      }
+    });
+
+    it('lets Wilbur tell the truth about his bet', () => {
+      const bet = (extra: Partial<CaseResult>) => noteAbout([result(95), result(95, extra)]).text;
+      expect(bet({ totalFindings: 0, caught: 0, raised: [] })).toContain('nothing to find');
+      expect(bet({ totalFindings: 9, caught: 8, raised: undefined })).toContain('and I won');
+    });
   });
 });

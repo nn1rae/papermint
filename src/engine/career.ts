@@ -183,7 +183,7 @@ export interface ColleagueNote {
   topic?: HabitId;
 }
 
-const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', ColleagueNote[]> = {
+const NOTES: Record<'accused' | 'missed' | 'gaps', ColleagueNote[]> = {
   accused: [
     {
       from: WILBUR,
@@ -212,16 +212,6 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
       text: 'The file had more to say than reached your pages. Go back to the supplier’s neatest reassurance and see which record quietly undid it.',
     },
   ],
-  excellent: [
-    { from: SELWYN, text: 'I read your report twice, looking for something to add. I corrected a comma and put it back.' },
-    { from: WILBUR, text: 'I had a pound on you missing one. It is on your desk, under the cup.' },
-    { from: NOOR, text: 'Clean, clear and something the client can actually act on before lunch. I have put the good biscuits back in the tin.' },
-  ],
-  solid: [
-    { from: WILBUR, text: 'Good report. I would argue with one page of it, and Noor says that from me this is praise.' },
-    { from: NOOR, text: 'The client rang to ask how you spell your name. That is usually a good sign. I spelled it slowly.' },
-    { from: SELWYN, text: 'A dependable piece of work. Ask yourself which single paragraph you would sharpen if the client’s board had only three minutes to read it.' },
-  ],
   gaps: [
     { from: SELWYN, text: 'You were looking in the right place. Before the next folder, read where the points went. It is a short list, and I kept my first one.' },
     { from: NOOR, text: 'Selwyn made the face, but not the bad face. Your folder is back in the cabinet, and nobody has cried on it.' },
@@ -229,8 +219,75 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
   ],
 };
 
-function noteKind(result: CaseResult): keyof typeof NOTES {
-  const found = result.raised?.length ?? result.caught;
+interface Praise extends ColleagueNote {
+  /** Wilbur bets on a missed problem, so he needs other words when there was none to miss, or when he has won. */
+  ifClean?: string;
+  ifMissed?: string;
+}
+
+/**
+ * Each colleague has one joke, and it moves on every time. The main game has as many cases as a story has lines,
+ * so no line comes twice in it. After that the jokes are down to a few words, which may come back like a stamp.
+ */
+export const PRAISE: Record<'excellent' | 'solid', { story: Praise[]; after: Praise[] }> = {
+  excellent: {
+    story: [
+      { from: SELWYN, text: 'I read your report twice, looking for something to add. I corrected a comma and put it back.' },
+      {
+        from: WILBUR,
+        text: 'I had a pound on you missing one. It is on your desk, under the cup.',
+        ifClean: 'I had a pound on you finding something. There was nothing to find. The pound is on your desk, under the cup.',
+        ifMissed: 'I had a pound on you missing one, and I won. I have put it under your cup anyway. It was a good report.',
+      },
+      { from: NOOR, text: 'Clean, clear and something the client can actually act on before lunch. I have put the good biscuits back in the tin.' },
+      { from: SELWYN, text: 'I took another comma out of your report. The page looked at me all through lunch. It is back.' },
+      {
+        from: WILBUR,
+        text: 'I had two pounds on you missing one, to win the first one back. Noor is holding the money. She looked very calm about it.',
+        ifClean: 'I had two pounds on you finding something that was not there, to win the first one back. Noor is holding the money. She looked very calm about it.',
+        ifMissed: 'I had two pounds on you missing one, and you did. Noor is holding the money. She has read your report, and she says that I may not have it.',
+      },
+      { from: NOOR, text: 'The client had one question, and it was answered on page two. I had put out the good biscuits for a long call. They are back in the tin.' },
+      { from: SELWYN, text: 'I went to take out a comma, and Noor had already put it back. She says that she is saving me the walk.' },
+      { from: WILBUR, text: 'I tried to get somebody else to bet against you. There are nineteen people on the first floor, and they all said no.' },
+      { from: NOOR, text: 'Nobody has rung about your report. I have stopped getting the good biscuits out in case. Wilbur has noticed.' },
+      { from: SELWYN, text: 'Printers have a word for leaving a thing as it was. It is “stet”. I have written it beside your comma, and put the pencil down.' },
+      { from: WILBUR, text: 'This time I put my pound on you. Nobody would take the other side. I still have the pound, and I am calling it a win.' },
+      { from: NOOR, text: 'I filed your report before I read it. I read it afterwards. I was right.' },
+    ],
+    after: [
+      { from: SELWYN, text: 'Stet.' },
+      { from: WILBUR, text: 'No bet.' },
+      { from: NOOR, text: 'Filed.' },
+    ],
+  },
+  solid: {
+    story: [
+      { from: WILBUR, text: 'Good report. I would argue with one page of it, and Noor says that from me this is praise.' },
+      { from: NOOR, text: 'The client rang to ask how you spell your name. That is usually a good sign. I spelled it slowly.' },
+      { from: SELWYN, text: 'A dependable piece of work. Ask yourself which single paragraph you would sharpen if the client’s board had only three minutes to read it.' },
+      { from: WILBUR, text: 'I went to argue with one page of your report. Noor gave me ten minutes and a chair. I lost, and you were not even in the room.' },
+      { from: NOOR, text: 'The client rang to check your name. They have you down as two people. I said that you were both pleased.' },
+      { from: SELWYN, text: 'I gave your report three minutes, as a board would. I finished it in two, and then I went back for one paragraph. So will they.' },
+      { from: WILBUR, text: 'There is one page of yours that I would argue with. I marked it with my bus ticket, and now I need the bus ticket.' },
+      { from: NOOR, text: 'The client has sent you a card. The name on it is wrong, but it is nearer than the last one. I am keeping them all.' },
+      { from: SELWYN, text: 'I read your report aloud to Ledger, against the clock. Ledger left at two minutes, in the long paragraph. Mine have never kept a cat past one.' },
+      { from: WILBUR, text: 'I looked for the page that I would argue with, and I found it. It was one of mine. It had got in with yours.' },
+      { from: NOOR, text: 'The client rang, and they had your name right. I had the spelling ready, so I said it anyway.' },
+      { from: SELWYN, text: 'A board would give your report three minutes. I gave it a whole cup of tea. There is one paragraph that I would sharpen, and I cannot now find it.' },
+    ],
+    after: [
+      { from: WILBUR, text: 'Good. One page, as usual.' },
+      { from: NOOR, text: 'They rang. Good sign.' },
+      { from: SELWYN, text: 'Three minutes, well spent.' },
+    ],
+  },
+};
+
+const foundIn = (result: CaseResult) => result.raised?.length ?? result.caught;
+
+function noteKind(result: CaseResult): keyof typeof NOTES | keyof typeof PRAISE {
+  const found = foundIn(result);
   return result.wronglyAccused > 0
     ? 'accused'
     : found < result.totalFindings / 2
@@ -240,6 +297,14 @@ function noteKind(result: CaseResult): keyof typeof NOTES {
         : result.score >= 70
           ? 'solid'
           : 'gaps';
+}
+
+function praiseFor(kind: keyof typeof PRAISE, turn: number, result: CaseResult): ColleagueNote {
+  const { story, after } = PRAISE[kind];
+  const { from, text, ifClean, ifMissed } = story[turn] ?? after[(turn - story.length) % after.length];
+  const isClean = result.totalFindings === 0;
+  const hasMissed = foundIn(result) < result.totalFindings;
+  return { from, text: (isClean && ifClean) || (hasMissed && ifMissed) || text, kind: 'note' };
 }
 
 const CAST = { selwyn: SELWYN, noor: NOOR, wilbur: WILBUR };
@@ -255,8 +320,16 @@ export function noteAbout(
 ): ColleagueNote {
   const memory = selectMemoryNote(finished, CAST, options);
   if (memory) return memory;
-  const kind = noteKind(finished[finished.length - 1]);
-  const turn = finished.filter((r) => noteKind(r) === kind).length - 1;
+  const last = finished[finished.length - 1];
+  const kind = noteKind(last);
+  // A report that a memory spoke for uses up no line, unless the case list showed a base note in its place.
+  const turn = finished.slice(0, -1).filter((r, i) => {
+    if (noteKind(r) !== kind) return false;
+    const upTo = finished.slice(0, i + 1);
+    const excludeHabitTopics = listWeakSpotTopics(upTo.flatMap((x) => x.judgements ?? []));
+    return !selectMemoryNote(upTo, CAST, { excludeHabitTopics });
+  }).length;
+  if (kind === 'excellent' || kind === 'solid') return praiseFor(kind, turn, last);
   return { ...NOTES[kind][turn % NOTES[kind].length], kind: 'note' };
 }
 
