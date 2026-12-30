@@ -24,6 +24,7 @@ import { SHORT_28 } from '../../case/short28';
 import { SHORT_29 } from '../../case/short29';
 import { SHORT_30 } from '../../case/short30';
 import { SHORT_31 } from '../../case/short31';
+import { SHORT_32 } from '../../case/short32';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1447,6 +1448,59 @@ describe('Quick 31', () => {
 
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_31);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 32', () => {
+  const quick32 = desk(SHORT_32);
+
+  it.each([
+    // The two books side by side, with nothing yet to say what the three letters stand for
+    'd04-n4-1 d02-w01-c3',
+    'd04-n7-1 d03-w04-c3',
+    'd04-n5-1 d02-w07-c3',
+    'd04-n10-1 d04-n11-1 d03-w05-c3',
+    // The rule for guests, and a good mark: it could still have been the face, or the day
+    'd06-s22 d03-w06-c3',
+    'd06-s23 d03-w04-c3 d02-w01-c3',
+    'p01-q01-pin d03-w03-c3',
+    // The kitchen came out for a guest: that could be the face or the day too
+    'd06-s22 d04-n4-1 d02-w01-c3',
+    'p01-q01-pin d04-n11-1 d02-w06-c3',
+    'd06-s22 d04-n7-1 d04-n10-1',
+    // She was not known in May, with nobody yet who says that she had been before
+    'p01-q01-pin p01-q03-pin d04-n11-1',
+    // A regular who is insulted every week may only be a regular
+    'd06-s22 d02-w07-c3 d05-e10 d02-w01-c3',
+    // One line of the till is one customer, and two are not yet two guests
+    'd05-e03 d04-n5-1 d02-w01-c3',
+    'd05-e01 d05-e06 d03-w04-c3 d04-n5-1 d02-w05-c3',
+    'd05-e01 d03-w01-c3 d05-e09 d03-w06-c3 d04-n5-1 d02-w05-c3',
+    // The order and the kitchen, with nobody yet who was treated any better
+    'd06-s22 d04-n5-1',
+    // The other suspects
+    'd03-w03-c3 d03-w06-c3 d04-n9-1',
+    'd01-r03-c d04-n3-1',
+  ])('is not proved by %s', (pins) => expect(quick32.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the guest’s card
+    'd06-s22 d04-n5-1 d02-w01-c3',
+    'd06-s23 d04-n5-1 d04-n10-1',
+    'd06-s22 d03-w03-c3 d03-w05-c3 d04-n10-1',
+    'd06-s22 d04-n7-1 d03-w03-c3 d03-w05-c3 d04-n10-1',
+    // With the till
+    'd05-e01 d03-w01-c3 d05-e06 d03-w04-c3 d04-n5-1 d02-w05-c3',
+    'd05-e02 d03-w02-c3 d05-e09 d03-w06-c3 d05-e10 d02-w07-c3 d05-e08',
+    // With the interview
+    'p01-q01-pin d04-n5-1 d02-w06-c3',
+    'p01-q01-pin p01-q03-pin d03-w03-c3 d03-w05-c3',
+    'p01-q01-pin p01-q02-pin p01-q03-pin d04-n4-1',
+  ])('is proved by %s', (pins) => expect(quick32.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_32);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });

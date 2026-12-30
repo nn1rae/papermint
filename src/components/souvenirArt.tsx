@@ -1880,4 +1880,36 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'dunnockby-passingtrade-2033': {
+    name: 'A teacake, not toasted',
+    sound: 'soft',
+    line: 'You ask it, quite pleasantly, if you might have some butter. Everybody comes out.',
+    size: [88, 46],
+    art: (
+      <>
+        <Part shut="scale(0.3)" at="44px 26px">
+          {([[14, -20, '#a85a2c', '#fff'], [29, -15, '#8f979c', '#fff'], [44, -10, '#5f3b18', '#fff'], [59, -5, '#e7b93c', '#fff'], [74, 0, '#c9cfd2', '#6fb7d6']] as const).map(([x, y, hair, cap]) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <path d={`M-8 ${36 - y}V20c0-6 3-9 8-9s8 3 8 9V${36 - y}z`} fill="#22292f" />
+              <path d={`M-4.500 ${36 - y}V18h9V${36 - y}z`} fill="#fbf8f1" />
+              <circle r="8.500" cy="4" fill={hair} />
+              <circle r="6.800" cy="6" fill="#ffd9bd" />
+              <path d="M-7-1c0-7 14-7 14 0-4-2-10-2-14 0z" fill={cap} stroke="#8f979c" strokeWidth=".8" />
+              <path d="M-4.600 3.400l3.400 1.500M4.600 3.400L1.200 4.900" stroke="#121615" strokeWidth="1.500" strokeLinecap="round" />
+              <path d="M-2.200 10.600c1.400-1.200 3-1.200 4.400 0" stroke="#121615" strokeWidth="1.300" fill="none" strokeLinecap="round" />
+            </g>
+          ))}
+        </Part>
+        <path d="M0 35c0-4 88-4 88 0 0 6-20 11-44 11S0 41 0 35z" fill="#9aa7b0" />
+        <path d="M0 34c0-5 88-5 88 0 0 5-20 9-44 9S0 39 0 34z" fill="#fbf8f1" />
+        <path d="M12 34c0-3 64-3 64 0s-14 5-32 5-32-2-32-5z" fill="#d5dde3" />
+        <path d="M4 33.500c4 5 20 7.500 40 7.500s36-2.500 40-7.500" stroke="#2b3f9e" strokeWidth="1.200" fill="none" />
+        <path d="M14 27c0-13 13-21 30-21s30 8 30 21c0 7-9 10-30 10S14 34 14 27z" fill="#a8632c" />
+        <path d="M16 24C17 13 29 7 44 7s27 6 28 17c-6 5-50 5-56 0z" fill="#d98a52" />
+        <path d="M22 17c4-5 11-8 19-8" stroke="#f7cf9c" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M15 27c10 4 48 4 58 0" stroke="#f3d3a4" strokeWidth="2.400" fill="none" strokeLinecap="round" />
+        <path d="M34 15h3v2h-3zM50 12h3v2h-3zM58 19h3v2h-3zM43 20h3v2h-3zM27 22h3v2h-3z" fill="#4d2f18" />
+      </>
+    ),
+  },
 };
