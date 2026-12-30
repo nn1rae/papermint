@@ -150,13 +150,11 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 104px;
-  height: 104px;
-  margin: -52px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cfilter id='w' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3' seed='5'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='7'/%3E%3C/filter%3E%3Cg filter='url(%23w)' fill='none' stroke='%237a4a1c'%3E%3Cpath d='M60 14a46 46 0 1 1-31 12' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='60' cy='60' r='43.5' opacity='.6'/%3E%3Cpath d='M96 92a46 46 0 0 1-30 14' stroke-width='6' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  width: 128px;
+  height: 128px;
+  margin: -64px;
+  background: url('./mug-ring.svg') center / contain no-repeat;
   mix-blend-mode: multiply;
-  opacity: 0.85;
-  rotate: 70deg;
 }
 
 .mug-mark--mug {
@@ -164,16 +162,12 @@
 }
 
 .mug-mark--mug::before {
-  width: 112px;
-  height: 84px;
-  margin: -42px;
+  width: 98px;
+  height: 98px;
+  margin: -49px;
   background-image: url('./mug.svg');
   mix-blend-mode: normal;
-  opacity: 1;
-  rotate: -112deg;
-  /* The middle of the mug, and not of the picture with its handle */
-  transform-origin: 42px 42px;
-  filter: drop-shadow(-7px -2px 4px rgba(5, 8, 25, 0.55));
+  filter: drop-shadow(3px 6px 4px rgba(5, 8, 25, 0.5));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -190,7 +184,7 @@
 
 /* The mug goes where the hand goes. A phone has no pointer, and gets the note only. */
 .papers--mug .paper--opened {
-  cursor: url('./mug.svg') 36 36, pointer;
+  cursor: url('./mug.svg') 48 48, pointer;
 }
 
 /* It stays in view, because on a phone the files start below the planner. */
