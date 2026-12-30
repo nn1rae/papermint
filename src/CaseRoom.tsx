@@ -38,7 +38,7 @@ import {
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
 } from './engine/evaluator';
-import { showObject } from './engine/deskObject';
+import { objectOnDesk, showObject } from './engine/deskObject';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
@@ -733,6 +733,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     setState((prev) => ({
       ...prev,
       submission,
+      ...(objectOnDesk(caseDef, prev)?.home && { objectLeft: prev.objectLeft ?? null }),
       timelineLog: [
         ...prev.timelineLog,
         {
@@ -1354,7 +1355,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           pinnedIds={pinnedIdSet}
           isReadOnly={Boolean(state.submission)}
           onTogglePin={handleTogglePin}
-          onClose={() => setHeldObject(null)}
+          left={state.objectLeft}
+          onClose={(left) => {
+            setHeldObject(null);
+            if (left !== state.objectLeft && !state.submission) setState((prev) => ({ ...prev, objectLeft: left }));
+          }}
         />
       )}
 

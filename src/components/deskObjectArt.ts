@@ -1,4 +1,6 @@
 /** The drawings of the things on the desk, as SVG text. Each keeps the marks of the person who owned it. */
+import { LENT_AT } from '../engine/deskObject';
+
 const FEET = 3.28084;
 
 const DEFS = `<defs>
@@ -143,9 +145,10 @@ const dial = (metres: number, marks: number[]) => {
 };
 export const dialInHand = (metres: number, marks: number[]) => svg('8 8 404 404', dial(metres, marks));
 
-const BAROMETER_ON_DESK = svg(
+/** In its case. The hand stands where somebody last put it. */
+const barometerOnDesk = (metres: number) => svg(
   '0 0 440 480',
-  `<path d="M40 268q-26 150 178 200 206-44 186-200z" fill="#5a2f1b"/><path d="M58 300q0 110 160 150 160-38 166-150" fill="none" stroke="#c79a62" stroke-width="2" stroke-dasharray="8 6"/><path d="M196 34q-12-30 24-32 36 2 24 32" fill="none" stroke="url(#do-brass)" stroke-width="10"/><g transform="translate(10 24)">${dial(1000, [])}</g><path d="M150 455l12-5 3 9-9 4z" fill="#d8b274"/>`
+  `<path d="M40 268q-26 150 178 200 206-44 186-200z" fill="#5a2f1b"/><path d="M58 300q0 110 160 150 160-38 166-150" fill="none" stroke="#c79a62" stroke-width="2" stroke-dasharray="8 6"/><path d="M196 34q-12-30 24-32 36 2 24 32" fill="none" stroke="url(#do-brass)" stroke-width="10"/><g transform="translate(10 24)">${dial(metres, [])}</g><path d="M150 455l12-5 3 9-9 4z" fill="#d8b274"/>`
 );
 
 // ---------- The jar ----------
@@ -250,8 +253,12 @@ export const SHIP_IN_HAND = svg('30 44 540 250', SHIP);
 
 export const ON_DESK = {
   box: { art: BOX_ON_DESK, looks: 'A wooden box with a round window of dark glass' },
-  barometer: { art: BAROMETER_ON_DESK, looks: 'A brass pocket barometer in a leather case' },
+  barometer: { art: barometerOnDesk(LENT_AT), looks: 'A brass pocket barometer in a leather case' },
   jar: { art: svg('0 0 380 470', jar(46)), looks: 'A jar of marmalade with a cloth lid' },
   card: { art: cardInHand(0), looks: 'A folded card with footprints drawn on it' },
   ship: { art: SHIP_IN_HAND, looks: 'A ship in a bottle' },
 };
+
+/** The object as the player left it. An eye that is still in the box does not show through the dark glass. */
+export const drawObject = (art: keyof typeof ON_DESK, left?: number | null) =>
+  art === 'barometer' ? barometerOnDesk(left ?? LENT_AT) : ON_DESK[art].art;

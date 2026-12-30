@@ -34,6 +34,7 @@ const FULL: Record<string, string> = {
   'papermint:key:v1': 'true',
   'papermint:teas:v1': '[1,4]',
   'papermint:said:v1': '{"mishap":"peg","sugar":"bad"}',
+  'papermint:stamp:v1': '{"letters":"JT","after":1,"answered":true}',
   'papermint:intake-best:v1': '12',
   'papermint:last-seen:v1': '1766500000000',
   'papermint:settings:v1': '{"soundOn":false,"volume":0.4,"lowGraphics":true}',

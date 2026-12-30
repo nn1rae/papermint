@@ -6140,6 +6140,11 @@ export const CASE_20: CaseDefinition = {
       "person-03": "You’ve still got it! Keep it till Friday. If Thelma counts it, it’s a sandwich tin. And don’t lose the bobble, that’s my good one.",
       "person-04": "One rainbow box. I have that in the cupboard. I counted it myself. So that must be a sandwich tin.",
       "person-05": "Fight in a small container. Three letters. Take it away, I have only just got the last one."
+    },
+    "home": {
+      "owner": "Zainab Cartmell",
+      "asLent": "All there, and the bobble. Thelma’s counted it. It’s a sandwich tin.",
+      "changed": "You left somebody in! Thelma opened the cupboard at ten past eight. She’s asked for Monday off."
     }
   },
   "midweek": {

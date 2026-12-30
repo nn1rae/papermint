@@ -418,6 +418,8 @@ export interface DeskObject {
   replies?: Record<string, string>;
   /** The person who does not give it back. */
   keptBy?: string;
+  /** It was only lent. The note that comes back when it goes home says how the player left it. */
+  home?: { owner: string; asLent: string; changed: string };
 }
 
 export interface CaseDefinition {
@@ -766,6 +768,8 @@ export interface GameState {
   mugOn?: string;
   /** Files where the mug stood before, oldest first. */
   mugRings?: string[];
+  /** How the lent object was put down: the metres on the dial, or which eye is in the box. Null is as it came. */
+  objectLeft?: number | null;
   /** Where cards hung on the board before, oldest first. */
   pinHoles?: { x: number; y: number }[];
   /** Verdicts that stood in the report for a while, and then gave way to another. */

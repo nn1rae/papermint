@@ -8,7 +8,7 @@ import { CASE_23 } from '../../case/case23';
 import { CASE_24 } from '../../case/case24';
 import { ObjectSpot } from '../../src/components/DeskObject';
 import { feetAt, LABEL, MAX_METRES, metresAt } from '../../src/components/deskObjectArt';
-import { objectOnDesk, showObject } from '../../src/engine/deskObject';
+import { LENT_AT, noteFromHome, objectOnDesk, showObject } from '../../src/engine/deskObject';
 import { replyToPin, sipsLeft } from '../../src/engine/interview';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
@@ -39,6 +39,21 @@ describe('The object on the desk', () => {
     expect(Object.keys(object.replies!)).toEqual(caseDef.people.map((p) => p.id));
     expect(object.keptBy).toBe(keeper);
     expect(objectOnDesk(caseDef, show(caseDef, keeper)!)).toBeUndefined();
+  });
+
+  it('goes home the way it was left, if it was only lent', () => {
+    const left = (caseDef: CaseDefinition, objectLeft?: number | null) =>
+      noteFromHome(caseDef, { ...createInitialGameState(caseDef), objectLeft })?.text;
+    const { asLent } = CASE_24.deskObject!.home!;
+    expect(asLent).toContain(`${LENT_AT}`);
+    expect(left(CASE_24, null)).toBe(asLent);
+    expect(left(CASE_24, LENT_AT)).toBe(asLent);
+    expect(left(CASE_24, 1220)).toContain('come home saying 1,220.');
+    expect(left(CASE_20, null)).toBe(CASE_20.deskObject!.home!.asLent);
+    expect(left(CASE_20, 0)).toBe(CASE_20.deskObject!.home!.changed);
+    // An older report does not say, and a present does not go back.
+    expect(left(CASE_24)).toBeUndefined();
+    expect(left(CASE_23, null)).toBeUndefined();
   });
 
   it('is shown to a person once, and costs no tea', () => {

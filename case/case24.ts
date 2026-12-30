@@ -5160,7 +5160,12 @@ export const CASE_24: CaseDefinition = {
         "metres": 1220,
         "text": "One hand, two rings. It points to 1,220 on the paper ring, in metres, and to 4,000 on the brass one, in feet."
       }
-    ]
+    ],
+    "home": {
+      "owner": "Miss Fothergale",
+      "asLent": "Back, and dry, and still at 460. I tapped it anyway. He always did.",
+      "changed": "Back, and dry. It went out saying 460, and it has come home saying {left}. I have left it there. It is the most that it has moved in years."
+    }
   },
   "midweek": {
     "kind": "departure",

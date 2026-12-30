@@ -27,6 +27,7 @@ import {
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
+import { noteFromHome } from '../engine/deskObject';
 import { doubtedFiles } from '../engine/mug';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
@@ -42,6 +43,7 @@ import { Claim } from './Claim';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
 import { CopyNote, useCopyText } from './CopyText';
+import { drawObject } from './deskObjectArt';
 import { FridayFolder } from './FridayFolder';
 import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
@@ -207,6 +209,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     markedRefs.current[id] = el;
   };
 
+  const home = noteFromHome(caseDef, state);
   const doubts = readDoubts(caseDef, evaluation, doubtedFiles(state));
   const titles = (problems: readonly SolutionFinding[]) => problems.map((p) => `“${p.title}”`).join(' and ');
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
@@ -785,6 +788,22 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {home && (
+        <section aria-labelledby="home-heading" data-testid="debrief-home">
+          <h2 id="home-heading" className="section-title">
+            Back where it belongs
+          </h2>
+          <p className="section-subtitle">The {home.object.name} was only lent. It went home with your report.</p>
+          <div className="gone-home paper-surface">
+            <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawObject(home.object.art, state.objectLeft) }} />
+            <blockquote>
+              <p>“{home.text}”</p>
+              <footer>{home.owner}</footer>
+            </blockquote>
+          </div>
         </section>
       )}
 

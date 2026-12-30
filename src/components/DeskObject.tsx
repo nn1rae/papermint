@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { DeskObject } from '../engine/types';
+import { LENT_AT } from '../engine/deskObject';
+import type { DeskObject, GameState } from '../engine/types';
 import {
-  ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
+  ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, drawObject, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
 } from './deskObjectArt';
 import { soundEngine } from '../engine/audio';
 import { useCardDialog } from './useCardDialog';
@@ -11,19 +12,27 @@ const Art: React.FC<{ svg: string } & React.HTMLAttributes<HTMLSpanElement>> = (
 );
 
 /** The object among the files. It has no label, and it is not in the count of files. */
-export const ObjectSpot: React.FC<{ object: DeskObject; onPickUp: () => void }> = ({ object, onPickUp }) => (
+export const ObjectSpot: React.FC<{ object: DeskObject; left?: GameState['objectLeft']; onPickUp: () => void }> = ({
+  object, left, onPickUp,
+}) => (
   <li className="object-spot">
     <button type="button" className={`object object--${object.art}`} data-object-id={object.id} onClick={onPickUp}>
       <span className="visually-hidden">{ON_DESK[object.art].looks}. Pick it up.</span>
-      <Art svg={ON_DESK[object.art].art} />
+      <Art svg={drawObject(object.art, left)} />
     </button>
   </li>
 );
 
-const Box: React.FC = () => {
+/** How the object was put down the last time, and how to say that it has changed since. */
+interface LeftProps {
+  left: GameState['objectLeft'];
+  onLeave: (left: number | null) => void;
+}
+
+const Box: React.FC<LeftProps> = ({ left, onLeave }) => {
   const glass = useRef<HTMLCanvasElement>(null);
   const [isLit, setLit] = useState(false);
-  const [inside, setInside] = useState<number | null>(null);
+  const [inside, setInside] = useState(left ?? null);
   const eye = inside === null ? undefined : EYES[inside];
   useEffect(() => {
     if (isLit && glass.current) drawGlass(glass.current, eye?.stress ?? null);
@@ -54,7 +63,9 @@ const Box: React.FC = () => {
             aria-pressed={inside === i}
             onClick={() => {
               soundEngine.playGlassEyePlace(inside !== i);
-              setInside(inside === i ? null : i);
+              const next = inside === i ? null : i;
+              setInside(next);
+              onLeave(next);
             }}
           >
             <Art svg={art} />
@@ -86,17 +97,18 @@ interface PinProps {
   onTogglePin: (pinId: string) => void;
 }
 
-const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & PinProps> = ({
-  object, startPinId, pinnedIds, isReadOnly, onTogglePin,
+const Barometer: React.FC<{ object: DeskObject; startPinId?: string | null } & PinProps & LeftProps> = ({
+  object, startPinId, left, onLeave, pinnedIds, isReadOnly, onTogglePin,
 }) => {
   const readings = object.readings ?? [];
-  const [metres, setMetres] = useState(() => readings.find((r) => r.pinId === startPinId)?.metres ?? 460);
+  const [metres, setMetres] = useState(() => readings.find((r) => r.pinId === startPinId)?.metres ?? left ?? LENT_AT);
   const reading = readings.find((r) => r.metres === metres);
   const isPinned = Boolean(reading && pinnedIds.has(reading.pinId));
   const said = `${metres.toLocaleString('en-GB')} on the paper ring, ${feetAt(metres).toLocaleString('en-GB')} on the brass one`;
   const turnTo = (next: number) => {
     if (next !== metres) soundEngine.playBarometerTick();
     setMetres(next);
+    onLeave(next);
   };
   const follow = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!(e.buttons & 1)) return;
@@ -254,8 +266,15 @@ const Ship: React.FC = () => {
 
 /** The object in the hand. */
 export const ObjectStudy: React.FC<
-  { object: DeskObject; startPinId?: string | null; onClose: () => void } & PinProps
-> = ({ object, startPinId, onClose, ...pins }) => {
+  {
+    object: DeskObject;
+    startPinId?: string | null;
+    left: GameState['objectLeft'];
+    onClose: (left: GameState['objectLeft']) => void;
+  } & PinProps
+> = ({ object, startPinId, left, onClose, ...pins }) => {
+  const leftNow = useRef(left);
+  const hands: LeftProps = { left, onLeave: (next) => void (leftNow.current = next) };
   const ref = useCardDialog({
     open: () => soundEngine.playDeskObjectPickup(object.art),
     close: () => soundEngine.playDeskObjectPutDown(object.art),
@@ -265,7 +284,7 @@ export const ObjectStudy: React.FC<
       ref={ref}
       className="study"
       aria-labelledby="study-title"
-      onClose={onClose}
+      onClose={() => onClose(leftNow.current)}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <header className="study__head">
@@ -275,8 +294,8 @@ export const ObjectStudy: React.FC<
         </button>
       </header>
       {object.note && <p className="study__note">{object.note}</p>}
-      {object.art === 'box' && <Box />}
-      {object.art === 'barometer' && <Barometer object={object} startPinId={startPinId} {...pins} />}
+      {object.art === 'box' && <Box {...hands} />}
+      {object.art === 'barometer' && <Barometer object={object} startPinId={startPinId} {...hands} {...pins} />}
       {object.art === 'jar' && <Jar />}
       {object.art === 'card' && <Card />}
       {object.art === 'ship' && <Ship />}

@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 
 /** One leaf of the mint mark, as it is cut in rubber: an outline, veins, and hatching on the side in shadow. */
-const LEAF =
+export const LEAF =
   'M0-37C-2-33.2-4.2-29.6-5.4-26.2C-7.6-24-9.4-20.6-9.6-16.8C-11.6-14.2-12.4-10.2-11.4-6.6C-12.2-3.4-10.6.4-6.8 2C-4 3-1.6 2.2 0 .2C1.6 2.2 4 3 6.8 2C10.6.4 12.2-3.4 11.4-6.6C12.4-10.2 11.6-14.2 9.6-16.8C9.4-20.6 7.6-24 5.4-26.2C4.2-29.6 2-33.2 0-37Z';
 const SHADOW =
   'M0-37C2-33.2 4.2-29.6 5.4-26.2C7.6-24 9.4-20.6 9.6-16.8C11.6-14.2 12.4-10.2 11.4-6.6C12.2-3.4 10.6.4 6.8 2C4 3 1.6 2.2 0 .2Z';

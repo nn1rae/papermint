@@ -9,6 +9,7 @@ import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
+import { isOwnStamp, OWN_STAMP_KEY } from './ownStamp';
 import { SAID_KEY, TEAS_KEY } from './week';
 import { REVIEW_CITATIONS, REVIEW_DECISIONS } from './types';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
@@ -130,6 +131,7 @@ const gameState = shape(
     hasTea: flag,
     mugOn: text,
     mugRings: list(text),
+    objectLeft: (v) => v === null || num(v),
     pinHoles: list(shape(place)),
     rubbedOut: list(verdict),
   }
@@ -199,6 +201,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
   [KEY_KEY, (raw) => raw === 'true'],
   [TEAS_KEY, json(list(num))],
   [SAID_KEY, json(shape({}, { mishap: text, sugar: text, retold: text }))],
+  [OWN_STAMP_KEY, json(isOwnStamp)],
   [INTAKE_BEST_KEY, wholeNumber],
   [LAST_SEEN_KEY, wholeNumber],
   [SOUND_PREF_KEY, (raw) => raw === 'true' || raw === 'false'],

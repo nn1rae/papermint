@@ -15,6 +15,7 @@ import type { ConfirmRequest } from './ConfirmDialog';
 import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
 import { Fold } from './Fold';
 import { InkSeal } from './InkSeal';
+import { OwnMarkOnReport } from './OwnStamp';
 import { useScreenFocus } from './useScreenFocus';
 import { VerdictStamp } from './VerdictStamp';
 
@@ -459,6 +460,7 @@ const Verdict: React.FC<{
             </div>
           )}
           {!draftVerdict && <p>Still needed: your verdict.</p>}
+          <OwnMarkOnReport caseId={caseDef.id} />
         </footer>
       )}
     </section>

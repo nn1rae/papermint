@@ -18,6 +18,7 @@ import { loadIntakeBest } from '../engine/intake';
 import { hasOtherKey, keepOtherKey } from '../engine/secrets';
 import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
+import { loadOwnStamp } from '../engine/ownStamp';
 import { listWeakSpots } from '../engine/weakSpots';
 import { finishedMain } from '../engine/week';
 import { prefersReducedMotion } from '../engine/motion';
@@ -35,6 +36,7 @@ import { MintLogo } from './MintIcons';
 import { Pencil, STUB } from './Pencil';
 import { InkSeal } from './InkSeal';
 import { OfficeWeek } from './OfficeWeek';
+import { NoorLeft, StampButton } from './OwnStamp';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
 import { ShareCase } from './ShareCase';
 import { SouvenirDisplay } from './SouvenirDisplay';
@@ -65,6 +67,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
   const [hasKey, setHasKey] = useState(hasOtherKey);
+  const [stamp, setStamp] = useState(loadOwnStamp);
   const [inbox, setInbox] = useState(() => readInbox(cases));
   // Decided once per visit, so the list does not move when its last unread email is opened.
   const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
@@ -256,6 +259,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         <OfficeWeek finished={finished} mainLeft={career.mainLeft} fridayDone={friday.done} />
       )}
 
+      <NoorLeft cases={cases} stamp={stamp} onChange={() => setStamp(loadOwnStamp())} />
+
       {friday.done && !friday.inProgress && <FridayFolder tile={friday} onChooseCase={onChooseCase} />}
 
       {record && (
@@ -297,7 +302,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             </dl>
             <ConfidenceTallyTags tally={record.confidence} />
             <div className="pass__foot">
-              <p className="pass__small">Only your first run of each case counts.</p>
+              <div>
+                <p className="pass__small">Only your first run of each case counts.</p>
+                {stamp && <StampButton cases={cases} stamp={stamp} />}
+              </div>
               <div className="pencils">
                 {friday.done && <Pencil sharpened={0} label="A new pencil, for whoever starts on Monday" />}
                 <Pencil sharpened={friday.done ? STUB : career.sharpened} blunt={career.blunt} />

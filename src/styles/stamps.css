@@ -491,3 +491,119 @@
   font: 600 9.5px var(--font-serif);
   letter-spacing: 2.2px;
 }
+
+/* ---------- The player's own stamp ---------- */
+.own-mark {
+  display: block;
+  width: 118px;
+  -webkit-mask: var(--worn);
+  mask: var(--worn);
+  color: var(--violet-ink);
+}
+
+.own-mark text {
+  fill: currentColor;
+  stroke: none;
+  text-anchor: middle;
+}
+
+.own-mark__words {
+  font: 700 11.5px var(--font-sans);
+  letter-spacing: 2.6px;
+}
+
+.own-mark__letters {
+  font: 600 36px var(--font-serif);
+  letter-spacing: 1px;
+}
+
+.report-mark {
+  margin-left: auto;
+  pointer-events: none;
+}
+
+.stamp-book {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+
+.stamp-book th,
+.stamp-book td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--sheet-rule);
+  text-align: left;
+}
+
+.stamp-book :is(th, td):last-child:not([colspan]) {
+  width: 118px;
+  padding-right: 0;
+}
+
+.stamp-book__hand {
+  color: var(--violet-ink);
+  font: italic 1.1rem/1.35 var(--font-serif);
+}
+
+.first-strike,
+.first-strike__row,
+.first-strike ~ [role='status'] {
+  margin-bottom: 14px;
+}
+
+.first-strike,
+.first-strike__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-top: 18px;
+}
+
+.first-strike .own-mark {
+  width: 190px;
+}
+
+.first-strike__row .dd-input {
+  width: 96px;
+  text-transform: uppercase;
+}
+
+.two-reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.two-reports > section {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 16px;
+  background: #f2ecdc;
+  box-shadow: 0 0 0 1px var(--sheet-rule), 0 3px 6px rgba(20, 20, 50, 0.25);
+}
+
+.two-reports :is(h3, p) {
+  margin: 0;
+}
+
+.two-reports .own-mark {
+  width: 172px;
+  margin: 8px 0 8px auto;
+}
+
+.two-reports__chosen {
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.two-reports__answer {
+  margin-bottom: 18px;
+}
+
+.two-reports__answer:focus {
+  outline: none;
+}

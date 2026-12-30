@@ -31,3 +31,17 @@ export function showObject(
     slotIndex: state.slotsSpent,
   };
 }
+
+/** Where the hand of the barometer stood when it was lent, in metres. */
+export const LENT_AT = 460;
+
+/** What its owner writes when it is home again. Missing for an object that was a gift, or that somebody kept. */
+export function noteFromHome(caseDef: CaseDefinition, state: Shown & Pick<GameState, 'objectLeft'>) {
+  const object = objectOnDesk(caseDef, state);
+  // Reports filed before this was saved do not say how it was left.
+  if (!object?.home || state.objectLeft === undefined) return undefined;
+  const { owner, asLent, changed } = object.home;
+  const left = state.objectLeft;
+  const isAsLent = left === null || (object.art === 'barometer' && left === LENT_AT);
+  return { object, owner, text: isAsLent ? asLent : changed.replace('{left}', left.toLocaleString('en-GB')) };
+}
