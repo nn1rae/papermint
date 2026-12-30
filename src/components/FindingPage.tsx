@@ -150,7 +150,7 @@ const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = (
         hidden={!expanded}
       >
         {clipped.map((pin) => (
-          <blockquote key={pin.id} className={`clipping kind--${pin.kind}`}>
+          <blockquote key={pin.id} className={`clipping ${pin.paper}`}>
             <span className="strip__source">{pin.source}</span>
             {pin.text}
           </blockquote>
@@ -387,7 +387,7 @@ export const FindingForm: React.FC<{
         </span>
         <div className="clips">
           {clipped.map((pin) => (
-            <div key={pin.id} className={`clip clipping kind--${pin.kind}`} data-clip={pin.id}>
+            <div key={pin.id} className={`clip clipping ${pin.paper}`} data-clip={pin.id}>
               <span className="strip__source">{pin.source}</span>
               <span className="clip__text">{pin.text}</span>
               <button
@@ -626,7 +626,7 @@ export const FindingSheet: React.FC<{
         <span className="gap-row__lead">The proof</span>
         <div className="clips">
           {strips.map((pin) => (
-            <div key={pin.id} className={`clip clipping kind--${pin.kind}`}>
+            <div key={pin.id} className={`clip clipping ${pin.paper}`}>
               <span className="strip__source">{pin.source}</span>
               <span className="clip__text">{pin.text}</span>
             </div>

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { App } from './AppShell';
 import { ensureInputTracker } from './components/useCardDialog';
 import './styles/theme.css';
+import './styles/papers.css';
 
 ensureInputTracker();
 

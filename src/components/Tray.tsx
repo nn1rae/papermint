@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
+import { stationery } from '../engine/stationery';
 
 /** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -23,8 +24,8 @@ export interface Strip {
   /** Where a pin comes from. */
   source?: string;
   file?: string;
-  /** The kind of file that a pin was cut from. It decides the paper. */
-  kind?: string;
+  /** The classes for the paper of the file that a pin was cut from */
+  paper?: string;
 }
 
 /** Only the files represented in this list, in the same order as the cuttings. */
@@ -129,7 +130,7 @@ export const Tray: React.FC<{
             <li key={strip.id}>
               <button
                 type="button"
-                className={strip.kind ? `strip clipping kind--${strip.kind}` : 'strip'}
+                className={strip.paper ? `strip clipping ${strip.paper}` : 'strip'}
                 aria-pressed={chosen?.includes(strip.id)}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', strip.id)}
@@ -152,7 +153,6 @@ export const usePinStrips = (caseDef: CaseDefinition, pins: BoardPin[]): Strip[]
   useMemo(() => {
     // The registry goes file by file and line by line, so pins from one source stay together.
     const place = new Map([...buildPinRegistry(caseDef).keys()].map((id, i) => [id, i]));
-    const kinds = new Map(caseDef.documents.map((doc) => [doc.id, doc.kind]));
     const placeOf = (pin: BoardPin) => place.get(pin.pinId) ?? place.size;
     return [...pins]
       .sort((a, b) => placeOf(a) - placeOf(b))
@@ -161,6 +161,6 @@ export const usePinStrips = (caseDef: CaseDefinition, pins: BoardPin[]): Strip[]
         text: pin.text,
         file: `${pin.sourceCode} · ${pin.sourceTitle}`,
         source: `${pin.sourceCode} ${pinPlace(pin)}`,
-        kind: kinds.get(pin.sourceId) ?? 'interview',
+        paper: stationery(caseDef, pin.sourceId),
       }));
   }, [caseDef, pins]);

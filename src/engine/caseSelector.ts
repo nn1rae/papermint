@@ -311,7 +311,7 @@ function circularDistance(a: number, b: number, n: number): number {
   return Math.min(diff, n - diff);
 }
 
-function stableHash(text: string): number {
+export function stableHash(text: string): number {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

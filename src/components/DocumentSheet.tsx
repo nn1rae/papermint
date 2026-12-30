@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   BriefDocument,
+  CaseDefinition,
   CertificateDocument,
   DiagramDocument,
   EmailDocument,
@@ -16,12 +17,14 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
+import { stationery, stickerPlace } from '../engine/stationery';
 import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
 import { Glossed } from './Glossary';
 import { Pinnable, pinProps } from './Pinnable';
 import { captureOpener, restoreOpener } from './useCardDialog';
 
 interface DocumentSheetProps {
+  caseDef: Pick<CaseDefinition, 'id' | 'documents'>;
   document: EvidenceDocument;
   pinnedIds: Set<string>;
   highlightPinId?: string | null;
@@ -46,6 +49,7 @@ interface Pins {
 const PinContext = createContext<Pins>({ pinnedIds: new Set(), onTogglePin: () => {} });
 
 export const DocumentSheet: React.FC<DocumentSheetProps> = ({
+  caseDef,
   document,
   pinnedIds,
   highlightPinId,
@@ -189,7 +193,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
 
       <div
         key={document.id}
-        className={`white-sheet sheet--${document.kind} kind--${document.kind}`}
+        className={`white-sheet sheet--${document.kind} ${stationery(caseDef, document.id)}`}
+        style={stickerPlace(caseDef.id, document.id)}
         ref={sheetRef}
       >
         <div className="white-sheet__body">
@@ -232,7 +237,10 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               Put back
             </button>
           </div>
-          <div className={`white-sheet sheet--${beside.kind} kind--${beside.kind}`}>
+          <div
+            className={`white-sheet sheet--${beside.kind} ${stationery(caseDef, beside.id)}`}
+            style={stickerPlace(caseDef.id, beside.id)}
+          >
             <div className="white-sheet__body">
               <PinContext value={{ pinnedIds, onTogglePin }}>
                 <DocumentBody doc={beside} />

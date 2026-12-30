@@ -1202,6 +1202,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       {openDocument && (
         <DocumentSheet
+          caseDef={caseDef}
           document={openDocument}
           pinnedIds={pinnedIdSet}
           highlightPinId={highlightPinId}

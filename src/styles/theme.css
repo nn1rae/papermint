@@ -6134,7 +6134,7 @@ body:has(.aftermath-bar) {
 }
 
 .plan rect {
-  fill: #234077;
+  fill: var(--plan, #234077);
   stroke: var(--sheet-ink);
   stroke-width: 1.5;
 }
@@ -6145,7 +6145,7 @@ body:has(.aftermath-bar) {
 
 .plan__zones rect {
   fill: rgba(255, 255, 255, 0.05);
-  stroke: #a9c0ee;
+  stroke: var(--plan-line, #a9c0ee);
   stroke-dasharray: 7 5;
 }
 
@@ -6155,7 +6155,7 @@ body:has(.aftermath-bar) {
 }
 
 .plan__flows rect {
-  stroke: #a9c0ee;
+  stroke: var(--plan-line, #a9c0ee);
   stroke-width: 1;
 }
 
@@ -6165,7 +6165,7 @@ body:has(.aftermath-bar) {
 }
 
 .plan__nodes path {
-  fill: #3a5e9f;
+  fill: var(--plan-head, #3a5e9f);
   stroke: var(--sheet-ink);
   stroke-width: 1.5;
 }
@@ -6254,7 +6254,7 @@ body:has(.aftermath-bar) {
   width: 122px;
   margin: 0 auto;
   fill: none;
-  stroke: #2c6a78;
+  stroke: var(--print-ink, #2c6a78);
   stroke-width: 1.3;
 }
 
@@ -6264,7 +6264,7 @@ body:has(.aftermath-bar) {
 
 .certificate__head .certificate__issuer {
   margin-top: 8px;
-  color: #23525e;
+  color: var(--print-ink, #23525e);
   font-weight: 700;
 }
 
@@ -6303,7 +6303,7 @@ body:has(.aftermath-bar) {
   height: 5px;
   margin: 22px 0 18px;
   overflow: hidden;
-  color: #23525e;
+  color: var(--print-ink, #23525e);
   font-size: 3.4px;
   font-weight: 700;
   line-height: 5px;

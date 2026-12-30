@@ -14,6 +14,7 @@ describe('Pre-debrief DOM neutrality', () => {
     for (const doc of DEMO_CASE.documents) {
       const html = renderToStaticMarkup(
         <DocumentSheet
+          caseDef={DEMO_CASE}
           document={doc}
           pinnedIds={new Set()}
           onTogglePin={() => {}}

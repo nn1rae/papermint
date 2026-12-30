@@ -1,0 +1,787 @@
+/* More looks for each kind of file. `stationery` in engine/stationery.ts picks one from the case and the kind,
+   and look 0 is the one in theme.css. The papers stay clean: a stain could pass for a clue. */
+.kind--brief,
+.kind--questionnaire,
+.kind--certificate,
+.kind--policy,
+.kind--email,
+.kind--orgchart,
+.kind--register,
+.kind--log,
+.kind--diagram,
+.kind--notes {
+  --base: var(--paper-light), var(--paper-grain-light), var(--kind);
+}
+
+/* ---------- The paper, and what the printer put on a clipping of it ---------- */
+.kind--brief.look--1 {
+  --kind: #d3d2c8;
+  --mark: linear-gradient(var(--sheet-ink) 0 0) 0 4px / 100% 1px no-repeat, linear-gradient(var(--sheet-ink) 0 0) 0 0 / 100% 2px no-repeat;
+}
+
+.kind--brief.look--2 {
+  --kind: #e0d3b4;
+  --mark: linear-gradient(var(--sheet-ink) 0 0) 0 100% / 100% 2px no-repeat;
+}
+
+.kind--brief.look--3 {
+  --kind: #cfd0d0;
+  --mark: linear-gradient(90deg, var(--sheet-ink) 3px, transparent 3px 5px, var(--sheet-ink) 5px 6px, transparent 6px);
+}
+
+.kind--questionnaire.look--1 {
+  --kind: #c9c3ae;
+  --mark: linear-gradient(var(--sheet-ink) 0 0) 0 0 / 100% 4px no-repeat;
+}
+
+.kind--questionnaire.look--2 {
+  --kind: #ccaea8;
+  --mark: linear-gradient(90deg, rgba(90, 25, 40, 0.3) 6px, transparent 6px);
+}
+
+.kind--questionnaire.look--3 {
+  --kind: #b4c5b4;
+  --mark: linear-gradient(#24493c 0 0) 0 0 / 100% 4px no-repeat;
+}
+
+.kind--certificate.look--1 {
+  --kind: #e3cfbd;
+  --mark: linear-gradient(#7c2436 0 0) 0 0 / 100% 2px no-repeat;
+  --print-ink: #7c2436;
+}
+
+.kind--certificate.look--2 {
+  --kind: #d5d7d6;
+  --mark: linear-gradient(#26356e 0 0) 0 0 / 100% 2px no-repeat;
+  --print-ink: #26356e;
+}
+
+.kind--certificate.look--3 {
+  --kind: #cfd8bd;
+  --mark: linear-gradient(#1f5a40 0 0) 0 0 / 100% 2px no-repeat;
+  --print-ink: #1f5a40;
+}
+
+.kind--policy.look--1 {
+  --kind: #c4b2a2;
+  --trim: #6a2532;
+}
+
+.kind--policy.look--2 {
+  --kind: #a9b8bd;
+  --trim: #1f4450;
+}
+
+.kind--policy.look--3 {
+  --kind: #b9bd9f;
+  --trim: #3e4a26;
+}
+
+.kind--email.look--1 {
+  --kind: #d9d5c6;
+  --mark: repeating-linear-gradient(115deg, #8c3440 0 13px, transparent 13px 22px, #2f4380 22px 35px, transparent 35px 44px) 0 0 / 100% 5px no-repeat;
+}
+
+.kind--email.look--2 {
+  --kind: #d6c594;
+  --trim: #4a3418;
+  --mark: linear-gradient(var(--trim) 0 0) 0 0 / 100% 2px no-repeat;
+}
+
+.kind--email.look--3 {
+  --kind: #b9c8d3;
+  --trim: #1f4f63;
+  --mark: linear-gradient(90deg, var(--trim) 6px, transparent 6px);
+}
+
+.kind--orgchart.look--1 {
+  --kind: #c6c5b0;
+  --mark: repeating-linear-gradient(rgba(35, 80, 70, 0.14) 0 1px, transparent 1px 13px), repeating-linear-gradient(90deg, rgba(35, 80, 70, 0.14) 0 1px, transparent 1px 13px);
+}
+
+.kind--orgchart.look--2 {
+  --kind: #b9b5c4;
+  --mark: linear-gradient(#2c2b5a 0 0) 0 0 / 100% 2px no-repeat;
+}
+
+.kind--orgchart.look--3 {
+  --kind: #cdb795;
+  --mark: linear-gradient(#5a3b22 0 0) 0 100% / 100% 3px no-repeat;
+}
+
+.kind--register.look--1 {
+  --kind: #d5cfb6;
+  --mark: linear-gradient(90deg, transparent 5px, rgba(150, 40, 55, 0.55) 5px 6px, transparent 6px), repeating-linear-gradient(transparent 0 25px, rgba(43, 75, 135, 0.2) 25px 26px);
+}
+
+.kind--register.look--2 {
+  --kind: #ccb9a0;
+  --mark: linear-gradient(rgba(150, 40, 55, 0.6) 0 0) 0 3px / 100% 2px no-repeat;
+}
+
+.kind--register.look--3 {
+  --kind: #b3bcc6;
+  --mark: var(--print) 0 0 / 7px 30px repeat-y;
+}
+
+.kind--log.look--1 {
+  --kind: #d6d6c6;
+  --mark: repeating-linear-gradient(rgba(40, 110, 70, 0.18) 0 26px, transparent 26px 52px);
+}
+
+.kind--log.look--2 {
+  --kind: #d9d8d6;
+  --mark: linear-gradient(90deg, rgba(150, 40, 75, 0.28) 6px, transparent 6px);
+}
+
+.kind--log.look--3 {
+  --kind: #dccbb4;
+  --mark: repeating-linear-gradient(rgba(160, 75, 35, 0.16) 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, rgba(160, 75, 35, 0.16) 0 1px, transparent 1px 12px);
+}
+
+.kind--diagram.look--1 {
+  --kind: #5e3f2e;
+  --sheet-rule: #c9a98f;
+  --sheet-ink-secondary: #f3dfcd;
+  --plan: #4b3022;
+  --plan-head: #7d5842;
+  --plan-line: #dcbfa6;
+}
+
+.kind--diagram.look--2 {
+  --kind: #28584f;
+  --mark: radial-gradient(circle 1px at 8px 8px, rgba(255, 255, 255, 0.3) 90%, transparent) 0 0 / 16px 16px;
+  --sheet-rule: #7fb3a6;
+  --sheet-ink-secondary: #d5f0e8;
+  --plan: #1d463e;
+  --plan-head: #3b7266;
+  --plan-line: #a5d3c7;
+}
+
+.kind--diagram.look--3 {
+  --kind: #3a3f66;
+  --mark: linear-gradient(#dbe6ff 0 0) 0 3px / 100% 1px no-repeat;
+  --sheet-rule: #8f96c4;
+  --plan: #2b2f51;
+  --plan-head: #535a8c;
+  --plan-line: #b3b9de;
+}
+
+.kind--notes.look--1 {
+  --kind: #d3d0c4;
+  --mark: repeating-linear-gradient(transparent 0 25px, rgba(43, 75, 135, 0.2) 25px 26px);
+}
+
+.kind--notes.look--2 {
+  --kind: #c8d0cc;
+  --mark: repeating-linear-gradient(rgba(43, 75, 135, 0.15) 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, rgba(43, 75, 135, 0.15) 0 1px, transparent 1px 12px);
+}
+
+.kind--notes.look--3 {
+  --kind: #dbbf9d;
+  --mark: linear-gradient(#5c2430 0 0) 0 0 / 100% 5px no-repeat;
+}
+
+/* ---------- On the desk ---------- */
+.look--1 > .paper--brief {
+  padding-top: 46px;
+  background:
+    linear-gradient(var(--sheet-ink) 0 0) 0 33px / 100% 1.5px no-repeat,
+    var(--print) 0 4px / 420px 26px repeat-x,
+    var(--base);
+}
+
+.look--2 > .paper--brief {
+  padding: 30px 26px 24px;
+  background: var(--base);
+}
+
+.look--2 > .paper--brief::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1.5px solid var(--sheet-ink);
+  outline: 1px solid var(--sheet-ink);
+  outline-offset: -5px;
+  pointer-events: none;
+}
+
+.look--3 > .paper--brief {
+  padding: 20px 18px 15px 38px;
+  background:
+    linear-gradient(90deg, transparent 14px, var(--sheet-ink) 14px 17px, transparent 17px 21px, var(--sheet-ink) 21px 22px, transparent 22px),
+    var(--base);
+}
+
+.look--1 > .paper--questionnaire {
+  padding: 42px 22px 20px;
+  background:
+    linear-gradient(var(--sheet-ink) 0 0) 9px 9px / calc(100% - 18px) 20px no-repeat,
+    var(--base);
+}
+
+.look--1 > .paper--questionnaire::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1.6px solid var(--sheet-ink);
+  pointer-events: none;
+}
+
+.look--2 > .paper--questionnaire {
+  padding-left: 50px;
+  background:
+    radial-gradient(circle 2.6px at 50% 50%, var(--mat-hole, var(--bg-canvas)) 90%, transparent) 32px 0 / 8px 11px repeat-y,
+    linear-gradient(90deg, rgba(90, 25, 40, 0.2) 36px, transparent 36px),
+    var(--base);
+}
+
+.look--3 > .paper--questionnaire {
+  background:
+    linear-gradient(#24493c 0 0) 0 0 / 100% 7px no-repeat,
+    var(--print) 0 7px / 180px 46px,
+    var(--base);
+}
+
+.look--1 > .paper--certificate {
+  background:
+    var(--print) 50% 42% / 250px no-repeat,
+    var(--base);
+}
+
+.look--1 > .paper--certificate::before {
+  border-image-source: var(--frame-small);
+}
+
+.look--2 > .paper--certificate {
+  padding-bottom: 56px;
+  background: var(--base);
+}
+
+.look--2 > .paper--certificate::before {
+  inset: 8px;
+  border: 0;
+  background:
+    var(--print) 0 0 / 46px no-repeat,
+    var(--print) 100% 0 / 46px no-repeat,
+    var(--print) 0 100% / 46px no-repeat,
+    var(--print) 100% 100% / 46px no-repeat,
+    linear-gradient(#26356e 0 0) 50% 12px / calc(100% - 92px) 3px no-repeat,
+    linear-gradient(#26356e 0 0) 50% calc(100% - 12px) / calc(100% - 92px) 3px no-repeat,
+    linear-gradient(#26356e 0 0) 12px 50% / 3px calc(100% - 92px) no-repeat,
+    linear-gradient(#26356e 0 0) calc(100% - 12px) 50% / 3px calc(100% - 92px) no-repeat;
+}
+
+.look--3 > .paper--certificate {
+  background:
+    var(--print) 0 0 / 180px 46px,
+    var(--base);
+}
+
+.look--3 > .paper--certificate::before {
+  border-image-source: var(--frame-small);
+}
+
+.look--1 > .paper--policy {
+  background:
+    linear-gradient(225deg, var(--trim) 20px, transparent 20.7px) 100% 0 / 60px 60px no-repeat,
+    linear-gradient(315deg, var(--trim) 20px, transparent 20.7px) 100% 100% / 60px 60px no-repeat,
+    linear-gradient(90deg, var(--trim) 17px, rgba(20, 10, 40, 0.34) 17px, transparent 22px),
+    var(--base);
+}
+
+.look--2 > .paper--policy {
+  background:
+    linear-gradient(var(--trim) 0 0) 0 0 / 2.5px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 7px, #f3ead2 7px 21px, transparent 21px 28px) 12px 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, rgba(20, 30, 50, 0.12) 20px, rgba(20, 20, 40, 0.3) 20px, transparent 24px),
+    var(--base);
+}
+
+.look--3 > .paper--policy {
+  padding-left: 40px;
+  background:
+    radial-gradient(circle 7px at 17px 50%, var(--mat-hole, var(--bg-canvas)) 92%, rgba(20, 24, 40, 0.5) 94% 108%, transparent 112%) 0 0 / 34px 33.33% repeat-y,
+    linear-gradient(var(--trim) 0 0) 0 0 / 100% 6px no-repeat,
+    var(--base);
+}
+
+.look--1 > .paper--email {
+  padding-top: 32px;
+  background:
+    repeating-linear-gradient(115deg, #8c3440 0 13px, transparent 13px 22px, #2f4380 22px 35px, transparent 35px 44px) 0 0 / 100% 13px no-repeat,
+    repeating-linear-gradient(115deg, #8c3440 0 13px, transparent 13px 22px, #2f4380 22px 35px, transparent 35px 44px) 0 100% / 100% 8px no-repeat,
+    var(--base);
+}
+
+.look--2 > .paper--email {
+  padding-top: 40px;
+  background:
+    radial-gradient(circle 3px at 6px 0, var(--mat-hole, var(--bg-canvas)) 90%, transparent) 0 0 / 12px 6px repeat-x,
+    linear-gradient(var(--trim) 0 0) 0 26px / 100% 2px no-repeat,
+    linear-gradient(var(--trim) 0 0) 0 30px / 100% 1px no-repeat,
+    var(--base);
+}
+
+.look--3 > .paper--email {
+  padding: 24px 18px 15px 34px;
+  background:
+    linear-gradient(90deg, var(--trim) 16px, transparent 16px),
+    linear-gradient(var(--trim) 0 0) 0 0 / 100% 5px no-repeat,
+    var(--base);
+}
+
+.look--1 > .paper--orgchart {
+  background:
+    repeating-linear-gradient(rgba(35, 80, 70, 0.17) 0 1px, transparent 1px 13px),
+    repeating-linear-gradient(90deg, rgba(35, 80, 70, 0.17) 0 1px, transparent 1px 13px),
+    var(--base);
+}
+
+.look--2 > .paper--orgchart {
+  padding: 28px 26px 24px;
+  background: var(--base);
+}
+
+.look--2 > .paper--orgchart::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 4px double #2c2b5a;
+  pointer-events: none;
+}
+
+.look--3 > .paper--orgchart {
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 12px), rgba(40, 25, 10, 0.13) 33.3%, rgba(255, 255, 255, 0.2) calc(33.3% + 1px), transparent calc(33.3% + 14px) calc(66.6% - 12px), rgba(40, 25, 10, 0.13) 66.6%, rgba(255, 255, 255, 0.2) calc(66.6% + 1px), transparent calc(66.6% + 14px)),
+    linear-gradient(#5a3b22 0 0) 0 100% / 100% 6px no-repeat,
+    var(--base);
+}
+
+.look--1 > .paper--register {
+  padding-left: 38px;
+  background:
+    linear-gradient(90deg, transparent 24px, rgba(150, 40, 55, 0.55) 24px 25px, transparent 25px 28px, rgba(150, 40, 55, 0.55) 28px 29px, transparent 29px calc(100% - 13px), rgba(150, 40, 55, 0.55) calc(100% - 13px) calc(100% - 12px), transparent 0),
+    linear-gradient(#8c3440 0 0) 0 9px / 100% 2px no-repeat,
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 19px, rgba(43, 75, 135, 0.24) 19px 20px),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--2 > .paper--register {
+  border-radius: 9px;
+  padding-bottom: 34px;
+  background:
+    radial-gradient(circle 7px at 50% calc(100% - 15px), var(--mat-hole, var(--bg-canvas)) 92%, transparent),
+    linear-gradient(transparent 11px, rgba(150, 40, 55, 0.6) 11px 13px, transparent 13px),
+    var(--base);
+}
+
+.look--3 > .paper--register {
+  padding-left: 44px;
+  background:
+    linear-gradient(90deg, transparent 26px, rgba(15, 18, 45, 0.45) 26px, transparent 33px),
+    var(--print) 0 0 / 28px 120px repeat-y,
+    repeating-linear-gradient(transparent 0 23px, rgba(27, 32, 64, 0.13) 23px 24px),
+    var(--base);
+}
+
+.look--1 > .paper--log {
+  background:
+    radial-gradient(circle 4px at 11px 9px, var(--mat-hole, var(--bg-canvas)) 92%, transparent) 0 0 / 22px 18px repeat-y,
+    radial-gradient(circle 4px at 11px 9px, var(--mat-hole, var(--bg-canvas)) 92%, transparent) 100% 0 / 22px 18px repeat-y,
+    var(--paper-light),
+    repeating-linear-gradient(rgba(40, 110, 70, 0.2) 0 39px, transparent 39px 78px),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--2 > .paper--log {
+  padding: 28px 22px 26px;
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--mat-hole, var(--bg-canvas)) 90deg, transparent 0) 0 0 / 12px 6px repeat-x,
+    conic-gradient(from -45deg at 50% 100%, var(--mat-hole, var(--bg-canvas)) 90deg, transparent 0) 0 100% / 12px 6px repeat-x,
+    linear-gradient(90deg, rgba(150, 40, 75, 0.28) 9px, transparent 9px),
+    var(--base);
+}
+
+.look--3 > .paper--log {
+  padding-left: 36px;
+  background:
+    radial-gradient(ellipse 4px 6px at 12px 50%, var(--mat-hole, var(--bg-canvas)) 92%, transparent) 0 0 / 24px 24px repeat-y,
+    linear-gradient(90deg, transparent 24px, rgba(160, 75, 35, 0.55) 24px 25px, transparent 25px),
+    var(--paper-light),
+    repeating-linear-gradient(rgba(160, 75, 35, 0.2) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, rgba(160, 75, 35, 0.2) 0 1px, transparent 1px 12px),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--2 > .paper--diagram {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 40%),
+    radial-gradient(circle 1px at 8px 8px, rgba(255, 255, 255, 0.34) 90%, transparent) 0 0 / 16px 16px,
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--3 > .paper--diagram {
+  padding: 30px 28px 24px;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.1), transparent 40%),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--3 > .paper--diagram::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1.5px solid #dbe6ff;
+  pointer-events: none;
+  background:
+    linear-gradient(#dbe6ff 0 0) 50% 0 / 1.5px 7px no-repeat,
+    linear-gradient(#dbe6ff 0 0) 50% 100% / 1.5px 7px no-repeat,
+    linear-gradient(#dbe6ff 0 0) 0 50% / 7px 1.5px no-repeat,
+    linear-gradient(#dbe6ff 0 0) 100% 50% / 7px 1.5px no-repeat;
+}
+
+.look--1 > .paper--notes {
+  padding: 42px 18px 15px;
+  background:
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 23px, rgba(43, 75, 135, 0.24) 23px 24px) 0 5px,
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--1 > .paper--notes::before {
+  top: -7px;
+  height: 26px;
+  background:
+    linear-gradient(90deg, transparent 8px, #59617f 8px 9px, #e4e6ee 10px 11px, #59617f 12px 13px, transparent 13px) 0 0 / 21px 20px repeat-x,
+    radial-gradient(circle 4.5px at 10.5px 20px, var(--mat-hole, var(--bg-canvas)) 92%, transparent) 0 0 / 21px 26px repeat-x;
+}
+
+.look--2 > .paper--notes {
+  padding: 20px 18px 15px 42px;
+  background:
+    radial-gradient(circle 6px at 15px 50%, var(--mat-hole, var(--bg-canvas)) 92%, transparent) 0 0 / 30px 50% repeat-y,
+    linear-gradient(90deg, transparent 31px, rgba(124, 31, 54, 0.42) 31px 32.5px, transparent 32.5px),
+    var(--paper-light),
+    repeating-linear-gradient(rgba(43, 75, 135, 0.17) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, rgba(43, 75, 135, 0.17) 0 1px, transparent 1px 12px),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.look--2 > .paper--notes::before,
+.look--3 > .paper--notes::before {
+  display: none;
+}
+
+.look--3 > .paper--notes {
+  padding: 40px 18px 15px;
+  background:
+    linear-gradient(#5c2430 0 20px, rgba(30, 10, 20, 0.35) 20px, transparent 25px),
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 23px, rgba(43, 75, 135, 0.26) 23px 24px) 0 5px,
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+/* ---------- Opened ---------- */
+/* The width of a spine, a stub or a row of holes. It fits in the margin that the sheet already has. */
+.white-sheet {
+  --edge: 30px;
+}
+
+.sheet--brief.look--1 {
+  background:
+    linear-gradient(var(--sheet-ink) 0 0) 0 40px / 100% 1.5px no-repeat,
+    var(--print) 0 7px / 420px 26px repeat-x,
+    var(--base);
+}
+
+.sheet--brief.look--1 .white-sheet__body {
+  padding-top: 64px;
+}
+
+.sheet--brief.look--2 {
+  background: var(--base);
+}
+
+/* A frame that is printed near the edge of the paper */
+:is(.sheet--brief, .sheet--orgchart, .sheet--diagram, .sheet--questionnaire) .white-sheet__body::before {
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+}
+
+.sheet--brief.look--2 .white-sheet__body::before {
+  content: '';
+  border: 1.5px solid var(--sheet-ink);
+  outline: 1px solid var(--sheet-ink);
+  outline-offset: -5px;
+}
+
+.sheet--brief.look--3 {
+  background:
+    linear-gradient(90deg, transparent calc(var(--edge) - 20px), var(--sheet-ink) calc(var(--edge) - 20px) calc(var(--edge) - 16px), transparent calc(var(--edge) - 16px) calc(var(--edge) - 11px), var(--sheet-ink) calc(var(--edge) - 11px) calc(var(--edge) - 10px), transparent calc(var(--edge) - 10px)),
+    var(--base);
+}
+
+.sheet--questionnaire.look--1 .white-sheet__body::before {
+  content: '';
+  border: 1.6px solid var(--sheet-ink);
+  border-top-width: 14px;
+}
+
+.sheet--questionnaire.look--2 {
+  background:
+    radial-gradient(circle 3px at 50% 50%, var(--mat-hole) 90%, transparent) calc(var(--edge) - 5px) 0 / 10px 13px repeat-y,
+    linear-gradient(90deg, rgba(90, 25, 40, 0.2) var(--edge), transparent var(--edge)),
+    var(--base);
+}
+
+.sheet--questionnaire.look--3 {
+  background:
+    linear-gradient(#24493c 0 0) 0 0 / 100% 10px no-repeat,
+    var(--print) 0 10px / 180px 46px,
+    var(--base);
+}
+
+.sheet--certificate.look--1 {
+  background-image: var(--print), var(--paper-light), var(--paper-grain-light);
+}
+
+.sheet--certificate:is(.look--1, .look--3) .white-sheet__body::before {
+  border-image-source: var(--frame);
+}
+
+.sheet--certificate.look--2 {
+  --corner: 96px;
+  background: var(--base);
+}
+
+.sheet--certificate.look--2 .white-sheet__body::before {
+  inset: 14px;
+  border: 0;
+  background:
+    var(--print) 0 0 / var(--corner) no-repeat,
+    var(--print) 100% 0 / var(--corner) no-repeat,
+    var(--print) 0 100% / var(--corner) no-repeat,
+    var(--print) 100% 100% / var(--corner) no-repeat,
+    linear-gradient(#26356e 0 0) 50% 18px / calc(100% - 2 * var(--corner)) 4px no-repeat,
+    linear-gradient(#26356e 0 0) 50% calc(100% - 18px) / calc(100% - 2 * var(--corner)) 4px no-repeat,
+    linear-gradient(#26356e 0 0) 18px 50% / 4px calc(100% - 2 * var(--corner)) no-repeat,
+    linear-gradient(#26356e 0 0) calc(100% - 18px) 50% / 4px calc(100% - 2 * var(--corner)) no-repeat;
+}
+
+.sheet--certificate.look--3 {
+  background: var(--print) 0 0 / 180px 46px, var(--base);
+}
+
+.sheet--policy.look--1 {
+  background:
+    linear-gradient(225deg, var(--trim) 34px, transparent 34.7px) 100% 0 / 90px 90px no-repeat,
+    linear-gradient(315deg, var(--trim) 34px, transparent 34.7px) 100% 100% / 90px 90px no-repeat,
+    linear-gradient(90deg, var(--trim) calc(var(--edge) - 4px), rgba(20, 10, 40, 0.34) calc(var(--edge) - 4px), transparent calc(var(--edge) + 5px)),
+    var(--base);
+}
+
+.sheet--policy.look--2 {
+  background:
+    linear-gradient(var(--trim) 0 0) 0 0 / 4px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 11px, #f3ead2 11px 33px, transparent 33px 44px) calc(var(--edge) / 2) 0 / 3px 100% no-repeat,
+    linear-gradient(90deg, rgba(20, 30, 50, 0.12) var(--edge), rgba(20, 20, 40, 0.3) var(--edge), transparent calc(var(--edge) + 6px)),
+    var(--base);
+}
+
+.sheet--policy.look--3 {
+  background:
+    radial-gradient(circle calc(var(--edge) / 3) at 50% 50%, var(--mat-hole) 92%, rgba(20, 24, 40, 0.5) 94% 106%, transparent 110%) 4px 0 / var(--edge) 300px repeat-y,
+    linear-gradient(var(--trim) 0 0) 0 0 / 100% 9px no-repeat,
+    var(--base);
+}
+
+.sheet--email.look--1 {
+  background:
+    repeating-linear-gradient(115deg, #8c3440 0 22px, transparent 22px 36px, #2f4380 36px 58px, transparent 58px 72px) 0 0 / 100% 18px no-repeat,
+    repeating-linear-gradient(115deg, #8c3440 0 22px, transparent 22px 36px, #2f4380 36px 58px, transparent 58px 72px) 0 100% / 100% 12px no-repeat,
+    var(--base);
+}
+
+.sheet--email.look--2 {
+  background:
+    radial-gradient(circle 4px at 8px 0, var(--mat-hole) 90%, transparent) 0 0 / 16px 8px repeat-x,
+    linear-gradient(var(--trim) 0 0) 0 27px / 100% 3px no-repeat,
+    linear-gradient(var(--trim) 0 0) 0 33px / 100% 1px no-repeat,
+    var(--base);
+}
+
+.sheet--email.look--3 {
+  background:
+    linear-gradient(90deg, var(--trim) calc(var(--edge) - 4px), transparent calc(var(--edge) - 4px)),
+    linear-gradient(var(--trim) 0 0) 0 0 / 100% 8px no-repeat,
+    var(--base);
+}
+
+.sheet--orgchart.look--1 {
+  background:
+    repeating-linear-gradient(rgba(35, 80, 70, 0.14) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(35, 80, 70, 0.14) 0 1px, transparent 1px 18px),
+    var(--base);
+}
+
+.sheet--orgchart.look--2 .white-sheet__body::before {
+  content: '';
+  border: 5px double #2c2b5a;
+}
+
+.sheet--orgchart.look--3 {
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 26px), rgba(40, 25, 10, 0.11) 33.3%, rgba(255, 255, 255, 0.2) calc(33.3% + 1px), transparent calc(33.3% + 30px) calc(66.6% - 26px), rgba(40, 25, 10, 0.11) 66.6%, rgba(255, 255, 255, 0.2) calc(66.6% + 1px), transparent calc(66.6% + 30px)),
+    linear-gradient(#5a3b22 0 0) 0 100% / 100% 9px no-repeat,
+    var(--base);
+}
+
+.sheet--register.look--1 {
+  background:
+    linear-gradient(90deg, transparent calc(var(--edge) - 5px), rgba(150, 40, 55, 0.55) calc(var(--edge) - 5px) calc(var(--edge) - 4px), transparent calc(var(--edge) - 4px) var(--edge), rgba(150, 40, 55, 0.55) var(--edge) calc(var(--edge) + 1px), transparent calc(var(--edge) + 1px)),
+    linear-gradient(#8c3440 0 0) 0 16px / 100% 2.5px no-repeat,
+    var(--base);
+}
+
+.sheet--register.look--2 {
+  border-radius: 14px;
+  background:
+    radial-gradient(circle 9px at 50% calc(100% - 20px), var(--mat-hole) 92%, transparent),
+    linear-gradient(transparent 18px, rgba(150, 40, 55, 0.6) 18px 20.5px, transparent 20.5px),
+    var(--base);
+}
+
+.sheet--register.look--2 .white-sheet__body {
+  padding-bottom: 58px;
+}
+
+.sheet--register.look--3 {
+  background:
+    linear-gradient(90deg, transparent calc(var(--edge) - 2px), rgba(15, 18, 45, 0.45) calc(var(--edge) - 2px), transparent calc(var(--edge) + 6px)),
+    var(--print) 0 0 / calc(var(--edge) - 2px) auto repeat-y,
+    var(--base);
+}
+
+.sheet--log.look--1 .log-row:nth-child(even) {
+  background-color: rgba(40, 110, 70, 0.17);
+}
+
+.sheet--log.look--2 .white-sheet__body {
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--mat-hole) 90deg, transparent 0) 0 0 / 16px 8px repeat-x,
+    conic-gradient(from -45deg at 50% 100%, var(--mat-hole) 90deg, transparent 0) 0 100% / 16px 8px repeat-x,
+    linear-gradient(90deg, rgba(150, 40, 75, 0.28) calc(var(--edge) / 2), transparent calc(var(--edge) / 2));
+}
+
+.sheet--log.look--2 .log-row:nth-child(even) {
+  background-color: rgba(27, 32, 64, 0.07);
+}
+
+.sheet--log.look--3 .white-sheet__body {
+  background:
+    radial-gradient(ellipse calc(var(--edge) / 5) calc(var(--edge) / 3.4) at 50% 50%, var(--mat-hole) 92%, transparent) 0 0 / var(--edge) 34px repeat-y,
+    linear-gradient(90deg, transparent var(--edge), rgba(160, 75, 35, 0.55) var(--edge) calc(var(--edge) + 1px), transparent calc(var(--edge) + 1px)),
+    repeating-linear-gradient(rgba(160, 75, 35, 0.13) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(90deg, rgba(160, 75, 35, 0.13) 0 1px, transparent 1px 16px);
+}
+
+.sheet--log.look--3 .log-row:nth-child(even) {
+  background-color: rgba(160, 75, 35, 0.12);
+}
+
+.sheet--diagram.look--2 {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.09), transparent 34%),
+    radial-gradient(circle 1.2px at 9px 9px, rgba(255, 255, 255, 0.24) 90%, transparent) 0 0 / 18px 18px,
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.sheet--diagram.look--3 {
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.09), transparent 34%), var(--paper-grain-light), var(--kind);
+}
+
+.sheet--diagram.look--3 .white-sheet__body::before {
+  content: '';
+  border: 1.5px solid #dbe6ff;
+}
+
+.sheet--notes.look--1 {
+  background:
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgba(43, 75, 135, 0.26) calc(var(--line) - 1px) var(--line)),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.sheet--notes.look--1::before {
+  height: 26px;
+  background:
+    linear-gradient(90deg, transparent 8px, #59617f 8px 9px, #e4e6ee 10px 11px, #59617f 12px 13px, transparent 13px) 0 0 / 21px 20px repeat-x,
+    radial-gradient(circle 4.5px at 10.5px 20px, var(--mat-hole) 92%, transparent) 0 0 / 21px 26px repeat-x;
+}
+
+.sheet--notes.look--2 {
+  background:
+    radial-gradient(circle calc(var(--edge) / 3) at 50% 50%, var(--mat-hole) 92%, transparent) 4px 0 / var(--edge) 300px repeat-y,
+    linear-gradient(90deg, transparent calc(var(--edge) + 14px), rgba(124, 31, 54, 0.45) calc(var(--edge) + 14px) calc(var(--edge) + 15.5px), transparent calc(var(--edge) + 15.5px)),
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 calc(var(--line) / 2 - 1px), rgba(43, 75, 135, 0.17) calc(var(--line) / 2 - 1px) calc(var(--line) / 2)),
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--line) / 2 - 1px), rgba(43, 75, 135, 0.17) calc(var(--line) / 2 - 1px) calc(var(--line) / 2)),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+.sheet--notes:is(.look--2, .look--3)::before {
+  display: none;
+}
+
+.sheet--notes.look--3 {
+  background:
+    linear-gradient(#5c2430 0 30px, rgba(30, 10, 20, 0.35) 30px, transparent 37px),
+    var(--paper-light),
+    repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgba(43, 75, 135, 0.28) calc(var(--line) - 1px) var(--line)),
+    var(--paper-grain-light),
+    var(--kind);
+}
+
+@media (max-width: 680px) {
+  .white-sheet {
+    --edge: 12px;
+  }
+
+  .sheet--brief.look--1 .white-sheet__body {
+    padding-top: 56px;
+  }
+
+  :is(.sheet--brief, .sheet--orgchart, .sheet--diagram, .sheet--questionnaire) .white-sheet__body::before {
+    inset: 5px;
+  }
+
+  .sheet--brief.look--3 {
+    --edge: 22px;
+  }
+
+  .sheet--certificate.look--2 {
+    --corner: 52px;
+  }
+
+  .sheet--certificate.look--2 .white-sheet__body::before {
+    inset: 5px;
+  }
+
+  .sheet--policy.look--1 {
+    background-size: 50px 50px, 50px 50px, auto, auto, auto, auto;
+  }
+}

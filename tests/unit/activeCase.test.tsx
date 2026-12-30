@@ -262,6 +262,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
       for (const doc of caseDef.documents) {
         const html = renderToStaticMarkup(
           <DocumentSheet
+            caseDef={caseDef}
             document={doc}
             pinnedIds={new Set()}
             onTogglePin={() => {}}

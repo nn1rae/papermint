@@ -188,7 +188,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   useScreenFocus(`${pins.length}:${groups.length}:${connections.length}`);
 
   const strips = usePinStrips(caseDef, pins);
-  const kinds = new Map(strips.map((strip) => [strip.id, strip.kind]));
+  const papers = new Map(strips.map((strip) => [strip.id, strip.paper]));
   const pinMap = new Map(pins.map((p) => [p.pinId, p]));
   const selected = selection.filter((id) => pinMap.has(id));
   const findingsWith = (pinId: string) =>
@@ -576,7 +576,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       role="group"
                       aria-label={`${pin.sourceCode} ${pinPlace(pin)}`}
                       className={[
-                        `note clipping kind--${kinds.get(pin.pinId)}`,
+                        `note clipping ${papers.get(pin.pinId)}`,
                         isSelected && 'note--selected',
                         linkFrom === pin.pinId && 'note--linking',
                         isDragging && 'note--dragging',
@@ -820,7 +820,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             </ul>
           )}
           <ul ref={list} className="board__list">
-          {strips.map(({ id, text, source, kind }) => {
+          {strips.map(({ id, text, source, paper }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
             const links = linkedTo(id);
@@ -829,7 +829,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
               <li
                 key={id}
                 tabIndex={-1}
-                className={`note note--flat clipping kind--${kind}${isSelected ? ' note--selected' : ''}`}
+                className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}`}
               >
                 <span className="strip__source">{source}</span>
                 {groupTitle && <span className="note__group-tag">{groupTitle}</span>}

@@ -13,6 +13,7 @@ import { loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
+import { stationery, stickerPlace } from '../engine/stationery';
 import { kindLabel, Sketch, Sticker } from './Artwork';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
@@ -250,10 +251,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             const isOpened = openedSet.has(doc.id);
             const pinned = countPinned(doc, pinnedIds);
             return (
-              // The look goes by the type of the file only, so it says nothing about the contents.
+              // The look goes by the case and the type of the file only, so it says nothing about the contents.
               <li
                 key={doc.id}
-                className={`paper-spot kind--${doc.kind}`}
+                className={`paper-spot ${stationery(caseDef, doc.id)}`}
+                style={stickerPlace(caseDef.id, doc.id)}
                 data-lean="13"
                 onPointerEnter={() => soundEngine.playHoverPaper()}
               >

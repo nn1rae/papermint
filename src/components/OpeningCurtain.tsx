@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import type { FolderColour } from '../engine/caseSelector';
 import type { CaseDefinition } from '../engine/types';
+import { stationery } from '../engine/stationery';
 import { getTotalSlots } from '../engine/storage';
 import { CoverPicture } from './CoverPicture';
 import { MintLogo } from './MintIcons';
@@ -169,7 +170,7 @@ export const OpeningCurtain: React.FC<OpeningCurtainProps> = ({
           <h2>{caseDef.initialDocumentIds.length} files are on your desk</h2>
           <ul className="file-stack">
             {topFiles.map((doc) => (
-              <li key={doc.id} className={`file-stack__sheet clipping kind--${doc.kind}`}>
+              <li key={doc.id} className={`file-stack__sheet clipping ${stationery(caseDef, doc.id)}`}>
                 <div className="mono-timestamp file-stack__meta">
                   <span>{doc.code}</span>
                   <span>{doc.date}</span>

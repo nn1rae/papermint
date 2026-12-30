@@ -5,6 +5,7 @@ import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry } from '../engine/pinRegistry';
+import { stationery } from '../engine/stationery';
 import { getDayIndex, getTotalSlots } from '../engine/storage';
 import { readable } from '../engine/workday';
 import { Hologram } from './Hologram';
@@ -69,10 +70,9 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const pinned = new Set(state.pins.map((p) => p.pinId));
   const pinStrips = usePinStrips(caseDef, state.pins);
   // A paper keeps its look on the table, also after the player unpins it.
-  const kindOf = useMemo(() => {
+  const paperOf = useMemo(() => {
     const registry = buildPinRegistry(caseDef);
-    const kinds = new Map(caseDef.documents.map((doc) => [doc.id, doc.kind]));
-    return (pinId = '') => kinds.get(registry.get(pinId)?.sourceId ?? '') ?? 'interview';
+    return (pinId = '') => stationery(caseDef, registry.get(pinId)?.sourceId);
   }, [caseDef]);
 
   const person = caseDef.people.find((p) => p.id === activePersonId) ?? caseDef.people[0];
@@ -462,7 +462,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
             {onTable && (
               <div
                 ref={tableRef}
-                className={`scene__paper clipping kind--${kindOf(onTable.presentedPinId)}`}
+                className={`scene__paper clipping ${paperOf(onTable.presentedPinId)}`}
                 aria-hidden="true"
               >
                 <span>{onTable.presentedPinExcerpt}</span>
@@ -575,7 +575,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                         <strong>You</strong> {entry.speakerPrompt}
                       </p>
                       {entry.presentedPinExcerpt && (
-                        <p className={`record__shown clipping kind--${kindOf(entry.presentedPinId)}`}>
+                        <p className={`record__shown clipping ${paperOf(entry.presentedPinId)}`}>
                           {entry.presentedPinExcerpt}
                         </p>
                       )}

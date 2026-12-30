@@ -1,5 +1,6 @@
 import React from 'react';
 import type { EvidenceDocument } from '../engine/types';
+import { seededRandom } from '../engine/audio/variation';
 import { GLOSSARY } from '../glossary';
 import { band, injectStockCss, rosette, svgCssUrl } from './artKit';
 import { FoilStrip, Hologram, PressableSeal, type StickerShape } from './Hologram';
@@ -25,36 +26,19 @@ const STICKERS: Record<
   notes: ['round', 'HANDWRITTEN', 34, 4],
 };
 
-/**
- * Somebody stuck each one on by hand, so no two files have it in the same place. The place comes from
- * the id of the file alone: it never moves, and it says nothing about what is written there.
- */
-function placeOf(id: string) {
-  const seed = [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
-  const part = (n: number) => Math.abs(Math.sin(seed * n) * 1000) % 1;
-  const up = part(1);
-  return {
-    '--up': up.toFixed(2),
-    // Low on the paper, the status line stands to the left of it.
-    '--across': (part(2) * (up > 0.55 ? 0.5 : 0.1)).toFixed(2),
-    '--askew': `${(part(3) * 28 - 14).toFixed(0)}deg`,
-    '--slide': `${(part(4) * 96).toFixed(0)}px`,
-  } as React.CSSProperties;
-}
-
-/** What makes a file look official. Our own brief has only ink, and a policy has a strip of foil. */
+/** What makes a file look official. Our own brief has only ink, and a policy has a strip of foil. The paper sets its place. */
 export const Sticker: React.FC<{ doc: EvidenceDocument; pressable?: boolean }> = ({
-  doc: { id, kind },
+  doc: { kind },
   pressable = false,
 }) => {
   if (kind === 'brief') return <InkSeal />;
-  if (kind === 'policy') return <FoilStrip style={placeOf(id)} />;
+  if (kind === 'policy') return <FoilStrip />;
   const [shape, word, size, turn] = STICKERS[kind];
   const Seal = pressable ? PressableSeal : Hologram;
   return (
     <span
       className="sticker"
-      style={{ ...placeOf(id), '--on-desk': `${size}px`, '--turn': `${turn}deg` } as React.CSSProperties}
+      style={{ '--on-desk': `${size}px`, '--turn': `${turn}deg` } as React.CSSProperties}
     >
       <Seal shape={shape} word={word} />
     </span>
@@ -111,30 +95,52 @@ const print = (width: number, height: number, inner: string) =>
  * The border of a certificate, to be cut in nine for a `border-image`: a rosette in each corner, and
  * a side of 204 on which both waves end as they began, so that it fits a paper of any length.
  */
-function frame(thickness: number, corner: number) {
+function frame(thickness: number, corner: number, dark = PETROL, light = GOLD) {
   const size = 204 + corner * 2;
   const middle = corner / 2;
   const places = [middle, size - middle].flatMap((x) => [middle, size - middle].map((y) => [x, y]));
-  const wave = `<g transform="translate(0 ${middle - thickness / 2})">${band(size, thickness, 6, size / 34, PETROL)}${band(size, thickness, 4, size / 20.4, GOLD)}</g>`;
+  const wave = `<g transform="translate(0 ${middle - thickness / 2})">${band(size, thickness, 6, size / 34, dark)}${band(size, thickness, 4, size / 20.4, light)}</g>`;
   return print(
     size,
     size,
-    `<defs><g id="w">${wave}</g><g id="r">${rosette(middle * 0.88, 6, 8, 0.3, PETROL, 110)}${rosette(middle * 0.52, 4, 6, 0.3, GOLD, 70)}</g>
+    `<defs><g id="w">${wave}</g><g id="r">${rosette(middle * 0.88, 6, 8, 0.3, dark, 110)}${rosette(middle * 0.52, 4, 6, 0.3, light, 70)}</g>
 <mask id="m"><path fill="#fff" d="M0 0H${size}V${size}H0z"/>${places.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${middle * 0.96}"/>`).join('')}</mask></defs>
 <g mask="url(#m)">${['', `translate(0 ${size}) scale(1 -1)`, 'matrix(0 1 1 0 0 0)', `matrix(0 1 -1 0 ${size} 0)`].map((side) => `<use href="#w" transform="${side}"/>`).join('')}</g>
 ${places.map(([x, y]) => `<use href="#r" x="${x}" y="${y}"/>`).join('')}`
   );
 }
 
+/** The large rosette behind the words of a certificate */
+const background = (dark: string) =>
+  print(
+    600,
+    600,
+    `<g transform="translate(300 300)" opacity=".17">${rosette(268, 14, 12, 0.24, dark)}${rosette(186, 10, 9, 0.3, GOLD)}</g>`
+  );
+
+/** Marbled paper: drops of colour that float on ink. It repeats without a seam. */
+function marble() {
+  const random = seededRandom(7);
+  const drops = Array.from({ length: 46 }, (_, i) => {
+    const [x, y, wide] = [random() * 28, random() * 120, 3 + random() * 6];
+    const colour = ['#7c2f3a', '#cdbb8c', '#2c4a6a', '#35564c', '#1d2850'][i % 5];
+    return [-120, 0, 120]
+      .map((dy) => `<ellipse cx="${x.toFixed(1)}" cy="${(y + dy).toFixed(1)}" rx="${wide.toFixed(1)}" ry="${(wide * 0.7).toFixed(1)}" fill="${colour}"/>`)
+      .join('');
+  });
+  return print(28, 120, `<path fill="#22305a" d="M0 0H28V120H0z"/><g stroke="#e0d3ae" stroke-opacity=".55" stroke-width=".6">${drops.join('')}</g>`);
+}
+
+const ink = (colour: string, width: number, strength = 1) =>
+  `fill="none" stroke="${colour}" stroke-width="${width}" stroke-opacity="${strength}"`;
+const WINE = ink('#7c2436', 0.75);
+const GREEN = [ink('#1f5a40', 0.8), ink('#1b2040', 0.55)] as const;
+
 // Every certificate and every form uses the same prints, so they are made once as static stylesheet rules.
 const PRINTS = {
   '--frame': frame(38, 74),
   '--frame-small': frame(15, 28),
-  '--rosette': print(
-    600,
-    600,
-    `<g transform="translate(300 300)" opacity=".17">${rosette(268, 14, 12, 0.24, PETROL)}${rosette(186, 10, 9, 0.3, GOLD)}</g>`
-  ),
+  '--rosette': background(PETROL),
   '--form-band': print(420, 34, band(420, 34, 8, 8, 'fill="none" stroke="#1b2040" stroke-opacity=".5" stroke-width=".7"')),
 };
 injectStockCss(
@@ -143,6 +149,12 @@ injectStockCss(
 .paper--certificate::before{border-image-source:${PRINTS['--frame-small']};}
 .sheet--certificate .white-sheet__body::before,.intake__pile::before,.intake__pile::after,.intake__paper{border-image-source:${PRINTS['--frame']};}
 .sheet--certificate{background-image:${PRINTS['--rosette']},var(--paper-light),var(--paper-grain-light);}
+.kind--brief.look--1{--print:${print(420, 26, band(420, 26, 8, 8, ink('#1b2040', 0.7, 0.6)))};}
+:is(.kind--questionnaire,.kind--certificate).look--3{--print:${print(180, 46, band(180, 46, 7, 3, ink('#2c5a4a', 0.6, 0.3)))};}
+.kind--certificate.look--1{--print:${background(WINE)};--frame:${frame(38, 74, WINE)};--frame-small:${frame(15, 28, WINE)};}
+.kind--certificate.look--2{--print:${print(56, 56, `<g transform="translate(28 28)">${rosette(25, 7, 8, 0.3, ink('#26356e', 0.7), 110)}</g>`)};}
+.kind--certificate.look--3{--frame:${frame(38, 74, ...GREEN)};--frame-small:${frame(15, 28, ...GREEN)};}
+.kind--register.look--3{--print:${marble()};}
 .intake__paper{background-image:linear-gradient(115deg,rgba(255,255,255,0.32),transparent 34%,rgba(20,24,60,0.09)),${PRINTS['--rosette']};}
 .sheet--questionnaire .sheet-head{background-image:linear-gradient(rgba(27,32,64,0.72),rgba(27,32,64,0.72)),${PRINTS['--form-band']};}
 `
