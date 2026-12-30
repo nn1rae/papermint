@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLAYABLE_CASES } from '../../src/activeCase';
+import { FRIDAY_CASE, PLAYABLE_CASES } from '../../src/activeCase';
 import { COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import {
-  filedReports, hasGap, LENT_AFTER, loadOwnStamp, OWN_STAMP_KEY, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
+  filedReports, hasGap, lastReportPlace, LENT_AFTER, loadOwnStamp, OWN_STAMP_KEY, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
   whatNoorLeft, withDots,
 } from '../../src/engine/ownStamp';
 
@@ -41,6 +41,19 @@ describe('The player’s own stamp', () => {
     finish(ids[3], 'not-a-case', ids[0], ids[20], ids[1]);
     expect(filedReports(PLAYABLE_CASES).map((c) => c.id)).toEqual([ids[3], ids[0], ids[20], ids[1]]);
     expect(stampedReports(PLAYABLE_CASES, { letters: 'JT', after: 1 }).map((c) => c.id)).toEqual([ids[0], ids[20], ids[1]]);
+  });
+
+  it('gives the last case a line in its place, without moving the numbers', () => {
+    const stamp = { letters: 'JT', after: 1 };
+    const place = (s: Parameters<typeof lastReportPlace>[2] = stamp) => lastReportPlace(PLAYABLE_CASES, FRIDAY_CASE, s);
+    finish(ids[0], ids[1], ids[2]);
+    expect(place()).toBeUndefined();
+    finish(ids[0], ids[1], ids[2], FRIDAY_CASE.id, ids[20]);
+    expect(place()).toBe(2);
+    expect(stampedReports(PLAYABLE_CASES, stamp).map((c) => c.id)).toEqual([ids[1], ids[2], ids[20]]);
+    // The stamp came after it.
+    expect(place({ ...stamp, after: 4 })).toBeUndefined();
+    expect(place({ ...stamp, after: 3, late: true })).toBeUndefined();
   });
 
   it('has its gap before the report that comes back, and is whole before it was lent', () => {

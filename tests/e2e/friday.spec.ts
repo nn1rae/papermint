@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
+import { OWN_STAMP_KEY } from '../../src/engine/ownStamp';
 import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
 
 /** Noor's notes from the teas */
@@ -119,11 +120,13 @@ for (const width of [320, 1280]) {
       const crashes: string[] = [];
       page.on('pageerror', (error) => crashes.push(error.message));
       await finish(page, MAIN_GAME.length);
+      await page.evaluate((key) => localStorage.setItem(key, '{"letters":"JT","after":1,"answered":true,"counted":true}'), OWN_STAMP_KEY);
       const letterOnMonday = page.locator('.last-friday__monday .welcome-letter');
 
       await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
       await startWork(page);
       await chooseVerdict(page);
+      await expect(page.locator('.report-mark').getByRole('img')).toHaveAccessibleName(/has a gap/);
       await fileReport(page);
       await expect(page.getByText('The committee has sat down, and has brought its own biscuits.')).toBeVisible();
       await hearCommittee(page);
@@ -145,6 +148,14 @@ for (const width of [320, 1280]) {
       await page.getByRole('button', { name: 'All cases' }).click();
       await expect(page.locator('.office-week')).toContainText('The committee has sat down');
       await expect(page.locator('.pass')).toContainText(`${MAIN_GAME.length} of ${MAIN_GAME.length}`);
+
+      // The report has a line of its own in the stamp book, after the numbered ones.
+      await page.getByRole('button', { name: 'Your stamp book' }).click();
+      const line = page.getByRole('dialog').getByRole('row').filter({ hasText: FRIDAY.title });
+      await expect(line.getByRole('img')).toHaveAccessibleName(/has a gap/);
+      await line.scrollIntoViewIfNeeded();
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/friday-book-${width}.png` });
+      await fits(page);
       expect(crashes).toEqual([]);
     });
   });

@@ -1,13 +1,13 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { PLAYABLE_CASES } from '../activeCase';
+import { FRIDAY_CASE, PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import { NOOR, SELWYN, WILBUR } from '../engine/career';
-import { stableHash } from '../engine/caseSelector';
+import { loadCompletedCaseIds, stableHash } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { pressFor } from '../engine/inkPad';
 import { prefersReducedMotion } from '../engine/motion';
 import {
-  filedReports, hasGap, LENT_AFTER, loadOwnStamp, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
+  filedReports, hasGap, lastReportPlace, LENT_AFTER, loadOwnStamp, readLetters, saveOwnStamp, SLIP_AFTER, stampedReports, swapsReports, TWICE,
   whatNoorLeft, withDots,
   type OwnStamp,
 } from '../engine/ownStamp';
@@ -50,7 +50,7 @@ const OwnMark: React.FC<{ letters: string; gap: boolean; name: string }> = ({ le
 /** On the page of the report, where the player signs for having read it. */
 export const OwnMarkOnReport: React.FC<{ caseId: string }> = ({ caseId }) => {
   const [stamp] = useState(loadOwnStamp);
-  if (!stamp || !PLAYABLE_CASES.some((c) => c.id === caseId)) return null;
+  if (!stamp || ![...PLAYABLE_CASES, FRIDAY_CASE].some((c) => c.id === caseId)) return null;
   return (
     <span className="report-mark">
       <OwnMark letters={stamp.letters} gap={hasGap(stampedReports(PLAYABLE_CASES, stamp).length + 1)} name={caseId} />
@@ -64,6 +64,17 @@ const BookPage: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[] }> =
       <td />
       <td colSpan={2} className="stamp-book__hand">{text}</td>
     </tr>
+  );
+  const place = lastReportPlace(PLAYABLE_CASES, FRIDAY_CASE, stamp);
+  const lastReport = place !== undefined && (
+    <>
+      <tr>
+        <td />
+        <td>{FRIDAY_CASE.title}</td>
+        <td><OwnMark letters={stamp.letters} gap={hasGap(place + 1)} name={FRIDAY_CASE.id} /></td>
+      </tr>
+      {note('No number. There is only one of these. N.H.')}
+    </>
   );
   return (
     <table className="stamp-book">
@@ -82,6 +93,7 @@ const BookPage: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[] }> =
         </tr>
         {reports.map(({ id, title }, i) => (
           <React.Fragment key={id}>
+            {i === place && lastReport}
             <tr>
               <td>{i + 1}</td>
               <td>{title}</td>
@@ -92,6 +104,7 @@ const BookPage: React.FC<{ stamp: OwnStamp; reports: readonly CaseSummary[] }> =
             {i + 1 === SLIP_AFTER && stamp.counted && note('S.M. asked to borrow this one as well, to save time. He may not. N.H.')}
           </React.Fragment>
         ))}
+        {place === reports.length && lastReport}
       </tbody>
     </table>
   );
@@ -175,7 +188,7 @@ const FirstStrike: React.FC<{ after: number; onClose: () => void }> = ({ after, 
                 className="btn-mint"
                 onClick={() => {
                   soundEngine.playPenSignature('short');
-                  saveOwnStamp({ letters: struck, after });
+                  saveOwnStamp({ letters: struck, after, ...(loadCompletedCaseIds().includes(FRIDAY_CASE.id) && { late: true }) });
                   setKept(true);
                   setSays('It is in the book. From now on it goes on every report that you file.');
                 }}

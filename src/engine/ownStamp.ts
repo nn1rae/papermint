@@ -15,6 +15,8 @@ export interface OwnStamp {
   letters: string;
   /** How many cases were finished before the player had it. Those reports are not in its book. */
   after: number;
+  /** The last case was finished before the player had it, too. */
+  late?: true;
   /** The player has said which of the two reports is ours. */
   answered?: true;
   /** The player has said how many people read the slip. */
@@ -34,12 +36,13 @@ export function readLetters(typed: string): { letters: string } | { refusal: str
 export const withDots = (letters: string) => [...letters].map((letter) => `${letter}.`).join('');
 
 export const isOwnStamp = (value: unknown): value is OwnStamp => {
-  const { letters, after, answered, counted } = (value ?? {}) as Partial<OwnStamp>;
+  const { letters, after, late, answered, counted } = (value ?? {}) as Partial<OwnStamp>;
   return (
     typeof letters === 'string' &&
     /^\p{L}{2}$/u.test(letters) &&
     Number.isInteger(after) &&
     after! >= 0 &&
+    (late === undefined || late === true) &&
     (answered === undefined || answered === true) &&
     (counted === undefined || counted === true)
   );
@@ -62,7 +65,7 @@ export function saveOwnStamp(stamp: OwnStamp): void {
   }
 }
 
-/** First runs in the order of filing. The last case is not in `cases`, and it is stamped by other people. */
+/** First runs in the order of filing. The last case is not in `cases`, so it never counts. */
 export function filedReports(cases: readonly CaseSummary[]): CaseSummary[] {
   const known = new Map(cases.map((c) => [c.id, c]));
   // Some very old saves list a finished case without its result.
@@ -71,6 +74,12 @@ export function filedReports(cases: readonly CaseSummary[]): CaseSummary[] {
 
 /** The reports in the book. The first one is number 1. */
 export const stampedReports = (cases: readonly CaseSummary[], stamp: OwnStamp) => filedReports(cases).slice(stamp.after);
+
+/** How many numbered reports come before the last case in the book. It has a line there, and no number. */
+export function lastReportPlace(cases: readonly CaseSummary[], last: CaseSummary, stamp: OwnStamp): number | undefined {
+  const before = filedReports([...cases, last]).findIndex((c) => c.id === last.id);
+  return stamp.late || before < stamp.after ? undefined : before - stamp.after;
+}
 
 /** Whether the ring has its gap by the time of this number in the book. */
 export const hasGap = (n: number) => n > LENT_AFTER;
