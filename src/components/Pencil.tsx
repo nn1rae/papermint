@@ -1,20 +1,51 @@
 import React from 'react';
 
-const NEW = 200;
-const STUB = 34;
+/** The painted part after each sharpening: one length for each job, then the stub that Friday leaves. */
+const LENGTHS = [232, 208, 184, 157, 146, 135, 124, 113, 70];
+export const STUB = LENGTHS.length - 1;
+/** The house rule, and where each word starts on a new pencil. Sharpening takes it from the front. */
+const RULE: readonly [word: string, x: number][] = [['READ', 36], ['TO', 88], ['THE', 122], ['END', 166]];
+/** Room for the wood and the lead, also when they are worn down. */
+const POINT = 34;
 
-/** The player's own pencil. It is as long as their career still is. */
-export const Pencil: React.FC<{ wear: number }> = ({ wear }) => {
-  const end = Math.round(NEW - (NEW - STUB) * wear);
+const SHARP = {
+  wood: 'M34 4q-4 3 0 6q-4.500 3 0 6q-4 3 0 6L12 15.600V10.400z',
+  grain: 'M29 8L14 11M29 14H13',
+  lead: 'M12 10.400Q4 11 1 13Q4 15 12 15.600z',
+};
+const BLUNT = {
+  wood: 'M34 4q-4 3 0 6q-4.500 3 0 6q-4 3 0 6L17 16.600V9.400z',
+  grain: 'M29 8L19 10.500M29 14H18',
+  lead: 'M17 9.400Q13 10 11.500 13Q13 16 17 16.600z',
+};
+
+/** The player's own pencil. A promotion sharpens it, and the cases in between wear down the point. */
+export const Pencil: React.FC<{ sharpened: number; blunt?: boolean; label?: string }> = ({
+  sharpened,
+  blunt = false,
+  label = 'Your pencil',
+}) => {
+  const length = LENGTHS[sharpened];
+  const width = POINT + length;
+  const gone = LENGTHS[0] - length;
+  const point = blunt ? BLUNT : SHARP;
+  const left = RULE.flatMap(([word, x]) => (x >= gone ? [word] : [])).join(' ');
   return (
-    <svg className="pencil" viewBox={`0 0 ${end + 28} 20`} width={end + 28} height="20" aria-hidden="true">
+    <svg
+      className="pencil"
+      viewBox={`0 0 ${width} 26`}
+      width={width}
+      height="26"
+      role="img"
+      aria-label={`${label}${blunt ? ', a little blunt' : ''}. The lettering on it says “${left}”.`}
+    >
       <defs>
         <linearGradient id="pencil-body" x2="0" y2="1">
           <stop stopColor="#5b48c9" />
-          <stop offset=".34" stopColor="#4534b0" />
-          <stop offset=".35" stopColor="#36279a" />
-          <stop offset=".68" stopColor="#2c1f88" />
-          <stop offset=".69" stopColor="#20166a" />
+          <stop offset=".3" stopColor="#4534b0" />
+          <stop offset=".31" stopColor="#36279a" />
+          <stop offset=".72" stopColor="#2c1f88" />
+          <stop offset=".73" stopColor="#20166a" />
           <stop offset="1" stopColor="#1a1158" />
         </linearGradient>
         <linearGradient id="pencil-cap" x2="0" y2="1">
@@ -23,18 +54,20 @@ export const Pencil: React.FC<{ wear: number }> = ({ wear }) => {
           <stop offset="1" stopColor="#7d5d20" />
         </linearGradient>
       </defs>
-      <rect y="3" width="10" height="14" rx="1.5" fill="url(#pencil-cap)" />
-      <path d="M3 3v14M6.5 3v14" stroke="#7d5d20" strokeWidth=".8" />
-      <path d={`M10 3H${end}q3 2.3 0 4.6q3.5 2.4 0 4.800q3 2.3 0 4.600H10z`} fill="url(#pencil-body)" />
-      <path d={`M${end} 3q3 2.3 0 4.600q3.5 2.4 0 4.800q3 2.3 0 4.600l18-4.800V7.800z`} fill="#e0c08c" />
-      <path d={`M${end + 4} 6l13 2.500M${end + 4} 11h13`} stroke="#b98f55" strokeWidth=".7" />
-      <path d={`M${end + 18} 7.800q6 1 9 2.200q-3 1.2-9 2.200z`} fill="#2c1f88" />
-      {/* The name on it goes with the first half. */}
-      {end > 100 && (
-        <text x="18" y="12.6">
-          PAPERMINT
-        </text>
-      )}
+      <path d={`M${width - 12} 4H34q-4 3 0 6q-4.500 3 0 6q-4 3 0 6H${width - 12}z`} fill="url(#pencil-body)" />
+      <rect x={width - 12} y="4" width="12" height="18" rx="1.5" fill="url(#pencil-cap)" />
+      <path d={`M${width - 3.5} 4v18M${width - 8} 4v18`} stroke="#7d5d20" strokeWidth=".9" />
+      <path d={point.wood} fill="#e0c08c" />
+      <path d={point.grain} stroke="#b98f55" strokeWidth=".8" />
+      <path d={point.lead} fill="#2c1f88" />
+      {/* The inner frame cuts a letter where the paint stops. */}
+      <svg x={POINT} width={length} height="26">
+        {RULE.map(([word, x]) => (
+          <text key={word} x={x - gone} y="16.200">
+            {word}
+          </text>
+        ))}
+      </svg>
     </svg>
   );
 };

@@ -118,6 +118,8 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     };
     const [first, later] = [await length(1), await length(6)];
     expect(later).toBeLessThan(first);
+    await length(ids.length);
+    await expect(page.getByRole('img', { name: 'Your pencil. The lettering on it says “THE END”.' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

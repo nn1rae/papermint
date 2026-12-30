@@ -32,7 +32,7 @@ import { FridayFolder } from './FridayFolder';
 import { PressableSeal } from './Hologram';
 import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
-import { Pencil } from './Pencil';
+import { Pencil, STUB } from './Pencil';
 import { InkSeal } from './InkSeal';
 import { OfficeWeek } from './OfficeWeek';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
@@ -298,7 +298,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             <ConfidenceTallyTags tally={record.confidence} />
             <div className="pass__foot">
               <p className="pass__small">Only your first run of each case counts.</p>
-              <Pencil wear={career.wear} />
+              <div className="pencils">
+                {friday.done && <Pencil sharpened={0} label="A new pencil, for whoever starts on Monday" />}
+                <Pencil sharpened={friday.done ? STUB : career.sharpened} blunt={career.blunt} />
+              </div>
             </div>
           </div>
           <div className="career__notes">

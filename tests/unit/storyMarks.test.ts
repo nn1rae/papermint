@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { MAIN_GAME } from '../../case/index';
 import { addHoles, MAX_HOLES } from '../../src/engine/board';
 import { readCareer } from '../../src/engine/career';
 import { extractDocumentPins, pinnedPlaces } from '../../src/engine/pinRegistry';
@@ -37,5 +38,13 @@ describe('Marks that tell a story', () => {
     expect(pinnedPlaces(doc, new Set([lines[0].pinId, lines.at(-1)!.pinId]))).toEqual([0, 1]);
   });
 
-  it('starts with a new pencil', () => expect(readCareer([], {}).wear).toBe(0));
+  it('wears down the pencil with each case, and sharpens it with each promotion', async () => {
+    const main = await Promise.all(MAIN_GAME.map((load) => load()));
+    const after = (done: number) => {
+      const { sharpened, blunt } = readCareer(main, {}, main.slice(0, done).map((c) => c.id));
+      return `${sharpened}${blunt ? ' blunt' : ''}`;
+    };
+    expect([0, 1, 2, 3, 4].map(after)).toEqual(['0', '0 blunt', '1', '1 blunt', '2']);
+    expect([main.length - 1, main.length].map(after)).toEqual(['5 blunt', '7']);
+  });
 });

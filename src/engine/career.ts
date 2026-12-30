@@ -49,8 +49,10 @@ export interface Career {
   salary: number;
   solved: number;
   tools: DeskTool[];
-  /** How much of the pencil is used up: 0 for a trainee, 1 in the last job. */
-  wear: number;
+  /** Each promotion sharpens the pencil once. */
+  sharpened: number;
+  /** A case since the last promotion has worn down the point. */
+  blunt: boolean;
   /** How many cases of the main game are left. */
   mainLeft: number;
   /** The player has the key to the archive. */
@@ -102,7 +104,8 @@ export function readCareer(
       solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
     solved: solved.length,
     tools: JOBS.slice(0, level + 1).flatMap((job) => job.tool ?? []),
-    wear: level / (JOBS.length - 1),
+    sharpened: level,
+    blunt: typeof JOBS[level].cases === 'number' && done > JOBS[level].cases,
     mainLeft: total - done,
     archiveOpen: hasArchive && level === JOBS.length - 1,
     next: next && {
