@@ -20,12 +20,12 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const pickUp = async () => {
       if (width < 385) await openMenu(page);
-      await page.getByRole('button', { name: 'Pick up your mug' }).click();
+      await page.getByRole('button', { name: 'Pick up your cup' }).click();
     };
     await page.goto(`/#case=${caseDef.id}`);
     await startWork(page);
     await expect(deskHeading(page)).toBeVisible();
-    const hand = page.getByText('Your mug is in your hand');
+    const hand = page.getByText('Your cup is in your hand');
     const mug = page.locator('.mug-mark--mug');
     await read(page, 1);
     await read(page, 4);

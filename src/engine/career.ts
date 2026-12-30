@@ -208,7 +208,7 @@ const NOTES: Record<'accused' | 'missed' | 'excellent' | 'solid' | 'gaps', Colle
   ],
   excellent: [
     { from: SELWYN, text: 'I read your report twice, looking for something to add. I corrected a comma and put it back.' },
-    { from: WILBUR, text: 'I had a pound on you missing one. It is on your desk, under the mug.' },
+    { from: WILBUR, text: 'I had a pound on you missing one. It is on your desk, under the cup.' },
     { from: NOOR, text: 'Clean, clear and something the client can actually act on before lunch. I have put the good biscuits back in the tin.' },
   ],
   solid: [

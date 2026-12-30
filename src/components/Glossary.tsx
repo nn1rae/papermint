@@ -133,10 +133,12 @@ export const GlossaryTip: React.FC = () => {
       setTip((now) => (now?.el === el ? null : { entry, el, box: el.getBoundingClientRect() }));
     };
     // The event of a finished scroll can come after the hover, so only a word that moved loses its card.
+    // Keyboard focus scrolls its own line into view, so there the card follows the word.
     const onScroll = () =>
       setTip((now) => {
         const box = now?.el.getBoundingClientRect();
-        return box && (box.top !== now?.box.top || box.left !== now.box.left) ? null : now;
+        if (!now || !box || (box.top === now.box.top && box.left === now.box.left)) return now;
+        return now.el.closest(':focus-visible') ? { ...now, box } : null;
       });
     document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
     document.addEventListener('pointerover', onOver);

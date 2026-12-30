@@ -738,7 +738,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       {doubts.length > 0 && (
         <section aria-labelledby="doubts-heading" data-testid="debrief-doubts">
           <h2 id="doubts-heading" className="section-title">
-            Where your mug stood
+            Where your cup stood
           </h2>
           <p className="section-subtitle">
             You did not believe these files. A doubt is only a start: it counts once the report proves it.

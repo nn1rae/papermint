@@ -328,7 +328,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     window.setTimeout(() => setTeaWiggling(false), 460);
   };
 
-  const mugLabel = mugInHand ? 'Put your mug back' : 'Pick up your mug';
+  const mugLabel = mugInHand ? 'Put your cup back' : 'Pick up your cup';
 
   const goToTab = (tab: WorkspaceTab) => {
     if (activeTab === 'board') boardPlace.current.top = window.scrollY;

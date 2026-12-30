@@ -64,7 +64,7 @@ test('larger text keeps Start work in view and the Report and tea targets separa
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.press('Enter');
   const report = page.locator('.nav-tab', { hasText: 'Report' });
-  const tea = page.getByRole('button', { name: 'Pick up your mug' });
+  const tea = page.getByRole('button', { name: 'Pick up your cup' });
   for (const width of [1280, 1160, 401]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(tea).toBeInViewport({ ratio: 1 });
@@ -305,11 +305,10 @@ test('board groups, interview jumps, finding edits, inline glossary, and pointer
   await page.locator('[data-doc-id="doc-01"]').click();
   // Keyboard focus on a pinnable line containing a glossary term opens GlossaryTip.
   const glossedLine = page.locator('.white-sheet [data-pin-id]:has(.glossary-term)').first();
-  if ((await glossedLine.count()) > 0) {
-    await page.keyboard.press('Tab');
-    await glossedLine.focus();
-    await expect(page.getByRole('tooltip')).toBeVisible();
-  }
+  await expect(glossedLine).toBeVisible();
+  await page.keyboard.press('Tab');
+  await glossedLine.focus();
+  await expect(page.getByRole('tooltip')).toBeVisible();
   await page.locator('.white-sheet [data-pin-id]').first().click();
   const nextBtn = page.getByRole('button', { name: /^Next unread file:/ });
   const nextCode = (await nextBtn.textContent())!.replace('Next unread file: ', '').trim();

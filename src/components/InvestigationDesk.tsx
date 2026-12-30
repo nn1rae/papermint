@@ -295,11 +295,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   {(state.mugOn === doc.id || state.mugRings?.includes(doc.id)) && (
                     <span className={`mug-mark${state.mugOn === doc.id ? ' mug-mark--mug' : ''}`}>
                       <span className="visually-hidden">
-                        {state.mugOn === doc.id ? 'Your mug stands here: you doubt it' : 'A ring from your mug: you doubted it'}
+                        {state.mugOn === doc.id ? 'Your cup stands here: you doubt it' : 'A ring from your cup: you doubted it'}
                       </span>
                     </span>
                   )}
-                  {mugInHand && isOpened && <span className="visually-hidden">Stand your mug here</span>}
+                  {mugInHand && isOpened && <span className="visually-hidden">Stand your cup here</span>}
                 </button>
               </li>
             );
@@ -310,8 +310,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             <div className="mug-hand paper-surface">
               <p>
                 {openedCount > 0
-                  ? 'Your mug is in your hand. Stand it on a file that you do not believe yet.'
-                  : 'Your mug is in your hand. Read a file first, then stand it on what you do not believe.'}
+                  ? 'Your cup is in your hand. Stand it on a file that you do not believe yet.'
+                  : 'Your cup is in your hand. Read a file first, then stand it on what you do not believe.'}
               </p>
               <button type="button" className="quiet-text-btn" onClick={onPutMugBack}>
                 Put it back

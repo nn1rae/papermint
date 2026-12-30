@@ -33,8 +33,8 @@ export const SECRETS = [
   {
     id: 'pound',
     name: 'Wilbur’s pound',
-    text: 'It was under the mug the whole time. Wilbur says you may keep it, and that he will win it back.',
-    hint: 'Keep picking up your mug. Wilbur hides things under it.',
+    text: 'It was under the cup the whole time. Wilbur says you may keep it, and that he will win it back.',
+    hint: 'Keep picking up your cup. Wilbur hides things under it.',
   },
   {
     id: 'deadline',
