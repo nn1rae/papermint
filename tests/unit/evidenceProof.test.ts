@@ -20,6 +20,7 @@ import { SHORT_16 } from '../../case/short16';
 import { SHORT_25 } from '../../case/short25';
 import { SHORT_26 } from '../../case/short26';
 import { SHORT_27 } from '../../case/short27';
+import { SHORT_28 } from '../../case/short28';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1285,6 +1286,41 @@ describe('Quick 27', () => {
 
   it('can be proved after one wasted slot, whichever paper it was spent on', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_27);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 28', () => {
+  const quick28 = desk(SHORT_28);
+
+  it.each([
+    'd03-s18-2 d05-e06',
+    'd03-s18-2 d04-w08-c3',
+    'd03-s18-2 d03-s22-1',
+    'd05-e04 d05-e06',
+    'd02-m05-p01 d05-e06',
+    'd03-s26-1 d03-s29-1',
+    // The rule alone, and the letter alone
+    'd03-s18-2 d05-e06 d06-s42',
+    'd03-s18-2 d05-e06 d02-m01-p02',
+    'd03-s18-2 d05-e06 d06-s42 d02-m01-p02',
+    'p01-q02-pin d02-m03-p01',
+    // The letter without the button, and a box that he could have had all along
+    'd03-s18-1 d05-e04 d05-e06',
+    'd04-w07-c2 d04-w08-c1 d05-e04',
+    'd03-s18-2 d05-e04 d03-o07-1',
+  ])('is not proved by %s', (pins) => expect(quick28.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    'd03-s18-2 d05-e04 d05-e06',
+    'd03-s18-2 d04-w08-c1 d05-e04',
+    'p01-q02-pin d05-e04',
+    'd03-s18-2 d02-m01-p02 d06-s43 d02-m02-p01',
+    'd03-s18-2 d02-m01-p02 d06-s42 d03-s19-1 d02-m03-p01 d04-w08-c3',
+  ])('is proved by %s', (pins) => expect(quick28.points('F1', pins)).toBe(20));
+
+  it('can be proved after one wasted slot, whichever paper it was spent on', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_28);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });

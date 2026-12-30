@@ -1752,4 +1752,41 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'sockett-edgewise-2031': {
+    name: 'Norfolk, the second one',
+    sound: 'wood',
+    line: 'It lifts out if you are careful. Underneath, in pencil, somebody has written “a bit large”. He was right.',
+    size: [96, 70],
+    art: (
+      <>
+        <path d="M4 6h90c2 0 2 1 2 2v60c0 1 0 2-2 2H4c-2 0-2-1-2-2V8c0-1 0-2 2-2z" fill="#7a4a26" />
+        <path d="M3 3h90c2 0 2 1 2 2v60c0 1 0 2-2 2H3c-2 0-2-1-2-2V5c0-1 0-2 2-2z" fill="#c98f55" />
+        <path d="M6 8h84v54H6z" fill="#6fb7d6" />
+        <path d="M6 8h84v4H6z" fill="#4a8fb0" />
+        <path d="M58 17q3-3 6 0t6 0 6 0M66 24q3-3 6 0t6 0 6 0" stroke="#d8f0fa" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <path d="M6 24c6 2 10 3 14 2l6 30 24 6H6z" fill="#f0d58a" />
+        <path d="M18 50c10 3 22 6 30 5 7-1 12-5 19-6 5-1 9-1 13-2 0 6-3 11-6 15H20z" fill="#e79a7c" />
+        <path d="M20 26l6 30" stroke="#a8763f" strokeWidth="1.2" />
+        <g transform="translate(15 17)">
+          <path d="M9 11C10 6 11 2 14 0.6C21 -1 28 -0.4 34 0.4C40 0.6 45 2 49 4C55 9 61 15 64 22C66 26 66.6 30 66 33C61 34 57 34 52 36C48 39 43 41 39 42C34 42 28 41 23 40C17 38 10 36 4 34C2 27 0 20 1 13C4 14 7 14 9 11z" fill="#4d2f18" />
+          <path d="M9 11C10 6 11 2 14 0.6C21-1 28-0.4 34 0.4C40 0.6 45 2 49 4L48 7C36 3 24 3 15 4L11 14z" fill="#2f1b0d" />
+          <Shown>
+            <Lettering x={33} y={20} size={8} fill="#e8cfa8">A BIT</Lettering>
+            <Lettering x={33} y={30} size={8} fill="#e8cfa8">LARGE</Lettering>
+          </Shown>
+        </g>
+        <Part open="translate(5px, -30px) rotate(-7deg)" at="48px 38px">
+          <g transform="translate(13 14)">
+            <path d="M9 11C10 6 11 2 14 0.6C21 -1 28 -0.4 34 0.4C40 0.6 45 2 49 4C55 9 61 15 64 22C66 26 66.6 30 66 33C61 34 57 34 52 36C48 39 43 41 39 42C34 42 28 41 23 40C17 38 10 36 4 34C2 27 0 20 1 13C4 14 7 14 9 11z" transform="translate(1.4 4)" fill="#8a5a30" />
+            <path d="M9 11C10 6 11 2 14 0.6C21 -1 28 -0.4 34 0.4C40 0.6 45 2 49 4C55 9 61 15 64 22C66 26 66.6 30 66 33C61 34 57 34 52 36C48 39 43 41 39 42C34 42 28 41 23 40C17 38 10 36 4 34C2 27 0 20 1 13C4 14 7 14 9 11z" transform="translate(.7 2)" fill="#e2b57c" />
+            <path d="M9 11C10 6 11 2 14 0.6C21 -1 28 -0.4 34 0.4C40 0.6 45 2 49 4C55 9 61 15 64 22C66 26 66.6 30 66 33C61 34 57 34 52 36C48 39 43 41 39 42C34 42 28 41 23 40C17 38 10 36 4 34C2 27 0 20 1 13C4 14 7 14 9 11z" fill="#3fa06f" />
+            <path d="M14 0.6C21-1 28-0.4 34 0.4C40 0.6 45 2 49 4C55 9 61 15 64 22L61 21C56 13 50 8 45 6C35 3 24 2 15 4L10 12L9 11C10 6 11 2 14 0.6z" fill="#86d3a5" />
+            <path d="M44 15l5 4 7 3 6 5" stroke="#6fb7d6" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <Lettering x={32} y={29} size={9} fill="#fff">NORFOLK</Lettering>
+            <circle cx="43" cy="15" r="2.4" fill="#ffe08a" />
+          </g>
+        </Part>
+      </>
+    ),
+  },
 };
