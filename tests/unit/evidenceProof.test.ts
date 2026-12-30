@@ -23,6 +23,7 @@ import { SHORT_27 } from '../../case/short27';
 import { SHORT_28 } from '../../case/short28';
 import { SHORT_29 } from '../../case/short29';
 import { SHORT_30 } from '../../case/short30';
+import { SHORT_31 } from '../../case/short31';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1403,6 +1404,50 @@ describe('Quick 30', () => {
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_30);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 0, []]);
+  });
+});
+
+describe('Quick 31', () => {
+  const quick31 = desk(SHORT_31);
+
+  it.each([
+    // Who it was, with nothing yet to say how the line came to be open
+    'd02-w05-c3 d04-n5-1',
+    'd02-w08-c3 d04-n7-1',
+    'd02-w02-c3 d06-s22',
+    // How a line opens, with nobody yet shown to have been on it
+    'd06-s12 d03-s12',
+    'p01-q02-pin d03-s12',
+    'd02-w06-c3 d05-e02',
+    // The rule by itself does not say that he was keeping still
+    'd06-s12 d02-w03-c3 d06-s24',
+    // One visitor and another visitor’s call
+    'd02-w03-c3 d05-e06',
+    // He pressed it himself, and it was a Thursday
+    'd05-e03 d03-s23',
+    // The day that nothing opened
+    'd02-w04-c3 d05-e05',
+    // The other suspects
+    'd03-s13 d03-s31 d02-w07-c3',
+    'd04-n6-1 d02-w02-c3',
+  ])('is not proved by %s', (pins) => expect(quick31.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the desk’s own record
+    'd02-w02-c3 d05-e02',
+    'd02-w06-c3 d05-e07',
+    'd02-w05-c3 d04-n5-1 d05-e04',
+    // With the card on the desk
+    'd02-w03-c3 d06-s24 d06-s12 d03-s12',
+    'd02-w08-c3 d04-n7-1 d06-s12 d03-s12',
+    // With the interview
+    'd02-w03-c3 p01-q01-pin p01-q02-pin d03-s12',
+    'd02-w05-c3 d04-n5-1 p01-q02-pin d03-s12',
+  ])('is proved by %s', (pins) => expect(quick31.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_31);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });
 

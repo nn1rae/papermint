@@ -60,4 +60,5 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'sockett-edgewise-2031': { stamps: [] },         // Norfolk Is Missing Again
   'rulebeck-turnup-2031': { stamps: [] },          // The Bishop Has the Jockey’s Trousers
   'crimpstow-undercrust-2032': { stamps: [] },     // The Dove Can Only Count to Four
+  'tarryfield-cobble-2032': { stamps: [] },        // The Hermit Is Not Supposed to Answer
 };

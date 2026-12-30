@@ -1853,5 +1853,31 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
         <path d="M4 48c4-2 8-1 12 0 14 4 40 4 54 0 4-1 8-2 12 0" stroke="#6b7680" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       </>
     ),
+  },  'tarryfield-cobble-2032': {
+    name: 'The hermit’s slate',
+    sound: 'metal',
+    line: 'A small grey stone comes out from behind it, and hums. It would like to know if you have fallen. You say that you are fine. It asks if there is anybody there with you.',
+    size: [78, 58],
+    art: (
+      <>
+        <Part shut="translate(0px, 34px)">
+          <path d="M28 12C22-4 26-16 39-17M50 12c6-16 2-28-11-29" stroke="#8a5a2c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+          <path d="M25 1c0-9 7-14 15-14s14 6 14 14c0 8-6 13-15 13S25 9 25 1z" fill="#56616b" />
+          <path d="M27 0c0-7 6-11 13-11s12 5 12 11c0 7-5 10-13 10S27 7 27 0z" fill="#8b98a3" />
+          <path d="M31-3c2-4 6-6 10-6" stroke="#d5dde3" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="40" cy="1" r="3.4" fill="#56616b" /><circle cx="40" cy=".6" r="2.4" fill="#e02936" />
+          <path d="M18-6c-3 4-3 9 0 13M61-6c3 4 3 9 0 13M13-9c-5 6-5 13 0 19M66-9c5 6 5 13 0 19" stroke="#19a894" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        </Part>
+        <path d="M2 10h74a2 2 0 0 1 2 2v44a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2z" fill="#8a5a2c" />
+        <path d="M2 10h74a2 2 0 0 1 2 2v3H0v-3a2 2 0 0 1 2-2z" fill="#c98d4e" />
+        <path d="M7 17h64v34H7z" fill="#22292f" /><path d="M7 17h64v3H7z" fill="#0e1215" />
+        <path d="M0 10l7 7M78 10l-7 7M0 58l7-7M78 58l-7-7" stroke="#5f3b18" strokeWidth="1.2" />
+        <g stroke="#f4f6f5" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 40V27l7 13V27M28 27c-7 0-7 13 0 13s7-13 0-13M36 27h9M40.500 27v13" />
+          <path d="M50 40V28l4 7 4-7v12M68 27h-6v13h6M62 33.500h5" />
+        </g>
+        <path d="M13 46c10-2 20 1 30-1" stroke="#f4f6f5" strokeWidth="1.400" fill="none" strokeLinecap="round" opacity=".5" />
+      </>
+    ),
   },
 };
