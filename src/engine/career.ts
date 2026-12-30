@@ -163,17 +163,17 @@ export interface Colleague {
 export const SELWYN: Colleague = {
   name: 'Selwyn Mint',
   role: 'Founder',
-  look: { skin: 1, hair: 'fringe', tone: 'white', top: 'waistcoat', colour: 'green', specs: 'half', bowTie: true, lines: true },
+  look: { colleague: 'selwyn', skin: 1, hair: 'fringe', tone: 'white', top: 'waistcoat', colour: 'black', specs: 'half', lines: true },
 };
 export const NOOR: Colleague = {
   name: 'Noor Haddad',
   role: 'Office manager',
-  look: { skin: 3, hair: 'waves', tone: 'black', top: 'cardigan', colour: 'mustard', extra: 'earrings' },
+  look: { colleague: 'noor', skin: 3, hair: 'bun', tone: 'black', top: 'cardigan', colour: 'mustard' },
 };
 export const WILBUR: Colleague = {
   name: 'Wilbur Rook',
   role: 'Analyst, at the next desk',
-  look: { skin: 5, hair: 'short', tone: 'black', top: 'shirt', colour: 'blue', specs: 'round', extra: 'pencil' },
+  look: { colleague: 'wilbur', skin: 5, hair: 'short', tone: 'black', top: 'jumper', colour: 'blue', specs: 'square' },
 };
 
 export interface ColleagueNote {

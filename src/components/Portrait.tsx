@@ -1,17 +1,28 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { PLAYABLE_CASES } from '../activeCase';
+import { readCareer } from '../engine/career';
+import { loadCaseResults, loadCompletedCaseIds } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 import type { Look } from '../engine/types';
 import { flat, glow, shaded, stroke } from './artKit';
+import { ARCHIVE_KEY, COLLEAGUES } from './colleagueArt';
 import { Engraving } from './Engraving';
 import { grainsOf, portraitArt, portraitGround, type Pose } from './portraitArt';
+
+/** Noor wears the key to the archive until it is the player's. After that the cord is empty, and nobody mentions it. */
+const noorHasKey = () => !readCareer(PLAYABLE_CASES, loadCaseResults(), loadCompletedCaseIds()).archiveOpen;
 
 /** A head and shoulders, cut in lines. It is made of simple shapes, chosen by the person's Look. */
 export const Portrait: React.FC<{ look: Look; foil?: boolean }> = ({ look, foil }) => (
   <Engraving
     grains={useMemo(() => grainsOf(look), [look])}
     className="portrait"
-    art={useMemo(() => portraitGround(look) + portraitArt(look), [look])}
-    viewBox="32 25 136 165"
+    art={useMemo(() => {
+      const ours = look.colleague && COLLEAGUES[look.colleague];
+      const over = look.colleague === 'noor' && noorHasKey() ? ARCHIVE_KEY : '';
+      return portraitGround(look) + portraitArt(look, { glance: ours?.gaze, over });
+    }, [look])}
+    viewBox={look.colleague ? '-1 16 204 247.5' : '32 25 136 165'}
     foil={foil}
   />
 );

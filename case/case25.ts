@@ -2524,12 +2524,12 @@ export const CASE_25: CaseDefinition = {
       "role": "Office manager",
       "location": "The kitchen",
       "look": {
+        "colleague": "noor",
         "skin": 3,
-        "hair": "waves",
+        "hair": "bun",
         "tone": "black",
         "top": "cardigan",
-        "colour": "mustard",
-        "extra": "earrings"
+        "colour": "mustard"
       },
       "slotCost": 1,
       "bio": "Runs the firm. Has never said so. Knows where everything is, and which of it she has been asked not to mention.",
@@ -2636,13 +2636,13 @@ export const CASE_25: CaseDefinition = {
       "role": "Analyst, at the next desk",
       "location": "The next desk",
       "look": {
+        "colleague": "wilbur",
         "skin": 5,
         "hair": "short",
         "tone": "black",
-        "top": "shirt",
+        "top": "jumper",
         "colour": "blue",
-        "specs": "round",
-        "extra": "pencil"
+        "specs": "square"
       },
       "slotCost": 1,
       "bio": "Came for three interviews and did not get it. Came for a fourth. Will tell you about the letter in the hall whether or not you ask.",
@@ -2741,13 +2741,13 @@ export const CASE_25: CaseDefinition = {
       "role": "Founder",
       "location": "The front room",
       "look": {
+        "colleague": "selwyn",
         "skin": 1,
         "hair": "fringe",
         "tone": "white",
         "top": "waistcoat",
-        "colour": "green",
+        "colour": "black",
         "specs": "half",
-        "bowTie": true,
         "lines": true
       },
       "slotCost": 2,

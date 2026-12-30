@@ -123,3 +123,37 @@ export function injectStockCss(id: string, css: string): void {
   tag.textContent = css;
   document.head.appendChild(tag);
 }
+
+/** Cut solid, on top of the lines: the engraver reads blue as ink, and red as bare paper. */
+export const cut = (d: string) => `<path d="${d}" fill="#00f"/>`;
+export const cutLine = (d: string, width: number) =>
+  `<path d="${d}" fill="none" stroke="#00f" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const bare = (d: string, strength = 1) => `<path d="${d}" fill="#f00" opacity="${strength}"/>`;
+
+/** A white line with a thin edge. Dots of it are pearls and earrings. */
+export const edged = (d: string, size: number, extra = '') =>
+  ['#00f', '#f00']
+    .map((paint, i) => `<path d="${d}" fill="none" stroke="${paint}" stroke-width="${size - i * 2}" stroke-linecap="round" ${extra}/>`)
+    .join('');
+
+export const at = (v: number) => v.toFixed(1);
+/** One stroke of the burin: a curve that is thin at both ends and `w` wide in the middle */
+export const nib = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
+  const long = Math.hypot(x1 - x0, y1 - y0) / w;
+  const [nx, ny] = [(y0 - y1) / long, (x1 - x0) / long];
+  return `M${at(x0)} ${at(y0)}Q${at(cx + nx)} ${at(cy + ny)} ${at(x1)} ${at(y1)}Q${at(cx - nx)} ${at(cy - ny)} ${at(x0)} ${at(y0)}z`;
+};
+
+export const oval = (x: number, y: number, rx: number, ry: number) =>
+  `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
+
+type Wash = [shape: string, strength: number][];
+/** Soft shadows, and lights on top of them. Each call costs a filter, and Safari is slow at those. */
+export const wash = (soft: 'soft1' | 'soft2' | 'soft5', shadows: Wash, lights: Wash = []) =>
+  `<g filter="url(#${soft})">${[shadows, lights]
+    .map((parts, i) => parts.map(([d, strength]) => flat(d, i * 255, `opacity="${strength.toFixed(2)}"`)).join(''))
+    .join('')}</g>`;
+
+/** Over the crown and down both sides, round a point behind the face */
+export const arch = (x: number, y: number, cx: number, cy: number, flat = 0.8) =>
+  y < cy ? Math.hypot(x - cx, (y - cy) * flat) : Math.abs(x - cx);

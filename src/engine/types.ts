@@ -332,6 +332,8 @@ export interface InterviewPinReaction {
 
 /** How a person is drawn. Nothing in it says anything about the case. */
 export interface Look {
+  /** One of us, who sat for a portrait. The rest of the look still sets the voice, the skin and the glasses. */
+  colleague?: 'noor' | 'selwyn' | 'wilbur';
   /** From the lightest to the darkest */
   skin: 1 | 2 | 3 | 4 | 5 | 6;
   hair:

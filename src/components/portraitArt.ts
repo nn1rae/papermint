@@ -1,6 +1,9 @@
 import type { Grain, Run } from '../engine/engrave';
 import type { Look } from '../engine/types';
-import { flat, glow, ground, shaded, stroke } from './artKit';
+import { arch, at, bare, cut, cutLine, dim, edged, flat, glow, ground, nib, oval, shaded, stroke, wash } from './artKit';
+import { COLLEAGUES } from './colleagueArt';
+
+export { bare, cut, cutLine, nib, wash };
 
 /** All in greys, from 0 to 255: skin in full light */
 const SKIN: Record<Look['skin'], number> = { 1: 235, 2: 218, 3: 196, 4: 170, 5: 142, 6: 120 };
@@ -33,38 +36,8 @@ const CLOTH: Record<Look['colour'], [base: number, shade: number]> = {
 /** Half the width of the cheeks, half the width of the chin, and the height of the chin. */
 const FACE = { oval: [36, 16, 147], round: [39, 20, 145], long: [34, 14, 152], square: [37, 24, 147] };
 
-/** Cut solid, on top of the lines: the engraver reads blue as ink, and red as bare paper. */
-export const cut = (d: string) => `<path d="${d}" fill="#00f"/>`;
-export const cutLine = (d: string, width: number) =>
-  `<path d="${d}" fill="none" stroke="#00f" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-export const bare = (d: string, strength = 1) => `<path d="${d}" fill="#f00" opacity="${strength}"/>`;
-
-/** A white line with a thin edge. Dots of it are pearls and earrings. */
-const edged = (d: string, size: number, extra = '') =>
-  ['#00f', '#f00']
-    .map((paint, i) => `<path d="${d}" fill="none" stroke="${paint}" stroke-width="${size - i * 2}" stroke-linecap="round" ${extra}/>`)
-    .join('');
-
-const at = (v: number) => v.toFixed(1);
-/** One stroke of the burin: a curve that is thin at both ends and `w` wide in the middle */
-export const nib = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, w: number) => {
-  const long = Math.hypot(x1 - x0, y1 - y0) / w;
-  const [nx, ny] = [(y0 - y1) / long, (x1 - x0) / long];
-  return `M${at(x0)} ${at(y0)}Q${at(cx + nx)} ${at(cy + ny)} ${at(x1)} ${at(y1)}Q${at(cx - nx)} ${at(cy - ny)} ${at(x0)} ${at(y0)}z`;
-};
-
-const oval = (x: number, y: number, rx: number, ry: number) =>
-  `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0z`;
-
 const circles = (at: [x: number, y: number][], r: number, tone: number) =>
   at.map(([x, y]) => flat(oval(x, y, r, r), tone)).join('');
-
-type Wash = [shape: string, strength: number][];
-/** Soft shadows, and lights on top of them. Each call costs a filter, and Safari is slow at those. */
-export const wash = (soft: 'soft1' | 'soft2' | 'soft5', shadows: Wash, lights: Wash = []) =>
-  `<g filter="url(#${soft})">${[shadows, lights]
-    .map((parts, i) => parts.map(([d, strength]) => flat(d, i * 255, `opacity="${strength.toFixed(2)}"`)).join(''))
-    .join('')}</g>`;
 
 export const SOFT = `<defs>${[1, 2, 5]
   .map((size) => `<filter id="soft${size}" x="-.3" y="-.3" width="1.6" height="1.6" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${[0, 0.9, 1.7, 0, 0, 5][size]}"/></filter>`)
@@ -149,17 +122,17 @@ const hairy = (kind: 'hair' | 'beard' | 'moustache', d: string, run: Run, tone: 
   `<clipPath id="${id}"><path d="${d}${strands(d, run)}"/></clipPath><g clip-path="url(#${id})">${flat('M0 0H200V262H0z', tone, `class="${kind}"`)}${light}</g>`;
 
 /** Hair in light from the top left: dark at the roots and on the far side, with a shine on the crown */
-function lock(style: Look['hair'], d: string, tone: number, id: string, behind = false): string {
+function lock(run: Run, d: string, tone: number, id: string, behind = false, locks = ''): string {
   const light = tone > 140;
   const back = (part: [string, number]) => (behind ? [part] : []);
   return hairy(
-    'hair', d, HAIR_GRAIN[style], behind ? tone * 0.8 : tone, id,
+    'hair', d, run, behind ? tone * 0.8 : tone, id,
     wash('soft5', [['M124 20C142 50 138 90 134 190H170V20z', light ? 0.62 : 0.5], ...back(['M66 90H138V190H66z', 0.7])]) +
       wash('soft2', [['M66 104C68 70 84 56 101 56 124 56 137 74 138 104L132 104C130 76 118 66 101 65 84 66 74 78 72 106z', light ? 0.5 : 0.4]], [
         [nib(63, 84, 66, 42, 104, 41, 9), light ? 0.75 : 0.42],
         [nib(112, 42, 130, 46, 136, 66, 4), light ? 0.4 : 0.2],
         ...back([nib(54, 96, 50, 134, 54, 168, 6), light ? 0.6 : 0.3]),
-      ])
+      ]) + locks
   );
 }
 
@@ -409,36 +382,52 @@ function badger(pose: Pose): string {
   );
 }
 
-/** The near eye is at 89 95.5, and the far one, a little narrower, at 117 95.5. */
-function eye(pose: Pose, glance: number, id: string, far: boolean, lit: number, [open, slant]: [open: number, slant: number]): string {
-  const place = `translate(${far ? 117 : 89} 95.5) rotate(${at(far ? -slant : slant)}) scale(${far ? -0.84 : 0.95} ${open.toFixed(3)})`;
+/** How far the eyes look to the side, and whether the lids are lowered */
+export type Gaze = readonly [side: number, down: boolean];
+
+/** The near eye is at 89 95.5, and the far one, a little narrower, at 117 95.5. A deep one has the lid over the top of its iris. */
+function eye(pose: Pose, [glance, down]: Gaze, id: string, far: boolean, lit: number, [open, slant]: readonly [open: number, slant: number], deep: boolean): string {
+  const wide = (far ? -0.84 : 0.95) * (deep ? 0.905 : 1);
+  const place = `translate(${far ? 117 : 89} 95.5) rotate(${at(far ? -slant : slant)}) scale(${wide.toFixed(3)} ${open.toFixed(3)})`;
   const look = far ? -glance / 0.88 : glance;
-  const shape = pose === 'read' ? 'M-8 1.4C-5.5.2-2.6-.6.4-.5 4-.3 6.4.8 8.2 2.2 6 3.6 3 4.4 0 4.4-3.4 4.4-6 3.2-8 1.4z' : 'M-7.8.8C-6-1.6-3.4-3.2-.6-3.3 3-3.4 6-1.2 8.2 1.8 6 3 3 3.7 0 3.7-3.4 3.7-6 2.6-7.8.8z';
+  const low = down || pose === 'read';
+  const shape = low ? 'M-8 1.4C-5.5.2-2.6-.6.4-.5 4-.3 6.4.8 8.2 2.2 6 3.6 3 4.4 0 4.4-3.4 4.4-6 3.2-8 1.4z' : 'M-7.8.8C-6-1.6-3.4-3.2-.6-3.3 3-3.4 6-1.2 8.2 1.8 6 3 3 3.7 0 3.7-3.4 3.7-6 2.6-7.8.8z';
   const lash = (d: string) => `<g transform="${place}">${d}</g>`;
   if (pose === 'blink') {
     return lash(cut('M-8.6.6C-5 3.8 3.4 4.9 8 2 3.6 6.2-5 5.4-8.6.6z') + cut(nib(-7.4, -1.8, -1, 1.4, 6.8, -0.8, 0.5)));
   }
-  const y = pose === 'read' ? 2.6 : -0.8;
+  if (deep && !low) {
+    const lid = 'M-8 1C-6-1-3.4-2.3-.6-2.4 3-2.5 6-.6 8.2 1.8 6 3.2 3 3.9 0 3.9-3.4 3.9-6 2.8-8 1z';
+    const y = 0.1;
+    return lash(
+      `<clipPath id="${id}${far ? 'r' : 'l'}"><path d="${lid}"/></clipPath><g clip-path="url(#${id}${far ? 'r' : 'l'})">` +
+        bare(lid, 0.62) + cut(oval(look, y, 3.35, 3.35)) + bare(oval(look + (far ? -0.9 : 0.9), y + 1.5, 1.5, 0.95), 0.42) +
+        cut(oval(look, y, 1.5, 1.5)) + bare(oval(look + (far ? 1.2 : -1.2), y - 1.2, 0.75, 0.75)) + '</g>' +
+        cut('M-9 1.8C-6.8-1.4-3.8-3.4-.5-3.5 3.4-3.5 6.8-1.2 8.8 2.6 6.2.2 3.2-1.7-.5-1.9-3.6-2-6.2-.6-9 1.8z') +
+        cut(nib(-8.6, -1.6, -2, -7.8, 6.8, -2.4, 0.8) + nib(-7, 2.6, -1, 5.8, 7.2, 2.8, 0.5) + nib(-5, 5.6, 0, 8.6, 6.4, 5.8, 0.4) + nib(6.6, 1.8, 8.4, 1.4, 9.2, 2.8, 0.7))
+    );
+  }
+  const y = low ? 2.6 : -0.8;
   return lash(
     `<clipPath id="${id}${far ? 'r' : 'l'}"><path d="${shape}"/></clipPath><g clip-path="url(#${id}${far ? 'r' : 'l'})">` +
       bare(shape, lit) + cutLine(oval(look, y, 3.3, 3.3), 1.1) + cutLine(oval(look, y, 2.3, 2.3), 0.7) + cut(oval(look, y, 1.6, 1.6)) +
       bare(oval(look + (far ? 1.2 : -1.2), y - 1.4, 1, 1)) + '</g>' +
-      (pose === 'read'
+      (low
         ? cut('M-8.8 1.8C-6-.6-2.6-1.8.5-1.7 4.4-1.5 7 .2 8.6 2.8 6 1 3.6-.1.4-.2-2.8-.3-6 .4-8.8 1.8z')
         : cut('M-8.8 1.6C-6.6-2.2-3.6-4.1-.4-4.2 3.4-4.2 6.6-1.7 8.4 2.2 6-.6 3.2-2.6-.5-2.8-3.6-2.9-6.2-1.2-8.8 1.6z')) +
-      cut(nib(-8.6, -2.6, -2, pose === 'read' ? -8 : -9.6, 6.4, -3.2, 0.55) + nib(-7, 2.2, -1, 6, 7.4, 2.6, 0.45) + nib(6.6, 1.8, 8.4, 1.4, 9.2, 2.8, 0.8))
+      cut(nib(-8.6, -2.6, -2, low ? -8 : -9.6, 6.4, -3.2, 0.55) + nib(-7, 2.2, -1, 6, 7.4, 2.6, 0.45) + nib(6.6, 1.8, 8.4, 1.4, 9.2, 2.8, 0.8))
   );
 }
 
 /** Many small hairs, laid in rows along the bone. Light hair has fewer. */
-export const brow = (far: boolean, rows: number, w: number, arch: number) =>
+export const brow = (far: boolean, rows: number, w: number, arch: number, frown = 0) =>
   Array.from({ length: 12 * rows }, (_, i) => {
     const row = i % rows;
     const t = Math.floor(i / rows) / 11 + row * 0.03;
     // From the nose to the temple: up, over the bone, and down again
     const out = far ? 0.84 : -1;
     const x = (far ? 109 : 98) + out * 17 * t;
-    const y = 87.8 - arch * Math.sin(Math.PI * Math.min(1, 0.06 + 0.8 * t)) - row * 1.25 * (1 - 0.5 * t);
+    const y = 87.8 - arch * Math.sin(Math.PI * Math.min(1, 0.06 + 0.8 * t)) - row * 1.25 * (1 - 0.5 * t) + frown * (0.8 - t);
     const lean = -1.05 + 1.35 * t + row * 0.1;
     const long = 4.4 - 1.2 * t - row * 0.4;
     const [dx, dy] = [out * Math.cos(lean) * long, Math.sin(lean) * long];
@@ -527,27 +516,31 @@ function mouth(pose: Pose): string {
  */
 export function portraitArt(
   look: Look,
-  { pose = 'still', glance, over = '', id = 'face', oneBrow = false }: { pose?: Pose; glance?: number; over?: string; id?: string; oneBrow?: boolean } = {}
+  { pose = 'still', glance, over = '', id = 'face', oneBrow = false }: { pose?: Pose; glance?: Gaze | number; over?: string; id?: string; oneBrow?: boolean } = {}
 ): string {
   if (look.hair === 'badger') return badger(pose);
   const skin = SKIN[look.skin];
-  const hair = HAIR[look.tone ?? 'brown'];
-  const [cheek, chin, foot] = FACE[look.face ?? 'oval'].map((size, part) => size + own(look, part + 5) * [1, 2.2, 1.4][part]);
+  const ours = look.colleague && COLLEAGUES[look.colleague];
+  const hair = ours?.ink ?? HAIR[look.tone ?? 'brown'];
+  const [cheek, chin, foot] = ours?.shape ?? FACE[look.face ?? 'oval'].map((size, part) => size + own(look, part + 5) * [1, 2.2, 1.4][part]);
   const [l, r] = [100 - cheek, 98.5 + cheek];
   // Dark skin has less room for shadow, or the features would close up in print.
   const [s, h] = look.skin >= 5 ? [0.66, 0.74] : [1, look.skin === 1 ? 0.5 : 0.7];
   // Where they look, a little to one side. It only depends on what they wear.
-  const gaze = glance ?? [0.9, -0.8, 1.1, -1, 0.6][(look.hair.length + look.top.length + look.skin) % 5];
-  const lids: [number, number] = [0.94 + 0.09 * own(look, 10), 1 + 3 * own(look, 11)];
+  const side = glance ?? [0.9, -0.8, 1.1, -1, 0.6][(look.hair.length + look.top.length + look.skin) % 5];
+  const gaze: Gaze = typeof side === 'number' ? [side, false] : side;
+  const lids = ours?.lids ?? ([0.94 + 0.09 * own(look, 10), 1 + 3 * own(look, 11)] as const);
   const face = `M${l} 88C${l - 1.4} 61 77 44.6 99 44.6 122 44.6 ${r + 0.8} 60 ${r} 82 ${r + 0.4} 88 ${r - 1.6} 91 ${r - 1.4} 95.6 ${r} 100 ${r + 0.6} 106 ${r - 0.8} 112 ${r - 2.4} ${foot - 18} ${106 + chin} ${foot - 5.4} ${104 + chin * 0.55} ${foot - 1} 107 ${foot + 0.6} 101 ${foot + 0.6} ${103 - chin * 0.6} ${foot - 1.4} ${97 - chin} ${foot - 5.4} ${l + 3.6} ${foot - 15} ${l + 3} 116z`;
   const near = `M${l + 3} 95C${l} 89 ${l - 6.6} 90 ${l - 6.4} 97 ${l - 6.4} 103 ${l - 4.4} 107 ${l - 3} 111 ${l - 1} 116.6 ${l + 3} 116 ${l + 4.4} 112z`;
   const away = `M${r - 1} 97C${r + 0.6} 93 ${r + 2.8} 93 ${r + 2.6} 99 ${r + 2.2} 105 ${r + 1} 110 ${r - 1.4} 111z`;
   const neck = 'M83 122C83 146 83 154 79 161L104 190 125 161C121.6 154 121 146 121 122z';
+  const hairs = ours?.brow ?? ([hair > 140 ? 2 : 3, 0.6 + 0.12 * own(look, 4), 3.2 + own(look, 9), 0] as const);
   const nod = pose === 'read' ? `transform="${NOD}"` : '';
   // Under a hat, only the hair below the brim shows.
   const under = (shapes: string) =>
     look.hat ? `<clipPath id="${id}u"><path d="M0 72H200V262H0z"/></clipPath><g clip-path="url(#${id}u)">${shapes}</g>` : shapes;
-  const [back, front] = [HAIR_BACK[look.hair], HAIR_FRONT[look.hair]];
+  const [back, front] = [ours ? ours.back : HAIR_BACK[look.hair], ours?.front ?? HAIR_FRONT[look.hair]];
+  const run = ours?.run ?? HAIR_GRAIN[look.hair];
 
   const head = [
     ['bob', 'long', 'waves', 'afro'].includes(look.hair)
@@ -560,33 +553,44 @@ export function portraitArt(
         cut(nib(l - 5.4, 99, l - 5, 90.6, l + 1, 95, 0.5) + nib(l - 3.4, 102, l - 1.4, 96.6, l + 1.4, 100, 0.7) + nib(l - 3, 105, l + 1, 103.6, l - 0.4, 109, 0.6)),
     flat(face, skin, SKIN_KIND),
     `<clipPath id="${id}"><path d="${face}"/></clipPath><g clip-path="url(#${id})">${model(l, r, foot, s, h, Boolean(look.lines))}</g>`,
-    look.lines ? wrinkles(l) : '',
-    sized(105, 127, 1 + 0.09 * own(look, 1), 1 + 0.16 * own(look, 2), mouth(pose)),
+    ours ? cut(ours.marks) : look.lines ? wrinkles(l) : '',
+    ours
+      ? `<g transform="translate(0 ${ours.mouthAt})">${sized(105, 127, ...ours.mouthSize, (pose !== 'talk' && ours.mouth) || mouth(pose))}</g>`
+      : sized(105, 127, 1 + 0.09 * own(look, 1), 1 + 0.16 * own(look, 2), mouth(pose)),
     look.beard ? beard(look.beard, pose, l, r, foot, hair, `${id}b`) : '',
-    sized(105.6, 90, 1.02 + 0.14 * own(look, 3), 1 + 0.05 * own(look, 8), nose(s, h)),
-    eye(pose, gaze, id, false, look.skin >= 5 ? 0.8 : 0.9, lids),
-    eye(pose, gaze, id, true, look.skin >= 5 ? 0.7 : 0.75, lids),
+    sized(105.6, 90, ...(ours?.nose ?? ([1.02 + 0.14 * own(look, 3), 1 + 0.05 * own(look, 8)] as const)), nose(s, h)),
+    eye(pose, gaze, id, false, look.skin >= 5 ? 0.8 : 0.9, lids, Boolean(ours)),
+    eye(pose, gaze, id, true, look.skin >= 5 ? 0.7 : 0.75, lids, Boolean(ours)),
     wash('soft1', [['M97 88.6C92 84 84 82.6 78.4 87.4 84 84.6 92 86 97.6 90z', hair > 140 ? 0.25 : 0.55], ['M109.6 88.6C114 84 120 82.8 124.6 87.4 120 84.8 114 86 109.4 90z', hair > 140 ? 0.3 : 0.6]]) +
-      cut([false, true].slice(oneBrow ? 1 : 0).map((far) => brow(far, hair > 140 ? 2 : 3, 0.6 + 0.12 * own(look, 4), 3.2 + own(look, 9))).join('')),
+      [false, true].slice(oneBrow ? 1 : 0).map((far) => {
+        const [rows, w, high, frown] = hairs;
+        // Pale hairs on pale skin need an edge.
+        return ours?.paleBrow
+          ? cut(brow(far, rows, w + 0.8, high, frown)) + bare(brow(far, rows, w + 0.25, high, frown))
+          : cut(brow(far, rows, w, high, frown));
+      }).join(''),
     look.specs ? spectacles(look.specs, l, r) : '',
-    front ? under(lock(look.hair, front, hair, `${id}h`)) : '',
+    front ? under(lock(run, front, hair, `${id}h`, false, ours?.locks)) : '',
+    ours?.loose ?? '',
     look.hat ? woven(hat(look.hat, CLOTH[look.colour])) : '',
     look.extra && ON_HEAD.includes(look.extra) ? woven(extra(look.extra)) : '',
   ].join('');
 
   return [
     SOFT,
-    back ? `<g ${nod}>${under(lock(look.hair, back, hair, `${id}k`, true))}</g>` : '',
+    back ? `<g ${nod}>${under(lock(run, back, hair, `${id}k`, true, ours?.locks))}</g>` : '',
     `<clipPath id="${id}n"><path d="${neck}"/></clipPath><g clip-path="url(#${id}n)">${flat(neck, skin, SKIN_KIND)}${wash('soft2', [
       [`M80 120V138C88 ${foot + 4} 98 ${foot + 8} 106 ${foot + 7} 114 ${foot + 5} 120 ${foot} 126 138V120z`, 0.66 * s],
       ['M113 140C116 150 118 158 112 172L136 166V136z', 0.5 * s],
       ['M78 140C85 150 85 158 80 166L70 164z', 0.3 * s],
       [nib(96, 150, 98, 162, 104, 170, 2), 0.3 * s],
     ])}</g>`,
-    woven(top(look)),
-    `<path d="M18 222c0-40 34-52 66-60h32c32 8 66 20 66 60v40H18z" fill="url(#side)" opacity="0.8"/>`,
-    wash('soft2', [[nib(38, 230, 42, 196, 62, 176, 5), 0.4], [nib(162, 230, 158, 196, 140, 176, 6), 0.5], [nib(30, 200, 44, 176, 74, 166, 2), 0.3]]),
-    `<g ${nod}>${head}${look.hair === 'plait' ? [186, 172, 157, 141, 124].map((y, i) => lock('plait', oval(143 + 5 * Math.sin(i), y, 6 + i * 0.8, 10), hair, `${id}p${i}`)).join('') : ''}</g>`,
+    ours
+      ? ours.body
+      : woven(top(look)) +
+        `<path d="M18 222c0-40 34-52 66-60h32c32 8 66 20 66 60v40H18z" fill="url(#side)" opacity="0.8"/>` +
+        wash('soft2', [[nib(38, 230, 42, 196, 62, 176, 5), 0.4], [nib(162, 230, 158, 196, 140, 176, 6), 0.5], [nib(30, 200, 44, 176, 74, 166, 2), 0.3]]),
+    `<g ${nod}>${head}${look.hair === 'plait' ? [186, 172, 157, 141, 124].map((y, i) => lock(HAIR_GRAIN.plait, oval(143 + 5 * Math.sin(i), y, 6 + i * 0.8, 10), hair, `${id}p${i}`)).join('') : ''}</g>`,
     look.bowTie
       ? woven(flat('M100 172l-18-10v20zM100 172l18-10v20z', 30) + stroke('M100 172l-18-10v20zM100 172l18-10v20z', 230, 1))
       : '',
@@ -597,7 +601,9 @@ export function portraitArt(
 
 /** The wall behind an official picture. Light hair needs a dark one. */
 export const portraitGround = (look: Look) =>
-  ground(look.tone === 'white' || look.tone === 'grey' || look.tone === 'blond' ? 62 : 104) + glow(96, 100, 112, 120, 0.55);
+  look.colleague
+    ? ground(look.tone === 'white' ? 74 : 92) + glow(168, 150, 120, 120, 0.5) + dim(66, 60, 120, 110, 0.5)
+    : ground(look.tone === 'white' || look.tone === 'grey' || look.tone === 'blond' ? 62 : 104) + glow(96, 100, 112, 120, 0.55);
 
 const bump = (x: number, y: number, rx: number, ry: number) => Math.exp(-((x / rx) ** 2) - (y / ry) ** 2);
 
@@ -615,9 +621,6 @@ const skinCross: Run = (x, y) => {
   return (x - 100) * (0.74 + 0.16 * v * v) + (y - 95) * 0.32 + 2 * bump(x - 104, y - 140, 13, 10);
 };
 
-/** Over the crown and down both sides, round a point behind the face */
-const arch = (x: number, y: number, cx: number, cy: number, flat = 0.8) =>
-  y < cy ? Math.hypot(x - cx, (y - cy) * flat) : Math.abs(x - cx);
 /** Up and away from one point */
 const rays = (x: number, y: number, cx: number, cy: number, reach: number) => Math.atan2(x - cx, cy - y) * reach;
 
@@ -649,6 +652,9 @@ const hanging: Run = (x, y) => (x - 105) / (1.02 + (y - 100) / 300);
 /** Two families of wide arcs, from far above each shoulder */
 const cloth = [(x, y) => Math.hypot(x - 230, y + 60) * 0.8, (x, y) => Math.hypot(x + 30, y + 60) * 0.8] satisfies [Run, Run];
 
+/** Cloth that hangs from the shoulders */
+const TAILORED = [(x, y) => Math.hypot(x - 104, (y - 330) * 0.92) * 0.95 + (x - 104) * 0.1, (x, y) => Math.hypot(x + 60, y - 120) * 0.8] satisfies [Run, Run];
+
 /** How the lines run over this person, for each of the KINDS. The head can nod, and sit anywhere in a picture. */
 export function grainsOf(look: Look, nods = false, [left, top, size]: readonly [number, number, number] = [0, 0, 1]): (Grain | null)[] {
   const [sin, cos] = [Math.sin(-NOD_TURN), Math.cos(-NOD_TURN)];
@@ -661,9 +667,9 @@ export function grainsOf(look: Look, nods = false, [left, top, size]: readonly [
   return [
     null,
     [seat(skinRows, true), seat(skinCross, true)],
-    [seat(HAIR_GRAIN[look.hair], true)],
+    [seat((look.colleague && COLLEAGUES[look.colleague].run) ?? HAIR_GRAIN[look.hair], true)],
     [seat(hanging, true)],
     [seat(combed, true)],
-    [seat(cloth[0], false), seat(cloth[1], false)],
+    look.colleague ? [seat(TAILORED[0], false), seat(TAILORED[1], false)] : [seat(cloth[0], false), seat(cloth[1], false)],
   ];
 }
