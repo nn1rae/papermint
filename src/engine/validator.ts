@@ -397,6 +397,14 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     if (strong.some((c) => !solution.findings.some((f) => f.id === c.findingId))) {
       errors.push('CLAUSE_FINDING_UNKNOWN');
     }
+    const essential = answers.filter((c) => c.without !== undefined);
+    // Where every strong clause is needed, each empty place is charged already.
+    if (
+      essential.length > 0 &&
+      (essential.length > MAX_CLAUSES || strong.length <= MAX_CLAUSES || essential.some((c) => !c.findingId || !filled(c.without)))
+    ) {
+      errors.push('ESSENTIAL_CLAUSE_INVALID');
+    }
     if (
       solution.aftermath &&
       !strong.some((c) => c.findingId === solution.aftermath?.findingId)

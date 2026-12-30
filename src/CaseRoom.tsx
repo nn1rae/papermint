@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sealedBy, SURE_PRESS } from './engine/inkPad';
 import { PLAYABLE_CASES } from './activeCase';
-import { AftermathEmail, EmailBar, EmailDialog } from './components/AftermathEmail';
+import { AftermathEmail, DeskPost, EmailBar, EmailDialog } from './components/AftermathEmail';
 import { CommitteeReview } from './components/CommitteeReview';
 import type { ConfirmRequest } from './components/ConfirmDialog';
 import { DamagedSave } from './components/DamagedSave';
@@ -730,7 +730,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
       decidingPinId,
-      scoringVersion: 8,
+      scoringVersion: 9,
     };
     // Only a first report earns a tea, so this counts before the report is recorded.
     setTea(caseDef.replayVersion ? 0 : nextTea(PLAYABLE_CASES, caseDef.id));
@@ -910,6 +910,17 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     { tab: 'findings', name: 'Report', count: `${state.findings.length}` },
   ];
 
+  const atDesk = activeTab === 'desk';
+  const notice = readingEmail
+    ? null
+    : midweekEvent && state.midweek === 'unread'
+      ? 'midweek'
+      : caller && canKnock && atDoor
+        ? 'door'
+        : aftermathNews && aftermathUnread && !state.aftermathRead
+          ? 'aftermath'
+          : null;
+
   // 4. Main Investigation Workspace
   return (
     <>
@@ -958,6 +969,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                   onClick={() => switchTab(tab)}
                 >
                   {name}
+                  {tab === 'desk' && notice && !atDesk && <DeskPost />}
                   <span key={count} className="nav-count counter-balloon-pop">
                     {count}
                   </span>
@@ -1266,9 +1278,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       </main>
 
       {/* One notice at a time: news about this case goes first. */}
-      {midweekEvent && state.midweek === 'unread' && !readingEmail ? (
+      {notice === 'midweek' && midweekEvent ? (
         <EmailBar
           inert={covered}
+          away={!atDesk}
           kicker="Email about this case"
           subject={midweekEvent.email.subject}
           onRead={() => setReadingEmail('midweek')}
@@ -1278,10 +1291,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             requestAnimationFrame(() => focusVisibleInMain());
           }}
         />
-      ) : caller && canKnock && atDoor && !readingEmail ? (
+      ) : notice === 'door' && caller ? (
         <EmailBar
           key="door"
           inert={covered}
+          away={!atDesk}
           kicker="Not about this case"
           subject={caller.note}
           readLabel="Open the book"
@@ -1294,12 +1308,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           }}
         />
       ) : (
-        aftermathNews &&
-        aftermathUnread &&
-        !state.aftermathRead &&
-        !readingEmail && (
+        notice === 'aftermath' &&
+        aftermathNews && (
           <EmailBar
             inert={covered}
+            away={!atDesk}
             kicker={state.aftermathLater ? 'Follow-up on an earlier case' : 'Email about an earlier case'}
             subject={state.aftermathLater ? aftermathNews.later!.subject : aftermathNews.subject}
             onRead={() => setReadingEmail('aftermath')}

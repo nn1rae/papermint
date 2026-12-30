@@ -7,7 +7,7 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
-import { CLAUSE_STAKE, decidingPinOf, LINE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
+import { CLAUSE_STAKE, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
@@ -460,6 +460,8 @@ const Verdict: React.FC<{
               <p className="finding__hint">
                 The supplier will accept up to {MAX_CLAUSES}. A strong one fixes a real problem in a
                 way you can check. Each pick that is weak or left empty costs {CLAUSE_STAKE} points.
+                In some cases one or two are essential, and leaving any of those out costs {ESSENTIAL_STAKE}{' '}
+                more in all. Ask what could still go wrong with only the ones that you picked.
               </p>
               <ul className="verdict__clauses">
                 {clauses.map((clause) => {

@@ -14,6 +14,7 @@ import type {
   ProofPart,
   RiskLevel,
   SolutionEvidenceGroup,
+  SolutionClause,
   SolutionFinding,
   StatementOption,
   VerdictChoice,
@@ -89,7 +90,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -117,6 +118,8 @@ export interface DebriefEvaluation {
   lineCut: number;
   /** What the case says for the line that the verdict stands on. Missing when the line does not carry it. */
   decidingLine?: DecidingLine;
+  /** The conditions that the advice cannot do without, and that the player left out. */
+  essentialsLeftOut: SolutionClause[];
   caught: CaughtFindingResult[];
   misjudged: MisjudgedFindingResult[];
   missed: SolutionFinding[];
@@ -141,6 +144,8 @@ export const MAX_CLAUSES = 3;
 /** The verdict points lost where a case asks for a line and none carries the verdict. */
 export const LINE_STAKE = 6;
 export const CLAUSE_STAKE = 2;
+/** The verdict points lost, once, for leaving out what the advice cannot do without. */
+export const ESSENTIAL_STAKE = 6;
 
 /** The least a partly right finding earns from version 5 on, however sure the player was. */
 export const MIN_PARTIAL_POINTS = 3;
@@ -682,6 +687,7 @@ export function evaluateCaseSubmission(
 
   const baseVerdictPoints = verdictPoints;
   let clauseDeduction = 0;
+  let essentialsLeftOut: SolutionClause[] = [];
   let strongClausesPicked: number | undefined;
   let weakClausesPicked: number | undefined;
   let missingClausesCount: number | undefined;
@@ -706,6 +712,12 @@ export function evaluateCaseSubmission(
     missingClausesCount = Math.max(0, MAX_CLAUSES - submission.clauseIds.length);
     clauseDeduction = CLAUSE_STAKE * (MAX_CLAUSES - strongClausesPicked);
     verdictPoints -= clauseDeduction;
+    if (version >= 9) {
+      essentialsLeftOut = (solution.clauses ?? []).filter(
+        (c) => c.without && !submission.clauseIds?.includes(c.clauseId)
+      );
+      if (essentialsLeftOut.length > 0) verdictPoints -= ESSENTIAL_STAKE;
+    }
   }
 
   // Only award full verdict credit if backed by at least one caught or misjudged finding
@@ -746,6 +758,7 @@ export function evaluateCaseSubmission(
     verdictStands: version >= 8 && verdictAlignment === 'arguable' && verdictPoints === maxVerdictPoints,
     lineCut,
     decidingLine,
+    essentialsLeftOut,
     caught,
     misjudged,
     missed,

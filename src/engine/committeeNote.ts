@@ -1,5 +1,6 @@
 import type { CaseResult } from './caseSelector';
 import {
+  ESSENTIAL_STAKE,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
   MISALIGNED_CAP,
@@ -40,6 +41,7 @@ export type ScoreReasonCode =
   | 'unsupported_verdict'
   | 'arguable_verdict'
   | 'no_deciding_line'
+  | 'essential_condition'
   | 'missing_or_weak_conditions'
   | 'likelihood_rating'
   | 'impact_rating'
@@ -98,6 +100,7 @@ const REASON_PRIORITY: Record<ScoreReasonCode, number> = {
   unsupported_verdict: 6,
   arguable_verdict: 7,
   no_deciding_line: 7,
+  essential_condition: 7,
   missing_or_weak_conditions: 8,
   likelihood_rating: 9,
   impact_rating: 10,
@@ -257,6 +260,22 @@ function collectReasons({
           targetId: markId.verdict(),
           kind: 'verdict',
           label: 'Open verdict explanation',
+        },
+      ],
+    });
+  }
+  if (evaluation.essentialsLeftOut.length > 0) {
+    reasons.push({
+      code: 'essential_condition',
+      weight: ESSENTIAL_STAKE,
+      shortLabel: 'a missing condition',
+      summary: 'you left out a condition that this advice cannot do without',
+      lesson: 'Before you file, ask what could still go wrong if the supplier kept only what you picked.',
+      targets: [
+        {
+          targetId: markId.verdict(),
+          kind: 'verdict',
+          label: 'Open verdict and conditions',
         },
       ],
     });

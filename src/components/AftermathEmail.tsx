@@ -404,6 +404,8 @@ export const EmailDialog: React.FC<EmailDialogProps> = ({
 
 interface EmailBarProps {
   inert: boolean;
+  /** Waits on the desk, unseen, while the player works on another page. */
+  away: boolean;
   kicker: string;
   subject: string;
   onRead: () => void;
@@ -414,10 +416,24 @@ interface EmailBarProps {
   onArrive?: () => void;
 }
 
+/** On the Desk tab, while something waits on the desk and the player is on another page. */
+export const DeskPost: React.FC = () => (
+  <span className="desk-post">
+    <svg viewBox="0 0 30 21" aria-hidden="true">
+      <path className="desk-post__paper" d="M1 1h28v19H1z" />
+      <path className="desk-post__flap" d="M1.5 2 15 12 28.5 2" />
+    </svg>
+    <span className="visually-hidden" role="status">
+      Something is waiting on your desk
+    </span>
+  </span>
+);
+
 const arrivesByPost = () => soundEngine.playEmailArrive();
 
 export const EmailBar: React.FC<EmailBarProps> = ({
   inert,
+  away,
   kicker,
   subject,
   onRead,
@@ -437,9 +453,10 @@ export const EmailBar: React.FC<EmailBarProps> = ({
 
   return (
     <div
-      className="aftermath-bar paper-surface kind--email"
+      // Hidden and not removed, so that it does not drop in again on every visit to the desk.
+      className={`aftermath-bar paper-surface kind--email${away ? ' aftermath-bar--away' : ''}`}
       role="status"
-      inert={inert}
+      inert={inert || away}
       onAnimationStart={(e) => {
         if (e.animationName !== 'email-drop' || prefersReducedMotion()) return;
         arriveRef.current?.cancel();

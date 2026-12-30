@@ -563,6 +563,8 @@ export interface SolutionClause {
   clauseId: string;
   /** The finding that a strong clause fixes. Missing on weak clauses. */
   findingId?: string;
+  /** What still happens if this one is left out. Only on a clause that the advice cannot do without. */
+  without?: string;
   explanation: string;
 }
 
@@ -746,9 +748,10 @@ export interface PlayerSubmission {
    * function where a case lists one, and asks some sources for a pair of lines. 7 asks for every fact in
    * the sentence where a case lists them, and halves the confidence cut for a discovery that falls short.
    * 8 asks some cases for the line that a verdict stands on, and lets a rating stand that the proof carries.
+   * 9 charges for leaving out a condition that the advice cannot do without, where a case has one.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 }
 
 export interface GameState {

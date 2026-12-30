@@ -17,6 +17,7 @@ import {
   findProof,
   followStrings,
   readDoubts,
+  ESSENTIAL_STAKE,
   LINE_STAKE,
   MAX_CLAUSES,
   MAX_FINDING_POINTS,
@@ -307,12 +308,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       clauses: clauses.filter((c) => c.findingId && picked(c.clauseId)),
     },
     { title: 'Weak picks', clauses: clauses.filter((c) => !c.findingId && picked(c.clauseId)) },
-    { title: 'Strong clauses you left out', clauses: strongLeftOut },
+    // One that the advice cannot do without has its own place, above.
+    { title: 'Strong clauses you left out', clauses: strongLeftOut.filter((c) => !evaluation.essentialsLeftOut.includes(c)) },
   ].filter((group) => group.clauses.length > 0);
 
   // Says why the verdict lost points. Each reason matches one deduction in the evaluator.
   const verdictNotes: string[] = [];
-  const { decidingLine, verdictStands } = evaluation;
+  const { decidingLine, essentialsLeftOut, verdictStands } = evaluation;
   const askedForLine = version >= 8 && caseDef.asksForLine && submission.verdict !== 'approve_with_conditions';
   const clippedLine = pinRegistry.get(submission.decidingPinId ?? '');
   if (askedForLine && !decidingLine && !wrongVerdict) {
@@ -329,6 +331,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     verdictNotes.push(
       `The strongest case for “${VERDICT_LABELS[solution.verdict.recommended]}”: ${solution.verdict.caseForRecommended}`
     );
+  }
+  if (essentialsLeftOut.length > 0) {
+    verdictNotes.push(`−${ESSENTIAL_STAKE}: you left out a condition that this advice cannot do without.`);
   }
   if (!isClean && !wrongVerdict) {
     if (submission.clauseIds && clauses.filter((c) => c.findingId && picked(c.clauseId)).length < MAX_CLAUSES) {
@@ -777,6 +782,19 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   {VERDICT_LABELS[solution.verdict.recommended]}. {solution.verdict.caseForRecommended}
                 </p>
               </details>
+            )}
+            {essentialsLeftOut.length > 0 && (
+              <div className="line-read" data-testid="debrief-essential">
+                <h4>What your conditions let through</h4>
+                {essentialsLeftOut.map((c) => (
+                  <div key={c.clauseId}>
+                    <p>{c.without}</p>
+                    <p>
+                      <strong>{clauseText.get(c.clauseId)}</strong> {c.explanation}
+                    </p>
+                  </div>
+                ))}
+              </div>
             )}
             {submission.clauseIds && (
               <div data-testid="debrief-clauses" className="marked__clauses">

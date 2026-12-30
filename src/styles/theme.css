@@ -242,7 +242,7 @@ html.large-text:has(.app-header) {
   scroll-padding-top: 84px;
 }
 
-html:has(.aftermath-bar) {
+html:has(.aftermath-bar:not(.aftermath-bar--away)) {
   scroll-padding-bottom: 140px;
 }
 
@@ -1307,6 +1307,38 @@ h3 {
   text-align: center;
 }
 
+/* Something waits on the desk. It sits between two tabs and covers no words. */
+.nav-tab:has(.desk-post) {
+  position: relative;
+}
+
+.desk-post {
+  position: absolute;
+  top: 5px;
+  right: -7px;
+  width: 18px;
+  line-height: 0;
+  rotate: 7deg;
+  pointer-events: none;
+}
+
+.desk-post svg {
+  width: 100%;
+  filter: drop-shadow(0 1px 1px rgba(3, 5, 15, 0.6));
+}
+
+.desk-post__paper {
+  fill: #e9e1cd;
+  stroke: var(--foil);
+  stroke-width: 1.6;
+}
+
+.desk-post__flap {
+  fill: none;
+  stroke: #3d4672;
+  stroke-width: 2;
+}
+
 /* The time of day, and a box for every slot */
 .slot-meter {
   display: flex;
@@ -1426,6 +1458,13 @@ h3 {
     left: 0;
     padding: 1px 0 0;
     font-size: 0.75rem;
+  }
+  /* The number is in the middle here, so the envelope goes in the corner. */
+  .desk-post {
+    right: auto;
+    left: -1px;
+    width: 15px;
+    rotate: -7deg;
   }
   .slot-meter {
     gap: 4px;
@@ -4444,8 +4483,13 @@ button.out-gap {
   animation: email-drop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* On the other pages it is only an envelope on the Desk tab. */
+.aftermath-bar--away {
+  visibility: hidden;
+}
+
 /* Room to scroll the last button on a page clear of the bar. */
-body:has(.aftermath-bar) {
+body:has(.aftermath-bar:not(.aftermath-bar--away)) {
   padding-bottom: 190px;
 }
 
@@ -4476,10 +4520,10 @@ body:has(.aftermath-bar) {
 }
 
 @media (max-height: 480px) {
-  html:has(.aftermath-bar) {
+  html:has(.aftermath-bar:not(.aftermath-bar--away)) {
     scroll-padding-bottom: 92px;
   }
-  body:has(.aftermath-bar) {
+  body:has(.aftermath-bar:not(.aftermath-bar--away)) {
     padding-bottom: 96px;
   }
   .aftermath-bar {
@@ -10407,6 +10451,14 @@ body:has(dialog[open]) .uv-lamp {
 
 .line-read h4 {
   margin: 0 0 16px;
+}
+
+.line-read > div + div {
+  margin-top: 20px;
+}
+
+.line-read > div > p {
+  margin: 0 0 8px;
 }
 
 /* Somebody on the committee wrote it by hand, in passing. */
