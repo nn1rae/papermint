@@ -40,7 +40,7 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 4. For a five-minute case, set `isShort`: one day, four to six documents and up to one finding.
 5. Put it on a shelf, in one of two places:
    - **The archive.** Add one line to `ARCHIVE` in [case/index.ts](case/index.ts), give it a primary stamp in [case/archiveIndex.ts](case/archiveIndex.ts) and shelve it with that group.
-   - **The main game.** Add it to `MAIN_GAME` in recommended play order, and move the outgoing case to `ARCHIVE` and the index. A unit test holds the list to `MAIN_GAME_SIZE`. Each place has one tea in `src/story/`, so change the teas too if the number of cases changes. Nobody loses a job or the archive key when cases move.
+   - **The main game.** Add it to `MAIN_GAME` in recommended play order, and move the outgoing case to `ARCHIVE` and the index. A unit test holds the list to `MAIN_GAME_SIZE`. Each place has one tea in `src/story/`, so change the teas too if the number of cases changes. Some teas bring up what the player said at an earlier one, so keep those in order. Nobody loses a job or the archive key when cases move.
 
    Leave `LAST_CASE` where it is. It is in neither list on purpose.
 6. Add a souvenir to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).

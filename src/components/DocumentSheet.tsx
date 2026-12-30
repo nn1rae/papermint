@@ -36,6 +36,8 @@ interface DocumentSheetProps {
   onTogglePin: (pinId: string) => void;
   onClose: () => void;
   onOpenBoard: () => void;
+  /** Written under the last line. It is not evidence, so it cannot be pinned. */
+  children?: React.ReactNode;
 }
 
 interface Pins {
@@ -59,6 +61,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   onTogglePin,
   onClose,
   onOpenBoard,
+  children,
 }) => {
   const backdropRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -201,6 +204,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
           <PinContext value={{ pinnedIds, highlightPinId, onTogglePin, titleId: 'sheet-doc-title' }}>
             <DocumentBody doc={document} />
           </PinContext>
+          {children}
         </div>
       </div>
       <div className="sheet-end">

@@ -40,11 +40,62 @@ for (const width of [320, 1280]) {
       await expect(questions).toHaveCount(3);
       await questions.first().click();
       await questions.first().click();
-      await expect(dialog).toContainText('The tea is gone.');
       await expect(questions).toHaveCount(0);
+      await expect(dialog).toContainText('Noor is waiting for your answer.');
+      await dialog.getByRole('button', { name: 'Two, please.' }).click();
+      await expect(dialog.getByText('Two. Right.')).toBeFocused();
+      await expect(dialog).toContainText('The tea is gone.');
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(tea).toBeFocused();
+    });
+
+    test('a story from the first tea comes back changed, and the first words are on the last file', async ({ page }) => {
+      const crashes: string[] = [];
+      page.on('pageerror', (error) => crashes.push(error.message));
+      await finish(page, MAIN_GAME.length);
+      const dialog = page.getByRole('dialog');
+      const sitDown = async (name: string, nth: number) => {
+        await page.getByRole('button', { name: `Tea with ${name}` }).nth(nth).click();
+        for (let sip = 0; sip < 2; sip++) await dialog.getByRole('list', { name: 'Ask' }).getByRole('button').first().click();
+      };
+
+      // Nobody who has said nothing hears about it.
+      await sitDown('Wilbur', 3);
+      await expect(dialog).toContainText('The tea is gone.');
+      await page.keyboard.press('Escape');
+
+      await sitDown('Wilbur', 0);
+      await dialog.getByRole('button', { name: 'I hung my coat on the wrong peg.' }).click();
+      await expect(dialog).toContainText('Can I have that one?');
+      await fits(page);
+      await page.keyboard.press('Escape');
+      await page.reload();
+
+      // It was said, so it cannot be said again in another way.
+      await sitDown('Wilbur', 0);
+      await expect(dialog.getByText('I hung my coat on the wrong peg.')).toBeVisible();
+      await expect(dialog.getByRole('list', { name: 'Answer' })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+
+      await sitDown('Noor', 1);
+      await expect(dialog).toContainText('Selwyn was in it at the time.');
+      await page.keyboard.press('Escape');
+      await sitDown('Selwyn', 2);
+      await expect(dialog).toContainText('wore each other’s coats');
+      await page.keyboard.press('Escape');
+      await sitDown('Wilbur', 3);
+      await dialog.getByRole('button', { name: 'You tell it better.' }).click();
+      await expect(dialog.getByText('That is what Selwyn says.')).toBeFocused();
+      await page.keyboard.press('Escape');
+
+      await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
+      await startWork(page);
+      const notes = page.locator('.white-sheet');
+      await page.getByRole('button', { name: /Told to You over Tea/ }).click();
+      await expect(notes).toContainText('“I hung my coat on the wrong peg.”');
+      await fits(page);
+      expect(crashes).toEqual([]);
     });
 
     test('the last case remembers the first report, and ends with the first letter', async ({ page }) => {

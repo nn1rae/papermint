@@ -6846,6 +6846,15 @@ body:has(.aftermath-bar) {
   border: 1.6px solid var(--sheet-ink);
 }
 
+.own-words {
+  font-size: 1.06rem;
+  line-height: var(--line);
+}
+
+.own-words p {
+  margin: 0;
+}
+
 /* ---------- A ledger, with one pin for each row ---------- */
 .register {
   border-block: 2px solid var(--sheet-ink);
@@ -13512,6 +13521,11 @@ html.low-graphics {
   font-family: var(--font-serif);
   font-size: 1.2rem;
   line-height: 1.42;
+}
+
+.aftermath-dialog__body > .tea-break__table {
+  margin: 16px 0 0;
+  font-style: italic;
 }
 
 .tea-break__said:focus {

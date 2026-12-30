@@ -3,6 +3,7 @@ import type { CaseResult } from './caseSelector';
 import type { CaseSummary } from './caseSummary';
 
 export const TEAS_KEY = 'papermint:teas:v1';
+export const SAID_KEY = 'papermint:said:v1';
 
 /** The whole career is one working week: three finished cases to a day, whichever cases they were. */
 export const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'] as const;
@@ -36,6 +37,26 @@ export function haveTea(n: number): void {
     window.localStorage.setItem(TEAS_KEY, JSON.stringify([...new Set([...loadTeas(), n])]));
   } catch {
     // Ignore storage errors. The tea can be had again.
+  }
+}
+
+/** What the player has told a colleague over tea, by subject. */
+export type Said = Partial<Record<'mishap' | 'sugar' | 'retold', string>>;
+
+export function loadSaid(): Said {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(SAID_KEY) ?? '{}');
+    return typeof saved === 'object' && saved ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+export function say(words: Said): void {
+  try {
+    window.localStorage.setItem(SAID_KEY, JSON.stringify({ ...loadSaid(), ...words }));
+  } catch {
+    // Ignore storage errors. Nobody will bring it up.
   }
 }
 

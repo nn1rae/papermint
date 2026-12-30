@@ -1,4 +1,11 @@
 import { NOOR, SELWYN, WILBUR, type Colleague } from '../engine/career';
+import type { Said } from '../engine/week';
+
+export interface TeaQuestion {
+  about: keyof Said;
+  says: string;
+  answers: readonly (readonly [key: string, answer: string, reply: string])[];
+}
 
 export interface Tea {
   by: Colleague;
@@ -7,11 +14,63 @@ export interface Tea {
   /** The tea is gone after two answers, so one question always goes unasked. */
   asks: readonly (readonly [question: string, answer: string])[];
   closing: string;
+  /** They ask as well, once, when the tea is gone. Nobody has to answer, and an answer stays. */
+  asksYou?: (said: Said, asked: readonly number[]) => TeaQuestion | undefined;
+  /** Something that you told somebody. It carries its own reminder, because it was many cases ago. */
+  remembers?: (said: Said) => string | undefined;
+  /** What they ask or remember comes after the closing words, and not before them. */
+  isAfterthought?: true;
+  /** What you see when you sit down, before anybody speaks. */
+  table?: (said: Said) => string | undefined;
 }
+
+/**
+ * What the player got wrong on the first day, and what becomes of it. Wilbur tells it to everybody, so three
+ * people have the story and there is still only one source. Each telling gains a coat, as his stories do.
+ */
+const MISHAPS: Readonly<Record<string, Record<'words' | 'reply' | 'noor' | 'selwyn' | 'wilbur' | 'truth', string>>> = {
+  peg: {
+    words: 'I hung my coat on the wrong peg.',
+    reply: 'The end one? That is very good. Can I have that one? I am building up a stock.',
+    noor: 'Wilbur says that you went home in Selwyn’s coat. I looked. Selwyn was in it at the time.',
+    selwyn: 'I hear from Wilbur that you and I wore each other’s coats for a week, and that neither of us liked to say. I do not recall it. I am sure that I was very comfortable.',
+    wilbur: 'I told your story at my cousin’s on Sunday. Selwyn is standing there with your coat on, and all that he wants is a yes. And you read the label, all of it, and you cap your pen, and you say no. They clapped.',
+    truth: 'It was only the wrong peg.',
+  },
+  floor: {
+    words: 'I went to the first floor, and said good morning to everybody.',
+    reply: 'Everybody? There are nineteen of them. That is very good. Can I have that one? I am building up a stock.',
+    noor: 'Wilbur says that you worked on the first floor until lunch, with your coat on. They have sent up to ask if you are coming back.',
+    selwyn: 'I hear from Wilbur that the first floor begged you to stay, and gave you a coat. You never said. I thought that modest of you.',
+    wilbur: 'I told your story at my cousin’s on Sunday. The whole first floor is standing there with its coat on, and all that they want is a yes. And you cap your pen, and you say no. They clapped.',
+    truth: 'I only said good morning to them.',
+  },
+  love: {
+    words: 'I told a supplier that I loved them, at the end of a call.',
+    reply: 'What did they say? No, do not tell me, I will think of something. That is very good. Can I have that one?',
+    noor: 'Wilbur says that a supplier came round to see you, with his coat on. I looked in the visitors’ book. We had the post, and Len.',
+    selwyn: 'I hear from Wilbur that a gentleman proposed to you on our stairs. He had a good coat, I understand. I do hope that you were kind.',
+    wilbur: 'I told your story at my cousin’s on Sunday. He is standing on our stairs with his coat on, and all that he wants is a yes by five o’clock. And you cap your pen, and you say no. They clapped.',
+    truth: 'It was a slip. They rang off.',
+  },
+};
+
+/** She never brings it up again. It is only in the cup. */
+const SUGAR: Readonly<Record<string, Record<'words' | 'reply' | 'table', string>>> = {
+  two: { words: 'Two, please.', reply: 'Two. Right.', table: 'There is a cup at your place. It has two sugars in it.' },
+  none: { words: 'No, thank you.', reply: 'None. Right.', table: 'There is a cup at your place. She has moved the sugar to the other end of the table.' },
+  bad: { words: 'Only on a bad day.', reply: 'I see.', table: 'There is a cup at your place. She has put sugar in it.' },
+};
+
+const mishapIn = ({ mishap }: Said) => (mishap ? MISHAPS[mishap] : undefined);
+
+/** The player's own words, as they were said. Noor heard them too. */
+export const ownWords = (said: Said) => mishapIn(said)?.words;
 
 /**
  * One for each finished case of the main game, by count, whichever case it was. They are never about the case.
  * Each colleague remembers one Friday differently. Nobody in here is lying, so nobody may be written as if they were.
+ * They remember the player in the same way: Wilbur improves it, and Noor sees to it and says nothing.
  */
 export const TEAS: readonly Tea[] = [
   {
@@ -23,6 +82,11 @@ export const TEAS: readonly Tea[] = [
       ['Which kettle is it?', 'The one with the label. Do not ask about the label. The other one is for Selwyn’s knee.'],
       ['What is Selwyn like?', 'He reads the last page first, and then the first page, and then all of it. Then he goes for a walk. I have tried it. I got rained on.'],
     ],
+    asksYou: () => ({
+      about: 'mishap',
+      says: 'So what did you get wrong on your first day? Everybody has one.',
+      answers: Object.entries(MISHAPS).map(([key, { words, reply }]) => [key, words, reply]),
+    }),
     closing: 'Right. My tie is in the filing cabinet and I have a call at ten.',
   },
   {
@@ -34,6 +98,12 @@ export const TEAS: readonly Tea[] = [
       ['Who is on the committee?', 'People who read very carefully. Fewer than there were. Do you take sugar?'],
       ['Is that bird seed?', 'It is for the plants.'],
     ],
+    asksYou: (_, asked) => ({
+      about: 'sugar',
+      // Her answer about the committee ends with the same question.
+      says: asked.includes(1) ? 'You have not said about the sugar. I only ask once.' : 'Do you take sugar? I only ask once.',
+      answers: Object.entries(SUGAR).map(([key, { words, reply }]) => [key, words, reply]),
+    }),
     closing: 'Leave the cup. I am doing a tray anyway.',
   },
   {
@@ -68,6 +138,8 @@ export const TEAS: readonly Tea[] = [
       ['What would you be doing, if not this?', 'The same thing, somewhere with a lift that I liked. No, that is not fair to the lift.'],
     ],
     closing: 'If Wilbur asks, you were helping me with the plants. We have one plant.',
+    remembers: (said) => mishapIn(said)?.noor,
+    isAfterthought: true,
   },
   {
     by: SELWYN,
@@ -111,6 +183,7 @@ export const TEAS: readonly Tea[] = [
       ['Do you two talk about work?', 'We talk about buses. In forty years we have never once talked about anything else, and we have always known exactly what we were talking about.'],
       ['Why don’t you take an umbrella?', 'It was raining on another occasion, and I stayed indoors. I have gone off it.'],
     ],
+    remembers: (said) => mishapIn(said)?.selwyn,
     closing: 'After you. No, please. I like to see that everybody is in.',
   },
   {
@@ -123,10 +196,24 @@ export const TEAS: readonly Tea[] = [
       ['Has Selwyn ever told you about it himself?', 'No. He always says, “You tell it, Wilbur. You tell it better.” So I do. I have added the coat.'],
     ],
     closing: 'I am having it at my wedding. The story, not the letter. If I have one. A wedding.',
+    asksYou: (said) => {
+      const mishap = mishapIn(said);
+      return mishap && {
+        about: 'retold',
+        says: mishap.wilbur,
+        answers: [
+          ['right', mishap.truth, 'Is that all? Hold on, I will get it down. It is a lot shorter. It does sound like something that happened.'],
+          // Word for word what Selwyn says to him.
+          ['kept', 'You tell it better.', 'That is what Selwyn says.'],
+        ],
+      };
+    },
+    isAfterthought: true,
   },
   {
     by: NOOR,
     where: 'The kitchen, with the door shut',
+    table: ({ sugar }) => (sugar ? SUGAR[sugar]?.table : undefined),
     opening: 'Sit. I am going to say something, and then I am going to talk about biscuits.',
     asks: [
       ['What is it?', 'There is a thing about this place that you should be told, and it isn’t mine to tell. I have asked him to, every January. He says that he will. He means it, too. That is what is so tiring.'],

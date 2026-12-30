@@ -3,12 +3,27 @@ import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import { loadCaseResults } from '../engine/caseSelector';
 import type { Look, VerdictChoice } from '../engine/types';
-import { firstWord } from '../engine/week';
+import { firstWord, loadSaid } from '../engine/week';
+import { ownWords } from '../story/teas';
 import { Portrait } from './Portrait';
 import { SouvenirDisplay } from './SouvenirDisplay';
 import { WelcomeLetter } from './Welcome';
 
 /** The parts of the last case that no other case has. They download together with its papers. */
+
+export const TEA_NOTES = 'doc-08';
+
+/** On Noor's notes from the teas, below the last line. Wilbur has a better version by now, and this is the first one. */
+export const YourOwnWords: React.FC<{ docId: string }> = ({ docId }) => {
+  const words = docId === TEA_NOTES && ownWords(loadSaid());
+  return words ? (
+    <section className="own-words">
+      <h3>And you</h3>
+      <p>“{words}”</p>
+      <p>To Wilbur, by the kettle. I was in the doorway with the milk. N.H.</p>
+    </section>
+  ) : null;
+};
 
 const VERDICTS: readonly [VerdictChoice, answer: string, told: string][] = [
   ['approve', 'I said yes.', 'yes'],
