@@ -1,8 +1,13 @@
 const CASE_HASH = '#case=';
 
-/** The address of this copy of the game, with a case for it to open. The server never sees the part after "#". */
-export const caseLink = (caseId: string) =>
-  `${window.location.href.split(/[?#]/)[0]}${CASE_HASH}${caseId}`;
+/** Each case has a small page of its own here, so that its link has its own preview. The build makes the page. */
+export const casePath = (caseId: string) => `case/${caseId}/`;
+
+/** The address of a case in this copy of the game. */
+export const caseLink = (caseId: string) => new URL(casePath(caseId), window.location.href).href;
+
+/** Where that page sends the player. Links from before the pages look like this too. */
+export const caseHash = (caseId: string) => `${CASE_HASH}${caseId}`;
 
 /**
  * The case ID in the address, which may not exist, or null when the address is not a case link.

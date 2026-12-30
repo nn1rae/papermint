@@ -25,6 +25,7 @@ Run the build before the tests, because they check the built files. `npm run tes
 | `src/demoCase/` | A small case used by the tests |
 | `src/story/` | What your colleagues say over tea (spoilers) |
 | `case/` | The playable cases (spoilers) |
+| `scripts/` | Makes the pictures that shared links show |
 | `tests/` | Vitest unit tests and Playwright playthroughs |
 
 ## Add a definition
@@ -43,7 +44,8 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 
    Leave `LAST_CASE` where it is. It is in neither list on purpose.
 6. Add a souvenir to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
-7. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
+7. Make the envelope that people see when somebody shares the case: `npm run envelopes -- <id>`. It needs Google Chrome, and it reads the client, the town and the deadline from the case. If the first place in the case is a street or a journey, add its town to `TOWNS` in [scripts/envelopes.ts](scripts/envelopes.ts). Run it again if the title, the client, the deadline or the picture changes.
+8. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
 
 The build makes the summary that the case list shows. The rest downloads when a player opens the case.
 

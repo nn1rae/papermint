@@ -11,6 +11,7 @@ import { DocumentSheet } from '../../src/components/DocumentSheet';
 import { EvidenceBoard } from '../../src/components/EvidenceBoard';
 import { InvestigationDesk } from '../../src/components/InvestigationDesk';
 import { OpeningCurtain } from '../../src/components/OpeningCurtain';
+import { casePath } from '../../src/engine/caseLink';
 import { folderColour } from '../../src/engine/caseSelector';
 import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
@@ -22,6 +23,13 @@ import { TEAS } from '../../src/story/teas';
 
 const editions = await Promise.all(REPLAY_LOADERS.map(r => r.load()));
 const papers = [...CASE_POOL, ...editions, FRIDAY];
+
+/** A JPEG is a chain of blocks. The one marked C0 (or C2, if progressive) holds the height, then the width. */
+function jpegSize(jpg: Buffer): [number, number] {
+  let at = 2;
+  while (![0xffc0, 0xffc2].includes(jpg.readUInt16BE(at))) at += 2 + jpg.readUInt16BE(at + 2);
+  return [jpg.readUInt16BE(at + 7), jpg.readUInt16BE(at + 5)];
+}
 
 describe('Playable case pool validation and pre-debrief neutrality', () => {
   it('keeps the heading “Source IP” for logs that mostly hold IP addresses', () => {
@@ -128,11 +136,40 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
     expect(meta('og:image')!.startsWith(GAME_URL)).toBe(true);
     const jpg = fs.readFileSync(path.join(dist, meta('og:image')!.slice(GAME_URL.length)));
     expect(jpg.readUInt16BE(0)).toBe(0xffd8);
-    // A JPEG is a chain of blocks. The one marked C0 (or C2, if progressive) holds the height, then the width.
-    let at = 2;
-    while (![0xffc0, 0xffc2].includes(jpg.readUInt16BE(at))) at += 2 + jpg.readUInt16BE(at + 2);
-    expect([jpg.readUInt16BE(at + 7), jpg.readUInt16BE(at + 5)]).toEqual([1200, 630]);
+    expect(jpegSize(jpg)).toEqual([1200, 630]);
     expect([meta('og:image:width'), meta('og:image:height')]).toEqual(['1200', '630']);
+  });
+
+  it('has an envelope for every case, and for nothing else', () => {
+    const folder = path.join(process.cwd(), 'public/case');
+    const made = fs.readdirSync(folder).filter((name) => !name.startsWith('.'));
+    // Friday is a secret, so it must not be here. For a missing one: npm run envelopes -- <id>
+    expect(made.sort()).toEqual(CASE_POOL.map((c) => c.id).sort());
+    for (const id of made) {
+      const jpg = fs.readFileSync(path.join(folder, id, 'share.jpg'));
+      expect(jpegSize(jpg)).toEqual([1200, 630]);
+      // WhatsApp shows only small pictures.
+      expect(jpg.length).toBeLessThan(300_000);
+    }
+  });
+
+  it('gives every case a page with its own preview, which sends the player to the case', () => {
+    const dist = path.join(process.cwd(), 'dist');
+    if (!fs.existsSync(dist)) return;
+    for (const c of CASE_POOL) {
+      const html = fs.readFileSync(path.join(dist, casePath(c.id), 'index.html'), 'utf8');
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const meta = (name: string) => page.querySelector(`meta[property="${name}"]`)?.getAttribute('content');
+      expect(meta('og:title')).toContain(c.title);
+      // Only what the player reads before the work starts
+      expect(meta('og:description')).toBe(c.briefLeadText);
+      expect(meta('og:url')).toBe(GAME_URL + casePath(c.id));
+      expect(meta('og:image')).toBe(`${GAME_URL}${casePath(c.id)}share.jpg`);
+      expect(fs.existsSync(path.join(dist, casePath(c.id), 'share.jpg'))).toBe(true);
+      expect(page.querySelector('a')!.getAttribute('href')).toBe(`../../#case=${c.id}`);
+      expect(page.querySelector('script')!.textContent).toContain(`'../../#case=${c.id}'`);
+    }
+    expect(fs.existsSync(path.join(dist, casePath(FRIDAY.id)))).toBe(false);
   });
 
   it('shares a result in the same spoiler-free shape for both sound and faulty suppliers', () => {

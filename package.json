@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "envelopes": "node scripts/envelopes.ts"
   },
   "dependencies": {
     "react": "^19.0.0",

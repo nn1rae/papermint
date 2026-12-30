@@ -56,7 +56,7 @@ for (const width of [360, 1280]) {
       // A trial click fails when something covers the note.
       await note.click({ trial: true });
       const link = await page.evaluate(() => navigator.clipboard.readText());
-      expect(link).toBe(`http://127.0.0.1:4173/#case=${linked.id}`);
+      expect(link).toBe(`http://127.0.0.1:4173/case/${linked.id}/`);
       await fits(page);
       await shoot(page, `copied-${width}`);
 
