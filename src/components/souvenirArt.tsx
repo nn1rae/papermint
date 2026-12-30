@@ -1060,7 +1060,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
           <path d="M20 23h38v45H20z" fill="#cfc6b0" /><path d="M18 21h38v45H18z" fill="#fffaf0" />
           <path d="M23 29v10M27 29v10M31 29v10M35 29v10M21 37l16-6M42 29v10M46 29v10M50 29v10M54 29v10M38.5 37l16-6M23 45v10M27 45v10M31 45v10M35 45v10M21 53l16-6" stroke="#3f4a55" strokeWidth="1.8" strokeLinecap="round" />
           <path d="M46 44v13" stroke="#e02936" strokeWidth="4" strokeLinecap="round" />
-          <path d="M22 66l22-7 3 7-22 7z" fill="#ffc93c" /><path d="M22 66l22-7 1 2.500-22 7z" fill="#ffe99a" /><path d="M44 59l8 1-5 6z" fill="#ffd9bd" /><path d="M49.500 59.700l2.500.3-1.600 2z" fill="#121615" /><path d="M22 66l3 7-4 1.200-3-7z" fill="#ff8fb3" />
+          <path d="M22 66l22-7 3 7-22 7z" fill="#ffc93c" /><path d="M22 66l22-7 1 2.500-22 7z" fill="#ffe99a" /><path d="M44 59l8 1-5 6z" fill="#ffd9bd" /><path d="M49.500 59.700l2.500.3-1.600 2z" fill="#121615" /><path d="M22 66l3 7-4 1.2-3-7z" fill="#ff8fb3" />
           <path d="M16 78c8-7 14 5 23 0s14-4 23 1" stroke="#e02936" strokeWidth="4" fill="none" strokeLinecap="round" />
         </Shown>
       </>
@@ -1786,6 +1786,41 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
             <circle cx="43" cy="15" r="2.4" fill="#ffe08a" />
           </g>
         </Part>
+      </>
+    ),
+  },
+  'rulebeck-turnup-2031': {
+    name: 'Jethro Nabb’s tape measure',
+    sound: 'metal',
+    line: 'It pulls out as far as 42, where somebody has inked the 2 into a nought. It is very neat work.',
+    size: [84, 72],
+    art: (
+      <>
+        <Part shut="translate(-38px, 0)">
+          <path d="M70 51h40v17H70z" fill="#c9a640" />
+          <path d="M70 51h40v14H70z" fill="#ffe08a" />
+          <path d="M70 51h40v3H70z" fill="#fff3c4" />
+          <path d="M79 65v-6M85 65v-3M92 65v-3M99 65v-3M105 65v-6" stroke="#121615" strokeWidth="1.4" />
+          <path d="M108 49h7v19h-7z" fill="#8f979c" />
+          <path d="M108 49h3v19h-3z" fill="#dfe5e8" />
+          <Shown>
+            <Lettering x={92} y={61} size={10} fill="#2b3f9e">40</Lettering>
+          </Shown>
+        </Part>
+        <path d="M40 4c20 0 35 15 35 34v28c0 3-2 5-5 5H40C20 71 5 57 5 38S20 4 40 4z" fill="#6b3518" />
+        <path d="M38 2c20 0 35 15 35 34v28c0 3-2 5-5 5H38C18 69 3 55 3 36S18 2 38 2z" fill="#a85a2c" />
+        <path d="M38 2C18 2 3 17 3 36c0 5 1 9 3 13C5 26 20 9 44 8c10 0 18 4 24 10C61 8 51 2 38 2z" fill="#d98a52" />
+        <circle cx="38" cy="35" r="22" fill="none" stroke="#f3d3a4" strokeWidth="1.6" strokeDasharray="3.4 2.8" />
+        <circle cx="39" cy="37" r="14" fill="#8a5f14" />
+        <circle cx="38" cy="36" r="14" fill="#e7b93c" />
+        <path d="M25 31a14 14 0 0 1 24-5L38 36z" fill="#ffe9a3" />
+        <Part open="rotate(200deg)" at="38px 36px">
+          <path d="M36.5 24h3v12h-3z" fill="#8a5f14" />
+          <circle cx="38" cy="25" r="3.5" fill="#fbf8f1" />
+          <circle cx="38" cy="25" r="3.5" fill="none" stroke="#8a5f14" strokeWidth="1.2" />
+        </Part>
+        <circle cx="38" cy="36" r="3" fill="#8a5f14" />
+        <Lettering x={42} y={66} size={7} fill="#f3d3a4">J. NABB</Lettering>
       </>
     ),
   },

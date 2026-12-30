@@ -33,6 +33,7 @@ export const FRIENDS = [
   { id: 'tins', pair: ['pellowby-homeward-2029', 'tattlesea-evensheet-2030'], text: 'The tobacco tin asks the cough sweet tin what it has got. Eleven of something small, it says. The tobacco tin has only one, but it is a sock. They agree not to rattle after dark.' },
   { id: 'seats', pair: ['nowthwaite-everstile-2031', 'tabwhistle-beginners-2029'], text: 'The horse asks if the ticket is for one or for two. The ticket has only ever been asked about luggage. They agree that the front half will look out of the window, and will tell the back half about Nowthwaite. It should not take long.' },
   { id: 'message', pair: ['paperquip-groan-2030', 'sockett-edgewise-2031'], text: 'The cracker offers Norfolk one end. Norfolk has been kept, and it has been posted, but nobody has ever asked it to pull. There is a bang. When the smoke clears, the slip has landed in the North Sea, and Norfolk is reading it. It thinks that nine is about right.' },
+  // The tape measure waits here for its friend: rulebeck-turnup-2031 gets a pair with the next new case.
 ] as const;
 
 export type Friends = (typeof FRIENDS)[number];

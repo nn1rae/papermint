@@ -21,6 +21,7 @@ import { SHORT_25 } from '../../case/short25';
 import { SHORT_26 } from '../../case/short26';
 import { SHORT_27 } from '../../case/short27';
 import { SHORT_28 } from '../../case/short28';
+import { SHORT_29 } from '../../case/short29';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1321,6 +1322,41 @@ describe('Quick 28', () => {
 
   it('can be proved after one wasted slot, whichever paper it was spent on', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_28);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 29', () => {
+  const quick29 = desk(SHORT_29);
+
+  it.each([
+    // The pair that looks like a swap
+    'd03-w05-c3 d02-m04-p01',
+    'd02-m04-p01 d02-m05-p01',
+    'd02-m02-p01 d06-s31',
+    'd05-e08 d05-e09',
+    'd04-o31-1 d02-m03-p01',
+    // One link and the cause, and both links without the cause
+    'd05-e08 d05-e09 d03-w05-c3 d02-m04-p01',
+    'd05-e09 d03-w05-c3 d02-m04-p01 d02-m05-p01',
+    // What he asked for is not what was done
+    'd02-m01-p02 d06-s31 d03-w05-c3 d02-m04-p01 d02-m05-p01',
+    // A pair that fits, which the cutter could have copied from the one before
+    'd05-e08 d05-e13 d02-m05-p01 d04-n03-1 d03-w09-c5',
+    'd05-e08 d05-e13 d03-w08-c3 d03-w09-c3 d04-n04-2',
+  ])('is not proved by %s', (pins) => expect(quick29.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    'd05-e08 d05-e09 d03-w05-c3 d02-m04-p01 d02-m05-p01',
+    'd02-m02-p01 d06-s31 d02-m04-p01 d02-m05-p01 d04-n03-1',
+    'd04-o24-1 p01-q03-pin p01-q01-pin d02-m04-p01 d02-m05-p01',
+    // From the other end, where the line ran out
+    'd05-e08 d05-e13 d02-m05-p01 d04-n03-1 p01-r03-pin',
+    'd05-e08 d05-e13 d02-m05-p01 d04-n03-1 d03-w09-c5 d04-n04-2',
+  ])('is proved by %s', (pins) => expect(quick29.points('F1', pins)).toBe(20));
+
+  it('can be proved after one wasted slot, whichever paper it was spent on', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_29);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });
