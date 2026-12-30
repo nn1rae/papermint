@@ -1,0 +1,58 @@
+# Working on PaperMint
+
+> [!WARNING]
+> **Spoilers:** `case/` and `src/story/` give away the cases and the story. Play first.
+
+To run the game, see the [README](README.md#run-it-locally).
+
+## Checks
+
+```bash
+npm run lint
+npm run build
+npm test
+npm run test:e2e
+```
+
+Run the build before the tests, because they check the built files. `npm run test:e2e` plays through every case and needs Google Chrome installed.
+
+## Project layout
+
+| Path | What it holds |
+|---|---|
+| `src/engine/` | Case types, scoring, saving, validation and sound |
+| `src/components/` | The React interface |
+| `src/demoCase/` | A small case used by the tests |
+| `src/story/` | What your colleagues say over tea (spoilers) |
+| `case/` | The playable cases (spoilers) |
+| `tests/` | Vitest unit tests and Playwright playthroughs |
+
+## Add a definition
+
+Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the word wherever it appears and adds it to the **Terms** window. Say only what the word means, never what to look for.
+
+## Add a case
+
+1. Create `case/<name>.ts` that exports a `CaseDefinition` (see [src/engine/types.ts](src/engine/types.ts)). Every person in it needs a `look`, which is how the game draws them. Its `id` is part of the case's link, so give nothing away in it and never change it once it is live.
+2. Encode its solution with `encodeCaseSolution` from [src/engine/codec.ts](src/engine/codec.ts), and paste the `dd1:...` string into `encodedSolution`. Do not commit the plain solution. Each finding needs a `likelihoodReason` and an `impactReason`, and its CSF subcategory needs an entry in [src/engine/frameworks.ts](src/engine/frameworks.ts).
+3. Optional: give the solution an `aftermath`, an email with four endings that arrives during or after a later case.
+4. For a five-minute case, set `isShort`: one day, four to six documents and up to one finding.
+5. Put it on a shelf, in one of two places:
+   - **The archive.** Add one line to `ARCHIVE` in [case/index.ts](case/index.ts), give it a primary stamp in [case/archiveIndex.ts](case/archiveIndex.ts) and shelve it with that group.
+   - **The main game.** Add it to `MAIN_GAME` in recommended play order, and move the outgoing case to `ARCHIVE` and the index. A unit test holds the list to `MAIN_GAME_SIZE`. Each place has one tea in `src/story/`, so change the teas too if the number of cases changes. Nobody loses a job or the archive key when cases move.
+
+   Leave `LAST_CASE` where it is. It is in neither list on purpose.
+6. Add a souvenir to [src/components/souvenirArt.tsx](src/components/souvenirArt.tsx). Choose something that could not have come from any other case, and let it show how the case turned out when it is opened. Souvenirs react in pairs, which are listed in [src/engine/friends.ts](src/engine/friends.ts).
+7. Run the checks above. The validator tests the slot budget, evidence links and neutral IDs of every case in the pool.
+
+The build makes the summary that the case list shows. The rest downloads when a player opens the case.
+
+## File a case in Noor’s index
+
+In [case/archiveIndex.ts](case/archiveIndex.ts), find the title and fill in its `stamps` list. For example, `stamps: ['biscuits', 'laugh']` puts a box under both **The Good Biscuits** and **For a Laugh**. Add an optional `note` beside the list for a short, spoiler-free line from Noor. Add a colleague’s `reply` (with `from` set to `'Wilbur'` or `'Selwyn'` and a short `text`) to let the player turn the note over. The first stamp determines which group to put the box in on the shelf.
+
+Players tick the staff loan slip for a quick case, a full case or either. They can also hide finished cases. Each stamp appears under **Reason for access** once there’s a matching box on the shelf. Noor translates the chosen reason for the minutes. **Just browsing** clears the stamp while keeping the other choices. The stamp key explains all five categories. The index leaves the order, case numbers and saved progress alone.
+
+## Deployment
+
+Each push to `main` runs [a GitHub Actions workflow](.github/workflows/deploy.yml) that lints, builds, runs the unit and browser tests, and publishes `dist/` to GitHub Pages. To host a fork, set **Settings → Pages → Source** to **GitHub Actions**. Asset paths are relative, so `dist/` works on any static host.
