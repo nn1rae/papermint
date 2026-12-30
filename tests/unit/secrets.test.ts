@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   findSecret,
+  hasOtherKey,
+  keepOtherKey,
   loadFoundSecrets,
   SECRET_EVENT,
   SECRETS,
@@ -34,6 +36,14 @@ describe('Hidden things', () => {
       saves.set('papermint:secrets:v1', saved);
       expect(loadFoundSecrets()).toEqual(saved.startsWith('[') ? ['cat'] : []);
     }
+  });
+
+  it('keeps the other key apart from the odds and ends', () => {
+    findSecret('cat');
+    expect(hasOtherKey()).toBe(false);
+    keepOtherKey(0);
+    expect(hasOtherKey()).toBe(true);
+    expect(loadFoundSecrets()).toEqual(['cat']);
   });
 
   it('gives every hidden thing its own id', () => {

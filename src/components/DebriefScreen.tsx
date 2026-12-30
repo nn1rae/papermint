@@ -32,6 +32,7 @@ import { buildPinRegistry, pinLabel, pinPlace } from '../engine/pinRegistry';
 import { buildShareText } from '../engine/shareText';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import type { CaseDefinition, Confidence, GameState, PlayerFinding, SolutionFinding, VerdictChoice } from '../engine/types';
+import { hasOtherKey } from '../engine/secrets';
 import { KeyDeed } from './Archive';
 import { AftermathEmail } from './AftermathEmail';
 import { CaseFolder, FreshVersionButton, readFreshTile, readTile } from './CaseSelect';
@@ -530,7 +531,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
           <ColleagueQuote note={step.note} firstReport={Boolean(committeeNote.replayNote)} />
           {step.opensArchive ? (
-            <KeyDeed title={step.career.title} onOpenArchive={onOpenArchive}>
+            <KeyDeed title={step.career.title} hadKey={hasOtherKey()} onOpenArchive={onOpenArchive}>
               {pay}
             </KeyDeed>
           ) : (

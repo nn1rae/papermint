@@ -14,9 +14,11 @@ import {
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadIntakeBest } from '../engine/intake';
+import { hasOtherKey, keepOtherKey } from '../engine/secrets';
 import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { listWeakSpots } from '../engine/weakSpots';
+import { prefersReducedMotion } from '../engine/motion';
 import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
 import { Archive } from './Archive';
@@ -58,6 +60,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 }) => {
   const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
+  const [hasKey, setHasKey] = useState(hasOtherKey);
   const [inbox, setInbox] = useState(() => readInbox(cases));
   // Decided once per visit, so the list does not move when its last unread email is opened.
   const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
@@ -123,7 +126,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const waiting = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
   const drawer = waiting.filter((t) => !t.caseDef.archived);
   // A link lends one case from the archive, and that one stays with the player.
-  const boxes = waiting.filter((t) => t.caseDef.archived && (career.archiveOpen || t.done));
+  const archiveOpen = career.archiveOpen || hasKey;
+  const boxes = waiting.filter((t) => t.caseDef.archived && (archiveOpen || t.done));
 
   const inboxSection = inbox.length > 0 && (
     <ClientRegister
@@ -136,11 +140,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
   const archive = (
     <Archive
-      open={career.archiveOpen}
+      open={archiveOpen}
+      foundKey={hasKey}
       entering={enteringArchive}
       mainLeft={career.mainLeft}
       tiles={boxes}
       onChooseCase={onChooseCase}
+      onUnlock={() => {
+        keepOtherKey(prefersReducedMotion() ? 0 : 2700);
+        setHasKey(true);
+      }}
     />
   );
 
@@ -247,7 +256,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                   {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
                   {career.next.title}
                   {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
-                  {career.next.opensArchive && ', with the key to the Company Archive'}
+                  {career.next.opensArchive && (hasKey ? ', with the right to use your key' : ', with the key to the Company Archive')}
                   .
                 </>
               )}

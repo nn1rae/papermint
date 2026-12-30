@@ -16,11 +16,14 @@ import { Portrait } from './Portrait';
 interface ArchiveProps {
   /** The player has the key. Without it, only cases from a link are here. */
   open: boolean;
+  /** They have the first key, the one that was lost. */
+  foundKey: boolean;
   /** The player has just used the key, so the door swings open. */
   entering: boolean;
   mainLeft: number;
   tiles: CaseTile[];
   onChooseCase: (caseDef: CaseSummary) => void;
+  onUnlock: () => void;
 }
 
 const MOTES = Array.from({ length: 26 }, (_, i) => ({
@@ -32,21 +35,36 @@ const MOTES = Array.from({ length: 26 }, (_, i) => ({
 }));
 
 /** The strongroom on the case list: a locked door, and later the deed boxes behind it. */
-export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tiles, onChooseCase }) => {
+export const Archive: React.FC<ArchiveProps> = ({
+  open,
+  foundKey,
+  entering,
+  mainLeft,
+  tiles,
+  onChooseCase,
+  onUnlock,
+}) => {
   const heading = useRef<HTMLHeadingElement>(null);
+  const [entered, setEntered] = useState(entering);
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
   const [filter, setFilter] = useState(allBoxes);
   const shelf = open ? tiles.filter(tile => matchesBox(tile, filter)) : tiles;
   const hasReplies = open && shelf.some(({ caseDef }) => ARCHIVE_INDEX[caseDef.id]?.reply);
 
   useEffect(() => {
-    if (!entering) return;
+    if (!entered) return;
     heading.current?.focus({ preventScroll: true });
     soundEngine.playKnock(0.8);
     // The post arrives in this same moment, above the archive, and would push it down the page.
     const frame = requestAnimationFrame(() => heading.current?.closest('section')?.scrollIntoView());
     return () => cancelAnimationFrame(frame);
-  }, [entering]);
+  }, [entered]);
+
+  const unlock = () => {
+    setSwinging(!prefersReducedMotion());
+    setEntered(true);
+    onUnlock();
+  };
 
   return (
     <section
@@ -68,13 +86,17 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
           </div>
         )}
       </div>
-      <div className="archive__words">
+      <LooseSign shut={!open} onUnlock={unlock}>
         {open && (
           <div className="archive-key" aria-hidden="true">
             <div className="archive-key__metal">
               <Engraving art={drawKey} viewBox={KEY_VIEW} turn={-28} />
             </div>
-            <div className="archive-key__tag"><s>SPARE</s> KEY<i>Only</i></div>
+            {foundKey ? (
+              <div className="archive-key__tag archive-key__tag--found">{TAG}</div>
+            ) : (
+              <div className="archive-key__tag"><s>SPARE</s> KEY<i>Only</i></div>
+            )}
             <svg viewBox="0 0 132 56" fill="none" strokeLinecap="round" stroke="#b99862" strokeWidth="1.9">
               <path d="M103 48Q128 40 119 31C107 21 96 45 83 38S55 15 35 28Q24 36 20 51C19 57 26 55 28 51Q43 19 68 41T112 44" />
             </svg>
@@ -89,7 +111,7 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
             : `Locked. Noor keeps the key until you have finished ${mainLeft} more case${mainLeft === 1 ? '' : 's'}.`}
           {hasReplies && ' Tap Noor’s notes to see who’s written back.'}
         </p>
-      </div>
+      </LooseSign>
       {open && tiles.length > 0 && (
         <ArchiveIndex tiles={tiles} count={shelf.length} filter={filter} onChange={setFilter} />
       )}
@@ -108,6 +130,86 @@ export const Archive: React.FC<ArchiveProps> = ({ open, entering, mainLeft, tile
       )}
       {open && tiles.length === 0 && <p className="archive__loan">Everything from here is out on your desk.</p>}
     </section>
+  );
+};
+
+const TAG = 'If found, please return to the Company Archive';
+const TURN_MS = 1500;
+
+/**
+ * The words of the archive. On the locked door they are a brass sign with one screw missing, and the first
+ * key hangs behind it. The first touch only rattles.
+ */
+const LooseSign: React.FC<{ shut: boolean; onUnlock: () => void; children: React.ReactNode }> = ({
+  shut,
+  onUnlock,
+  children,
+}) => {
+  const front = useRef<HTMLDivElement>(null);
+  const key = useRef<HTMLButtonElement>(null);
+  const [sign, setSign] = useState<'up' | 'loose' | 'down' | 'turning'>('up');
+  const isDown = sign === 'down' || sign === 'turning';
+  const unlock = useRef(onUnlock);
+  unlock.current = onUnlock;
+
+  useEffect(() => {
+    if (sign === 'down') key.current?.focus({ preventScroll: true });
+    if (sign !== 'turning') return;
+    const timer = window.setTimeout(() => unlock.current(), TURN_MS);
+    return () => window.clearTimeout(timer);
+  }, [sign]);
+
+  if (!shut) return <div className="archive__words">{children}</div>;
+
+  const touchSign = () => {
+    // Without motion a rattle would look like nothing at all.
+    const falls = sign === 'loose' || prefersReducedMotion();
+    if (falls) soundEngine.playKnock(0.5);
+    else soundEngine.playSouvenir('metal');
+    setSign(falls ? 'down' : 'loose');
+  };
+  const turnKey = () => {
+    if (sign !== 'down') return;
+    soundEngine.playSouvenir('metal');
+    if (prefersReducedMotion()) return onUnlock();
+    // The bow of the key goes to the keyhole, wherever the picture has put it.
+    const door = front.current!.getBoundingClientRect();
+    const from = key.current!.getBoundingClientRect();
+    const scale = door.height / 500;
+    key.current!.style.translate = `${door.left + door.width / 2 + 111 * scale - from.left - 28}px ${door.top + 383 * scale - from.top - 20}px`;
+    setSign('turning');
+  };
+
+  return (
+    <div className="archive__front" ref={front}>
+      <div className={`archive__hook archive__hook--${sign}`}>
+        <button
+          type="button"
+          ref={key}
+          className="hidden-button archive__found"
+          aria-label={`A key on a nail. Its tag says: ${TAG}`}
+          aria-hidden={!isDown}
+          tabIndex={isDown ? undefined : -1}
+          onClick={isDown ? turnKey : touchSign}
+        >
+          <span className="archive-key__metal">
+            <Engraving art={drawKey} viewBox={KEY_VIEW} turn={-28} />
+          </span>
+          <span className="archive__found-tag">{TAG}</span>
+        </button>
+        <div className="archive__words">
+          {children}
+          {!isDown && (
+            <button
+              type="button"
+              className="hidden-button archive__sign"
+              aria-label={sign === 'up' ? 'The sign, loose on one screw' : 'The sign, with something behind it'}
+              onClick={touchSign}
+            />
+          )}
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -147,8 +249,15 @@ const DeedBox: React.FC<{ tile: CaseTile; indexed: boolean; onChooseCase: (caseD
 );
 
 /** The last promotion comes as a deed, with the key to the archive. The children are the rest of the payslip. */
-export const KeyDeed: React.FC<{ title: string; onOpenArchive: () => void; children: React.ReactNode }> = ({
+export const KeyDeed: React.FC<{
+  title: string;
+  /** They let themselves in long ago. */
+  hadKey: boolean;
+  onOpenArchive: () => void;
+  children: React.ReactNode;
+}> = ({
   title,
+  hadKey,
   onOpenArchive,
   children,
 }) => (
@@ -159,8 +268,9 @@ export const KeyDeed: React.FC<{ title: string; onOpenArchive: () => void; child
       <Engraving art={drawKey} viewBox={KEY_VIEW} turn={-28} />
     </div>
     <p className="key-deed__grant">
-      The holder may enter the Company Archive at any hour, open any box, and leave any box shut. There is
-      no requirement to finish. Nobody ever has.
+      The holder may enter the Company Archive at any hour, open any box, and leave any box shut.{' '}
+      {hadKey && 'The holder has been doing this for some time. It is now allowed. '}
+      There is no requirement to finish. Nobody ever has.
     </p>
     <div className="key-deed__pay">{children}</div>
     <div className="key-deed__signed">

@@ -180,6 +180,42 @@ for (const phone of [true, false]) {
   });
 }
 
+test('the sign on the locked door is loose', async ({ page }) => {
+  const some = main.slice(0, 3).map((c) => c.id);
+  await finish(page, some);
+  const [sign, key] = [page.locator('.archive__sign'), page.locator('.archive__found')];
+  await sign.click();
+  await expect(room(page)).toContainText('Locked.');
+  await sign.press('Enter');
+  await expect(key).toBeFocused();
+  await key.press('Enter');
+  await expect(page.locator('.archive__leaf')).toBeVisible();
+  await expect(page.locator('.archive__leaf')).toHaveCount(0);
+  await expect(room(page).getByRole('heading', { name: 'Company Archive' })).toBeFocused();
+  await expect(room(page).locator('.deed-box')).toHaveCount(archive.length);
+  // It opens the door and nothing else: the job stays, and the main game is dealt first.
+  await expect(page.locator('.pass')).toContainText('Junior Analyst');
+  await expect(page.locator('.inbox-list button')).toHaveCount(0);
+  await page.reload();
+  await expect(tile(page, lent.id)).toBeVisible();
+  await page.getByRole('button', { name: 'Pick one for me' }).click();
+  await expect(page.locator('.brief__words')).toBeVisible();
+  const picked = await page.evaluate(() => localStorage.getItem('papermint:active-case-id:v1'));
+  expect(main.map((c) => c.id)).toContain(picked);
+});
+
+test('the deed knows who already had a key', async ({ page }) => {
+  await finish(page, main.filter((c) => c !== last).map((c) => c.id));
+  await page.evaluate(() => localStorage.setItem('papermint:key:v1', 'true'));
+  await page.reload();
+  await expect(tile(page, lent.id)).toBeVisible();
+  await expect(page.locator('.pass')).toContainText('the right to use your key');
+  await tile(page, last.id).click();
+  await page.keyboard.press('Escape');
+  await fileCase(page);
+  await expect(page.getByTestId('debrief-career')).toContainText('It is now allowed.');
+});
+
 test('an unfinished archive case from an older save stays on the desk', async ({ page }) => {
   await page.goto(`/#case=${lent.id}`);
   await page.keyboard.press('Escape');

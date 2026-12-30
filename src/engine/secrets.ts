@@ -71,8 +71,16 @@ export const SECRETS = [
 export type Secret = (typeof SECRETS)[number];
 export type SecretId = Secret['id'];
 
+/** It opens a door, so it is not one of the odds and ends, and the count of those stays the same. */
+export const KEY_KEY = 'papermint:key:v1';
+const OTHER_KEY = {
+  id: 'key',
+  name: 'The other key',
+  text: 'Noor put the sign up the day the key went missing. Nobody has looked behind it since. The sign says where the key is.',
+} as const;
+
 export interface SecretFound {
-  secret: Secret;
+  secret: Secret | typeof OTHER_KEY;
   isNew: boolean;
 }
 
@@ -96,6 +104,26 @@ export function findSecret(id: SecretId): void {
       // Ignore storage errors
     }
   }
-  const secret = SECRETS.find((s) => s.id === id)!;
-  window.dispatchEvent(new CustomEvent<SecretFound>(SECRET_EVENT, { detail: { secret, isNew } }));
+  tell({ secret: SECRETS.find((s) => s.id === id)!, isNew });
+}
+
+const tell = (detail: SecretFound) =>
+  void window.dispatchEvent(new CustomEvent<SecretFound>(SECRET_EVENT, { detail }));
+
+export function hasOtherKey(): boolean {
+  try {
+    return window.localStorage.getItem(KEY_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** The note waits until the door has swung open, so that it does not cover it. */
+export function keepOtherKey(noteDelay: number): void {
+  try {
+    window.localStorage.setItem(KEY_KEY, 'true');
+  } catch {
+    // Ignore storage errors
+  }
+  window.setTimeout(() => tell({ secret: OTHER_KEY, isNew: true }), noteDelay);
 }

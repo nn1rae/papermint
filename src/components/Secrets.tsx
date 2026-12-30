@@ -80,8 +80,8 @@ export const SecretNote: React.FC = () => {
           onClick={() => setFind(null)}
         >
           <p className="mono-timestamp">
-            {find.isNew ? 'You found something' : 'Still here'}: {loadFoundSecrets().length} of{' '}
-            {SECRETS.length}
+            {find.isNew ? 'You found something' : 'Still here'}
+            {find.secret.id !== 'key' && `: ${loadFoundSecrets().length} of ${SECRETS.length}`}
           </p>
           <strong>{find.secret.name}</strong>
           <p>{find.secret.text}</p>
