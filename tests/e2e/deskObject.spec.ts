@@ -97,6 +97,7 @@ for (const [width, height] of [[871, 967], [375, 812]]) {
     await openTab(page, 'Desk');
     await expect(deskHeading(page)).toBeVisible();
     await expect(thing(page)).toBeHidden();
+    await expect(page.locator('.cloth')).toBeVisible();
   });
 
   test(`the glass goes along the ship, at ${width}px`, async ({ page }) => {
@@ -143,5 +144,6 @@ for (const [width, height] of [[871, 967], [375, 812]]) {
     await openTab(page, 'Desk');
     await expect(deskHeading(page)).toBeVisible();
     await expect(thing(page)).toBeHidden();
+    await expect(page.locator('.cloth')).toBeVisible();
   });
 }

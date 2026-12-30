@@ -1,7 +1,55 @@
 /* The things on the desk that are not files. */
 .object-spot {
+  position: relative;
   display: grid;
   place-items: center;
+  min-height: 300px;
+}
+
+/* What the thing lies on. It may reach a little into the gaps, and never over another file. */
+.cloth {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(272px, 100% + 16px);
+  aspect-ratio: 272 / 296;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.cloth > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cloth__foil,
+.cloth__words {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+.cloth__foil > i {
+  --light: calc(var(--shine, 20) + var(--turn));
+  --band: calc(var(--light) * 0.5%);
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      calc(118deg + var(--light) * 0.12deg),
+      transparent calc(var(--band) - 6%),
+      rgba(63, 180, 224, 0.75) calc(var(--band) + 8%),
+      rgba(90, 120, 238, 0.75) calc(var(--band) + 18%),
+      rgba(154, 102, 234, 0.75) calc(var(--band) + 28%),
+      rgba(224, 101, 176, 0.6) calc(var(--band) + 36%),
+      transparent calc(var(--band) + 52%)
+    ),
+    linear-gradient(calc(100deg + var(--light) * 1.3deg), #7d869b, #d3d9e4 22%, #929bb0 45%, #c3cad8 66%, #747d93);
+}
+.cloth__words {
+  background: rgba(201, 207, 228, 0.42);
+}
+.cloth__words.holo__void {
+  background: rgba(201, 207, 228, 0.62);
 }
 
 .object {
@@ -10,7 +58,9 @@
   border: 0;
   background: none;
   cursor: pointer;
-  filter: drop-shadow(0 2px 2px rgba(5, 8, 25, 0.7)) drop-shadow(0 13px 12px rgba(5, 8, 25, 0.55));
+  position: relative;
+  /* A short shadow: it lies in the cloth, and the cloth has the rest. */
+  filter: drop-shadow(0 1px 1px rgba(5, 8, 25, 0.75)) drop-shadow(0 5px 5px rgba(5, 8, 25, 0.5));
   transition: translate 160ms ease-out, rotate 160ms ease-out;
 }
 .low-graphics .object {
@@ -21,21 +71,22 @@
   outline-offset: 8px;
 }
 .object--box {
-  width: min(236px, 100%);
+  width: min(198px, 100%);
+  rotate: -3deg;
 }
 .object--barometer {
-  width: min(212px, 100%);
+  width: min(170px, 100%);
 }
 .object--jar {
-  width: min(196px, 100%);
+  width: min(158px, 100%);
   rotate: -11deg;
 }
 .object--card {
-  width: min(214px, 100%);
+  width: min(178px, 100%);
   rotate: 4deg;
 }
 .object--ship {
-  width: min(250px, 100%);
+  width: min(226px, 100%);
 }
 .object svg,
 .study svg {

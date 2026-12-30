@@ -101,4 +101,17 @@ describe('The object on the desk', () => {
     expect(LABEL.join('').replace(' ', '')).toHaveLength(dots.length);
     expect(html.match(/r="2\.8/g)).toHaveLength(2 * dots.reduce((a, b) => a + b));
   });
+
+  it('leaves behind what it lay on, when somebody keeps it', () => {
+    const spot = (caseDef: CaseDefinition, isKept: boolean) =>
+      renderToStaticMarkup(<ObjectSpot object={caseDef.deskObject!} isKept={isKept} onPickUp={() => {}} />);
+    for (const caseDef of [CASE_21, CASE_22, CASE_23]) {
+      expect(spot(caseDef, false)).toContain('<button');
+      expect(spot(caseDef, true)).not.toContain('<button');
+      // A cloth never changes its creases, except for the mark of the thing.
+      expect(spot(caseDef, true)).toBe(spot(caseDef, true));
+      expect(spot(caseDef, true)).not.toContain('NaN');
+    }
+    expect(spot(CASE_23, true)).toContain('The jar of marmalade has gone. The tea towel that it lay on is still here.');
+  });
 });

@@ -200,11 +200,14 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   };
 
   // It lies among the first files, in a place that goes by the case only.
-  const object = objectOnDesk(caseDef, state);
+  const object = caseDef.deskObject;
+  const isKept = !objectOnDesk(caseDef, state);
   const withObject = (papers: React.ReactNode[]) => {
     if (!object) return papers;
     const place = 1 + (stableHash(caseDef.id) % 4);
-    const spot = <ObjectSpot key={object.id} object={object} left={state.objectLeft} onPickUp={onPickUpObject} />;
+    const spot = (
+      <ObjectSpot key={object.id} object={object} isKept={isKept} left={state.objectLeft} onPickUp={onPickUpObject} />
+    );
     return [...papers.slice(0, place), spot, ...papers.slice(place)];
   };
 

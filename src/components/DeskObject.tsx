@@ -1,25 +1,49 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LENT_AT } from '../engine/deskObject';
 import type { DeskObject, GameState } from '../engine/types';
 import {
   ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, drawObject, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
 } from './deskObjectArt';
 import { soundEngine } from '../engine/audio';
+import { catchLight } from '../engine/shine';
+import { CLOTHS } from './clothArt';
 import { useCardDialog } from './useCardDialog';
 
 const Art: React.FC<{ svg: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ svg, ...rest }) => (
   <span {...rest} dangerouslySetInnerHTML={{ __html: svg }} />
 );
 
-/** The object among the files. It has no label, and it is not in the count of files. */
-export const ObjectSpot: React.FC<{ object: DeskObject; left?: GameState['objectLeft']; onPickUp: () => void }> = ({
-  object, left, onPickUp,
-}) => (
-  <li className="object-spot">
-    <button type="button" className={`object object--${object.art}`} data-object-id={object.id} onClick={onPickUp}>
-      <span className="visually-hidden">{ON_DESK[object.art].looks}. Pick it up.</span>
-      <Art svg={drawObject(object.art, left)} />
-    </button>
+/** What the object lies on. Only the foil on the glasses cloth has anything to catch the light with. */
+const Cloth: React.FC<{ art: DeskObject['art']; isKept: boolean }> = ({ art, isKept }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const html = useMemo(() => ({ __html: CLOTHS[art].draw(isKept) }), [art, isKept]);
+  useEffect(() => (art === 'box' && ref.current ? catchLight(ref.current) : undefined), [art]);
+  return <span ref={ref} className="cloth" aria-hidden="true" dangerouslySetInnerHTML={html} />;
+};
+
+/**
+ * The object among the files. It has no label, and it is not in the count of files.
+ * When somebody has kept it, what it lay on stays there, with the mark that it left.
+ */
+export const ObjectSpot: React.FC<{
+  object: DeskObject;
+  isKept?: boolean;
+  left?: GameState['objectLeft'];
+  onPickUp: () => void;
+}> = ({ object, isKept = false, left, onPickUp }) => (
+  // A lean of 0 stays flat, and keeps the light still while the page scrolls.
+  <li className="object-spot" data-lean="0">
+    <Cloth art={object.art} isKept={isKept} />
+    {isKept ? (
+      <span className="visually-hidden">
+        The {object.name} has gone. The {CLOTHS[object.art].name} that it lay on is still here.
+      </span>
+    ) : (
+      <button type="button" className={`object object--${object.art}`} data-object-id={object.id} onClick={onPickUp}>
+        <span className="visually-hidden">{ON_DESK[object.art].looks}. Pick it up.</span>
+        <Art svg={drawObject(object.art, left)} />
+      </button>
+    )}
   </li>
 );
 
