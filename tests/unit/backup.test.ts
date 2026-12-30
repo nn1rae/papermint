@@ -23,6 +23,7 @@ const FULL: Record<string, string> = {
   [stateKey(first.id)]: JSON.stringify({
     ...createInitialGameState(first),
     draftFinding: { pinIds: ['a'], likelihood: 'low', claimPartId: '' },
+    loosePages: [{ page: 'B', pinIds: ['b'] }],
   }),
   [stateKey(second.id)]: JSON.stringify(createInitialGameState(second)),
   'papermint:case-results:v1': JSON.stringify({ [first.id]: result }),

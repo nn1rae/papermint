@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import type { GameState } from '../../src/engine/types';
-import { chooseVerdict, fileReport, openTab, rateFinding, readScore, saveFinding, showBoardAsList, startWork } from './play';
+import { chooseVerdict, clipPins, fileReport, openTab, rateFinding, readScore, saveFinding, showBoardAsList, startWork } from './play';
 
 const write = (page: Page) => page.getByRole('button', { name: 'Write a finding' });
 const shoot = async (page: Page, name: string) => {
@@ -103,11 +103,17 @@ test.describe('Writing from the board', () => {
     await select(4);
     await select(5);
     await write(page).click();
-    await expect(page.getByRole('dialog')).toContainText('1 new pin');
-    await page.keyboard.press('Escape');
-    expect((await saved()).draftFinding).toEqual(first);
-    await write(page).click();
-    await page.getByRole('button', { name: 'Add to the draft' }).click();
+    // The change is put down for a new page, and both are kept.
+    await expect(page.getByRole('heading', { name: 'Page A' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect((await saved()).loosePages).toEqual([first]);
+
+    await openTab(page, 'Board');
+    await expect(cards.nth(5)).toContainText('On page A');
+    await select(5);
+    await page.locator('.board__selection .page-row__page').last().click();
+    await openTab(page, 'Report');
+    await page.locator('.report__tab').first().click();
     await expect(page.locator('.clip')).toHaveCount(3);
     await page.getByRole('button', { name: /^Take off/ }).first().click();
     await page.getByRole('button', { name: 'Save the change' }).click();
@@ -118,6 +124,99 @@ test.describe('Writing from the board', () => {
     ]);
     await expect(page.locator('.clip')).toHaveCount(0);
   });
+});
+
+for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
+  test.describe(`Several open pages, ${width} px`, () => {
+    test.use({ reducedMotion: 'reduce', viewport: { width, height } });
+
+    test('sort lines while reading, go through one drawer for every page, and file one', async ({ page }) => {
+      const saved = await start(page, false);
+      const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+      // A real click, without the scrolling that Playwright does before its own.
+      const press = async (selector: string, i = 0) => {
+        const box = (await page.locator(selector).nth(i).boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      };
+      await page.locator('[data-doc-id]').first().click();
+      const line = '.white-sheet [data-pin-id]';
+      await page.locator('.white-sheet').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const before = await top(line);
+      await press(line, 0);
+      await press('.pin-to-page .page-row__new');
+      await press(line, 1);
+      await press('.pin-to-page .page-row__new');
+      await press('.pin-to-page .page-row__page', 0);
+      // The paper has not moved, and the second line lies on both pages.
+      expect(Math.abs((await top(line)) - before)).toBeLessThan(1);
+      const { pins, draftFinding, loosePages } = await saved();
+      expect(draftFinding).toEqual({ page: 'A', pinIds: [pins[0].pinId, pins[1].pinId] });
+      expect(loosePages).toEqual([{ page: 'B', pinIds: [pins[1].pinId] }]);
+      await page.keyboard.press('Escape');
+
+      await page.reload();
+      await openTab(page, 'Report');
+      await page.locator('#gap-evidence').click();
+      const row = '.tray .page-row';
+      const tray = page.locator('.tray__strips');
+      await tray.evaluate((el) => { el.scrollTop = 300; });
+      await page.locator(row).scrollIntoViewIfNeeded();
+      const rowTop = await top(row);
+      await press(`${row} .page-row__page`, 1);
+      await expect(page.locator('.finding__head h2')).toHaveText('Page B');
+      await expect(page.locator('#gap-evidence')).toHaveAttribute('aria-expanded', 'true');
+      expect(await tray.evaluate((el) => el.scrollTop)).toBe(300);
+      expect(Math.abs((await top(row)) - rowTop)).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await shoot(page, `pages-${width}`);
+
+      for (const gap of ['evidence', 'claim', 'impact']) {
+        const open = page.locator(`#gap-${gap}`);
+        if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click();
+        await page.locator('.tray .strip').first().click();
+      }
+      await clipPins(page, 1);
+      await rateFinding(page);
+      await saveFinding(page);
+      const after = await saved();
+      expect(after.findings).toHaveLength(1);
+      expect(after.findings[0]).not.toHaveProperty('page');
+      await page.getByRole('button', { name: 'Go on with page A' }).click();
+      await expect(page.locator('.clip')).toHaveCount(2);
+      await expect(page.locator('.finding__head h2')).toBeFocused();
+
+      // The page that was just started is in sight, however many there are.
+      await page.locator('#gap-evidence').click();
+      for (let i = 0; i < 5; i++) {
+        await page.locator(`${row} .page-row__new`).click();
+        await expect(page.locator(`${row} [aria-pressed="true"]`)).toBeInViewport({ ratio: 0.9 });
+        await page.locator('.tray .strip').nth(i).click();
+      }
+      await expect(page.locator(`${row} .page-row__page`)).toHaveCount(6);
+      await page.locator('#gap-evidence').scrollIntoViewIfNeeded();
+      await shoot(page, `six-${width}`);
+    });
+  });
+}
+
+test('a quick case still asks before it lets go of a change, and gives the focus back', async ({ page }) => {
+  await start(page, true);
+  await collect(page, 2);
+  await openTab(page, 'Report');
+  await expect(page.locator('.page-row')).toHaveCount(0);
+  for (const gap of ['claim', 'evidence', 'impact']) {
+    await expect(page.locator(`#gap-${gap}`)).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.tray .strip').first().click();
+  }
+  await clipPins(page);
+  await rateFinding(page);
+  await saveFinding(page);
+  await page.getByRole('button', { name: 'Change', exact: true }).click();
+  await page.locator('.report__tab', { hasText: 'New finding' }).click();
+  const strip = page.locator('.tray .strip').first();
+  await strip.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click();
+  await expect(strip).toBeFocused();
 });
 
 test.describe('Phone report', () => {

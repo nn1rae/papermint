@@ -779,7 +779,7 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await page.getByRole('button', { name: 'File the report' }).click();
   await expect(page.getByText('The finding that you have not saved stays out.')).toBeVisible();
   await page.getByRole('button', { name: 'Not yet' }).click();
-  await page.locator('.report__tab', { hasText: 'New finding' }).click();
+  await page.locator('.report__tab', { hasText: 'Page A' }).click();
 
   const save = page.getByRole('button', { name: 'Add to the report' });
   await expect(save).toBeDisabled();
@@ -791,14 +791,16 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await expect(page.getByText('Finding 1 is in the report.')).toBeInViewport();
   await page.getByRole('button', { name: 'Write another' }).click();
   // The button is gone, so the heading of the new page gets the focus.
-  await expect(page.getByRole('heading', { name: 'Finding 2' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Page A' })).toBeFocused();
   await expect(clips).toHaveCount(0);
   await clipPins(page, 1);
   await page.locator('.report__tab').first().click();
   await page.getByRole('button', { name: 'Change', exact: true }).click();
-  await expect(dialog).toContainText('Replace your unfinished finding?');
-  await dialog.getByRole('button', { name: 'Keep it' }).click();
-  await page.locator('.report__tab', { hasText: 'New finding' }).click();
+  // Page A lies beside the change, so nothing is lost.
+  await expect(dialog).toHaveCount(0);
+  await expect(clips).toHaveCount(2);
+  await page.getByRole('button', { name: 'Cancel the change' }).click();
+  await page.locator('.report__tab', { hasText: 'Page A' }).click();
   await expect(clips).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear the page' }).click();
   await expect(clips).toHaveCount(0);
@@ -823,7 +825,7 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await page.getByRole('button', { name: 'Take out', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await dialog.getByRole('button', { name: 'Take it out' }).click();
-  await expect(page.locator('.report__tab')).toHaveText(['New finding', 'Verdict']);
+  await expect(page.locator('.report__tab')).toHaveText(['New page', 'Verdict']);
 });
 
 test('the player is told when the browser refuses to save', async ({ page }) => {
@@ -1435,7 +1437,7 @@ test('the strips lie in the order of the alphabet, so position never links match
     for (const f of plan.findingsToSubmit) {
       const words = (list: 'claims' | 'evidence' | 'impacts', id: string) =>
         caseDef.statementParts[list].find((part) => part.id === id)!.text;
-      await carefulPage.locator('.report__tab', { hasText: 'New finding' }).click();
+      await carefulPage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await fillGap(carefulPage, 'claim', words('claims', f.claimPartId));
       await fillGap(carefulPage, 'evidence', words('evidence', f.evidencePartId));
       await fillGap(carefulPage, 'impact', words('impacts', f.impactPartId));
@@ -1512,7 +1514,7 @@ test('the strips lie in the order of the alphabet, so position never links match
       const imp =
         caseDef.statementParts.impacts[i % caseDef.statementParts.impacts.length];
 
-      await accusePage.locator('.report__tab', { hasText: 'New finding' }).click();
+      await accusePage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await clipPins(accusePage);
       await fillGap(accusePage, 'claim', claim.text);
       await fillGap(accusePage, 'evidence', ev.text);
@@ -1818,7 +1820,7 @@ for (const width of [360, 1280]) {
       [claims.find((c) => c.id === sf.claimPartId)!.text, shows.find((e) => e.id === sf.evidencePartId)!.text],
       [claims.find((c) => c.id !== sf.claimPartId)!.text, shows.find((e) => e.id !== sf.evidencePartId)!.text],
     ]) {
-      await page.locator('.report__tab', { hasText: 'New finding' }).click();
+      await page.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await clipPins(page);
       await fillGap(page, 'claim', claim);
       await fillGap(page, 'evidence', evidence);

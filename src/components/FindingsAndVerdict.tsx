@@ -9,6 +9,7 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
+import { hasLoosePages, inHand, isBlank, openPages, pageKey, takePage } from '../engine/loosePages';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
@@ -16,6 +17,7 @@ import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './Findi
 import { Fold } from './Fold';
 import { InkSeal } from './InkSeal';
 import { OwnMarkOnReport } from './OwnStamp';
+import { PageRow } from './PageRow';
 import { Tray, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
 import { VerdictStamp } from './VerdictStamp';
@@ -29,6 +31,7 @@ interface FindingsAndVerdictProps {
   onDeleteFinding: (findingId: string) => void;
   onUpdateDraft: (patch: {
     draftFinding?: FindingDraft;
+    loosePages?: FindingDraft[];
     draftVerdict?: VerdictChoice;
     rubbedOut?: VerdictChoice[];
     draftConditions?: string;
@@ -87,7 +90,26 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   }, [saved]);
   useScreenFocus(`${page} ${findings.length} ${Boolean(draft?.id)} ${revision}`);
 
-  // There is room for one unsaved page at a time. Returns false when asking for confirmation first.
+  // A full case has room for several open pages. Taking one up puts down the one in hand.
+  const hasPages = hasLoosePages(caseDef) && !isFiled;
+  const pages = hasPages ? openPages(state) : [];
+  const hand = inHand(state);
+  const take = (next?: string | FindingDraft) => {
+    const taken = takePage(state, next);
+    setSaved(null);
+    onUpdateDraft(taken);
+    soundEngine.playPageTurn();
+    setPage(taken.draftFinding?.id ?? 'new');
+  };
+  /** From the top of a page. In a drawer, the player keeps their place in it. */
+  const openAfresh = (next?: string | FindingDraft) => {
+    place.current = freshPage();
+    setRevision((n) => n + 1);
+    take(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  // A quick case has room for one unsaved page at a time. Returns false when asking for confirmation first.
   const replaceDraft = (next?: FindingDraft): boolean => {
     const replace = () => {
       place.current = freshPage();
@@ -108,6 +130,15 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     return false;
   };
   const isBeingChanged = Boolean(shown && draft?.id === shown.id);
+  const lettered = pages.filter((p) => !p.id);
+  const openTab = (id: string) => {
+    if (!hasPages || id === 'verdict') return turnTo(id);
+    if (id === 'new') return openAfresh();
+    const open = pages.find((p) => pageKey(p) === id);
+    if (open && draft !== open && pageKey(hand) !== id) return openAfresh(id);
+    turnTo(open && !open.id ? 'new' : id);
+  };
+  const currentTab = shown?.id ?? (page === 'new' && hasPages && !isBlank(draft) ? pageKey(hand) : page);
 
   const tabs = [
     ...findings.map((f, i) => ({
@@ -118,9 +149,25 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           {i + 1}
         </>
       ),
-      isOpen: draft?.id === f.id,
+      isOpen: draft?.id === f.id || pages.some((p) => p.id === f.id),
     })),
-    ...(isFiled ? [] : [{ id: 'new', label: 'New finding', isOpen: Boolean(draft && !draft.id) }]),
+    ...lettered.map((p) => ({
+      id: pageKey(p),
+      label: (
+        <>
+          <span className="report__word">Page </span>
+          {p.page}
+        </>
+      ),
+      isOpen: false,
+    })),
+    ...(isFiled
+      ? []
+      : [
+          hasPages
+            ? { id: 'new', label: 'New page', isOpen: false }
+            : { id: 'new', label: 'New finding', isOpen: Boolean(draft && !draft.id) },
+        ]),
     { id: 'verdict', label: 'Verdict', isOpen: false },
   ];
 
@@ -132,8 +179,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             key={tab.id}
             type="button"
             className={`report__tab${tab.id === 'verdict' ? ' report__tab--verdict' : ''}`}
-            aria-current={(shown?.id ?? page) === tab.id ? 'page' : undefined}
-            onClick={() => turnTo(tab.id)}
+            aria-current={currentTab === tab.id ? 'page' : undefined}
+            onClick={() => openTab(tab.id)}
           >
             {tab.label}
             {tab.isOpen && <span className="report__unsaved"> (not saved)</span>}
@@ -147,7 +194,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           state={state}
           onUpdateDraft={onUpdateDraft}
           onSubmit={onSubmitFinalReport}
-          onOpenFinding={turnTo}
+          onOpenFinding={openTab}
           onNeedPins={onNeedPins}
         />
       ) : shown && !isBeingChanged ? (
@@ -167,18 +214,28 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         >
           {!isFiled && (
             <footer className="finding__foot">
-              <button type="button" className="btn-mint" onClick={() => turnTo('new')}>
+              {lettered.length > 0 && (
+                <button type="button" className="btn-mint" onClick={() => openTab(pageKey(lettered[0]))}>
+                  Go on with page {lettered[0].page}
+                </button>
+              )}
+              <button type="button" className={lettered.length > 0 ? 'btn-slate' : 'btn-mint'} onClick={() => openTab('new')}>
                 Write another
               </button>
               <button type="button" className="btn-mint" onClick={() => turnTo('verdict')}>
                 Go to the verdict
               </button>
-              <button type="button" className="btn-slate" onClick={() =>
-                  replaceDraft({
+              <button
+                type="button"
+                className="btn-slate"
+                onClick={() => {
+                  const copy = {
                     ...shown,
                     pinIds: shown.pinIds.filter((id) => state.pins.some((p) => p.pinId === id)),
-                  })
-                }
+                  };
+                  if (hasPages) openAfresh(copy);
+                  else replaceDraft(copy);
+                }}
               >
                 Change
               </button>
@@ -204,13 +261,29 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         </FindingSheet>
       ) : (
         <FindingForm
-          key={`${page}-${revision}`}
+          // In a full case the drawer stays open while the player turns from page to page.
+          key={hasPages ? revision : `${page}-${revision}`}
           place={!isBeingChanged && draft?.id ? local.current : place.current}
           caseDef={caseDef}
           number={shown ? findings.indexOf(shown) + 1 : findings.length + 1}
           pins={state.pins}
           findings={findings}
           draft={isBeingChanged || !draft?.id ? draft : undefined}
+          letter={hasPages && !shown ? hand.page : undefined}
+          others={pages.filter((p) => pageKey(p) !== pageKey(hand))}
+          pageRow={
+            hasPages && (
+              <PageRow
+                caseDef={caseDef}
+                state={state}
+                label="Open pages of your report"
+                withBlank
+                isOn={(key) => key === pageKey(hand)}
+                onPick={(key) => key !== pageKey(hand) && take(key)}
+                onNew={() => take()}
+              />
+            )
+          }
           onChange={(next) => {
             if (!isBeingChanged && draft?.id) return replaceDraft(next);
             if (!next) {
@@ -218,7 +291,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               setRevision((n) => n + 1);
               window.scrollTo({ top: 0 });
             }
-            onUpdateDraft({ draftFinding: next });
+            // Its letter is fixed as soon as something is on it.
+            onUpdateDraft({ draftFinding: next && hasPages && !next.id ? { ...next, page: hand.page } : next });
           }}
           onSave={(finding) => {
             place.current = freshPage();
@@ -333,6 +407,7 @@ const Verdict: React.FC<{
     // A report from before there was such a gap has none to show.
     (!state.submission || (state.submission.scoringVersion ?? 1) >= 8);
   const hasLine = Boolean(decidingPinOf(caseDef, state));
+  const unfiled = openPages(state).length;
 
   // One button replaces the other, so the focus has to follow. The safe choice gets it.
   const [confirming, setConfirming] = useState(false);
@@ -534,7 +609,8 @@ const Verdict: React.FC<{
               <p id="confirm-submit-label">
                 <strong>File it now? You cannot change it afterwards.</strong>
                 {slotsLeft > 0 && ` You still have ${slotsLeft} slot${slotsLeft === 1 ? '' : 's'}.`}
-                {state.draftFinding && ' The finding that you have not saved stays out.'}
+                {unfiled === 1 && ' The finding that you have not saved stays out.'}
+                {unfiled > 1 && ` The ${unfiled} pages that are not in the report yet stay out.`}
                 {draftVerdict === 'approve_with_conditions' &&
                   clauses.length > 0 &&
                   chosen.length === 0 && (

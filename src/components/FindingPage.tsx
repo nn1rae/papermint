@@ -15,6 +15,7 @@ import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
+import { isBlank, onPages } from '../engine/loosePages';
 import { Claim } from './Claim';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
@@ -172,7 +173,13 @@ export const FindingForm: React.FC<{
   onChange: (draft?: FindingDraft) => boolean | void;
   onSave: (finding: PlayerFinding) => void;
   onNeedPins: () => void;
-}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins }) => {
+  /** The letter of a page that lies among others */
+  letter?: string;
+  /** The other open pages */
+  others?: readonly FindingDraft[];
+  /** The open pages, for the top of each drawer */
+  pageRow?: React.ReactNode;
+}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow }) => {
   const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
@@ -210,6 +217,23 @@ export const FindingForm: React.FC<{
       behavior: prefersReducedMotion() ? 'instant' : 'smooth',
     });
   }, [openGap]);
+
+  // Another page has more or less above the drawer. The drawer stays under the pointer.
+  const rowBefore = useRef<{ top: number; page?: string }>(undefined);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const before = rowBefore.current;
+    rowBefore.current = undefined;
+    if (!before || before.page === letter || !rowRef.current) return;
+    window.scrollBy({ top: rowRef.current.getBoundingClientRect().top - before.top, behavior: 'instant' });
+  });
+  const pages = pageRow && (
+    <div ref={rowRef} onClickCapture={(e) => {
+      rowBefore.current = { top: e.currentTarget.getBoundingClientRect().top, page: letter };
+    }}>
+      {pageRow}
+    </div>
+  );
 
   // A chosen strip flies from the tray to the page.
   const flight = useRef<{
@@ -253,11 +277,12 @@ export const FindingForm: React.FC<{
     goToGap(id);
   };
 
-  const usedIn = (editing: string | undefined, uses: (f: PlayerFinding) => boolean) => {
+  const usedIn = (editing: string | undefined, uses: (f: FindingDraft) => boolean) => {
     const numbers = findings.flatMap((f, i) => (f.id !== editing && uses(f) ? [i + 1] : []));
-    return numbers.length === 0
+    const filed = numbers.length === 0
       ? ''
       : `In finding${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}`;
+    return [onPages(others, uses), filed].filter(Boolean).join(' · ');
   };
 
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
@@ -279,7 +304,8 @@ export const FindingForm: React.FC<{
     } else {
       land();
     }
-    if (wasEmpty) goToGap(firstGap(next));
+    // With several pages open, the player goes through one drawer for all of them.
+    if (wasEmpty && !others.length) goToGap(firstGap(next));
   };
 
   const togglePin = (pinId: string, strip?: HTMLElement) => {
@@ -330,12 +356,12 @@ export const FindingForm: React.FC<{
     });
   };
 
-  const isTouched = Object.values(draft).some((v) => (Array.isArray(v) ? v.length > 0 : v));
+  const isTouched = !isBlank(draft);
 
   return (
     <form ref={formRef} className="finding paper-surface" onSubmit={handleSave}>
       <header className="finding__head">
-        <h2>Finding {number}</h2>
+        <h2>{letter ? `Page ${letter}` : `Finding ${number}`}</h2>
         <span className="mono-timestamp">{editingId ? 'Being changed' : 'Not in the report yet'}</span>
       </header>
 
@@ -375,6 +401,7 @@ export const FindingForm: React.FC<{
                 usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
                 onChoose={(id, strip) => place(gap, id, strip)}
               >
+                {pages}
                 {clipped.length > 0 && <ProofReference clipped={clipped} bookmark={bookmark} />}
               </Tray>
             )}
@@ -430,9 +457,11 @@ export const FindingForm: React.FC<{
               place={bookmark.trays['gap-pins']}
               strips={pinStrips}
               chosen={pinIds}
-              usedIn={(id) => usedIn(editingId, (f) => f.pinIds.includes(id))}
+              usedIn={(id) => usedIn(editingId, (f) => Boolean(f.pinIds?.includes(id)))}
               onChoose={togglePin}
-            />
+            >
+              {pages}
+            </Tray>
           ) : (
             <div className="tray">
               <div className="tray__box">

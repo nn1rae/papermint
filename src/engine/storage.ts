@@ -83,6 +83,7 @@ const LISTS = [
   'groups',
   'connections',
   'findings',
+  'loosePages',
   'timelineLog',
   'mugRings',
   'pinHoles',

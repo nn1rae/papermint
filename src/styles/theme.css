@@ -11322,7 +11322,7 @@ body:has(dialog[open]) .uv-lamp {
 .record__pages {
   position: sticky;
   top: 64px;
-  max-height: calc(100vh - 80px);
+  max-height: calc(100vh - 80px - var(--pin-bar, 0px));
   padding: 18px 24px 26px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -11429,7 +11429,7 @@ body:has(dialog[open]) .uv-lamp {
 
   .record__pages {
     top: calc(var(--scene) + 68px);
-    max-height: calc(100vh - var(--scene) - 84px);
+    max-height: calc(100vh - var(--scene) - 84px - var(--pin-bar, 0px));
     padding: 15px 16px 20px;
   }
 }
@@ -13849,5 +13849,182 @@ html.low-graphics {
   }
   .filing__tea {
     padding: 14px 16px;
+  }
+}
+
+/* ---------- The open pages of the report ---------- */
+/* One row that scrolls sideways, so more pages never push the drawer or the paper down. */
+.page-row {
+  display: flex;
+  flex: 1 1 0;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 3px 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.page-row button {
+  flex: 0 1 172px;
+  min-width: 92px;
+  min-height: 44px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 1px;
+  font: 500 0.98rem/1.2 var(--font-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.page-row .page-row__new {
+  flex: none;
+  box-shadow: inset 0 0 0 1.5px #7f8dca;
+  background: none;
+  color: #f1ead8;
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.page-row__new[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.page-row__page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #b9b29c;
+  color: var(--sheet-ink);
+}
+
+.page-row__page b {
+  color: #35278f;
+  font: 700 1.08rem var(--font-mono);
+}
+
+.page-row__page span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The page in front, or a page that has the pin on it */
+.page-row__page[aria-pressed='true'] {
+  background: var(--sheet-bg);
+  box-shadow: inset 0 4px 0 #7665e8;
+}
+
+.page-row button:focus-visible {
+  outline-offset: -3px;
+}
+
+.page-row__page:focus-visible {
+  --focus: #2c1f88;
+}
+
+.tray .page-row {
+  margin-bottom: 9px;
+}
+
+/* On dark: over an open file. On paper: under the interview record, and over the board. */
+.pin-to-page {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  color: var(--bar-ink-2);
+  font-size: 0.95rem;
+}
+
+.pin-to-page__word {
+  flex: none;
+}
+
+.sheet-backdrop:has(.pin-to-page) {
+  scroll-padding-top: 138px;
+}
+
+.record .pin-to-page {
+  position: sticky;
+  bottom: 0;
+  padding: 2px 20px;
+  border-top: 1.5px solid var(--sheet-ink);
+  background: var(--sheet-bg);
+  color: var(--sheet-ink-secondary);
+}
+
+:is(.record, .board__selection) .page-row__new {
+  box-shadow: inset 0 0 0 1.5px var(--violet-ink);
+  color: var(--violet-ink);
+}
+
+.record:has(.pin-to-page) {
+  --pin-bar: 58px;
+}
+
+/* A new reply stops above the bar, not behind it. */
+.record:has(.pin-to-page) .interview-entry {
+  scroll-margin-bottom: var(--pin-bar);
+}
+
+.page-row__page[aria-disabled='true'] {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.board__selection {
+  flex-wrap: wrap;
+}
+
+.board__selection .pin-to-page {
+  color: var(--sheet-ink-secondary);
+}
+
+.board__selection:has(.pin-to-page) ~ .board__list :is(.note, button, input, summary, select) {
+  scroll-margin-top: 140px;
+}
+
+.board__selection:has(.pin-to-page) ~ .board__frame .board__linking {
+  top: 184px;
+}
+
+@media (max-width: 680px) {
+  .board__selection:has(.pin-to-page) ~ .board__list :is(.note, button, input, summary, select) {
+    scroll-margin-top: 176px;
+  }
+}
+
+/* The record is not a window here, so the bar lies under the last answer and covers nothing. */
+@media (max-width: 720px), (max-height: 599px) {
+  .record .pin-to-page {
+    position: static;
+  }
+}
+
+@media (max-width: 519px) {
+  /* The bar over a file stays two rows high. The empty box starts the second. */
+  .white-sheet__toolbar:has(.pin-to-page)::before {
+    content: '';
+    order: 1;
+    flex: 1 0 100%;
+    margin-bottom: -8px;
+  }
+  .white-sheet__toolbar .pin-to-page {
+    order: 1;
+    flex: 1 1 0;
+    line-height: 1.25;
+  }
+  .white-sheet__toolbar:has(.pin-to-page) .sheet-beside-select {
+    flex: 0 0 104px;
+  }
+  .white-sheet__toolbar .pin-to-page__word {
+    display: none;
+  }
+  .page-row button {
+    min-width: 76px;
+    padding-inline: 8px;
   }
 }

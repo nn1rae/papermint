@@ -77,6 +77,8 @@ interface InterviewRoomProps {
   onPresentPin: (personId: string, pin: BoardPin) => void;
   onShowObject: (personId: string) => void;
   onTogglePin: (pinId: string) => void;
+  /** The pages of the report that the last pin can go on, under the record */
+  pinToPage?: React.ReactNode;
 }
 
 export const InterviewRoom: React.FC<InterviewRoomProps> = ({
@@ -90,6 +92,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   onPresentPin,
   onShowObject,
   onTogglePin,
+  pinToPage,
 }) => {
   const { schedule } = caseDef;
   const slotsLeft = Math.max(0, getTotalSlots(schedule) - state.slotsSpent);
@@ -642,6 +645,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                 })}
               </div>
             </div>
+            {transcript.some((entry) => entry.responsePinId) && pinToPage}
           </div>
         </section>
       )}

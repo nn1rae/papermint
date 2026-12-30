@@ -34,6 +34,8 @@ interface DocumentSheetProps {
   nextUnread?: EvidenceDocument;
   onOpenNext?: (doc: EvidenceDocument) => void;
   onTogglePin: (pinId: string) => void;
+  /** The pages of the report that the last pin can go on, under the buttons */
+  pinToPage?: React.ReactNode;
   onClose: () => void;
   onOpenBoard: () => void;
   /** Written under the last line of a file. It is not evidence, so it cannot be pinned. */
@@ -62,6 +64,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   onClose,
   onOpenBoard,
   underneath,
+  pinToPage,
 }) => {
   const backdropRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -192,6 +195,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         <button type="button" className="btn-slate" onClick={onClose}>
           Close<span className="key-hint"> [Esc]</span>
         </button>
+        {pinToPage}
       </div>
 
       <div

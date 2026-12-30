@@ -383,12 +383,11 @@ test('board groups, interview jumps, finding edits, inline glossary, and pointer
   await page.locator('.tray .strip').nth(1).click();
   await expect(page.locator('#gap-claim')).toHaveAttribute('aria-expanded', 'true');
 
-  // Cancel replaceDraft on New finding preserves the triggering strip focus.
-  await page.locator('.report__tab', { hasText: 'New finding' }).click();
-  const triggerStrip = page.locator('.tray .strip').first();
-  await triggerStrip.click();
-  await page.getByRole('dialog', { name: 'Replace your unfinished finding?' }).getByRole('button', { name: 'Keep it' }).click();
-  await expect(triggerStrip).toBeFocused();
+  // A new page beside the change needs no question.
+  await page.locator('.report__tab', { hasText: 'New page' }).click();
+  await page.locator('.tray .strip').first().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.report__tab')).toHaveText(['Finding 1 (not saved)', 'Page A', 'New page', 'Verdict']);
 });
 
 test.describe('touch ergonomics', () => {

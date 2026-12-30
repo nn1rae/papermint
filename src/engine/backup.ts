@@ -63,6 +63,8 @@ const findingExtras = {
   residual: level,
 };
 
+const findingDraft = shape({}, { ...finding, ...findingExtras, page: text });
+
 const gameState = shape(
   {
     caseId: text,
@@ -120,7 +122,8 @@ const gameState = shape(
       )(v),
   },
   {
-    draftFinding: shape({}, { ...finding, ...findingExtras }),
+    draftFinding: findingDraft,
+    loosePages: list(findingDraft),
     draftVerdict: verdict,
     draftClauseIds: list(text),
     draftDecidingPinId: text,

@@ -16,18 +16,19 @@ const finding: PlayerFinding = {
   likelihood: 'low', impact: 'high', csfFunction: 'DE', confidence: 'hunch',
 };
 
+const QUICK_CASE = { ...DEMO_CASE, isShort: true };
 let root: Root;
 let page: HTMLDivElement;
 const onSave = vi.fn();
 const onAskFirst = vi.fn();
 
-const Form = ({ start }: { start: Partial<GameState> }) => {
+const Form = ({ start, isShort }: { start: Partial<GameState>; isShort?: boolean }) => {
   const [state, setState] = useState<GameState>({
     ...createInitialGameState(DEMO_CASE), pins: [pin('a'), pin('b')], ...start,
   });
   return (
     <FindingsAndVerdict
-      caseDef={DEMO_CASE}
+      caseDef={isShort ? QUICK_CASE : DEMO_CASE}
       state={state}
       onAskFirst={onAskFirst}
       onSaveFinding={onSave}
@@ -38,7 +39,8 @@ const Form = ({ start }: { start: Partial<GameState> }) => {
     />
   );
 };
-const open = (start: Partial<GameState> = {}) => act(() => root.render(<Form start={start} />));
+const open = (start: Partial<GameState> = {}, isShort?: boolean) =>
+  act(() => root.render(<Form start={start} isShort={isShort} />));
 const click = (el: Element | null | undefined) =>
   act(() => (el as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true })));
 const button = (text: string) =>
@@ -58,6 +60,7 @@ beforeEach(() => {
   // jsdom does not scroll.
   Element.prototype.scrollIntoView = () => {};
   window.scrollTo = () => {};
+  window.scrollBy = () => {};
   onSave.mockClear();
   onAskFirst.mockClear();
   page = document.body.appendChild(document.createElement('div'));
@@ -140,7 +143,7 @@ describe('Finding page', () => {
   it('starts blank, cannot be saved, and names every missing part', () => {
     open();
     expect(gaps()).toEqual(['', '', '']);
-    expect(page.querySelectorAll('form [aria-pressed="true"]')).toHaveLength(0);
+    expect(page.querySelectorAll('form [aria-pressed="true"]:not(.page-row__page)')).toHaveLength(0);
     expect(submit().disabled).toBe(true);
     expect(page.querySelector('form')!.textContent).toContain(
       'Still needed: “They told us”, “The evidence shows”, “It matters because”, 2 more pins, the risk, the kind of control, how sure you are.'
@@ -194,14 +197,62 @@ describe('Finding page', () => {
     );
   });
 
-  it('asks before a new finding takes the place of a change that is not saved', () => {
-    open({ findings: [finding], draftFinding: finding });
+  it('asks in a quick case before a new finding takes the place of a change that is not saved', () => {
+    open({ findings: [finding], draftFinding: finding }, true);
+    expect(page.querySelector('.page-row')).toBeNull();
     expect(gaps()[0]).toBe(textOf(claims, 'c-02'));
     click(button('New finding'));
     expect(gaps()).toEqual(['', '', '']);
     click(page.querySelector('.tray .strip'));
     expect(onAskFirst).toHaveBeenCalledTimes(1);
     expect(gaps()).toEqual(['', '', '']);
+  });
+
+  it('goes through one drawer for several pages, and files one without touching the others', () => {
+    open({ draftFinding: { pinIds: ['a'] }, loosePages: [{ page: 'B', pinIds: ['b'] }] });
+    const turn = (letter: string) => click(page.querySelector(`.page-row [aria-label^="Page ${letter}:"]`));
+    const heading = () => page.querySelector('.finding__head h2')!.textContent;
+    const pick = (i: number) => click(page.querySelectorAll('.tray .strip')[i]);
+    click(page.querySelector('#gap-evidence'));
+    const drawer = page.querySelector('.tray__strips');
+    const texts = strips();
+    pick(1);
+    turn('B');
+    expect(heading()).toBe('Page B');
+    pick(2);
+    // The same drawer, not a new one at its top
+    expect(page.querySelector('.tray__strips')).toBe(drawer);
+    expect(openGap()).toBe('gap-evidence');
+    expect(gaps()[1]).toBe(texts[2]);
+    expect([...page.querySelectorAll('.strip__used')].map((el) => el.textContent)).toEqual(['On page A']);
+    turn('A');
+    expect(gaps()[1]).toBe(texts[1]);
+    click(button('New page'));
+    expect(heading()).toBe('Page C');
+    expect(onAskFirst).not.toHaveBeenCalled();
+    // Nothing was put on it, so it is not kept.
+    turn('B');
+    expect([...page.querySelectorAll('.report__tab')].map((tab) => tab.textContent)).toEqual([
+      'Page A', 'Page B', 'New page', 'Verdict',
+    ]);
+  });
+
+  it('keeps an open page while a finding is changed, and says what stays out of the report', () => {
+    open({ findings: [finding], draftFinding: { pinIds: ['a'] }, draftVerdict: 'reject' });
+    click(button('Finding 1'));
+    click(button('Change'));
+    expect(onAskFirst).not.toHaveBeenCalled();
+    expect(gaps()[0]).toBe(textOf(claims, 'c-02'));
+    click(button('Verdict'));
+    click(button('File the report'));
+    expect(page.querySelector('.verdict__confirm')!.textContent).toContain('The 2 pages that are not in the report yet stay out.');
+    click(button('Page A'));
+    expect(page.querySelectorAll('.clip')).toHaveLength(1);
+    click(page.querySelector('.report__tab'));
+    expect(gaps()[0]).toBe(textOf(claims, 'c-02'));
+    click(button('Cancel the change'));
+    expect(page.querySelector('form')).toBeNull();
+    expect(button('Go on with page A')).toBeDefined();
   });
 
   it('keeps the note on conditions open when its text is cleared', () => {

@@ -10,6 +10,7 @@ import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
 import { DeskLines } from './components/DeskLines';
 import { DocumentSheet } from './components/DocumentSheet';
+import { PageRow, PinToPage } from './components/PageRow';
 import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
 import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
@@ -43,6 +44,7 @@ import { objectOnDesk, showObject } from './engine/deskObject';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
+import { clipTo, hasLoosePages, openPages, pageKey, takeOff, takePage, withoutFinding } from './engine/loosePages';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { liftMug, standMug } from './engine/mug';
@@ -149,6 +151,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [state, setState] = useState<GameState>(() => loadGameState(caseDef));
   const boardPlace = useRef<BoardPlace>({});
   const [selection, setSelection] = useState<string[]>([]);
+  /** The line that was pinned last, until the player goes somewhere else */
+  const [lastPinId, setLastPinId] = useState<string>();
   const findingPlace = useRef(freshPage());
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('desk');
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
@@ -374,6 +378,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (activeTab === 'board') boardPlace.current.top = window.scrollY;
     soundEngine.playSection(tab);
     setMugInHand(false);
+    setLastPinId(undefined);
     setActiveTab(tab);
   };
 
@@ -388,7 +393,33 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     }
   };
 
+  const clipToPage = (key: string | undefined, pinIds: string[]) => {
+    soundEngine.playPin(true);
+    setState((prev) => ({ ...prev, ...clipTo(prev, key, pinIds) }));
+  };
+
+  const pinToPage = (
+    <PinToPage
+      caseDef={caseDef}
+      state={state}
+      pinId={lastPinId}
+      onClip={(key, isOn) => {
+        if (!lastPinId) return;
+        if (isOn) return clipToPage(key, [lastPinId]);
+        soundEngine.playPin(false);
+        setState((prev) => ({ ...prev, ...takeOff(prev, lastPinId, key) }));
+      }}
+    />
+  );
+
   const draftFromBoard = (pinIds: string[]) => {
+    if (hasLoosePages(caseDef)) {
+      setSelection([]);
+      findingPlace.current = freshPage();
+      setState((prev) => ({ ...prev, ...clipTo({ ...prev, ...takePage(prev) }, undefined, pinIds) }));
+      switchTab('findings');
+      return;
+    }
     const draft = state.draftFinding;
     const start = (keep: boolean) => {
       setSelection([]);
@@ -430,6 +461,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
   const handleOpenDocument = (doc: EvidenceDocument, targetPinId?: string | null) => {
     soundEngine.playSheetOpen(PAPER_BY_KIND[doc.kind]);
+    setLastPinId(undefined);
     setOpenDocumentId(doc.id);
     setHighlightPinId(targetPinId ?? null);
     setState((prev) => {
@@ -462,14 +494,18 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               (c) => c.fromPinId !== pinId && c.toPinId !== pinId
             ),
             findings: prev.findings.map((f) => ({ ...f, pinIds: without(f.pinIds) })),
-            draftFinding: prev.draftFinding?.pinIds
-              ? { ...prev.draftFinding, pinIds: without(prev.draftFinding.pinIds) }
-              : prev.draftFinding,
+            ...takeOff(prev, pinId),
             draftDecidingPinId: prev.draftDecidingPinId === pinId ? undefined : prev.draftDecidingPinId,
           }));
         };
         const losses = [
-          state.draftFinding?.pinIds?.includes(pinId) && 'Your unfinished finding will lose this evidence.',
+          ...openPages(state).map(
+            (page) =>
+              page.pinIds?.includes(pinId) &&
+              (page.page && hasLoosePages(caseDef)
+                ? `Page ${page.page} will lose this evidence.`
+                : 'Your unfinished finding will lose this evidence.')
+          ),
           decidingPinId === pinId && 'Your verdict will lose the line that decides it.',
           existing.note.trim() && 'Its note will be deleted.',
           state.connections.some((c) => c.fromPinId === pinId || c.toPinId === pinId) &&
@@ -492,6 +528,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       }
 
       soundEngine.playPin(true);
+      setLastPinId(pinId);
       setState((prev) => {
         const newPin: BoardPin = {
           pinId,
@@ -511,7 +548,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         };
       });
     },
-    [pinRegistry, state.submission, state.pins, state.connections, state.findings, state.draftFinding, decidingPinId, onAskFirst]
+    [caseDef, pinRegistry, state, decidingPinId, onAskFirst]
   );
 
   /**
@@ -1284,6 +1321,27 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             }
             onJumpToSource={handleJumpToSource}
             onDraftFindingFromPins={draftFromBoard}
+            pages={hasLoosePages(caseDef) && !state.submission ? openPages(state) : []}
+            pageRow={
+              hasLoosePages(caseDef) && openPages(state).length > 0 && (
+                <div className="pin-to-page">
+                  <span className="pin-to-page__word">Or put on</span>
+                  <PageRow
+                    caseDef={caseDef}
+                    state={state}
+                    label="Put the selected pins on a page of your report"
+                    isIdle={!selection.length}
+                    isOn={(key) =>
+                      selection.length > 0 && openPages(state).some((page) => pageKey(page) === key && selection.every((id) => page.pinIds?.includes(id)))
+                    }
+                    onPick={(key) => {
+                      clipToPage(key, selection);
+                      setSelection([]);
+                    }}
+                  />
+                </div>
+              )
+            }
           />
         )}
 
@@ -1293,8 +1351,10 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             state={state}
             activePersonId={activePersonId}
             highlightPinId={highlightPinId}
+            pinToPage={pinToPage}
             onSelectPerson={(pid) => {
               setHighlightPinId(null);
+              setLastPinId(undefined);
               setActivePersonId(pid);
             }}
             onBookInterview={handleBookInterview}
@@ -1328,14 +1388,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
                 ...prev,
                 findings: prev.findings.filter((f) => f.id !== findingId),
                 // Without its original, an edit in progress becomes a new finding.
-                draftFinding:
-                  prev.draftFinding?.id === findingId
-                    ? { ...prev.draftFinding, id: undefined }
-                    : prev.draftFinding,
+                ...withoutFinding(prev, findingId),
               }))
             }
             onUpdateDraft={(patch: {
               draftFinding?: FindingDraft;
+              loosePages?: FindingDraft[];
               draftVerdict?: VerdictChoice;
               rubbedOut?: VerdictChoice[];
               draftConditions?: string;
@@ -1440,6 +1498,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             setHighlightPinId(null);
             goToTab('board');
           }}
+          pinToPage={pinToPage}
           underneath={friday && ((docId) => <friday.YourOwnWords docId={docId} />)}
         />
       )}

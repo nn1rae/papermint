@@ -9,9 +9,11 @@ import type {
   BoardGroup,
   BoardPin,
   CaseDefinition,
+  FindingDraft,
   PlayerFinding,
   TileAccent,
 } from '../engine/types';
+import { onPages } from '../engine/loosePages';
 import { Fold } from './Fold';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
 import { SourceJump, usePinStrips } from './Tray';
@@ -51,6 +53,10 @@ interface EvidenceBoardProps {
   onRemoveConnection: (connectionId: string) => void;
   onJumpToSource: (pin: BoardPin) => void;
   onDraftFindingFromPins: (pinIds: string[]) => void;
+  /** The other open pages of the report */
+  pages?: readonly FindingDraft[];
+  /** The pages that the selected pins can go on */
+  pageRow?: React.ReactNode;
 }
 
 const BOARD_WIDTH = 1800;
@@ -128,6 +134,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   onRemoveConnection,
   onJumpToSource,
   onDraftFindingFromPins,
+  pages = [],
+  pageRow,
 }) => {
   const preferList = () =>
     window.innerWidth < 768 ||
@@ -202,7 +210,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     findings.flatMap((f, i) => (f.pinIds.includes(pinId) ? [i + 1] : []));
   const usedIn = (pinId: string) => {
     const numbers = findingsWith(pinId);
-    return numbers.length > 0 && `In finding ${numbers.join(', ')}`;
+    return [
+      onPages(pages, (page) => Boolean(page.pinIds?.includes(pinId))),
+      numbers.length > 0 && `In finding ${numbers.join(', ')}`,
+    ].filter(Boolean).join(' · ');
   };
   const inFindings = pins.filter((p) => findingsWith(p.pinId).length > 0).length;
   // Room for one more row below the lowest card
@@ -467,6 +478,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           >
             Clear
           </button>
+          {pageRow}
         </div>
       )}
 

@@ -730,7 +730,10 @@ export interface PlayerFinding {
 }
 
 /** The finding in the builder that is not saved yet. `id` is set while editing a saved one. */
-export type FindingDraft = Partial<PlayerFinding>;
+export type FindingDraft = Partial<PlayerFinding> & {
+  /** Its letter, until it goes into the report and gets a number */
+  page?: string;
+};
 
 export interface TimelineLogEntry {
   id: string;
@@ -785,8 +788,10 @@ export interface GameState {
   groups: BoardGroup[];
   connections: BoardConnection[];
   findings: PlayerFinding[];
-  /** Missing while the builder is untouched. */
+  /** The page in hand. Missing while it is blank. */
   draftFinding?: FindingDraft;
+  /** The other open pages of a full case. None of them is blank. */
+  loosePages?: FindingDraft[];
   timelineLog: TimelineLogEntry[];
   /** Missing until the player picks one. */
   draftVerdict?: VerdictChoice;
