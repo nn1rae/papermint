@@ -11,6 +11,7 @@ import {
   saveCaseResults, type CaseResult,
 } from '../../src/engine/caseSelector';
 import type { CaseSummary } from '../../src/engine/caseSummary';
+import { readingMinutes } from '../../src/engine/pinRegistry';
 
 const none = { heldUp: 0, total: 0 };
 const result = (patch: Partial<CaseResult> = {}): CaseResult => ({
@@ -81,6 +82,13 @@ describe('Main game and archive', () => {
     for (const stamp of stamps) {
       const boxes = archive.filter(c => ARCHIVE_INDEX[c.id]!.stamps.includes(stamp));
       expect(new Set(boxes.map(c => Boolean(c.isShort))), stamp).toEqual(new Set([true, false]));
+    }
+  });
+
+  it('marks extra paperwork using the desk estimates for each format, including requestable files', () => {
+    for (const c of CASE_POOL.slice(MAIN_GAME.length)) {
+      const minutes = c.documents.reduce((total, doc) => total + readingMinutes(doc), 0);
+      expect(ARCHIVE_INDEX[c.id]!.stamps.includes('flask'), c.title).toBe(minutes >= (c.isShort ? 8 : 30));
     }
   });
 

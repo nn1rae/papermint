@@ -14,7 +14,7 @@ export const MAIN_GAME: readonly CaseLoader[] = [
   () => import('./case13').then((m) => m.CASE_13),
   () => import('./short18').then((m) => m.SHORT_18),
   () => import('./case15').then((m) => m.CASE_15),
-  () => import('./short19').then((m) => m.SHORT_19),
+  () => import('./short20').then((m) => m.SHORT_20),
   () => import('./short26').then((m) => m.SHORT_26),
   () => import('./case20').then((m) => m.CASE_20),
   () => import('./case23').then((m) => m.CASE_23),
@@ -33,10 +33,13 @@ export const ARCHIVE: readonly CaseLoader[] = [
   () => import('./case22').then((m) => m.CASE_22),
   () => import('./short07').then((m) => m.SHORT_07),
   () => import('./case07').then((m) => m.CASE_07),
-  () => import('./short20').then((m) => m.SHORT_20),
+  () => import('./short19').then((m) => m.SHORT_19),
   () => import('./case11').then((m) => m.CASE_11),
   () => import('./short35').then((m) => m.SHORT_35),
   () => import('./realCase').then((m) => m.REAL_CASE),
+  () => import('./case05').then((m) => m.CASE_05),
+  () => import('./short28').then((m) => m.SHORT_28),
+  () => import('./short32').then((m) => m.SHORT_32),
 
   // For a Laugh
   () => import('./short04').then((m) => m.SHORT_04),
@@ -50,22 +53,19 @@ export const ARCHIVE: readonly CaseLoader[] = [
   () => import('./short02').then((m) => m.SHORT_02),
   () => import('./short09').then((m) => m.SHORT_09),
   () => import('./short11').then((m) => m.SHORT_11),
-  () => import('./short32').then((m) => m.SHORT_32),
-  () => import('./short30').then((m) => m.SHORT_30),
   () => import('./short16').then((m) => m.SHORT_16),
   () => import('./short34').then((m) => m.SHORT_34),
 
   // Bring a Flask
   () => import('./case16').then((m) => m.CASE_16),
-  () => import('./short28').then((m) => m.SHORT_28),
+  () => import('./short30').then((m) => m.SHORT_30),
   () => import('./case09').then((m) => m.CASE_09),
-  () => import('./short17').then((m) => m.SHORT_17),
   () => import('./case08').then((m) => m.CASE_08),
   () => import('./case10').then((m) => m.CASE_10),
 
   // Proper Headaches
   () => import('./short33').then((m) => m.SHORT_33),
-  () => import('./case05').then((m) => m.CASE_05),
+  () => import('./short17').then((m) => m.SHORT_17),
   () => import('./short21').then((m) => m.SHORT_21),
   () => import('./case19').then((m) => m.CASE_19),
   () => import('./short22').then((m) => m.SHORT_22),

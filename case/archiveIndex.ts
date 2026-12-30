@@ -19,47 +19,47 @@ export interface ArchiveEntry {
 
 export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> = {
   // The Good Biscuits
-  'dilworth-dropaline-2035': { stamps: ['biscuits', 'headache'] },            // My Late Husband Can Do Thursday
-  'wragthorpe-thrice-2029': { stamps: ['biscuits', 'laugh'] },                // The Bear Has Never Been Outbid
-  'vesperline-skystave-2028': { stamps: ['biscuits', 'flask'] },              // The Last Firework Is Always Red
+  'dilworth-dropaline-2035': { stamps: ['biscuits'] },                        // My Late Husband Can Do Thursday
+  'wragthorpe-thrice-2029': { stamps: ['biscuits', 'laugh', 'flask'] },       // The Bear Has Never Been Outbid
+  'vesperline-skystave-2028': { stamps: ['biscuits', 'flask', 'headache'] },  // The Last Firework Is Always Red
   'long-patience-leadsman-2028': { stamps: ['biscuits', 'headache'] },        // The Long Patience
   'brindlecombe-howdo-2028': { stamps: ['biscuits', 'laugh', 'flask'] },      // Clive Worked Thirty-One Hours on Tuesday
-  'pellowby-homeward-2029': { stamps: ['biscuits'] },                         // The Brigadier Goes Dancing on Saturdays
+  'pellowby-homeward-2029': { stamps: ['biscuits', 'flask'] },                // The Brigadier Goes Dancing on Saturdays
   'hollerby-bookings-2027': { stamps: ['biscuits', 'laugh'] },                // Father Christmas Has Changed His Bank Details
   'whimbrel-eiderdown-2027': { stamps: ['biscuits', 'headache'] },            // The Whimbrel Stands in Snow
-  'cobbletrack-laneslip-2028': { stamps: ['biscuits'] },                      // Leave the Books in the Greenhouse
-  'ropewalk-headword-2027': { stamps: ['biscuits', 'headache'] },             // As Far as Zythum
-  'thrussell-placecard-2034': { stamps: ['biscuits', 'headache'] },           // Mr Tiplady Would Like to Stop Being Murdered
+  'bellstock-pullcord-2028': { stamps: ['biscuits'] },                        // Twelve Strangers Hold the Belfry Key
+  'ropewalk-headword-2027': { stamps: ['biscuits', 'headache', 'flask'] },    // As Far as Zythum
+  'thrussell-placecard-2034': { stamps: ['biscuits', 'headache', 'flask'] },  // Mr Tiplady Would Like to Stop Being Murdered
   'varnwick-claimflow-2026': { stamps: ['biscuits'] },                        // Nineteen Days Behind
+  'skarrow-nightfold-2026': { stamps: ['biscuits', 'headache'] },             // The Clock in Magazine C
+  'sockett-edgewise-2031': { stamps: ['biscuits'] },                          // Norfolk Is Missing Again
+  'dunnockby-passingtrade-2033': { stamps: ['biscuits', 'laugh', 'flask'] },  // We Came Here to Be Insulted
 
   // For a Laugh
   'hoppertide-feeders-2027': { stamps: ['laugh'] },                           // The Parrot Has Been Spoken To
-  'tansy-row-limebox-2027': { stamps: ['laugh', 'flask'] },                   // The Alderman Is Watching
+  'tansy-row-limebox-2027': { stamps: ['laugh', 'flask', 'headache'] },       // The Alderman Is Watching
   'kindlewick-2027': { stamps: ['laugh'] },                                   // Ask the Badger About Refunds
   'tetherby-2027': { stamps: ['laugh'] },                                     // The Gnomes Are Not Ours to Give Back
   'tithewright-rowkeeper-2028': { stamps: ['laugh', 'flask'] },               // The Marrow Is Under Guard
-  'tarryfield-cobble-2032': { stamps: ['laugh'] },                            // The Hermit Is Not Supposed to Answer
+  'tarryfield-cobble-2032': { stamps: ['laugh', 'flask'] },                   // The Hermit Is Not Supposed to Answer
   'latchmoor-gates-2027': { stamps: ['laugh'] },                              // Gerald Is Not a Fire Door
   'rulebeck-turnup-2031': { stamps: ['laugh', 'flask'] },                     // The Bishop Has the Jockey’s Trousers
   'whiskerlight-suites-2027': { stamps: ['laugh'] },                          // The Sausage Incident
   'duskwarden-2027': { stamps: ['laugh'] },                                   // The Cheese Is Just Saying Hello
   'fettlemere-2027': { stamps: ['laugh'] },                                   // We Only Moved the Church
-  'dunnockby-passingtrade-2033': { stamps: ['laugh'] },                       // We Came Here to Be Insulted
-  'crimpstow-undercrust-2032': { stamps: ['laugh'] },                         // The Dove Can Only Count to Four
-  'tuftally-2028': { stamps: ['laugh', 'flask'] },                            // The Worms Were Not Consulted
+  'tuftally-2028': { stamps: ['laugh', 'flask', 'headache'] },                // The Worms Were Not Consulted
   'ditchett-plainsay-2033': { stamps: ['laugh', 'headache'] },                // The Vicar Has Failed the Lie Detector
 
   // Bring a Flask
   'wrackholm-ebbward-2028': { stamps: ['flask'] },                            // The Road Is There Twice a Day
-  'sockett-edgewise-2031': { stamps: ['flask', 'headache'] },                 // Norfolk Is Missing Again
+  'crimpstow-undercrust-2032': { stamps: ['flask', 'laugh'] },                // The Dove Can Only Count to Four
   'weathervane-alight-2027': { stamps: ['flask', 'headache'] },               // Seven Hundred Miles to Breakfast
-  'osierworks-paperfleet-2028': { stamps: ['flask'] },                        // The Dragon Is Boat Nineteen
   'kilnavrach-gauger-2027': { stamps: ['flask', 'headache'] },                // What the Angels Left
   'haverthwick-bellglass-2027': { stamps: ['flask', 'headache'] },            // She Opens When She Likes
 
   // Proper Headaches
-  'quayle-lastout-2033': { stamps: ['headache'] },                            // There Are Minus Four People in the Maze
-  'skarrow-nightfold-2026': { stamps: ['headache'] },                         // The Clock in Magazine C
+  'quayle-lastout-2033': { stamps: ['headache', 'flask'] },                   // There Are Minus Four People in the Maze
+  'osierworks-paperfleet-2028': { stamps: ['headache'] },                     // The Dragon Is Boat Nineteen
   'cisternwick-weirtally-2028': { stamps: ['headache'] },                     // The Deep End Went Quiet on Sunday
   'hawkerby-awning-2029': { stamps: ['headache'] },                           // Forty-Nine All the Way Through
   'brimwick-pouchtally-2028': { stamps: ['headache'] },                       // Four Hundred and Ten Rows to Frankfurt
