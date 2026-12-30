@@ -11,6 +11,7 @@ import { FreshVersionButton, type CaseTile } from './CaseSelect';
 import { CoverPicture } from './CoverPicture';
 import { Engraving } from './Engraving';
 import { PressableSeal } from './Hologram';
+import { OutCard } from './OutCard';
 import { Portrait } from './Portrait';
 
 interface ArchiveProps {
@@ -22,7 +23,7 @@ interface ArchiveProps {
   entering: boolean;
   mainLeft: number;
   tiles: CaseTile[];
-  onChooseCase: (caseDef: CaseSummary) => void;
+  onChooseCase: (caseDef: CaseSummary, outCard?: HTMLElement) => void;
   onUnlock: () => void;
 }
 
@@ -49,7 +50,7 @@ export const Archive: React.FC<ArchiveProps> = ({
   const [swinging, setSwinging] = useState(() => entering && !prefersReducedMotion());
   const [filter, setFilter] = useState(allBoxes);
   const shelf = open ? tiles.filter(tile => matchesBox(tile, filter)) : tiles;
-  const hasReplies = open && shelf.some(({ caseDef }) => ARCHIVE_INDEX[caseDef.id]?.reply);
+  const hasReplies = open && shelf.some(({ caseDef, inProgress }) => !inProgress && ARCHIVE_INDEX[caseDef.id]?.reply);
 
   useEffect(() => {
     if (!entered) return;
@@ -121,14 +122,23 @@ export const Archive: React.FC<ArchiveProps> = ({
           <ul className="deed-shelf">
             {shelf.map((tile) => (
               <li key={tile.caseDef.id}>
-                <DeedBox tile={tile} indexed={open} onChooseCase={onChooseCase} />
-                {tile.fresh && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
+                {tile.inProgress ? (
+                  <button
+                    type="button"
+                    className="out-gap"
+                    onClick={(e) => onChooseCase(tile.caseDef, e.currentTarget)}
+                  >
+                    <OutCard caseDef={tile.caseDef} />
+                  </button>
+                ) : (
+                  <DeedBox tile={tile} indexed={open} onChooseCase={onChooseCase} />
+                )}
+                {tile.fresh && !tile.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
               </li>
             ))}
           </ul>
         </>
       )}
-      {open && tiles.length === 0 && <p className="archive__loan">Everything from here is out on your desk.</p>}
     </section>
   );
 };

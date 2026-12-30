@@ -224,6 +224,44 @@ test('an unfinished archive case from an older save stays on the desk', async ({
   await expect(page.getByRole('region', { name: 'On your desk' }).locator(`[data-case-id="${lent.id}"]`)).toContainText('In progress');
 });
 
+test('a box that is out leaves a signed card, which leads back to the case until it is filed', async ({ page }) => {
+  await finish(page, main.map((c) => c.id));
+  const cards = room(page).locator('.out-gap');
+  await expect(cards).toHaveCount(0);
+  await tile(page, lent.id).click();
+  await expect(page.locator('.archive-opening .out-card')).toContainText(lent.title);
+  // It ends by itself, on the brief.
+  await expect(page.locator('.case-opening')).toHaveCount(0);
+  await expect(page.locator('.brief__words')).toContainText(lent.briefLeadText);
+  expect(await page.locator('#root').evaluate((el) => el.style.overflow)).toBe('');
+
+  // Nobody has touched the papers yet, so the box goes straight back.
+  await page.getByRole('button', { name: 'All cases' }).click();
+  await expect(cards).toHaveCount(0);
+  await tile(page, lent.id).click();
+  await page.keyboard.press('Escape');
+  await startWork(page);
+  // A phone keeps the way back in a menu.
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (await more.isVisible()) await more.click();
+  await page.getByRole('button', { name: 'All cases' }).click();
+
+  await expect(room(page).locator('.deed-box')).toHaveCount(archive.length - 1);
+  const card = room(page).getByRole('button', { name: `Out ${lent.title} Out to you Due back ${lent.isShort ? 'Five o’clock' : 'Friday'}` });
+  await expect(card).toHaveCount(1);
+  // It keeps the place that the box had.
+  await expect(room(page).locator('.deed-shelf li').first().locator('.out-gap')).toBeVisible();
+  await card.click();
+  await expect(page.locator('.archive-opening')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooseVerdict(page, 2);
+  await fileReport(page);
+  await hearCommittee(page);
+  await page.getByRole('button', { name: 'All cases' }).click();
+  await expect(cards).toHaveCount(0);
+  await expect(tile(page, lent.id)).toContainText('First run:');
+});
+
 test('a player who had finished everything finds the archive open, with the same job', async ({ page }) => {
   await finish(page, CASE_POOL.map((c) => c.id));
   await expect(page.locator('.pass')).toContainText('Managing Partner');

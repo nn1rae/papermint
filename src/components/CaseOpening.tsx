@@ -19,13 +19,11 @@ export interface OpeningFolder {
 /** Takes a stamp off the page: copies it, and leaves its place empty. */
 export function liftFolder(next: CaseSummary): OpeningFolder | null {
   const stamp = document.querySelector<HTMLElement>(`[data-case-id="${caseSlot(next.id, next.replayVersion)}"]`);
-  // On a tin the opening button and the optional note share one paper label.
-  const label = stamp?.closest<HTMLElement>('.case-folder__body');
-  const body = label ?? stamp?.querySelector('.case-folder__body');
+  const body = stamp?.querySelector('.case-folder__body');
   if (!stamp || !body) return null;
   const { left, top, width, height } = body.getBoundingClientRect();
   // Not hidden, because it still has the focus.
-  (label ?? stamp).style.opacity = '0';
+  stamp.style.opacity = '0';
   return {
     next,
     client: next.clientOrganisation,
@@ -69,8 +67,7 @@ function aimAtHole(room: HTMLElement) {
   (body.parentElement as HTMLElement).style.transformOrigin = `${x}px ${y}px`;
 }
 
-interface CaseOpeningProps {
-  folder: OpeningFolder;
+export interface OpeningProps {
   /** The case is on the page, behind the dark. */
   isReady: boolean;
   /** It is dark, so the page can change unseen. */
@@ -78,11 +75,25 @@ interface CaseOpeningProps {
   onDone: () => void;
 }
 
+/** Any key skips an opening. */
+export function useSkip(onSkip: () => void) {
+  useEffect(() => {
+    // A held Enter key repeats after it picks the case, so repeats do not skip.
+    const skip = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) onSkip();
+    };
+    window.addEventListener('keydown', skip, true);
+    return () => window.removeEventListener('keydown', skip, true);
+  }, [onSkip]);
+}
+
 /**
  * The chosen stamp lifts off the page while the room goes dark. Then the camera glides through its
  * missing piece, and comes to rest at the brief behind it. Any click or key skips it.
  */
-export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDark, onDone }) => {
+export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = ({ folder, isReady, onDark, onDone }) => {
   const liftHandleRef = useRef<ScheduledCue | null>(null);
   const folderHandleRef = useRef<ScheduledCue | null>(null);
   const doneRef = useRef(false);
@@ -104,16 +115,7 @@ export const CaseOpening: React.FC<CaseOpeningProps> = ({ folder, isReady, onDar
 
   // Loading the brief changes onDone while the same stamp is still in flight.
   useEffect(() => cancelAudio, [cancelAudio]);
-  useEffect(() => {
-    // A held Enter key repeats after it picks the case, so repeats do not skip.
-    const skip = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
-      e.stopPropagation();
-      if (!e.repeat) skipOpening();
-    };
-    window.addEventListener('keydown', skip, true);
-    return () => window.removeEventListener('keydown', skip, true);
-  }, [skipOpening]);
+  useSkip(skipOpening);
 
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

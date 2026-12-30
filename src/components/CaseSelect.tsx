@@ -123,11 +123,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   // Beside an open case there is room for them anyway.
   const inboxFirst = hasNews || onDesk.length > 0;
   // Finished folders go to the back of the drawer.
-  const waiting = tiles.filter((t) => !t.inProgress).sort((a, b) => Number(a.done) - Number(b.done));
-  const drawer = waiting.filter((t) => !t.caseDef.archived);
+  const filed = [...tiles].sort((a, b) => Number(a.done) - Number(b.done));
+  const drawer = filed.filter((t) => !t.caseDef.archived && !t.inProgress);
   // A link lends one case from the archive, and that one stays with the player.
   const archiveOpen = career.archiveOpen || hasKey;
-  const boxes = waiting.filter((t) => t.caseDef.archived && (archiveOpen || t.done));
+  // A box on the desk leaves a card in its place.
+  const boxes = filed.filter((t) => t.caseDef.archived && (archiveOpen || t.done));
 
   const inboxSection = inbox.length > 0 && (
     <ClientRegister

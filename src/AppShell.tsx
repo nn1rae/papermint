@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { loadCase, PLAYABLE_CASES } from './activeCase';
+import { ArchiveOpening, liftBox, type OpeningBox } from './components/ArchiveOpening';
 import { CaseOpening, liftFolder, type OpeningFolder } from './components/CaseOpening';
 import { CaseLoading } from './components/CaseLoading';
 import { CaseSelect, readTile } from './components/CaseSelect';
@@ -74,7 +75,7 @@ export const App: React.FC = () => {
   const [sortingIntake, setSortingIntake] = useState<boolean>(false);
   const [enteringArchive, setEnteringArchive] = useState<boolean>(false);
   const [badLink, setBadLink] = useState<boolean>(false);
-  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | null>(null);
+  const [openingFolder, setOpeningFolder] = useState<OpeningFolder | OpeningBox | null>(null);
   /** The page behind the opening folder is already the new case. */
   const [folderIsOpen, setFolderIsOpen] = useState<boolean>(false);
   const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -168,8 +169,8 @@ export const App: React.FC = () => {
     showCase(next);
   };
 
-  const handleChooseCase = (next: CaseSummary) => {
-    const folder = prefersReducedMotion() ? null : liftFolder(next);
+  const handleChooseCase = (next: CaseSummary, outCard?: HTMLElement) => {
+    const folder = prefersReducedMotion() ? null : liftBox(next, outCard) ?? liftFolder(next);
     if (!folder) return openCase(next);
     // The download starts now. If it fails, the case page asks again and says so.
     loadRoom(next.id, next.replayVersion).catch(() => undefined);
@@ -244,6 +245,15 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', followLink);
   });
 
+  const opening = {
+    isReady: folderIsOpen && Boolean(ready),
+    onDark: showChosenCase,
+    onDone: () => {
+      showChosenCase();
+      setOpeningFolder(null);
+    },
+  };
+
   const overlays = (
     <>
       {/* The key restarts the lamp when the motion setting changes. */}
@@ -279,15 +289,9 @@ export const App: React.FC = () => {
         />
       )}
       {openingFolder && !(folderIsOpen && loadFailed) && (
-        <CaseOpening
-          folder={openingFolder}
-          isReady={folderIsOpen && Boolean(ready)}
-          onDark={showChosenCase}
-          onDone={() => {
-            showChosenCase();
-            setOpeningFolder(null);
-          }}
-        />
+        'place' in openingFolder
+          ? <ArchiveOpening box={openingFolder} {...opening} />
+          : <CaseOpening folder={openingFolder} {...opening} />
       )}
       {saveFailed && (
         <p role="alert" className="save-warning">

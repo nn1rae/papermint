@@ -3465,6 +3465,111 @@ button.deed-box__note {
 }
 
 
+/* A box that is out: its empty space on the shelf, and the card that was signed for it */
+.out-gap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 232px;
+  margin-top: -18px;
+  padding: 24px 10px 2px;
+  overflow: clip;
+  border: 0;
+  background: radial-gradient(ellipse at 50% 100%, #1c1a2c, #05060f 75%);
+  box-shadow: inset 0 16px 26px #000, inset 9px 0 16px #0009, inset -9px 0 16px #0009;
+  text-align: left;
+}
+
+/* The dust shows where the box stood. */
+.out-gap::before {
+  content: '';
+  position: absolute;
+  inset: auto 3% 0;
+  height: 7px;
+  background: linear-gradient(90deg, #8d877a66, transparent 4% 96%, #8d877a66);
+}
+
+button.out-gap {
+  cursor: pointer;
+}
+
+.out-card {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto 1fr;
+  gap: 2px 16px;
+  align-content: center;
+  align-items: center;
+  padding: 14px 22px 12px;
+  background: var(--paper-grain-light), #d8b77a;
+  box-shadow: 0 5px 9px #0009, inset 0 0 0 1px #f3dcaa66;
+  color: #2b2030;
+  font: 400 1rem/1.3 var(--font-mono);
+  rotate: -0.7deg;
+}
+
+.out-card__tab {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 24px;
+  padding: 2px 16px 0;
+  border-radius: 5px 5px 0 0;
+  background: #d8b77a;
+  color: #821a30;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.out-card__title {
+  grid-column: 1 / -1;
+  margin-bottom: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #2b203055;
+  font: 600 1.35rem/1.15 var(--font-serif);
+}
+
+.out-card svg {
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  height: 42px;
+  margin: -10px 0 -8px -6px;
+  overflow: visible;
+}
+
+.out-card path {
+  fill: none;
+  stroke: #4b39b8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.out-card__date {
+  color: var(--violet-ink);
+  font: italic 500 1.2rem/1.2 var(--font-serif);
+}
+
+.out-gap:focus-visible {
+  outline: none;
+}
+
+.out-gap:focus-visible .out-card {
+  outline: 3px solid var(--violet-ink);
+  outline-offset: -7px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .out-card {
+    transition: transform 180ms ease-out;
+  }
+  button.out-gap:hover .out-card {
+    transform: translateY(-4px);
+  }
+}
+
 .low-graphics .archive__motes {
   display: none;
 }
@@ -9509,6 +9614,83 @@ body:has(dialog[open]) .uv-lamp {
 
 .case-opening.is-ready ~ .brief .file-stack__sheet:nth-child(3) {
   animation-delay: 860ms;
+}
+
+/* From the archive: the box leaves, a card stays, and the camera goes through the gap. ArchiveOpening.tsx moves them. */
+.archive-opening > * {
+  position: absolute;
+}
+
+.archive-opening .out-gap {
+  min-height: 0;
+  margin: 0;
+  will-change: transform;
+}
+
+.archive-opening__tin {
+  display: flex;
+  transform-style: preserve-3d;
+}
+
+.archive-opening__tin .deed-tin {
+  min-width: 0;
+  transform: none;
+}
+
+/* The top of the tin, which is hidden while it stands on the shelf */
+.archive-opening__lid {
+  position: absolute;
+  right: -4px;
+  bottom: calc(100% + 15px);
+  left: -4px;
+  height: 62%;
+  transform: rotateX(90deg);
+  transform-origin: 50% 100%;
+  background: linear-gradient(200deg, #454b6b, #1d2238 70%);
+  box-shadow: inset 0 0 0 2px #5a6084, inset 0 0 0 9px #232844, inset 0 0 0 10px #4a5072;
+}
+
+.archive-opening__lid::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 15px) calc(50% - 52px) auto;
+  height: 30px;
+  border: 7px solid #b8924c;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 5px 6px #0009, inset 0 2px 0 #7a5a26, 0 -1px 0 #f0d592;
+}
+
+.archive-opening__dark {
+  inset: 0;
+  background: #05060f;
+}
+
+.archive-opening.is-ready {
+  animation-duration: 640ms;
+}
+
+.archive-opening.is-ready .out-gap {
+  visibility: hidden;
+}
+
+/* In front of the dark, until it is gone. */
+.archive-opening.is-ready ~ main {
+  position: relative;
+  transform-origin: 50% 50vh;
+  z-index: 91;
+}
+
+.archive-opening.is-ready ~ .brief .file-stack__sheet {
+  animation-delay: 260ms;
+}
+
+.archive-opening.is-ready ~ .brief .file-stack__sheet:nth-child(2) {
+  animation-delay: 330ms;
+}
+
+.archive-opening.is-ready ~ .brief .file-stack__sheet:nth-child(3) {
+  animation-delay: 400ms;
 }
 
 @keyframes case-opening-dark {
