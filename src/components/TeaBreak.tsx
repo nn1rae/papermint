@@ -23,8 +23,12 @@ export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onCl
   const setting = table?.(said);
   const lastAnswer = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
+    const answer = lastAnswer.current;
+    if (!answer) return;
     // The question that was clicked has gone, and would take the focus with it.
-    if (asked.length > 0) lastAnswer.current?.focus();
+    answer.focus({ preventScroll: true });
+    // On a phone, whatever they ask in return would start below the card.
+    answer.previousElementSibling!.scrollIntoView();
   }, [asked, hasReplied]);
   const goodbye = <p className="tea-break__said">{closing}</p>;
   return (

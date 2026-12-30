@@ -55,11 +55,11 @@ const MISHAPS: Readonly<Record<string, Record<'words' | 'reply' | 'noor' | 'selw
   },
 };
 
-/** She never brings it up again. It is only in the cup. */
+/** She never brings it up again. It is only on the table. */
 const SUGAR: Readonly<Record<string, Record<'words' | 'reply' | 'table', string>>> = {
-  two: { words: 'Two, please.', reply: 'Two. Right.', table: 'There is a cup at your place. It has two sugars in it.' },
-  none: { words: 'No, thank you.', reply: 'None. Right.', table: 'There is a cup at your place. She has moved the sugar to the other end of the table.' },
-  bad: { words: 'Only on a bad day.', reply: 'I see.', table: 'There is a cup at your place. She has put sugar in it.' },
+  two: { words: 'Two, please.', reply: 'Two. Right.', table: 'There is a cup at your place. There are two lumps in the saucer.' },
+  none: { words: 'No, thank you.', reply: 'None. Right.', table: 'There is a cup at your place. She has put the sugar back in the cupboard.' },
+  bad: { words: 'Only on a bad day.', reply: 'I see.', table: 'There is a cup at your place. She is stirring sugar into it.' },
 };
 
 const mishapIn = ({ mishap }: Said) => (mishap ? MISHAPS[mishap] : undefined);

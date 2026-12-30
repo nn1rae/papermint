@@ -3,6 +3,9 @@ import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
 
+/** Noor's notes from the teas */
+const TEA_NOTES = 'doc-08';
+
 const tally = { heldUp: 1, total: 2 };
 
 /** A career that has got this far, with a rejection first and approvals after it */
@@ -59,6 +62,7 @@ for (const width of [320, 1280]) {
         await page.getByRole('button', { name: `Tea with ${name}` }).nth(nth).click();
         for (let sip = 0; sip < 2; sip++) await dialog.getByRole('list', { name: 'Ask' }).getByRole('button').first().click();
       };
+      const putsRight = width > 1000;
 
       // Nobody who has said nothing hears about it.
       await sitDown('Wilbur', 3);
@@ -66,6 +70,9 @@ for (const width of [320, 1280]) {
       await page.keyboard.press('Escape');
 
       await sitDown('Wilbur', 0);
+      // Otherwise the card looks finished, and the player goes back to work.
+      await expect(dialog.getByText('So what did you get wrong on your first day?')).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole('list', { name: 'Answer' })).toBeInViewport({ ratio: 0.5 });
       await dialog.getByRole('button', { name: 'I hung my coat on the wrong peg.' }).click();
       await expect(dialog).toContainText('Can I have that one?');
       await fits(page);
@@ -85,8 +92,8 @@ for (const width of [320, 1280]) {
       await expect(dialog).toContainText('wore each other’s coats');
       await page.keyboard.press('Escape');
       await sitDown('Wilbur', 3);
-      await dialog.getByRole('button', { name: 'You tell it better.' }).click();
-      await expect(dialog.getByText('That is what Selwyn says.')).toBeFocused();
+      await dialog.getByRole('button', { name: putsRight ? 'It was only the wrong peg.' : 'You tell it better.' }).click();
+      await expect(dialog.getByText(putsRight ? 'I will get it down.' : 'That is what Selwyn says.')).toBeFocused();
       await page.keyboard.press('Escape');
 
       await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
@@ -94,7 +101,17 @@ for (const width of [320, 1280]) {
       const notes = page.locator('.white-sheet');
       await page.getByRole('button', { name: /Told to You over Tea/ }).click();
       await expect(notes).toContainText('“I hung my coat on the wrong peg.”');
+      // Wilbur only signs what he has put right.
+      await expect(page.getByText('I have it the same now. W.R.')).toHaveCount(putsRight ? 1 : 0);
       await fits(page);
+
+      // The same paper says the same thing beside another one.
+      if (width > 1000) {
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: /Would You Do It to Us/ }).first().click();
+        await page.getByLabel('Open another file beside this one').selectOption(TEA_NOTES);
+        await expect(page.getByTestId('sheet-beside')).toContainText('“I hung my coat on the wrong peg.”');
+      }
       expect(crashes).toEqual([]);
     });
 

@@ -1387,9 +1387,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             setHighlightPinId(null);
             goToTab('board');
           }}
-        >
-          {friday && <friday.YourOwnWords docId={openDocument.id} />}
-        </DocumentSheet>
+          underneath={friday && ((docId) => <friday.YourOwnWords docId={docId} />)}
+        />
       )}
     </>
   );

@@ -13523,6 +13523,10 @@ html.low-graphics {
   line-height: 1.42;
 }
 
+.tea-break {
+  scroll-padding-top: 16px;
+}
+
 .aftermath-dialog__body > .tea-break__table {
   margin: 16px 0 0;
   font-style: italic;

@@ -36,8 +36,8 @@ interface DocumentSheetProps {
   onTogglePin: (pinId: string) => void;
   onClose: () => void;
   onOpenBoard: () => void;
-  /** Written under the last line. It is not evidence, so it cannot be pinned. */
-  children?: React.ReactNode;
+  /** Written under the last line of a file. It is not evidence, so it cannot be pinned. */
+  underneath?: (docId: string) => React.ReactNode;
 }
 
 interface Pins {
@@ -61,7 +61,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   onTogglePin,
   onClose,
   onOpenBoard,
-  children,
+  underneath,
 }) => {
   const backdropRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -204,7 +204,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
           <PinContext value={{ pinnedIds, highlightPinId, onTogglePin, titleId: 'sheet-doc-title' }}>
             <DocumentBody doc={document} />
           </PinContext>
-          {children}
+          {underneath?.(document.id)}
         </div>
       </div>
       <div className="sheet-end">
@@ -249,6 +249,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
               <PinContext value={{ pinnedIds, onTogglePin }}>
                 <DocumentBody doc={beside} />
               </PinContext>
+              {underneath?.(beside.id)}
             </div>
           </div>
         </div>

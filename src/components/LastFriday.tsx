@@ -15,12 +15,14 @@ export const TEA_NOTES = 'doc-08';
 
 /** On Noor's notes from the teas, below the last line. Wilbur has a better version by now, and this is the first one. */
 export const YourOwnWords: React.FC<{ docId: string }> = ({ docId }) => {
-  const words = docId === TEA_NOTES && ownWords(loadSaid());
+  const said = loadSaid();
+  const words = docId === TEA_NOTES && ownWords(said);
   return words ? (
     <section className="own-words">
       <h3>And you</h3>
       <p>“{words}”</p>
       <p>To Wilbur, by the kettle. I was in the doorway with the milk. N.H.</p>
+      {said.retold === 'right' && <p>I have it the same now. W.R.</p>}
     </section>
   ) : null;
 };
