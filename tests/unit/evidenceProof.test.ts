@@ -22,6 +22,7 @@ import { SHORT_26 } from '../../case/short26';
 import { SHORT_27 } from '../../case/short27';
 import { SHORT_28 } from '../../case/short28';
 import { SHORT_29 } from '../../case/short29';
+import { SHORT_30 } from '../../case/short30';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1358,6 +1359,50 @@ describe('Quick 29', () => {
   it('can be proved after one wasted slot, whichever paper it was spent on', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_29);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 30', () => {
+  const quick30 = desk(SHORT_30);
+
+  it.each([
+    // A trick that went wrong is not yet a page that was wrong
+    'd03-s04 d02-w02-c3',
+    'd03-s04 d04-n2-1',
+    'd03-s04 d05-e01',
+    'd02-w06-c3 d05-e07',
+    'd01-r04-c d02-w03-c3 d02-w04-c3',
+    // The page was wrong, with nobody yet shown to have made it so
+    'd03-s02 d02-w03-c3',
+    'd03-s04 d06-w04-c2',
+    'd03-s04 d06-w04-c2 d01-r04-a d01-r03-c',
+    'd02-w02-c3 d06-w04-c2',
+    // He owns up to something of his own on the page, and nobody has looked for it
+    'd03-s04 p01-r01-pin',
+    // Two different steps are not a comparison
+    'd03-s02 d02-w04-c3 d01-r04-c',
+    // The other page, for which there is no card
+    'd02-w07-c3 d05-e08 d05-e09',
+  ])('is not proved by %s', (pins) => expect(quick30.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // From the opening papers alone
+    'd03-s02 d02-w03-c3 d01-r04-c',
+    'd03-s06 d02-w06-c3 d01-r04-c',
+    // With a paper that was asked for
+    'd03-s04 d06-w04-c2 d05-e01',
+    'd03-s05 d02-w05-c3 d05-e05',
+    'd03-s04 d06-w04-c2 d05-e09',
+    'd02-w04-c3 d06-w03-c2 d01-r04-c',
+    'd02-w02-c3 d06-w04-c2 d01-r04-c',
+    // With the interview
+    'd03-s03 d02-w04-c3 p01-q03-pin',
+    'd03-s04 d06-w04-c3 p01-r01-pin',
+  ])('is proved by %s', (pins) => expect(quick30.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_30);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 0, []]);
   });
 });
 

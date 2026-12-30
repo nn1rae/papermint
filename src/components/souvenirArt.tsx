@@ -1824,4 +1824,34 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'crimpstow-undercrust-2032': {
+    name: 'The Great Alfonso’s hat',
+    sound: 'soft',
+    line: 'You count to five, and look. She has been standing there since four, with the ring on. She gives you a moment to think about it.',
+    size: [86, 62],
+    art: (
+      <>
+        <Part shut="translate(0px, 36px)">
+          <path d="M66-24l-5-3c-1-7-8-10-14-7-6 2-6 9-8 15-5 6-16 8-24 14L-2 4c-2 3 0 6 3 6l19-1c9 6 27 7 36 1 8-6 11-17 8-27 0-3 1-5 2-7z" fill="#c3cdd6" />
+          <path d="M64-25l-5-2c-1-6-7-9-13-6-5 2-5 9-7 14-5 7-16 9-24 15L1 3c-2 2-1 4 2 4l18-1c9 5 25 6 33 0 7-5 9-15 7-25 0-3 1-4 3-6z" fill="#fff" />
+          <path d="M37-10C26-9 15-2 4 5c11 2 23 1 30-3 5-4 6-9 3-12z" fill="#dbe4ea" />
+          <path d="M34-5C26-3 19 1 12 5M37 0c-6 2-11 4-16 6" stroke="#97a7b3" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+          <path d="M64-25l7 2-7 2z" fill="#f08a3c" />
+          <circle cx="53" cy="-26" r="1.9" fill="#121615" />
+          <path d="M40-17c6 5 15 6 21 2" stroke="#e02936" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+          <circle cx="54" cy="-6" r="5" fill="none" stroke="#8a5f14" strokeWidth="3.4" />
+          <circle cx="54" cy="-6" r="5" fill="none" stroke="#ffc93c" strokeWidth="2.2" />
+          <path d="M33 9v5M43 9v5" stroke="#e8786a" strokeWidth="2.4" strokeLinecap="round" />
+        </Part>
+        <path d="M14 12h58c-3 14-3 26-1 38H15c2-12 2-24-1-38z" fill="#1d2126" />
+        <path d="M58 12h14c-3 14-3 26-1 38H58c2-12 2-24 0-38z" fill="#0c0e11" />
+        <path d="M21 15h6c-1 10-1 18 0 24h-5c1-8 1-15-1-24z" fill="#59636d" />
+        <ellipse cx="43" cy="12" rx="29" ry="4.5" fill="#3a424a" />
+        <path d="M16 38h54l1 10H15z" fill="#8e1626" /><path d="M16 38h54v3H16z" fill="#d23a4c" />
+        <path d="M0 50c0-6 8-6 16-3 14 4 40 4 54 0 8-3 16-3 16 3 0 8-18 12-43 12S0 58 0 50z" fill="#0c0e11" />
+        <path d="M1 49c1-4 8-4 15-2 14 4 40 4 54 0 7-2 14-2 15 2-1 6-18 10-42 10S2 55 1 49z" fill="#2a3037" />
+        <path d="M4 48c4-2 8-1 12 0 14 4 40 4 54 0 4-1 8-2 12 0" stroke="#6b7680" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      </>
+    ),
+  },
 };

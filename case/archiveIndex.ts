@@ -59,4 +59,5 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'paperquip-groan-2030': { stamps: [] },          // Derek, Please Ring Your Mother
   'sockett-edgewise-2031': { stamps: [] },         // Norfolk Is Missing Again
   'rulebeck-turnup-2031': { stamps: [] },          // The Bishop Has the Jockey’s Trousers
+  'crimpstow-undercrust-2032': { stamps: [] },     // The Dove Can Only Count to Four
 };
