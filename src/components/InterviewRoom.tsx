@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { pressFor } from '../engine/inkPad';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
 import { deriveCaseVoiceProfiles, deriveVoiceProfile, soundEngine, type ScheduledCue } from '../engine/audio';
+import { hasSeenObject, objectOnDesk } from '../engine/deskObject';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
@@ -74,6 +75,7 @@ interface InterviewRoomProps {
   onBookInterview: (personId: string) => void;
   onAskQuestion: (personId: string, questionId: string) => void;
   onPresentPin: (personId: string, pin: BoardPin) => void;
+  onShowObject: (personId: string) => void;
   onTogglePin: (pinId: string) => void;
 }
 
@@ -86,6 +88,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   onBookInterview,
   onAskQuestion,
   onPresentPin,
+  onShowObject,
   onTogglePin,
 }) => {
   const { schedule } = caseDef;
@@ -312,6 +315,8 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       : undefined;
 
   const shown = new Set(transcript.map((e) => e.presentedPinId));
+  const object = caseDef.deskObject?.replies && caseDef.deskObject;
+  const hasSeen = hasSeenObject(caseDef, state, person.id);
   const isLastDay = getDayIndex(schedule, state.slotsSpent) === schedule.days.length - 1;
 
   const title = (
@@ -518,6 +523,21 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     </button>
                   );
                 })}
+                {object && (hasSeen || objectOnDesk(caseDef, state)) && (
+                  <button
+                    type="button"
+                    className="ask__question"
+                    aria-disabled={hasSeen}
+                    onClick={(e) => {
+                      if (hasSeen) return;
+                      onShowObject(person.id);
+                      showReply(e.detail > 0);
+                    }}
+                  >
+                    {hasSeen && <span className={`ink ask__done ${pressFor(object.id)}`}>Shown</span>}
+                    <span>Put the {object.name} on the table.</span>
+                  </button>
+                )}
               </div>
               <div className="show">
                 {sips === 0 ? (

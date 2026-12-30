@@ -4787,6 +4787,23 @@ export const CASE_23: CaseDefinition = {
       "text": "The police read the personal column every week, before it is printed."
     }
   ],
+  "deskObject": {
+    "id": "obj-01",
+    "art": "jar",
+    "code": "JAR",
+    "name": "jar of marmalade",
+    "note": "Handed in at the counter by “Worried”, who would like to know who to thank.",
+    "replies": {
+      "person-01": "Is that for us? People do leave me things. That’s the first one that isn’t a tea towel.",
+      "person-02": "Not one of mine, dear. I’d have used raffia.",
+      "person-03": "Not one of mine. I never put a name on anything until I am sure.",
+      "person-04": "I never set those. That’s a whole label, and I can’t read a word of it, either way up.",
+      "person-05": "That’s the bottom A off the Methodists’ upright. I never could throw a string away. Is it empty? No? Then she didn’t care for it. Leave it with me. I’ll try her with the lemon.",
+      "person-06": "That isn’t string. That’s wire, with more wire round it. Somebody has strong thumbs.",
+      "person-07": "I know those bumps. I put them on lift buttons, so that you can find your floor with a finger. I only know the ones up to six."
+    },
+    "keptBy": "person-05"
+  },
   "midweek": {
     "kind": "late_file",
     "requestId": "req-03",

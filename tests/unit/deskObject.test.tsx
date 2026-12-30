@@ -1,0 +1,78 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { CASE_POOL } from '../../case/all';
+import { CASE_20 } from '../../case/case20';
+import { CASE_23 } from '../../case/case23';
+import { CASE_24 } from '../../case/case24';
+import { ObjectSpot } from '../../src/components/DeskObject';
+import { feetAt, LABEL, MAX_METRES, metresAt } from '../../src/components/deskObjectArt';
+import { objectOnDesk, showObject } from '../../src/engine/deskObject';
+import { replyToPin, sipsLeft } from '../../src/engine/interview';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
+import { createInitialGameState } from '../../src/engine/storage';
+import type { CaseDefinition } from '../../src/engine/types';
+
+const show = (caseDef: CaseDefinition, personId: string, state = createInitialGameState(caseDef)) => {
+  const entry = showObject(caseDef, state, personId);
+  return entry ? { ...state, transcripts: { ...state.transcripts, [personId]: [entry] } } : undefined;
+};
+
+describe('The object on the desk', () => {
+  it('stays rare', () => {
+    expect(CASE_POOL.filter((c) => c.deskObject).map((c) => c.id)).toEqual([CASE_20.id, CASE_23.id, CASE_24.id]);
+  });
+
+  it('goes home with its owner, and with nobody else', () => {
+    const tried = show(CASE_23, 'person-01')!;
+    expect(objectOnDesk(CASE_23, tried)).toBeDefined();
+    const kept = show(CASE_23, 'person-05', tried)!;
+    expect(objectOnDesk(CASE_23, kept)).toBeUndefined();
+    expect(show(CASE_23, 'person-02', kept)).toBeUndefined();
+  });
+
+  it('is shown to a person once, and costs no tea', () => {
+    const state = show(CASE_20, 'person-03')!;
+    expect(show(CASE_20, 'person-03', state)).toBeUndefined();
+    expect(sipsLeft(CASE_20.schedule, state, 'person-03')).toBe(
+      sipsLeft(CASE_20.schedule, createInitialGameState(CASE_20), 'person-03')
+    );
+    expect(state.transcripts['person-03'][0].presentedPinId).toBeUndefined();
+  });
+
+  it('has the usual words of a person who has no others for it', () => {
+    const postman = CASE_20.people.find((p) => p.id === 'person-06')!;
+    expect(showObject(CASE_20, createInitialGameState(CASE_20), 'person-06')?.response).toBe(postman.defaultPinReaction);
+    // It lies on the desk to be read, and is not something to put in front of people.
+    expect(showObject(CASE_24, createInitialGameState(CASE_24), 'person-06')).toBeUndefined();
+  });
+
+  it('gives the same number on the dial, in the pin and by arithmetic', () => {
+    const registry = buildPinRegistry(CASE_24);
+    for (const { pinId, metres } of CASE_24.deskObject!.readings!) {
+      const text = registry.get(pinId)!.text;
+      expect(text).toContain(`${metres.toLocaleString('en-GB')} on the paper ring`);
+      expect(text).toContain(`${feetAt(metres).toLocaleString('en-GB')} on the brass one`);
+      expect(metres % 20).toBe(0);
+      expect(metres).toBeLessThanOrEqual(MAX_METRES);
+    }
+    expect(feetAt(1220)).toBe(4000);
+    expect(metresAt(-150)).toBe(0);
+    expect(metresAt(170)).toBe(MAX_METRES);
+  });
+
+  it('makes the map engineer ask about the heights', () => {
+    const engineer = CASE_24.people.find((p) => p.id === 'person-06')!;
+    const pin = { pinId: 'o01-r1220', sourceId: 'obj-01' };
+    expect(replyToPin(engineer, pin, createInitialGameState(CASE_24))?.responsePinId).toBe('i06-p08');
+  });
+
+  it('tells a screen reader what it is, and draws every letter of the label', () => {
+    const object = CASE_23.deskObject!;
+    const html = renderToStaticMarkup(<ObjectSpot object={object} onPickUp={() => {}} />);
+    expect(html).toContain('A jar of marmalade with a cloth lid. Pick it up.');
+    // 7 letters, 5 and 9. The dots are those of UK braille, three circles for each.
+    const dots = [3, 3, 4, 3, 1, 3, 5, 2, 3, 1, 2, 2, 4, 2, 2, 4, 1, 4, 4, 3, 2];
+    expect(LABEL.join('').replace(' ', '')).toHaveLength(dots.length);
+    expect(html.match(/r="2\.8/g)).toHaveLength(2 * dots.reduce((a, b) => a + b));
+  });
+});

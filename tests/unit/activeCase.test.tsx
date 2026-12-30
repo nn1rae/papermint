@@ -191,6 +191,7 @@ describe('Playable case pool validation and pre-debrief neutrality', () => {
         onLiftMug={() => {}}
         onPutMugBack={() => {}}
         onOpenDocument={() => {}}
+        onPickUpObject={() => {}}
         onRequestDocument={() => {}}
         onReadEmail={() => {}}
       />

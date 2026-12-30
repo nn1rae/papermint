@@ -9,13 +9,15 @@ import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import { NOOR, type DeskTool } from '../engine/career';
 import { pressFor } from '../engine/inkPad';
+import { objectOnDesk } from '../engine/deskObject';
 import { isRequestListed } from '../engine/midweek';
-import { loadCompletedCaseIds } from '../engine/caseSelector';
+import { loadCompletedCaseIds, stableHash } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 import { pinnedPlaces, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
 import { stationery, stickerPlace } from '../engine/stationery';
 import { kindLabel, Sketch, Sticker } from './Artwork';
+import { ObjectSpot } from './DeskObject';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
 import { InkSeal } from './InkSeal';
@@ -30,6 +32,7 @@ interface InvestigationDeskProps {
   onLiftMug: () => void;
   onPutMugBack: () => void;
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
+  onPickUpObject: () => void;
   onRequestDocument: (requestId: string) => void;
   onReadEmail: () => void;
 }
@@ -47,6 +50,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   onLiftMug,
   onPutMugBack,
   onOpenDocument,
+  onPickUpObject,
   onRequestDocument,
   onReadEmail,
 }) => {
@@ -195,6 +199,15 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     );
   };
 
+  // It lies among the first files, in a place that goes by the case only.
+  const object = objectOnDesk(caseDef, state);
+  const withObject = (papers: React.ReactNode[]) => {
+    if (!object) return papers;
+    const place = 1 + (stableHash(caseDef.id) % 4);
+    const spot = <ObjectSpot key={object.id} object={object} onPickUp={onPickUpObject} />;
+    return [...papers.slice(0, place), spot, ...papers.slice(place)];
+  };
+
   return (
     <div className="desk">
       <Planner
@@ -258,7 +271,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         )}
 
         <ul className={`papers${mugInHand ? ' papers--mug' : ''}`}>
-          {unlockedDocs.map((doc) => {
+          {withObject(unlockedDocs.map((doc) => {
             const isOpened = openedSet.has(doc.id);
             const flags = pinnedPlaces(doc, pinnedIds);
             const pinned = flags.length;
@@ -309,7 +322,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                 </button>
               </li>
             );
-          })}
+          }))}
         </ul>
         <div role="status" className="mug-note">
           {mugInHand && (

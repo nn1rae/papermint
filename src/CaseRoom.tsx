@@ -14,6 +14,7 @@ import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
 import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { GlossaryDialog } from './components/Glossary';
+import { ObjectStudy } from './components/DeskObject';
 import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
@@ -36,6 +37,7 @@ import {
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
 } from './engine/evaluator';
+import { showObject } from './engine/deskObject';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
@@ -142,6 +144,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('desk');
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
   const [highlightPinId, setHighlightPinId] = useState<string | null>(null);
+  /** The object is in the player's hand, turned to this reading if there is one. */
+  const [heldObject, setHeldObject] = useState<{ pinId?: string } | null>(null);
   const [activePersonId, setActivePersonId] = useState<string | null>(
     caseDef.people[0]?.id ?? null
   );
@@ -654,6 +658,18 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     });
   };
 
+  const handleShowObject = (personId: string) => {
+    if (state.submission) return;
+    setState((prev) => {
+      const entry = showObject(caseDef, prev, personId);
+      if (!entry) return prev;
+      return {
+        ...prev,
+        transcripts: { ...prev.transcripts, [personId]: [...(prev.transcripts[personId] ?? []), entry] },
+      };
+    });
+  };
+
   const handleJumpToSource = (pin: BoardPin) => {
     if (pin.sourceId.startsWith('interview:')) {
       const pid = pin.sourceId.replace('interview:', '');
@@ -663,6 +679,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       goToTab('interviews');
       return;
     }
+    if (pin.sourceId === caseDef.deskObject?.id) return setHeldObject({ pinId: pin.pinId });
     const doc = caseDef.documents.find((d) => d.id === pin.sourceId);
     if (doc) {
       handleOpenDocument(doc, pin.pinId);
@@ -974,6 +991,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onLiftMug={takeMug}
             onPutMugBack={putMugBack}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
+            onPickUpObject={() => setHeldObject({})}
             onRequestDocument={handleRequestDocument}
             onReadEmail={() => setReadingEmail('midweek')}
           />
@@ -1133,6 +1151,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onBookInterview={handleBookInterview}
             onAskQuestion={handleAskQuestion}
             onPresentPin={handlePresentPin}
+            onShowObject={handleShowObject}
             onTogglePin={handleTogglePin}
           />
         )}
@@ -1245,6 +1264,17 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             news={aftermathNews}
           />
         </EmailDialog>
+      )}
+
+      {heldObject && caseDef.deskObject && (
+        <ObjectStudy
+          object={caseDef.deskObject}
+          startPinId={heldObject.pinId}
+          pinnedIds={pinnedIdSet}
+          isReadOnly={Boolean(state.submission)}
+          onTogglePin={handleTogglePin}
+          onClose={() => setHeldObject(null)}
+        />
       )}
 
       {openDocument && (

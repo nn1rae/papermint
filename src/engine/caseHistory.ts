@@ -80,6 +80,7 @@ export function buildHistoryComparison(
 
   const sourceNames = new Map<string, string>([
     ...caseDef.documents.map((d) => [d.id, `${d.code}, ${d.title}`] as const),
+    ...(caseDef.deskObject ? [[caseDef.deskObject.id, `The ${caseDef.deskObject.name}`] as const] : []),
     ...caseDef.people.map((p) => [`interview:${p.id}`, `Interview with ${p.name}`] as const),
   ]);
   const pinRegistry = buildPinRegistry(caseDef);

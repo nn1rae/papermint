@@ -224,6 +224,18 @@ export function buildPinRegistry(caseDef: CaseDefinition): Map<string, Registere
       for (const id of pin.cellIds ?? [pin.pinId]) map.set(id, pin);
     }
   }
+  const object = caseDef.deskObject;
+  for (const { pinId, metres, text } of object?.readings ?? []) {
+    map.set(pinId, {
+      pinId,
+      sourceId: object!.id,
+      sourceCode: object!.code,
+      sourceTitle: object!.name,
+      contextLabel: `Hand at ${metres.toLocaleString('en-GB')}`,
+      text,
+      isInterview: false,
+    });
+  }
   for (const person of caseDef.people) {
     const sourceId = `interview:${person.id}`;
     const sourceCode = `INT-${person.id.toUpperCase()}`;

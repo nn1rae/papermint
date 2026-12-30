@@ -401,6 +401,24 @@ export type MidweekEvent = { email: { subject: string; body: string[] } } & (
   | { kind: 'late_file'; requestId: string }
 );
 
+/** One thing on the desk that belonged to somebody. It is optional, and nothing says when it is missed. */
+export interface DeskObject {
+  id: string;
+  art: 'box' | 'barometer' | 'jar';
+  /** On a pin, in the place of a file code. */
+  code: string;
+  /** With "the" in front of it, in the middle of a sentence. */
+  name: string;
+  /** What is written on it or came with it. */
+  note?: string;
+  /** The readings of a dial that can be pinned, each at a mark on its paper ring. */
+  readings?: { pinId: string; metres: number; text: string }[];
+  /** What each person says when it is put in front of them. The others use their usual words. */
+  replies?: Record<string, string>;
+  /** The person who does not give it back. */
+  keptBy?: string;
+}
+
 export interface CaseDefinition {
   id: string;
   /** Stable edition of a fresh replay. Published cases have no version tag. */
@@ -433,6 +451,7 @@ export interface CaseDefinition {
   /** Contract clauses offered with a conditional approval. The solution says which are strong. */
   clauses?: StatementOption[];
   midweek?: MidweekEvent;
+  deskObject?: DeskObject;
   /**
    * Encoded CaseSolution blob so inspecting source bundles or browser state
    * before debrief does not accidentally reveal findings or the model verdict.

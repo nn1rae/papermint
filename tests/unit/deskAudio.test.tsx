@@ -73,7 +73,7 @@ it('times speech to the first word, including the delay before the room goes qui
   const state = { ...createInitialGameState(DEMO_CASE), unlockedPersonIds: [personId] };
   const room = () => <InterviewRoom caseDef={DEMO_CASE} state={{ ...state }} activePersonId={personId}
     onBookInterview={vi.fn()} onSelectPerson={vi.fn()} onAskQuestion={vi.fn()}
-    onPresentPin={vi.fn()} onTogglePin={vi.fn()} />;
+    onPresentPin={vi.fn()} onShowObject={vi.fn()} onTogglePin={vi.fn()} />;
   act(() => root.render(room()));
   state.transcripts[personId] = [{
     personId, id: 'reply', presentedPinId: 'paper', speakerPrompt: '', response: 'Yes.',

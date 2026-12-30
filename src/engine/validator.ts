@@ -117,6 +117,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     ...caseDef.statementParts.evidence.map((e) => e.id),
     ...caseDef.statementParts.impacts.map((m) => m.id),
     ...(caseDef.clauses ?? []).map((c) => c.id),
+    ...(caseDef.deskObject ? [caseDef.deskObject.id] : []),
   ];
 
   // Build pin registry and check duplicate pin IDs
@@ -192,6 +193,16 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     }
   }
 
+  const object = caseDef.deskObject;
+  for (const { pinId } of object?.readings ?? []) {
+    if (seenPins.has(pinId)) errors.push(`DUPLICATE_PIN_ID:${pinId}`);
+    seenPins.add(pinId);
+    allPublicIds.push(pinId);
+  }
+  for (const id of [...Object.keys(object?.replies ?? {}), ...(object?.keptBy ? [object.keptBy] : [])]) {
+    if (!caseDef.people.some((p) => p.id === id)) errors.push(`OBJECT_PERSON_UNKNOWN:${id}`);
+  }
+
   // Verify interviewee pin reaction triggers exist
   for (const person of caseDef.people) {
     for (const id of person.ownWork?.sourceOrPinIds ?? []) {
@@ -264,7 +275,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     const meta = pinRegistry.get(pinId);
     if (!meta) return [];
     if (!meta.isInterview) {
-      if (initialSet.has(meta.sourceId)) return [[]];
+      if (initialSet.has(meta.sourceId) || meta.sourceId === caseDef.deskObject?.id) return [[]];
       if (requestByDocId.has(meta.sourceId)) return [[`doc:${meta.sourceId}`]];
       return [];
     }

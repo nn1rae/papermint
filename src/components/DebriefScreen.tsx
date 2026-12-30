@@ -199,6 +199,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const documentTitle = new Map(caseDef.documents.map((d) => [d.id, d.title]));
   const sourceNames = new Map([
     ...caseDef.documents.map((d) => [d.id, `${d.code}, ${d.title}`] as const),
+    ...(caseDef.deskObject ? [[caseDef.deskObject.id, `The ${caseDef.deskObject.name}`] as const] : []),
     ...caseDef.people.map((p) => [`interview:${p.id}`, `Interview with ${p.name}`] as const),
   ]);
   const claimMap = new Map(caseDef.statementParts.claims.map((c) => [c.id, c.text]));

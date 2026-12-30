@@ -6,6 +6,7 @@ import './styles/theme.css';
 import './styles/papers.css';
 import './styles/foils.css';
 import './styles/stamps.css';
+import './styles/objects.css';
 
 ensureInputTracker();
 

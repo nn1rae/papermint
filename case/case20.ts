@@ -6129,6 +6129,19 @@ export const CASE_20: CaseDefinition = {
       "text": "The fitting room is locked at night, and every visit after 22:00 is reported to the owner."
     }
   ],
+  "deskObject": {
+    "id": "obj-01",
+    "art": "box",
+    "code": "BOX",
+    "name": "wooden box",
+    "replies": {
+      "person-01": "The J. was my great-grandfather. He burnt his name into anything that stood still. We had a cat with a very small J.",
+      "person-02": "It is a box. I look at faces.",
+      "person-03": "You’ve still got it! Keep it till Friday. If Thelma counts it, it’s a sandwich tin. And don’t lose the bobble, that’s my good one.",
+      "person-04": "One rainbow box. I have that in the cupboard. I counted it myself. So that must be a sandwich tin.",
+      "person-05": "Fight in a small container. Three letters. Take it away, I have only just got the last one."
+    }
+  },
   "midweek": {
     "kind": "departure",
     "personId": "person-02",
