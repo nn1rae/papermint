@@ -1946,4 +1946,37 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
       </>
     ),
   },
+  'ditchett-plainsay-2033': {
+    name: 'The pike from over the fire',
+    sound: 'wood',
+    line: 'He weighed forty-one pounds when he was caught, and he has been this size ever since. There is a card behind him, in the Steward’s writing. It says that he is a sardine.',
+    size: [92, 66],
+    art: (
+      <>
+        <path d="M4 6a3 3 0 0 1 3-3h78a3 3 0 0 1 3 3v50H4z" fill="#5f3b18" />
+        <path d="M4 6a3 3 0 0 1 3-3h78l-4 5H9v44l-5 4z" fill="#8a5a2c" />
+        <path d="M9 8h74v44H9z" fill="#bfe3ea" /><path d="M9 36c12-5 22 2 36-2s26-3 38 0v18H9z" fill="#8cc7a6" />
+        <path d="M9 45c14-3 30 2 44 0s22-2 30 0v7H9z" fill="#d9b877" />
+        <path d="M18 48c-2-9 3-13 0-22M23 48c0-7-3-10 0-17M72 48c2-10-3-14 1-24M67 48c-1-6 2-9 0-14" stroke="#1f7a55" strokeWidth="2" fill="none" strokeLinecap="round" />
+        <Shown>
+          <path d="M33 11h27v12H33z" fill="#fffaf0" /><path d="M33 21.5h27V23H33z" fill="#d8cdb8" />
+          <Lettering x={46.5} y={19.3} size={6}>SARDINE</Lettering>
+        </Shown>
+        <Part shut="none" open="translate(-3px, 5px) rotate(-9deg)" at="46px 30px">
+          <path d="M35 30c5-5 14-5 19-.5l6-4.5v10l-6-4.2c-5 4.7-14 4.4-19-.8z" fill="#6d8796" />
+          <path d="M35 30c5-5 14-5 19-.5-6-2-13-1.5-19 .5z" fill="#a9c0cb" />
+          <path d="M37 32c5 3 12 3 17-1.2-5 1.6-11 2-17 1.2z" fill="#e9f1f4" />
+          <circle cx="39" cy="29.4" r="1.4" fill="#fff" /><circle cx="38.8" cy="29.4" r=".7" fill="#121615" />
+        </Part>
+        <path d="M9 8h74v44H9z" fill="none" stroke="#3f2610" strokeWidth="1.5" />
+        <Part shut="none" open="translate(0px, -40px)" at="46px 30px">
+          <path d="M9 8h74v44H9z" fill="#fff" opacity=".16" /><path d="M16 50 40 10h9L25 50zM54 50l9-15h4l-9 15z" fill="#fff" opacity=".5" />
+          <path d="M9 8h74v44H9z" fill="none" stroke="#e7b93c" strokeWidth="2" />
+        </Part>
+        <path d="M1 55h90v8a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3z" fill="#4a2c12" /><path d="M1 55h90v3H1z" fill="#8a5a2c" />
+        <path d="M27 57.5h38v7H27z" fill="#e7b93c" /><path d="M27 63h38v1.5H27z" fill="#a87a1c" />
+        <Lettering x={46} y={63} size={5.5}>PIKE 41 LB</Lettering>
+      </>
+    ),
+  },
 };

@@ -26,6 +26,7 @@ import { SHORT_30 } from '../../case/short30';
 import { SHORT_31 } from '../../case/short31';
 import { SHORT_32 } from '../../case/short32';
 import { SHORT_33 } from '../../case/short33';
+import { SHORT_34 } from '../../case/short34';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
@@ -1550,6 +1551,59 @@ describe('Quick 33', () => {
 
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_33);
+    expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
+  });
+});
+
+describe('Quick 34', () => {
+  const quick34 = desk(SHORT_34);
+
+  it.each([
+    // How it learns, and what it did, with nothing yet to say that it learned anything wrong
+    'd01-r03-c d02-w01-c4',
+    'd03-e03 d03-e04 d01-r03-c d02-w01-c4',
+    // One person could have made a slip
+    'd03-e03 d05-n01 d01-r03-c d02-w01-c4',
+    'd03-e03 d06-s21 d01-r03-c d02-w01-c4',
+    // Two people who disagree could be in two different places
+    'd03-e03 d03-e05 d01-r03-c d02-w01-c4',
+    // Two answers, and a lamp for somebody else
+    'd03-e01 d03-e02 d05-n01 d01-r03-c d02-w01-c4',
+    'd03-e01 d03-e04 d06-s21 d01-r03-c d02-w05-c4',
+    // The Steward or the rules, with nobody yet who gave an answer
+    'd05-n01 d01-r03-c d02-w01-c4',
+    'd05-n02 d01-r03-c d02-w01-c4',
+    'd06-s21 d01-r03-c d02-w01-c4',
+    // The one member who told it the truth
+    'd03-e05 d05-n01 d01-r03-c d02-w01-c4',
+    'd03-e05 d06-s21 d01-r03-c d02-w01-c4',
+    // It is not yet clear what the box asked for, or what it did with the answer
+    'd03-e03 d03-e04 d05-n01 d02-w01-c4',
+    'd03-e03 d03-e04 d05-n01 d01-r02-c d02-w01-c4',
+    'p01-q01-pin p01-r01-pin d02-w01-c4',
+    // Lamps that were wrong the other way, or right
+    'd03-e03 d03-e04 d05-n01 d01-r03-c d02-w07-c4',
+    'd03-e03 d03-e04 d05-n01 d01-r03-c d02-w03-c4 d04-m03-p02',
+    'p01-q01-pin d01-r03-c d02-w06-c4 d02-w08-c4',
+    // The other suspects
+    'd02-w03-c4 d04-m02-p01 d04-m02-p02 d05-n04',
+    'd04-m01-p02 d04-m01-p03 d02-w07-c4 d03-qw',
+  ])('is not proved by %s', (pins) => expect(quick34.points('F1', pins)).toBeLessThan(20));
+
+  it.each([
+    // With the Steward’s book
+    'd03-e03 d03-e04 d05-n01 d01-r03-c d02-w01-c4',
+    'd03-e01 d03-e06 d05-n01 d03-qw d02-w05-c3',
+    // With the rules
+    'd03-e02 d03-e04 d06-s21 d01-r03-c d02-w02-c4',
+    'd05-n02 d06-s21 d01-r03-c d02-w01-c4',
+    // With the interview
+    'p01-q01-pin d01-r03-c d02-w02-c4',
+    'p01-q01-pin d03-qw d02-w05-c3',
+  ])('is proved by %s', (pins) => expect(quick34.points('F1', pins)).toBe(20));
+
+  it('leaves a slot to spare', () => {
+    const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_34);
     expect([totalSlots, minOptimalSlotCost, errors]).toEqual([2, 1, []]);
   });
 });
