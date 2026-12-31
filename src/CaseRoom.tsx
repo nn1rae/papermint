@@ -779,7 +779,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       rationale: state.draftRationale,
       submittedAtSlot: state.slotsSpent,
       decidingPinId,
-      scoringVersion: 12,
+      scoringVersion: 13,
     };
     // Only a first report earns a tea, so this counts before the report is recorded.
     setTea(caseDef.replayVersion ? 0 : nextTea(PLAYABLE_CASES, caseDef.id));

@@ -782,9 +782,10 @@ export interface PlayerSubmission {
    * 11 lets a pin that was not in the finding carry its rating, when the committee asks.
    * 12 pays for the blank page where there was nothing to find, so that a clean supplier is marked out of as much
    * as a case with one problem.
+   * 13 lets High stand for a test that hides from the client that it is failing at its main job.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 }
 
 export interface GameState {

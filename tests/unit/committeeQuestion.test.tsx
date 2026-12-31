@@ -110,6 +110,20 @@ describe('The committee asks about a rating', () => {
     }
   });
 
+  it('lets High stand where a broken test hides that the client is failing at its main job', async () => {
+    const tea = (await Promise.all(ARCHIVE.map((load) => load()))).find((c) => c.id === 'dunnockby-passingtrade-2033')!;
+    const sf = solve(tea).findings[0];
+    const score = (patch: Partial<FullFinding>, scoringVersion: PlayerSubmission['scoringVersion'] = 13) =>
+      mark(tea, [proved(tea, sf, patch)], { scoringVersion }).evaluation.caught[0];
+    expect(score({}).pointsAwarded).toBe(20);
+    expect(score({ impact: 'high' })).toMatchObject({ pointsAwarded: 20, deductions: { impactPoints: 0 } });
+    expect(score({ impact: 'high' }).notes.join(' ')).toContain('Your high impact stands');
+    // Another reason does not carry it, Low is still off, and a filed report keeps its score.
+    expect(score({ impact: 'high', impactPartId: 'm-02' }).deductions.impactPoints).toBe(3);
+    expect(score({ impact: 'low' }).deductions.impactPoints).toBe(3);
+    expect(score({ impact: 'high' }, 12).pointsAwarded).toBe(17);
+  });
+
   it('asks once, whether or not the rating can be defended, and only where it can be answered', async () => {
     const { caseDef, finding, pins } = highKevin();
     const ask = (findings: FullFinding[], board = pins, patch?: Partial<PlayerSubmission>, def = caseDef) => {
@@ -124,7 +138,8 @@ describe('The committee asks about a rating', () => {
     expect(ask([finding], pins, { scoringVersion: 10 })).toBeUndefined();
     expect(ask([finding], pins, {}, { ...caseDef, asksForLine: undefined })).toBeUndefined();
     const archived = await Promise.all(ARCHIVE.map((load) => load()));
-    expect(archived.filter((c) => solve(c).findings.some((f) => f.alsoStands))).toEqual([]);
+    // Nobody asks in the archive, so a second rating there must rest on the reason and never on a missing pin.
+    expect(archived.flatMap((c) => solve(c).findings).filter((f) => f.alsoStands?.pinIds)).toEqual([]);
 
     // Of two, it takes the one that the player holds the line for.
     const gorilla = main.find((c) => c.title.startsWith('The Gorilla'))!;

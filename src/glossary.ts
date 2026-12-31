@@ -18,7 +18,7 @@ export interface GlossaryEntry {
 export const GLOSSARY: readonly GlossaryEntry[] = [
   // Risk
   { term: 'likelihood', labelOnly: true, meaning: 'How probable it is that a risk really happens, given how things are today.' },
-  { term: 'impact', labelOnly: true, meaning: 'How much harm there would be if a risk did happen: to people, money, service or the law.' },
+  { term: 'impact', labelOnly: true, meaning: 'How much harm there would be if a risk did happen: to people, or to the client’s money, service or duties in law.' },
   { term: 'inherent risk', meaning: 'The size of a risk before anything is done about it.' },
   { term: 'residual risk', meaning: 'The risk that is left after the treatment is in place.' },
   { term: 'risk appetite', meaning: 'How much risk an organisation is willing to live with to get what it wants.' },
