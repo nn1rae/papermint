@@ -28,16 +28,19 @@ for (const width of [320, 390, 871, 1280]) {
     const bar = page.locator('.aftermath-bar');
     const envelope = page.locator('.desk-post');
     const asked = page.locator('.slip').first();
-    let before = 0;
+    // At the click itself, because Playwright scrolls the page to try again when the card of a new day is in the way.
+    await page.evaluate(() => window.addEventListener('click', () => {
+      const slip = document.querySelector<HTMLElement>('.slip');
+      if (slip) document.body.dataset.slipAtClick = String(slip.getBoundingClientRect().y);
+    }, true));
     for (let i = 0; i < 8 && !(await bar.count()); i++) {
-      await page.getByRole('button', { name: 'Request file' }).first().scrollIntoViewIfNeeded();
-      before = (await asked.boundingBox())!.y;
       await requestFile(page);
     }
     await expect(bar).toBeVisible();
     await expect(envelope).toBeVisible();
 
     // Neither the email nor the new file moves the slips.
+    const before = Number(await page.locator('body').getAttribute('data-slip-at-click'));
     expect(Math.abs((await asked.boundingBox())!.y - before)).toBeLessThan(2);
     // Every button on the desk can be clicked where it stands, however far the page is scrolled.
     const covered = await page.evaluate(() => {
