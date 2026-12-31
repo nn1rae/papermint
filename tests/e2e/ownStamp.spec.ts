@@ -4,7 +4,7 @@ import { CASE_20 } from '../../case/case20';
 import { CASE_24 } from '../../case/case24';
 import { COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { OWN_STAMP_KEY } from '../../src/engine/ownStamp';
-import { chooseVerdict, deskHeading, fileReport, hearCommittee, leaveCase, openTab, startWork } from './play';
+import { pickUp, chooseVerdict, deskHeading, fileReport, hearCommittee, leaveCase, openTab, startWork } from './play';
 
 const ids = CASE_POOL.map((c) => c.id);
 const shoot = async (page: Page, name: string) => {
@@ -51,7 +51,10 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await page.getByRole('button', { name: 'Keep it' }).click();
     await page.getByRole('button', { name: 'Back to work' }).click();
     const book = page.getByRole('button', { name: 'Your stamp book' });
-    await expect(book).toBeFocused();
+    // The book is on the pass, and the pass is on the desk.
+    await expect(page.locator('#desk-pass')).toBeFocused();
+    await pickUp(page, 'pass');
+    await expect(book).toBeVisible();
     await expect(page.getByText('Noor has left you something')).toBeHidden();
 
     // Report 4 is on the desk, so the stamp has been lent by now.
@@ -83,6 +86,7 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await expect(card.getByText('Ours has the gap')).toHaveCount(1);
     await page.getByRole('button', { name: 'Back to work' }).click();
     await expect(page.getByText('Noor has left you something')).toBeHidden();
+    await pickUp(page, 'pass');
     await book.click();
     await expect(card.getByText('Ours has the gap')).toBeVisible();
     expect(await page.evaluate((key) => localStorage.getItem(key), OWN_STAMP_KEY)).toContain('answered');
@@ -97,6 +101,7 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     const book = page.getByRole('button', { name: 'Your stamp book' });
     const card = page.locator('dialog[open]');
     const title = card.getByRole('heading', { name: 'Stamps' });
+    await pickUp(page, 'pass');
     for (const open of [() => book.click(), () => book.press('Enter')]) {
       await open();
       await expect(title).toBeFocused();
@@ -143,9 +148,11 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await shoot(page, `slip-answer-${width}`);
     await page.getByRole('button', { name: 'Back to work' }).click();
     await expect(page.getByText('Noor has left you something')).toBeHidden();
+    await pickUp(page, 'pass');
     await page.getByRole('button', { name: 'Your stamp book' }).click();
     await expect(card.getByText('S.M. asked to borrow this one as well')).toBeVisible();
     await page.reload();
+    await pickUp(page, 'pass');
     await expect(page.getByRole('button', { name: 'Your stamp book' })).toBeVisible();
     await expect(page.getByText('Noor has left you something')).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem('papermint:case-results:v1'))).toBe(before);
@@ -188,6 +195,7 @@ test('a player who finished everything long ago gets the stamp too, and a wrong 
   await page.getByRole('button', { name: 'Strike it' }).click();
   await page.getByRole('button', { name: 'Keep it' }).click();
   await page.keyboard.press('Escape');
+  await pickUp(page, 'pass');
   await page.getByRole('button', { name: 'Your stamp book' }).click();
   // Only the first strike. The fourteen reports went out without it.
   await expect(page.locator('dialog[open]').getByRole('row')).toHaveCount(2);

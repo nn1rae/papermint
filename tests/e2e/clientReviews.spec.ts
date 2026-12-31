@@ -8,7 +8,7 @@ import { readAftermath } from '../../src/engine/aftermath';
 import { CASE_RESULTS_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { chooseVerdict, fileReport, leaveCase, readScore, startWork } from './play';
+import { pickUp, chooseVerdict, fileReport, leaveCase, openLetterBook, readScore, startWork } from './play';
 
 // The newest row only. Unit tests file every answer on every route for the whole pool.
 const ROW = [SHORT_13, CASE_11, SHORT_02, SHORT_03];
@@ -50,6 +50,7 @@ for (const phone of [true, false]) {
             localStorage.setItem(key, JSON.stringify({ [id]: route }));
           }, { key: CASE_RESULTS_STORAGE_KEY, id: source.id, route });
           await page.reload();
+          await openLetterBook(page);
           await activate(mail);
           for (const paragraph of news.body) await expect(dialog).toContainText(paragraph);
           const review = news.review;
@@ -72,6 +73,7 @@ for (const phone of [true, false]) {
           await expect(dialog.getByRole('heading', { name: /Reply from/ })).toBeFocused();
           if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${source.id}-${width}-${i}-reply.png` });
           await page.reload();
+          await openLetterBook(page);
           await activate(mail);
           await activate(button('Read the reply'));
           await expect(dialog).toContainText(review.replies[decision]);
@@ -89,6 +91,7 @@ for (const phone of [true, false]) {
           localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
         }, CASE_POOL.filter((c) => c !== source).map((c) => c.id));
         await page.reload();
+        await pickUp(page, 'archive');
         await page.locator(`[data-case-id="${source.id}"]`).click();
         await startWork(page);
         await chooseVerdict(page, phone ? 2 : 0);
@@ -96,6 +99,7 @@ for (const phone of [true, false]) {
         await readScore(page);
         await leaveCase(page);
         const mail = page.locator('.inbox-list button');
+        await openLetterBook(page);
         await expect(mail).toContainText(news.subject);
         await activate(mail);
         await expect(page.getByRole('dialog').locator('.remediation')).toHaveCount(news.review ? 1 : 0);

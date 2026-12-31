@@ -4,7 +4,7 @@ import { MAIN_GAME } from '../../case/index';
 import { extractDocumentPins } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { openTab } from './play';
+import { openTab, pickUp } from './play';
 
 const caseDef = CASE_POOL.find((c) => !c.isShort)!;
 const key = `due-diligence:state:v1:${caseDef.id}`;
@@ -111,7 +111,7 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
         [CASE_RESULTS_STORAGE_KEY, JSON.stringify(Object.fromEntries(ids.slice(0, done).map((id) => [id, result])))]
       );
       await page.reload();
-      const pencil = page.locator('.pencil');
+      const pencil = page.locator('.office-desk .pencil');
       await pencil.scrollIntoViewIfNeeded();
       await shoot(page, `marks-pencil-${done}-${width}`);
       return Number(await pencil.getAttribute('width'));
@@ -119,7 +119,8 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     const [first, later] = [await length(1), await length(6)];
     expect(later).toBeLessThan(first);
     await length(ids.length);
-    await expect(page.getByRole('img', { name: 'Your pencil. The lettering on it says “THE END”.' })).toBeVisible();
+    await pickUp(page, 'pass');
+    await expect(page.locator('.career').getByRole('img', { name: 'Your pencil. The lettering on it says “THE END”.' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

@@ -13,7 +13,7 @@ export const OfficeWeek: React.FC<{ finished: readonly CaseSummary[]; mainLeft: 
   const today = mainLeft === 0 ? WEEK.length : Math.floor(finished.length / CASES_A_DAY);
   return (
     <section aria-labelledby="office-week-heading">
-      <h2 id="office-week-heading" className="section-title">
+      <h2 id="office-week-heading" tabIndex={-1} className="section-title">
         Your week
       </h2>
       <p className="section-subtitle">Three cases make a day. There is tea after each of them, if you want to stay.</p>

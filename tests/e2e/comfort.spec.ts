@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { REPLAY_LOADERS } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openMenu, openTab, startWork } from './play';
+import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openLetterBook, openMenu, openTab, pickUp, startWork } from './play';
 
 const FULL_CASE = CASE_POOL.find((c) => c.id === 'clatterfield-thrum-2026')!;
 const QUICK_CASE = CASE_POOL[0];
@@ -130,15 +130,16 @@ test('narrow and zoomed layouts stay free of horizontal overflow, keep sticky ac
   await settingsDialog.getByRole('button', { name: 'Close' }).click();
 
   // Track record figures and ClientRegister inbox height & targets.
+  await pickUp(page, 'pass');
   expect(
     await page.locator('.pass').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
   ).toBe(true);
+  await openLetterBook(page);
   const inboxBox = (await page.locator('.inbox-list').boundingBox())!;
   expect(inboxBox.height).toBeGreaterThan(300);
-  const filterBox = (await page.getByLabel('Filter risk register').boundingBox())!;
-  expect(filterBox.height).toBeGreaterThanOrEqual(40);
-  const skipBox = (await page.getByRole('link', { name: 'Skip to cases' }).boundingBox())!;
-  expect(skipBox.height).toBeGreaterThanOrEqual(44);
+  for (const control of await page.locator('.client-register__open, .letter-book__dividers button').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
 
   // EmailDialog opens with subject heading focused at top and sticky Back to work in view.
   await page.locator('.inbox-list button').first().click();

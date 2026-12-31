@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { OWN_STAMP_KEY } from '../../src/engine/ownStamp';
-import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
+import { chooseVerdict, fileReport, hearCommittee, pickUp, startWork } from './play';
 
 /** Noor's notes from the teas */
 const TEA_NOTES = 'doc-08';
@@ -37,6 +37,7 @@ for (const width of [320, 1280]) {
       await expect(page.locator(`[data-case-id="${FRIDAY.id}"]`)).toHaveCount(0);
       await fits(page);
 
+      await pickUp(page, 'week');
       const tea = page.getByRole('button', { name: 'Tea with Noor' }).first();
       await tea.click();
       const dialog = page.getByRole('dialog');
@@ -60,6 +61,7 @@ for (const width of [320, 1280]) {
       await finish(page, MAIN_GAME.length);
       const dialog = page.getByRole('dialog');
       const sitDown = async (name: string, nth: number) => {
+        await pickUp(page, 'week');
         await page.getByRole('button', { name: `Tea with ${name}` }).nth(nth).click();
         for (let sip = 0; sip < 2; sip++) await dialog.getByRole('list', { name: 'Ask' }).getByRole('button').first().click();
       };
@@ -153,7 +155,9 @@ for (const width of [320, 1280]) {
       await expect(page.getByRole('heading', { name: 'After five' })).toBeVisible();
       await expect(page.locator('.last-friday__after')).toContainText('Selwyn put it there himself.');
       await page.getByRole('button', { name: 'All cases' }).click();
+      await pickUp(page, 'week');
       await expect(page.locator('.office-week')).toContainText('The committee has sat down');
+      await pickUp(page, 'pass');
       await expect(page.locator('.pass')).toContainText(`${MAIN_GAME.length} of ${MAIN_GAME.length}`);
 
       // The report has a line of its own in the stamp book, after the numbered ones.

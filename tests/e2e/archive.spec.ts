@@ -5,7 +5,7 @@ import { MAIN_GAME } from '../../case/index';
 import {
   CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY, type CaseResult,
 } from '../../src/engine/caseSelector';
-import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
+import { chooseVerdict, fileReport, hearCommittee, openLetterBook, pickUp, readPass, startWork } from './play';
 
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
 const archive = CASE_POOL.slice(MAIN_GAME.length);
@@ -31,6 +31,7 @@ async function finish(page: Page, ids: string[]) {
     localStorage.setItem(completed, JSON.stringify(ids));
   }, { results: CASE_RESULTS_STORAGE_KEY, completed: COMPLETED_CASES_STORAGE_KEY, value: result, ids });
   await page.reload();
+  await pickUp(page, 'archive');
 }
 
 async function fileCase(page: Page) {
@@ -144,7 +145,8 @@ for (const phone of [true, false]) {
     test('the last main case brings the deed, the key and the open archive', async ({ page }) => {
       await finish(page, main.filter((c) => c !== last).map((c) => c.id));
       await expect(room(page)).toContainText('finished 1 more case.');
-      await expect(page.locator('.pass')).toContainText('1 more case to Managing Partner, with the key to the Company Archive');
+      expect(await readPass(page)).toContain('1 more case to Managing Partner, with the key to the Company Archive');
+      await pickUp(page, 'archive');
       await expect(tile(page, lent.id)).toHaveCount(0);
       await expect(room(page)).not.toContainText(lent.title);
       await room(page).scrollIntoViewIfNeeded();
@@ -165,13 +167,15 @@ for (const phone of [true, false]) {
       if (phone) await open.tap();
       else await open.press('Enter');
       await expect(room(page).getByRole('heading', { name: 'Company Archive' })).toBeFocused();
-      // The archive is at the top of the screen, although the post has just come in above it.
+      // The archive is at the top of the screen, although the post has just come in on the desk above it.
       await expect.poll(async () => Math.abs((await room(page).boundingBox())!.y)).toBeLessThan(90);
       await expect(tile(page, lent.id)).toBeVisible();
       await fits(page);
       await shoot(page, `open-${width}`);
       // Every client has written by now, because no other case has to follow.
+      await openLetterBook(page);
       await expect(page.locator('.inbox-list button')).toHaveCount(main.length);
+      await pickUp(page, 'archive');
 
       for (const [i, filed] of archive.entries()) {
         if (i > 0) await page.getByRole('button', { name: 'All cases' }).click();
@@ -183,7 +187,7 @@ for (const phone of [true, false]) {
       await page.reload();
       await page.getByRole('button', { name: 'All cases' }).click();
       await expect(tile(page, lent.id)).toContainText('First run:');
-      await expect(page.locator('.pass')).toContainText('Managing Partner');
+      expect(await readPass(page)).toContain('Managing Partner');
     });
 
     test('a link lends a case from the archive to a new player, and the rest stays locked', async ({ page }) => {
@@ -250,9 +254,10 @@ test('the sign on the locked door is loose', async ({ page }) => {
   await expect(room(page).getByRole('heading', { name: 'Company Archive' })).toBeFocused();
   await expect(room(page).locator('.deed-box')).toHaveCount(archive.length);
   // It opens the door and nothing else: the job stays, and the main game is dealt first.
-  await expect(page.locator('.pass')).toContainText('Junior Analyst');
-  await expect(page.locator('.inbox-list button')).toHaveCount(0);
+  expect(await readPass(page)).toContain('Junior Analyst');
+  await expect(page.locator('#desk-post')).toHaveCount(0);
   await page.reload();
+  await pickUp(page, 'archive');
   await expect(tile(page, lent.id)).toBeVisible();
   await page.getByRole('button', { name: 'Pick one for me' }).click();
   await expect(page.locator('.brief__words')).toBeVisible();
@@ -264,8 +269,9 @@ test('the deed knows who already had a key', async ({ page }) => {
   await finish(page, main.filter((c) => c !== last).map((c) => c.id));
   await page.evaluate(() => localStorage.setItem('papermint:key:v1', 'true'));
   await page.reload();
+  await pickUp(page, 'archive');
   await expect(tile(page, lent.id)).toBeVisible();
-  await expect(page.locator('.pass')).toContainText('the right to use your key');
+  expect(await readPass(page)).toContain('the right to use your key');
   await tile(page, last.id).click();
   await page.keyboard.press('Escape');
   await fileCase(page);
@@ -320,7 +326,8 @@ test('a box that is out leaves a signed card, which leads back to the case until
 
 test('a player who had finished everything finds the archive open, with the same job', async ({ page }) => {
   await finish(page, CASE_POOL.map((c) => c.id));
-  await expect(page.locator('.pass')).toContainText('Managing Partner');
+  expect(await readPass(page)).toContain('Managing Partner');
+  await pickUp(page, 'archive');
   await expect(tile(page, lent.id)).toContainText('First run: 80');
   await expect(room(page)).toContainText('Nobody is counting');
   await room(page).getByRole('checkbox').check();

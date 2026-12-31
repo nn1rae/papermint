@@ -10,7 +10,7 @@ import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { getMidweekSlot } from '../../src/engine/midweek';
 import { readAftermath } from '../../src/engine/aftermath';
-import { chooseVerdict, fileReport, leaveCase, readScore, requestFile, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, requestFile, startWork } from './play';
 
 const THREADS = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06];
 const [laterCase, secondLaterCase] = CASE_POOL.filter((c) =>
@@ -34,7 +34,6 @@ for (const phone of [true, false]) {
 
     test('each of the five threads shows a distinct later letter for close vs more', async ({ page }) => {
       const dialog = page.getByRole('dialog');
-      const filter = page.getByRole('combobox', { name: 'Filter risk register' });
       await page.goto('/');
       for (const source of THREADS) {
         const summary = summariseCase(source);
@@ -60,9 +59,9 @@ for (const phone of [true, false]) {
             saved: { ...routeBase, review: { citation: 'B', decision, filed: true }, laterTold: true },
           });
           await page.reload();
-          await filter.selectOption('Follow-ups');
+          await openLetterBook(page, 'Follow-ups');
           await expect(mailRows(page)).toHaveCount(1);
-          await expect(mailRows(page)).toContainText('Unread');
+          await expect(mailRows(page)).toContainText('Sealed');
           await expect(mailRows(page)).toContainText(expected[decision].later!.subject);
           await expect(mailRows(page)).toContainText('Later update');
           await activate(mailRows(page));
@@ -121,15 +120,16 @@ for (const phone of [true, false]) {
       await secondTab.close();
 
       await leaveCase(page);
+      const careerBefore = await readPass(page);
+      await openLetterBook(page);
       await expect(mailRows(page)).toHaveCount(1);
-      await expect(mailRows(page)).toContainText('Unread');
+      await expect(mailRows(page)).toContainText('Sealed');
       await expect(mailRows(page)).toContainText(expected.later!.subject);
-      const careerBefore = await page.locator('.pass').innerText();
       await activate(mailRows(page));
       await expect(page.getByRole('dialog')).toContainText(expected.later!.body[0]);
       await page.keyboard.press('Escape');
       await expect(mailRows(page)).toContainText('Opened');
-      expect(await page.locator('.pass').innerText()).toBe(careerBefore);
+      expect(await readPass(page)).toBe(careerBefore);
 
       // Save backup, replay original case, then restore backup and confirm no duplicate delivery.
       await page.getByRole('button', { name: 'Settings' }).click();
@@ -151,6 +151,7 @@ for (const phone of [true, false]) {
       await page.getByRole('button', { name: 'Restore a backup' }).click();
       await (await chooser).setFiles(backup);
       await page.getByRole('button', { name: 'Replace everything' }).click();
+      await openLetterBook(page);
       await expect(mailRows(page)).toHaveCount(1);
       await expect(mailRows(page)).toContainText('Opened');
       await expect(mailRows(page)).toContainText(expected.later!.subject);
@@ -177,6 +178,7 @@ for (const phone of [true, false]) {
       });
       await page.reload();
       const dialog = page.getByRole('dialog');
+      await openLetterBook(page);
       await activate(mailRows(page));
       await activate(dialog.getByRole('button', { name: /^Review the/ }));
       await activate(dialog.getByRole('radio').nth(1));
@@ -187,11 +189,12 @@ for (const phone of [true, false]) {
 
       // Closing the dialog at end of career delivers the follow-on unread without a replay.
       await expect(mailRows(page)).toHaveCount(1);
-      await expect(mailRows(page)).toContainText('Unread');
+      await expect(mailRows(page)).toContainText('Sealed');
       await expect(mailRows(page)).toContainText(expected.later!.subject);
       await page.reload();
+      await openLetterBook(page);
       await expect(mailRows(page)).toHaveCount(1);
-      await expect(mailRows(page)).toContainText('Unread');
+      await expect(mailRows(page)).toContainText('Sealed');
       await activate(mailRows(page));
       await expect(dialog).toContainText(expected.later!.body[0]);
       await page.keyboard.press('Escape');
@@ -213,6 +216,7 @@ test('a follow-on letter keeps its subject and earlier letter readable when down
   await page.reload();
   const dialog = page.getByRole('dialog');
   await page.route('**/assets/short18-*.js', (route) => route.abort());
+  await openLetterBook(page);
   await mailRows(page).click();
   await expect(dialog.locator('#aftermath-subject')).toHaveText(review!.later!.close.subject);
   await expect(dialog).toContainText(approve.body[0]);

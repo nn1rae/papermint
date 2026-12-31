@@ -5,7 +5,7 @@ import { SHORT_18 } from '../../case/short18';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
-import { chooseVerdict, fileReport, leaveCase, readScore, refuseNextResultWrite, requestFile, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, refuseNextResultWrite, requestFile, startWork } from './play';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const shoot = async (page: Page, name: string) => {
@@ -43,6 +43,7 @@ for (const source of [SHORT_18, CASE_13]) {
       }, { ids: ids.filter((id) => id !== remaining), sent });
       const mail = page.locator('.inbox-list button');
       await page.reload();
+      await openLetterBook(page);
       await expect(mail).toHaveCount(1);
       await expect(mail).toContainText('Opened');
       await page.evaluate((ids) => {
@@ -50,9 +51,11 @@ for (const source of [SHORT_18, CASE_13]) {
       }, ids);
       for (let visit = 0; visit < 2; visit++) {
         await page.reload();
+        await openLetterBook(page);
         await expect(mail).toHaveCount(3);
-        await expect(mail.first()).toContainText(aftermath!.approve.subject);
-        await expect(mail).toContainText(['Unread', 'Unread', 'Opened']);
+        await expect(mail.filter({ hasText: aftermath!.approve.subject })).toContainText('Sealed');
+        await expect(mail.filter({ hasText: 'Sealed' })).toHaveCount(2);
+        await expect(mail.filter({ hasText: 'Opened' })).toHaveCount(1);
       }
     });
 
@@ -71,12 +74,14 @@ for (const source of [SHORT_18, CASE_13]) {
       await readScore(page);
       await leaveCase(page);
       const mail = page.locator('.inbox-list button');
-      await expect(mail).toContainText('Unread');
+      await openLetterBook(page);
+      await expect(mail).toContainText('Sealed');
       await expect(mail).toContainText(short ? aftermath!.approve.subject : aftermath!.reject.subject);
       await mail.click();
       await page.reload();
+      await openLetterBook(page);
       await expect(mail).toHaveCount(1);
-      await expect(mail).not.toContainText('Unread');
+      await expect(mail).not.toContainText('Sealed');
     });
 
     test('retries refused edits and filing without losing the saved draft on replay', async ({ page }) => {
@@ -100,6 +105,7 @@ for (const source of [SHORT_18, CASE_13]) {
         JSON.parse(localStorage.getItem(key)!)[id], { key, id });
       const original = await saved();
       const activate = async (item: typeof mail) => short ? item.tap() : item.press('Space');
+      await openLetterBook(page);
       await activate(mail);
       await activate(button(page, 'Resume review'));
       const citation = dialog.getByRole('radio').nth(2);
@@ -139,6 +145,7 @@ for (const source of [SHORT_18, CASE_13]) {
       await leaveCase(page);
       await page.reload();
       expect(await saved()).toEqual({ ...original, review: { ...draft, filed: true } });
+      await openLetterBook(page);
       await expect(mail).toHaveCount(1);
       await activate(mail);
       await activate(button(page, 'Read the reply'));
@@ -175,7 +182,8 @@ for (const source of [SHORT_18, CASE_13]) {
         await expect(button(page, 'More')).toBeVisible();
         await expect(bar).toHaveCount(0);
         await leaveCase(page);
-        await expect(inbox).toContainText('Unread');
+        await openLetterBook(page);
+        await expect(inbox).toContainText('Sealed');
         await inbox.tap();
       } else {
         await bar.getByText('Read email').click();
@@ -215,8 +223,10 @@ for (const source of [SHORT_18, CASE_13]) {
       await expect(dialog).toHaveCount(0);
       if (!short) await leaveCase(page);
       await page.reload();
+      await openLetterBook(page);
       await expect(inbox).toContainText('Review in progress');
-      const career = await page.locator('.pass').innerText();
+      const career = await readPass(page);
+      await openLetterBook(page);
       await button(page, 'Settings').click();
       const download = page.waitForEvent('download');
       await button(page, 'Save a backup').click();
@@ -230,6 +240,7 @@ for (const source of [SHORT_18, CASE_13]) {
           await button(page, 'Restore a backup').click();
           await (await chooser).setFiles(backup);
           await button(page, 'Replace everything').click();
+          await openLetterBook(page);
           await expect(inbox).toContainText('Review in progress');
         }
         await inbox.click();
@@ -249,7 +260,7 @@ for (const source of [SHORT_18, CASE_13]) {
         await shoot(page, `reply-${width}`);
         await button(page, 'Back to work').click();
         await expect(inbox).toContainText(decision === 'close' ? 'You closed the issue' : 'You asked for more work');
-        expect(await page.locator('.pass').innerText()).toBe(career);
+        expect(await readPass(page)).toBe(career);
       }
 
       await tile.click();
@@ -264,6 +275,7 @@ for (const source of [SHORT_18, CASE_13]) {
       await leaveCase(page);
       await page.reload();
       await expect(tile).toContainText(`First run: ${score}`);
+      await openLetterBook(page);
       await expect(inbox).toHaveCount(1);
       await inbox.click();
       await button(page, 'Read the reply').click();
@@ -312,6 +324,7 @@ for (const phone of [true, false]) {
       const dialog = page.getByRole('dialog');
       const activate = async (target: ReturnType<typeof button>) =>
         phone ? target.tap() : target.press('Space');
+      await openLetterBook(page);
       await activate(mail);
       await expect(dialog).not.toContainText(/this problem|original conditions|the fix|Supplier’s claim/);
       if (phone) await expect(dialog).not.toContainText('Check on Friday.');
@@ -322,6 +335,7 @@ for (const phone of [true, false]) {
       await activate(button(page, 'Review the evidence'));
       await activate(dialog.getByRole('radio', { name: /Receipt/ }));
       await page.reload();
+      await openLetterBook(page);
       await activate(mail);
       await activate(button(page, 'Resume review'));
       await expect(dialog.getByRole('radio', { name: /Receipt/ })).toBeChecked();
@@ -333,6 +347,7 @@ for (const phone of [true, false]) {
       await expect(dialog).toContainText(question.evidence.B.feedback);
       expect(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
       await page.reload();
+      await openLetterBook(page);
       await expect(mail).toContainText('You chose · ' + question.actions[choice]);
       await activate(mail);
       await activate(button(page, 'Read the reply'));
@@ -356,6 +371,7 @@ test('a letter opens at once and offers a retry when its review cannot be downlo
   const { approve, review } = decodeCaseSolution(SHORT_18.encodedSolution).aftermath!;
   const dialog = page.getByRole('dialog');
   await page.route('**/assets/short18-*.js', (route) => route.abort());
+  await openLetterBook(page);
   await page.locator('.inbox-list button').click();
   await expect(dialog).toContainText(approve.body[0]);
   await expect(dialog.getByRole('status')).toContainText('Couldn’t load the rest of this letter');

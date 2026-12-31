@@ -1,0 +1,608 @@
+/* ---------- The desk on the case list ---------- */
+.office-desk {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px 22px;
+  align-items: center;
+  padding: 24px 24px 20px;
+  background: var(--mat), radial-gradient(ellipse at 28% 0, var(--lamp), transparent 62%), color-mix(in srgb, #0a0f26 24%, var(--bg-canvas));
+  box-shadow: inset 0 0 0 1px var(--border-quiet), 0 3px 0 var(--bar), 0 16px 28px rgba(3, 5, 15, 0.69);
+}
+
+.office-desk__case {
+  display: grid;
+  grid-column: span 7;
+  gap: 18px;
+  min-width: 0;
+}
+
+.office-desk__case .home__actions {
+  margin-top: -14px;
+}
+
+.office-desk__case .case-drawer--desk {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 10px;
+}
+
+.office-desk__case .case-drawer--desk .case-folder__body {
+  grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
+}
+
+.office-desk__case .case-drawer--desk .case-folder__title {
+  font-size: 1.6rem;
+}
+
+.office-desk__case .next-case__pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.office-desk__side {
+  display: grid;
+  grid-column: span 5;
+  gap: 26px;
+  padding: 30px 6px 0 10px;
+}
+
+.office-desk button.desk-pile,
+.desk-pass,
+.desk-week,
+.desk-intake,
+.desk-plate {
+  border: 0;
+  color: var(--sheet-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: translate 160ms ease-out, opacity 200ms;
+}
+
+.office-desk [aria-expanded='true'] {
+  opacity: 0.3;
+}
+
+.office-desk button:focus-visible {
+  outline-offset: 5px;
+}
+
+@media (hover: hover) {
+  .office-desk > button:hover,
+  .office-desk__side > button:hover {
+    translate: 0 -5px;
+  }
+}
+
+.office-desk__hint {
+  grid-column: span 7;
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-style: italic;
+}
+
+/* ---------- An envelope from a client ---------- */
+.post-envelope {
+  position: relative;
+  display: block;
+  min-height: 146px;
+  padding: 12px 88px 34px 14px;
+  background-color: #e4dcc6;
+  box-shadow: var(--paper-shadow);
+  color: var(--sheet-ink);
+}
+
+.post-envelope__from {
+  display: block;
+  color: var(--sheet-ink-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.post-envelope__stamp {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 68px;
+  padding: 4px;
+  color: var(--print);
+}
+
+.post-envelope__to {
+  display: block;
+  margin: 8px 0 0 30%;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.post-envelope__state {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  left: 14px;
+  color: var(--violet-ink);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* The top of an opened letter. The envelope lies over the rest of it. */
+.post-letter {
+  position: absolute;
+  top: -27px;
+  right: 9px;
+  left: 9px;
+  height: 60px;
+  overflow: hidden;
+  padding: 4px 10px;
+  background-color: #f6f1e2;
+  box-shadow: 0 0 4px rgba(5, 8, 25, 0.55);
+  color: var(--sheet-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  rotate: 0.6deg;
+}
+
+.desk-pile {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  rotate: 1.4deg;
+}
+
+.desk-pile__under {
+  position: absolute;
+  inset: 0;
+  background-color: #d3cab1;
+  box-shadow: 0 1px 3px rgba(3, 5, 15, 0.8);
+  rotate: 4deg;
+  translate: 5px -5px;
+}
+
+.desk-pile__under:nth-child(2) {
+  rotate: -3.4deg;
+  translate: -5px -10px;
+}
+
+.desk-pile__under:nth-child(3) {
+  rotate: 2deg;
+  translate: 7px -15px;
+}
+
+.desk-pile__under:nth-child(4) {
+  rotate: -1.2deg;
+  translate: -2px -20px;
+}
+
+/* The pile hides the letter of the one on top. */
+.desk-pile .post-letter {
+  display: none;
+}
+
+.desk-pile__empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  min-height: 130px;
+  padding: 14px;
+  border: 1px dashed var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.desk-pile__empty .signature {
+  color: var(--accent-text);
+}
+
+/* ---------- The pass, with the pencil on it ---------- */
+.desk-pass {
+  position: relative;
+  /* The pencil lies over the pile below it. */
+  z-index: 1;
+  display: grid;
+  width: 84%;
+  padding: 26px 16px 24px;
+  border-top: 7px solid var(--violet);
+  border-radius: 5px;
+  background-color: var(--sheet-bg);
+  box-shadow: var(--paper-shadow);
+  rotate: -3deg;
+}
+
+.desk-pass strong,
+.desk-intake strong {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.desk-pass__slot {
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 19px);
+  width: 38px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--hole);
+  box-shadow: var(--hole-shadow);
+}
+
+.desk-pass__filed {
+  color: var(--violet-ink);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.desk-pass .pencil {
+  position: absolute;
+  right: -34px;
+  bottom: -14px;
+  max-width: 74%;
+  rotate: -20deg;
+}
+
+/* ---------- The week, torn off to five stubs ---------- */
+.desk-week {
+  display: grid;
+  grid-column: span 7;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0;
+  background: none;
+  rotate: -0.5deg;
+}
+
+.desk-week > span {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  min-height: 76px;
+  padding: 10px 11px;
+  border-left: 2px dotted var(--hole);
+  background: var(--paper-light) var(--paper-sand);
+  box-shadow: var(--paper-shadow);
+}
+
+.desk-week > .desk-week__today {
+  background-color: #ece4cf;
+  translate: 0 -4px;
+}
+
+.desk-week strong {
+  position: relative;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.desk-week small {
+  color: var(--wine);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.desk-week__marks {
+  display: flex;
+  gap: 6px;
+}
+
+.desk-week__marks i {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--hole);
+  border-radius: 50%;
+}
+
+.desk-week__marks .is-done {
+  background: var(--hole);
+}
+
+/* ---------- The pile of forms, and the plate of the archive ---------- */
+.desk-intake {
+  display: grid;
+  grid-column: span 5;
+  justify-self: center;
+  width: 80%;
+  padding: 15px 18px;
+  background-color: #e9e2d0;
+  box-shadow:
+    3px 4px 0 -1px #b9ae90, 3px 4px 1px var(--bar),
+    -2px 8px 0 -1px #d3cab2, -2px 8px 1px var(--bar),
+    4px 12px 0 -1px #b9ae90, 4px 12px 1px var(--bar),
+    0 20px 18px rgba(3, 5, 15, 0.8);
+  rotate: 1deg;
+}
+
+.desk-plate {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: span 5;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin-top: 6px;
+  padding: 10px 18px;
+  background: linear-gradient(105deg, #a9823f, #d9bd83 42%, #b89152 70%, #a07a3a);
+  box-shadow: inset 0 0 0 1px #f0dba6, inset 0 0 0 4px #8d6b35, inset 0 0 0 5px #4a3414, 0 5px 12px rgba(0, 0, 0, 0.67);
+  color: #1c1307;
+  font-weight: 600;
+  rotate: 0.4deg;
+}
+
+.desk-plate strong {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* ---------- What the player has picked up ---------- */
+.in-hand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  scroll-margin-top: 14px;
+}
+
+.in-hand__back {
+  justify-self: end;
+}
+
+.in-hand h2:focus {
+  outline: none;
+}
+
+.client-register {
+  min-width: 0;
+}
+
+.client-register__open {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.post-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
+  gap: 42px 20px;
+  margin: 12px 0 0;
+  padding: 42px 20px 24px;
+  background: linear-gradient(#0a0f26, #121a3b);
+  box-shadow: inset 0 0 0 1px var(--foil-deep), inset 0 0 0 5px #0a0f26, inset 0 0 0 6px rgba(227, 203, 150, 0.35), inset 0 14px 26px #03050f;
+  list-style: none;
+}
+
+.post-tray--empty {
+  display: block;
+  padding-block: 32px;
+  color: #f1ead8;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+}
+
+.post-tray li {
+  rotate: -1.4deg;
+  transition: translate 160ms ease-out;
+}
+
+.post-tray li:nth-child(2) {
+  rotate: 1deg;
+}
+
+.post-tray li:nth-child(3) {
+  rotate: -0.4deg;
+}
+
+.post-tray button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .post-tray li:hover {
+    translate: 0 -5px;
+  }
+}
+
+.letter-book {
+  margin-top: 12px;
+}
+
+.letter-book__dividers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 3px;
+  padding: 0 10px;
+}
+
+.letter-book__dividers button {
+  min-height: 44px;
+  padding: 8px 13px 6px;
+  border: 0;
+  border-radius: 7px 7px 0 0;
+  background: #b9ae90;
+  color: var(--sheet-ink);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.letter-book__dividers [aria-pressed='true'] {
+  background: var(--sheet-bg);
+}
+
+.inbox-list {
+  max-height: clamp(320px, 52dvh, 440px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  background-color: var(--sheet-bg);
+  box-shadow: var(--paper-shadow);
+  list-style: none;
+}
+
+.inbox-list li + li {
+  border-top: 1px solid var(--sheet-rule);
+}
+
+.inbox-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+  gap: 4px 18px;
+  align-items: baseline;
+  width: 100%;
+  padding: 11px 20px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.inbox-list button:hover {
+  background-color: rgba(255, 255, 255, 0.36);
+}
+
+.inbox-list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.inbox-list__client {
+  color: var(--text-secondary);
+}
+
+.inbox-list__client strong {
+  display: block;
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+
+.inbox-list__folder {
+  display: block;
+  color: var(--text-secondary);
+  font: 500 0.92rem/1.4 var(--font-mono);
+}
+
+.inbox-list__state {
+  color: var(--violet-ink);
+  font: 700 0.92rem/1.4 var(--font-mono);
+}
+
+.inbox-list__state > * {
+  display: block;
+}
+
+@media (min-width: 1100px) {
+  .office-desk {
+    row-gap: 14px;
+  }
+
+  .office-desk__case .case-drawer--desk .case-folder__body {
+    grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  }
+
+  .office-desk__case .case-drawer--desk .case-folder__title {
+    font-size: 2rem;
+  }
+
+  .desk-pile {
+    width: 82%;
+  }
+
+  .desk-pass {
+    width: 62%;
+  }
+}
+
+@media (max-width: 700px) {
+  .office-desk {
+    gap: 22px 12px;
+    padding: 16px 14px;
+  }
+
+  .office-desk__case,
+  .office-desk__side,
+  .desk-week,
+  .desk-intake,
+  .desk-plate,
+  .office-desk__hint {
+    grid-column: 1 / -1;
+  }
+
+  .office-desk__side {
+    padding: 24px 8px 4px;
+  }
+
+  .office-desk__case .case-drawer--desk .case-folder__title {
+    font-size: 1.25rem;
+  }
+
+  .desk-pass {
+    width: 78%;
+  }
+
+  .desk-week > span {
+    padding: 9px 6px;
+  }
+
+  .desk-week__marks {
+    gap: 3px;
+  }
+
+  .desk-week__marks i {
+    width: 11px;
+    height: 11px;
+  }
+
+  .desk-week strong {
+    font-size: 1.1rem;
+  }
+
+  .inbox-list button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 9px 12px;
+    line-height: 1.32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-desk button,
+  .post-tray li {
+    transition: none;
+  }
+}

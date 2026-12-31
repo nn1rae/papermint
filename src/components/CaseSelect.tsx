@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { pressFor } from '../engine/inkPad';
 import { REPLAY_LOADERS } from '../../case/index';
 import { FRIDAY_CASE } from '../activeCase';
 import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
+import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer, SELWYN } from '../engine/career';
 import {
   caseNumber,
@@ -36,6 +38,7 @@ import { GoldName, Masthead } from './Masthead';
 import { MintLogo } from './MintIcons';
 import { Pencil, STUB } from './Pencil';
 import { ColleagueStamp } from './ColleagueStamp';
+import { OfficeDesk, type DeskThing } from './OfficeDesk';
 import { OfficeWeek } from './OfficeWeek';
 import { NoorLeft, StampButton } from './OwnStamp';
 import { Ladybird, OfficeCat, SecretShelf } from './Secrets';
@@ -74,13 +77,14 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const [hasKey, setHasKey] = useState(hasOtherKey);
   const [stamp, setStamp] = useState(loadOwnStamp);
   const [inbox, setInbox] = useState(() => readInbox(cases));
-  // Decided once per visit, so the list does not move when its last unread email is opened.
-  const [hasNews, setHasNews] = useState(() => inbox.some((email) => !email.read));
+  // Whoever comes through the archive door, or back from one of its boxes, is still standing in there.
+  const [inHand, setInHand] = useState<DeskThing | null>(() =>
+    enteringArchive || cases.some((c) => c.archived && c.id === lastCaseId) ? 'archive' : null
+  );
+  const [isEntering, setIsEntering] = useState(enteringArchive);
+  const table = useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    if (deliverOutstandingMail(cases)) {
-      setInbox(readInbox(cases));
-      setHasNews(true);
-    }
+    if (deliverOutstandingMail(cases)) setInbox(readInbox(cases));
   }, [cases]);
 
   const { tiles, friday, finished, completedIds, lastScore, record, career, note } = useMemo(() => {
@@ -133,32 +137,25 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     return open;
   });
   if (friday.inProgress) onDesk.push(friday);
-  const isNew = !record && onDesk.length === 0;
+  const isNew = !record && completedIds.length === 0 && onDesk.length === 0;
   const firstCase = cases.find((c) => c.isShort) ?? cases[0];
-  // Beside an open case there is room for them anyway.
-  const inboxFirst = hasNews || onDesk.length > 0;
   // Finished folders go to the back of the drawer.
   const filed = [...tiles].sort((a, b) => Number(a.done) - Number(b.done));
-  const drawer = filed.filter((t) => !t.caseDef.archived && !t.inProgress);
+  const fridayDue = career.mainLeft === 0 && !friday.done && !friday.inProgress;
+  // Noor lays the next folder out. In the archive the player takes the boxes down themselves.
+  const next = onDesk.length === 0 ? tiles.find((t) => !t.caseDef.archived && !t.done) : undefined;
+  // A new player has no desk yet, only the drawers.
+  const drawer = filed.filter((t) => !t.caseDef.archived && !t.inProgress && (isNew || t !== next));
   // A link lends one case from the archive, and that one stays with the player.
   const archiveOpen = career.archiveOpen || hasKey;
   // A box on the desk leaves a card in its place.
   const boxes = filed.filter((t) => t.caseDef.archived && (archiveOpen || t.done));
 
-  const inboxSection = inbox.length > 0 && (
-    <ClientRegister
-      cases={cases}
-      inbox={inbox}
-      setInbox={setInbox}
-      drawerId={drawer.some(t => t.caseDef.isShort) ? '#drawer-quick' : drawer.length ? '#drawer-case' : undefined}
-    />
-  );
-
   const archive = (
     <Archive
       open={archiveOpen}
       foundKey={hasKey}
-      entering={enteringArchive}
+      entering={isEntering}
       mainLeft={career.mainLeft}
       tiles={boxes}
       filter={archiveFilter}
@@ -192,6 +189,88 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     </div>
   );
 
+  const trackRecord = record && (
+    <section aria-labelledby="track-record-heading" className="career">
+      <div className="pass paper-surface">
+        <ColleagueStamp by={SELWYN} on={`pass ${completedIds.length}`} />
+        <h2 id="track-record-heading" tabIndex={-1} className="pass__title">
+          Your track record
+        </h2>
+        <p className="pass__job">{career.title}</p>
+        <p>
+          Salary {formatPounds(career.salary)}.
+          {career.next && (
+            <>
+              {' '}
+              {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
+              {career.next.title}
+              {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
+              {career.next.opensArchive && (hasKey ? ', with the right to use your key' : ', with the key to the Company Archive')}
+              .
+            </>
+          )}
+        </p>
+        <dl className="pass__figures">
+          <div>
+            <dt>Average score</dt>
+            <dd>{record.average}</dd>
+          </div>
+          <div>
+            <dt>Problems caught</dt>
+            <dd>
+              {record.caught} of {record.totalFindings}
+            </dd>
+          </div>
+          <div>
+            <dt>False accusations</dt>
+            <dd>{record.wronglyAccused}</dd>
+          </div>
+        </dl>
+        <ConfidenceTallyTags tally={record.confidence} />
+        <div className="pass__foot">
+          <div>
+            <p className="pass__small">Only your first run of each case counts.</p>
+            {stamp && <StampButton cases={cases} stamp={stamp} />}
+          </div>
+          <div className="pencils">
+            {friday.done && <Pencil sharpened={0} label="A new pencil, for whoever starts on Monday" />}
+            <Pencil sharpened={friday.done ? STUB : career.sharpened} blunt={career.blunt} />
+          </div>
+        </div>
+      </div>
+      <div className="career__notes">
+        {note && <ColleagueQuote note={note} />}
+        {record.weakSpots.length > 0 && (
+          <div data-testid="weak-spots" className="weak-spots paper-surface">
+            <h3>What to work on</h3>
+            <ul>
+              {record.weakSpots.map((spot) => (
+                <li key={spot}>{spot}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  const putBack = () => {
+    soundEngine.playSheetClose();
+    document.getElementById(`desk-${inHand}`)?.focus();
+    setInHand(null);
+    setIsEntering(false);
+  };
+
+  const pickUp = (thing: DeskThing) => {
+    if (thing === inHand) return putBack();
+    soundEngine.playPageTurn();
+    setIsEntering(false);
+    // It lies below the desk, so the page follows it there.
+    flushSync(() => setInHand(thing));
+    table.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    table.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+
   return (
     <main className="home" aria-labelledby="case-select-title">
       {badLink && (
@@ -224,123 +303,79 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             {pickOne}
           </Welcome>
         ) : (
-          <>
-            <p className="masthead__motto">
-              Fully compliant. On paper. <em>Prove it.</em>
-            </p>
-            {pickOne}
-          </>
+          <p className="masthead__motto">
+            Fully compliant. On paper. <em>Prove it.</em>
+          </p>
         )}
         <PressableSeal shape="seal" word="CERTIFIED" className="masthead__seal" />
       </Masthead>
 
       {isNew && <WelcomeLetter />}
 
-      {(onDesk.length > 0 || (inboxFirst && inboxSection)) && (
-        <div className="home__pair">
+      {!isNew && (
+        <OfficeDesk
+          cases={cases}
+          career={career}
+          inbox={inbox}
+          // Some very old saves have a result without the finished case.
+          filed={record ? Math.max(completedIds.length, 1) : 0}
+          finishedMain={finished.length}
+          fridayDone={friday.done}
+          archive={archiveOpen ? 'open' : cases.some((c) => c.archived) ? 'locked' : undefined}
+          intakeBest={intakeBest}
+          inHand={inHand}
+          onPickUp={pickUp}
+          onOpenIntake={onOpenIntake}
+        >
           {onDesk.length > 0 && (
-            <section aria-labelledby="on-desk-heading">
-              <h2 id="on-desk-heading" className="section-title">
-                On your desk
-              </h2>
-              <p className="section-subtitle">Carry on where you stopped.</p>
-              <ul className="case-drawer case-drawer--desk">
-                {onDesk.map((tile) => (
-                  <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
-                    <CaseFolder tile={tile} onChooseCase={onChooseCase} />
-                    {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
-                  </li>
-                ))}
-              </ul>
+            <DeskCases heading="On your desk" about="Carry on where you stopped.">
+              {onDesk.map((tile) => (
+                <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
+                  <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+                  {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
+                </li>
+              ))}
+            </DeskCases>
+          )}
+          {next && (
+            <DeskCases heading="Next on your desk">
+              <li data-lean="13">
+                <CaseFolder tile={next} onChooseCase={onChooseCase} />
+              </li>
+            </DeskCases>
+          )}
+          {fridayDue && <FridayFolder tile={friday} onChooseCase={onChooseCase} />}
+          {onDesk.length === 0 && !next && !fridayDue && (
+            <section aria-labelledby="clear-desk-heading">
+              <h2 id="clear-desk-heading" className="section-title">Your desk is clear</h2>
+              <p className="section-subtitle">Everything on it has been read to the end.</p>
             </section>
           )}
-          {inboxFirst && inboxSection}
+          {pickOne}
+        </OfficeDesk>
+      )}
+
+      {!isNew && inHand && (
+        <div className="in-hand" ref={table}>
+          <button type="button" className="btn-slate in-hand__back" onClick={putBack}>
+            Put it back
+          </button>
+          {inHand === 'post' && <ClientRegister cases={cases} inbox={inbox} setInbox={setInbox} />}
+          {inHand === 'pass' && trackRecord}
+          {inHand === 'week' && (
+            <OfficeWeek finished={finished} mainLeft={career.mainLeft} fridayDone={friday.done} />
+          )}
+          {inHand === 'archive' && archive}
         </div>
       )}
 
-      {career.mainLeft === 0 && !friday.inProgress && !friday.done && (
-        <FridayFolder tile={friday} onChooseCase={onChooseCase} />
-      )}
-
-      {finished.length > 0 && (
-        <OfficeWeek finished={finished} mainLeft={career.mainLeft} fridayDone={friday.done} />
-      )}
+      {record && <SouvenirDisplay caseIds={completedIds} />}
 
       <NoorLeft cases={cases} stamp={stamp} onChange={() => setStamp(loadOwnStamp())} />
 
       {friday.done && !friday.inProgress && <FridayFolder tile={friday} onChooseCase={onChooseCase} />}
 
-      {record && (
-        <section aria-labelledby="track-record-heading" className="career">
-          <div className="pass paper-surface">
-            <ColleagueStamp by={SELWYN} on={`pass ${completedIds.length}`} />
-            <h2 id="track-record-heading" className="pass__title">
-              Your track record
-            </h2>
-            <p className="pass__job">{career.title}</p>
-            <p>
-              Salary {formatPounds(career.salary)}.
-              {career.next && (
-                <>
-                  {' '}
-                  {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
-                  {career.next.title}
-                  {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
-                  {career.next.opensArchive && (hasKey ? ', with the right to use your key' : ', with the key to the Company Archive')}
-                  .
-                </>
-              )}
-            </p>
-            <dl className="pass__figures">
-              <div>
-                <dt>Average score</dt>
-                <dd>{record.average}</dd>
-              </div>
-              <div>
-                <dt>Problems caught</dt>
-                <dd>
-                  {record.caught} of {record.totalFindings}
-                </dd>
-              </div>
-              <div>
-                <dt>False accusations</dt>
-                <dd>{record.wronglyAccused}</dd>
-              </div>
-            </dl>
-            <ConfidenceTallyTags tally={record.confidence} />
-            <div className="pass__foot">
-              <div>
-                <p className="pass__small">Only your first run of each case counts.</p>
-                {stamp && <StampButton cases={cases} stamp={stamp} />}
-              </div>
-              <div className="pencils">
-                {friday.done && <Pencil sharpened={0} label="A new pencil, for whoever starts on Monday" />}
-                <Pencil sharpened={friday.done ? STUB : career.sharpened} blunt={career.blunt} />
-              </div>
-            </div>
-          </div>
-          <div className="career__notes">
-            {note && <ColleagueQuote note={note} />}
-            {record.weakSpots.length > 0 && (
-              <div data-testid="weak-spots" className="weak-spots paper-surface">
-                <h3>What to work on</h3>
-                <ul>
-                  {record.weakSpots.map((spot) => (
-                    <li key={spot}>{spot}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <SouvenirDisplay caseIds={completedIds} />
-          </div>
-        </section>
-      )}
-
-      {!inboxFirst && inboxSection}
-
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
-
-      {career.archiveOpen && archive}
 
       <CaseDrawer
         id="quick"
@@ -349,21 +384,23 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      <section className="intake-door paper-surface" aria-labelledby="intake-door-title">
-        <div>
-          <h2 id="intake-door-title" className="section-title">
-            The intake tray
-          </h2>
-          <p>
-            A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
-            watch the house rules grow.
-            {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
-          </p>
-        </div>
-        <button type="button" className="btn-mint" onClick={onOpenIntake}>
-          Start a shift
-        </button>
-      </section>
+      {isNew && (
+        <section className="intake-door paper-surface" aria-labelledby="intake-door-title">
+          <div>
+            <h2 id="intake-door-title" className="section-title">
+              The intake tray
+            </h2>
+            <p>
+              A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
+              watch the house rules grow.
+              {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
+            </p>
+          </div>
+          <button type="button" className="btn-mint" onClick={onOpenIntake}>
+            Start a shift
+          </button>
+        </section>
+      )}
       <CaseDrawer
         id="case"
         heading="Full cases"
@@ -371,7 +408,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         tiles={drawer.filter((t) => !t.caseDef.isShort)}
         onChooseCase={onChooseCase}
       />
-      {!isNew && !career.archiveOpen && cases.some((c) => c.archived) && archive}
       <ShareCase cases={cases} />
       <SecretShelf />
       <OfficeCat />
@@ -440,6 +476,16 @@ export const FreshVersionButton: React.FC<{
     {tile.done ? 'Fresh version debrief' : tile.inProgress ? 'Continue fresh version' : 'Try a fresh version'}
     <span className="visually-hidden"> of {tile.caseDef.title}</span>
   </button>
+);
+
+const DeskCases: React.FC<{ heading: string; about?: string; children: React.ReactNode }> = ({ heading, about, children }) => (
+  <section aria-labelledby="on-desk-heading">
+    <h2 id="on-desk-heading" className="section-title">
+      {heading}
+    </h2>
+    {about && <p className="section-subtitle">{about}</p>}
+    <ul className="case-drawer case-drawer--desk">{children}</ul>
+  </section>
 );
 
 const CaseDrawer: React.FC<{

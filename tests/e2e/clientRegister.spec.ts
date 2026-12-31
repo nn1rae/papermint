@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
-import { leaveCase, startWork } from './play';
+import { leaveCase, openLetterBook, pickUp, startWork } from './play';
 
 const [draft, fresh] = CASE_POOL.filter(c => {
   const review = decodeCaseSolution(c.encodedSolution).aftermath?.review;
@@ -14,7 +14,7 @@ const active = CASE_POOL.find(c => !c.isShort && c !== draft && c !== fresh && c
 
 for (const width of [320, 1280]) {
   const phone = width === 320;
-  test.describe(`Risk register at ${width}px`, () => {
+  test.describe(`The post at ${width}px`, () => {
     test.use({ viewport: { width, height: phone ? 568 : 720 }, hasTouch: phone, reducedMotion: 'reduce' });
 
     test('finds outstanding advice and follows it into a reply in a full inbox', async ({ page }) => {
@@ -55,38 +55,50 @@ for (const width of [320, 1280]) {
       }, { key: CASE_RESULTS_STORAGE_KEY, ids: CASE_POOL.map(c => c.id),
         draft: draft.id, other: other.id, clause: other.clauses![0].id });
       await page.reload();
-      const register = page.getByRole('region', { name: 'Emails from past clients' });
-      const search = register.getByRole('searchbox');
-      const filter = register.getByRole('combobox');
+      const register = page.getByRole('region', { name: 'The post' });
+      const heading = register.getByRole('heading', { name: 'The post' });
       const rows = register.locator('.inbox-list button');
+      const row = (title: string) => rows.filter({ hasText: title });
       const dialog = page.getByRole('dialog');
       const activate = async (item: typeof rows) => phone ? item.tap() : item.press('Space');
-      await expect(rows).toHaveCount(CASE_POOL.length);
+
+      // The desk says how many letters are sealed. The tray has the sealed ones on top.
       await expect(page.getByRole('region', { name: 'On your desk' })).toContainText(active.title);
       await expect(page.getByRole('button', { name: 'Pick one for me' })).toBeVisible();
+      await activate(page.getByRole('button', { name: 'The post: 1 sealed' }));
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const envelopes = register.locator('.post-tray button');
+      await expect(envelopes).toHaveCount(3);
+      await expect(envelopes.first()).toContainText(other.clientOrganisation);
+      await expect(envelopes.first()).toContainText('Sealed');
+
+      await openLetterBook(page);
+      await expect(rows).toHaveCount(CASE_POOL.length);
+      const clients = (await rows.locator('.inbox-list__client strong').allTextContents()).map(name => name.replace(/^The /, ''));
+      expect(clients).toEqual([...clients].sort((a, b) => a.localeCompare(b, 'en-GB')));
       const listMetrics = await rows.evaluateAll(items => {
         const ul = items[0].closest('ul')!;
         return { clientHeight: ul.clientHeight, scrollHeight: ul.scrollHeight };
       });
       expect(listMetrics.clientHeight).toBeLessThanOrEqual(450);
       expect(listMetrics.scrollHeight).toBeGreaterThan(listMetrics.clientHeight);
-      await search.fill('unmatched letter');
-      await expect(register.getByText(/No letters match/)).toBeVisible();
-      await search.fill(other.supplierName.toUpperCase());
-      await filter.selectOption('Unread');
+
+      // The last sealed letter leaves its divider while it is read, and the book falls open at the start.
+      await openLetterBook(page, 'Sealed');
       await activate(rows);
       await dialog.getByText('Your original conditions').click();
       await expect(dialog.getByText(other.clauses![0].text)).toBeVisible();
       await expect(dialog).toContainText('Your note · Send a copy.');
       await page.keyboard.press('Escape');
-      await expect(filter).toBeFocused();
-      await expect(rows).toHaveCount(0);
-      await search.clear();
-      await filter.selectOption('Awaiting judgement');
-      await expect(rows.filter({ hasText: fresh.title })).toContainText('Awaiting judgement');
-      await expect(rows.filter({ hasText: draft.title })).toContainText('Resume draft');
-      await search.fill(draft.title);
-      await filter.selectOption('Drafts');
+      await expect(heading).toBeFocused();
+      await expect(rows).toHaveCount(CASE_POOL.length);
+      await expect(register.getByRole('button', { name: /^Sealed\b/ })).toHaveCount(0);
+
+      await openLetterBook(page, 'Awaiting judgement');
+      await expect(row(fresh.title)).toContainText('Awaiting judgement');
+      await expect(row(draft.title)).toContainText('Resume draft');
+      await openLetterBook(page, 'Drafts');
       await activate(rows);
       await activate(dialog.getByRole('button', { name: 'Resume review' }));
       await expect(dialog.getByRole('radio').nth(1)).toBeChecked();
@@ -94,20 +106,22 @@ for (const width of [320, 1280]) {
       await activate(dialog.getByRole('button', { name: 'File review' }));
       await expect(dialog).toContainText(review.replies.more);
       await activate(dialog.getByRole('button', { name: 'Back to work' }));
-      await expect(filter).toBeFocused();
-      await expect(rows).toHaveCount(0);
+      await expect(heading).toBeFocused();
       await page.reload();
-      await filter.selectOption('Asked for more work');
+      await openLetterBook(page, 'Asked for more work');
       await expect(rows).toContainText('You asked for more work');
-      await filter.selectOption('Replies');
+      await openLetterBook(page, 'Replies');
       await activate(rows);
       await activate(dialog.getByRole('button', { name: 'Read the reply' }));
       await expect(dialog.locator('.remediation__reply')).toContainText(review.evidence.B.text);
       await expect(dialog).toContainText(review.claim);
       await expect(dialog).toContainText(review.replies.more);
       await page.keyboard.press('Escape');
-      await register.getByRole('link', { name: 'Skip to cases' }).click();
-      await expect(page.getByRole('heading', { name: 'Five-minute cases' })).toBeInViewport();
+      await expect(rows).toBeFocused();
+
+      await activate(page.getByRole('button', { name: 'Put it back' }));
+      await expect(register).toHaveCount(0);
+      await expect(page.locator('#desk-post')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   });
@@ -132,6 +146,7 @@ test('the letters stay where they are when the souvenirs arrive late', async ({ 
     await route.continue();
   });
   await page.reload();
+  await pickUp(page, 'post');
   const register = page.locator('.client-register');
   const top = () => register.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
   await expect(page.getByText('Unpacking the souvenirs…')).toBeVisible();

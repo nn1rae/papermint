@@ -10,7 +10,9 @@ import {
   fileReport,
   fillGap,
   linesToPin,
+  openLetterBook,
   openTab,
+  pickUp,
   rateFinding,
   readScore,
   saveFinding,
@@ -140,6 +142,7 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     await page.getByRole('button', { name: 'All cases' }).click();
 
     // Home screen avoids showing the same missed-issues lesson in both ColleagueQuote and What to work on
+    await pickUp(page, 'pass');
     const homeWeakSpots = (await page.getByTestId('weak-spots').textContent()) ?? '';
     const homeQuote = (await page.locator('.career__notes .colleague-quote blockquote').textContent()) ?? '';
     if (homeWeakSpots.includes('You missed')) {
@@ -169,7 +172,8 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     await page.getByRole('button', { name: 'All cases' }).click();
 
     // Case 1's client post has now arrived in the Risk register -> open optional comparison!
-    const register = page.getByRole('region', { name: 'Emails from past clients' });
+    await openLetterBook(page);
+    const register = page.getByRole('region', { name: 'The post' });
     await expect(register).toBeVisible();
     await register.locator('.inbox-list button', { hasText: c1.title }).click();
     const dialog = page.getByRole('dialog');
@@ -262,7 +266,8 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     );
 
     await page.goto('/');
-    const register = page.getByRole('region', { name: 'Emails from past clients' });
+    await openLetterBook(page);
+    const register = page.getByRole('region', { name: 'The post' });
     await register.locator('.inbox-list button').first().click();
 
     const dialog = page.getByRole('dialog');

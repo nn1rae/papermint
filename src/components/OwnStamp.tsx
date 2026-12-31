@@ -427,7 +427,7 @@ export const NoorLeft: React.FC<{ cases: readonly CaseSummary[]; stamp?: OwnStam
     onChange();
     // Whatever was opened is no longer there to take the focus back.
     requestAnimationFrame(() => {
-      if (!document.getElementById('noor-left-title')) document.getElementById('stamp-book-button')?.focus({ preventScroll: true });
+      if (!document.getElementById('noor-left-title')) (document.getElementById('stamp-book-button') ?? document.getElementById('desk-pass'))?.focus({ preventScroll: true });
     });
   };
   return (

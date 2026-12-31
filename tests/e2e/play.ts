@@ -29,7 +29,27 @@ export const pauseAnimations = (page: Page) =>
 export const openTab = (page: Page, name: 'Desk' | 'Board' | 'Interviews' | 'Report') =>
   page.locator('.nav-tab', { hasText: name }).click();
 
-export const deskHeading = (page: Page) => page.getByRole('heading', { name: 'On your desk' });
+/** The case in progress. A desk without one says what is next. */
+export const deskHeading = (page: Page) => page.getByRole('heading', { name: 'On your desk', exact: true });
+
+/** Takes a thing from the desk on the case list, unless the player already has it. */
+export async function pickUp(page: Page, thing: 'post' | 'pass' | 'week' | 'archive') {
+  const onDesk = page.locator(`#desk-${thing}`);
+  if ((await onDesk.getAttribute('aria-expanded')) === 'false') await onDesk.click();
+}
+
+/** Every letter in one list, behind the divider that is asked for. */
+export async function openLetterBook(page: Page, divider?: string) {
+  await pickUp(page, 'post');
+  const book = page.getByRole('button', { name: /the letter book/ });
+  if ((await book.getAttribute('aria-expanded')) === 'false') await book.click();
+  if (divider) await page.getByRole('group', { name: 'Dividers in the letter book' }).getByRole('button', { name: new RegExp(`^${divider}\\b`) }).click();
+}
+
+export async function readPass(page: Page) {
+  await pickUp(page, 'pass');
+  return page.locator('.pass').innerText();
+}
 
 /** A phone shows the board as a list from the start. */
 export async function showBoardAsList(page: Page) {

@@ -3,7 +3,7 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { getMidweekSlot } from '../../src/engine/midweek';
-import { leaveCase, refuseNextResultWrite, requestFile, startWork } from './play';
+import { leaveCase, openLetterBook, refuseNextResultWrite, requestFile, startWork } from './play';
 
 const source = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
 const subject = decodeCaseSolution(source.encodedSolution).aftermath!.approve.subject;
@@ -67,15 +67,18 @@ for (const width of [360, 1280]) {
       });
       await page.reload();
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem('deliveryAttempted'))).toBe('yes');
+      await openLetterBook(page);
       await expect(inbox(page)).toHaveCount(1);
       await expect(inbox(page)).toContainText('Opened');
       await page.evaluate(() => sessionStorage.removeItem('blockDelivery'));
       await page.reload();
-      await expect(inbox(page)).toContainText(['Unread', 'Opened']);
-      await expect(inbox(page).first()).toContainText(subject);
+      await openLetterBook(page);
+      await expect(inbox(page).filter({ hasText: subject })).toContainText('Sealed');
       await page.reload();
+      await openLetterBook(page);
       await expect(inbox(page)).toHaveCount(2);
-      await expect(inbox(page)).toContainText(['Unread', 'Opened']);
+      await expect(inbox(page).filter({ hasText: subject })).toContainText('Sealed');
+      await expect(inbox(page).filter({ hasNotText: subject })).toContainText('Opened');
     });
 
     test('a refused delivery retries on the next paid action', async ({ page }) => {
@@ -88,8 +91,9 @@ for (const width of [360, 1280]) {
       await requestFile(page);
       await expect(bar(page)).toContainText(subject);
       await leaveCase(page);
+      await openLetterBook(page);
       await expect(inbox(page)).toHaveCount(1);
-      await expect(inbox(page)).toContainText('Unread');
+      await expect(inbox(page)).toContainText('Sealed');
     });
 
     test('a stale second tab cannot redeliver an opened letter', async ({ page, context }) => {
@@ -111,6 +115,7 @@ for (const width of [360, 1280]) {
       await leaveCase(page);
       for (const tab of [page, other]) {
         await tab.reload();
+        await openLetterBook(tab);
         await expect(inbox(tab)).toHaveCount(1);
         await expect(inbox(tab)).toContainText(subject);
         await expect(inbox(tab)).toContainText('Opened');

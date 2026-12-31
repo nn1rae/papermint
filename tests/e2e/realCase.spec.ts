@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { createBackup } from '../../src/engine/backup';
@@ -22,10 +22,12 @@ import {
   freeDecidingLine,
   hearCommittee,
   leaveCase,
-  openMenu,
   linesToPin,
+  openLetterBook,
+  openMenu,
   openTab,
   pauseAnimations,
+  pickUp,
   rateFinding,
   readScore,
   requestFile,
@@ -718,6 +720,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
 
   await page.getByRole('button', { name: 'All cases' }).click();
   await expect(tile).toContainText(`First run: ${first}`);
+  await pickUp(page, 'pass');
   await expect(page.locator('.pass__figures')).toContainText(`Average score${first}`);
   await tile.click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
@@ -964,7 +967,7 @@ for (const width of [360, 1280]) {
     await expect(bar).toHaveCount(0);
     await leaveCase(page);
     await expect(tile(next.id)).toBeVisible();
-    await expect(mail).toHaveCount(0);
+    await expect(page.locator('#desk-post')).toHaveCount(0);
 
     // Leave as soon as the delivery-triggering request completes.
     await spend(next.id);
@@ -978,9 +981,10 @@ for (const width of [360, 1280]) {
     await bar.getByRole('button', { name: 'Later' }).click();
     await leaveCase(page);
     await page.reload();
+    await openLetterBook(page);
     await expect(mail).toHaveCount(1);
     await expect(mail).toContainText(approve.subject);
-    await expect(mail).toContainText('Unread');
+    await expect(mail).toContainText('Sealed');
   });
 
   test(`${width}px wide: someone leaves midweek, and an aftermath email waits its turn`, async ({
@@ -1058,8 +1062,9 @@ for (const width of [360, 1280]) {
 
     // The put-off email about the earlier case waits unread in the inbox.
     await leaveCase(page);
+    await openLetterBook(page);
     await expect(page.locator('.inbox-list button')).toHaveCount(1);
-    await expect(page.locator('.inbox-list button')).toContainText('Unread');
+    await expect(page.locator('.inbox-list button')).toContainText('Sealed');
     await page.locator('.inbox-list').getByRole('button', { name: approve.subject }).click();
     await expect(page.getByRole('dialog')).toContainText(approve.body[0]);
   });
@@ -1744,6 +1749,7 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
 
   // One case has several missed problems, which is enough to show a pattern.
   await page.getByRole('button', { name: 'All cases' }).click();
+  await pickUp(page, 'pass');
   await expect(page.getByTestId('weak-spots')).toContainText('You missed');
 });
 
@@ -1752,7 +1758,7 @@ for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     const record = page.getByRole('region', { name: 'Your track record' });
-    const inbox = page.getByRole('region', { name: 'Emails from past clients' });
+    const inbox = page.getByRole('region', { name: 'The post' });
     const souvenirs = page.getByRole('list', { name: 'Souvenirs from your clients' });
     const finish = async (caseId: string) => {
       await page.locator(`[data-case-id="${caseId}"]`).click();
@@ -1774,7 +1780,8 @@ for (const width of [360, 1280]) {
     await page.getByRole('button', { name: 'All cases' }).click();
     await expect(page.getByText('Welcome to PaperMint.')).toHaveCount(0);
     await expect(souvenirs.getByRole('listitem')).toHaveCount(1);
-    await expect(inbox).toHaveCount(0);
+    await expect(page.locator('#desk-post')).toHaveCount(0);
+    await expect(page.locator('.office-desk')).toContainText('It is not a shelf.');
 
     const drawerColour = await page
       .locator(`[data-case-id="${second.id}"] .case-folder__body`)
@@ -1782,19 +1789,24 @@ for (const width of [360, 1280]) {
     expect(await finish(second.id)).toBe(drawerColour);
     await expect(page.getByTestId('debrief-career')).toContainText('Promoted to Junior Analyst');
     await page.getByRole('button', { name: 'All cases' }).click();
+    await pickUp(page, 'pass');
     await expect(record).toContainText('Junior Analyst');
     await expect(souvenirs.getByRole('listitem')).toHaveCount(2);
-    const top = async (region: Locator) => (await region.boundingBox())!.y;
-    // Unread news comes before the record, and keeps its place while it is read.
-    expect(await top(inbox)).toBeLessThan(await top(record));
-    await inbox.getByRole('button', { name: /unread/i }).click();
+    // A sealed letter lies on top of the pile, and is open the next time.
+    const post = page.locator('#desk-post');
+    await expect(post).toHaveAccessibleName('The post: 1 sealed');
+    await post.click();
+    await expect(record).toHaveCount(0);
+    const letter = inbox.locator('.post-tray button');
+    await expect(letter).toContainText('Sealed');
+    await letter.click();
     await expect(page.getByRole('dialog')).toContainText(first.managerName);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    expect(await top(inbox)).toBeLessThan(await top(record));
+    await expect(inbox.getByText('Sealed', { exact: true })).toHaveCount(0);
     await page.reload();
-    await expect(inbox.getByRole('button', { name: /opened/i })).toHaveCount(1);
-    expect(await top(inbox)).toBeGreaterThan(await top(record));
+    await openLetterBook(page);
+    await expect(inbox.locator('.inbox-list button')).toContainText('Opened');
     await page.getByRole('link', { name: 'Go to the full cases' }).click();
     await expect(page.getByRole('heading', { name: 'Full cases' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -2440,8 +2452,10 @@ test('the case list needs no case files, and opening a case downloads only that 
     window.localStorage.setItem(key, JSON.stringify(results));
   }, told.map((c) => c.id));
   await page.goto('/');
+  await pickUp(page, 'archive');
   // And the last case, which the main game has earned
   await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length + 1);
+  await pickUp(page, 'pass');
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
   await expect(
@@ -2452,6 +2466,7 @@ test('the case list needs no case files, and opening a case downloads only that 
     page.getByRole('list', { name: 'All collected souvenirs' }).getByRole('listitem')
   ).toHaveCount(CASE_POOL.length);
   await page.keyboard.press('Escape');
+  await openLetterBook(page);
   await expect(page.locator('.inbox-list').getByRole('listitem')).toHaveCount(told.length);
   await page.waitForLoadState('networkidle');
   expect(files).toEqual([]);
@@ -2473,6 +2488,7 @@ test('the case list needs no case files, and opening a case downloads only that 
   await leaveCase(page);
   await page.context().setOffline(false);
 
+  await pickUp(page, 'archive');
   await page.locator(`[data-case-id="${CASE_04_ID}"]`).click();
   await expect(page.locator('.brief__words')).toBeVisible();
   expect(files).toEqual(['case15', 'case04']);
@@ -2487,6 +2503,7 @@ test('a case that does not load can be left or tried again, and a reload resumes
   await finishCases(page, mainCases.map((c) => c.id));
   await page.route(caseFile, (route) => route.abort());
   await page.goto('/');
+  await pickUp(page, 'archive');
   await tile.click();
   await expect(failed).toBeVisible();
   await page.keyboard.press('Escape');

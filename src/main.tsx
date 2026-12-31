@@ -7,6 +7,7 @@ import './styles/papers.css';
 import './styles/foils.css';
 import './styles/stamps.css';
 import './styles/objects.css';
+import './styles/office-desk.css';
 
 ensureInputTracker();
 

@@ -1842,13 +1842,6 @@ html:has(.home)::after {
   font-style: italic;
 }
 
-/* What waits for you: the open case, and the post beside it */
-.home__pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
-  gap: 32px;
-}
-
 /* A colleague has something to say. */
 .colleague-quote {
   display: flex;
@@ -2159,120 +2152,12 @@ html:has(.home)::after {
   margin-top: 6px;
 }
 
-.client-register {
-  min-width: 0;
-}
-
-.client-register__tools {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.client-register__tools > * {
-  min-width: 0;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  background: #faf6ea;
-  color: var(--violet-ink);
-  border: 1px solid var(--violet-ink);
-  border-radius: 3px;
-  font: 600 1rem/1.25 var(--font-sans);
-}
-
-.client-register__tools select {
-  padding-right: 36px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1.5 1.5L7 7L12.5 1.5' fill='none' stroke='%232c1f88' stroke-width='2'/%3E%3C/svg%3E");
-  background-position: right 12px center;
-  background-repeat: no-repeat;
-}
-
-.client-register .section-subtitle a,
 .home section > .section-subtitle a,
 .aftermath-dialog__body a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding-inline: 2px;
-}
-
-.inbox-list__folder {
-  display: block;
-  color: var(--text-secondary);
-  font: 500 0.9rem/1.4 var(--font-mono);
-}
-
-.inbox-list {
-  max-height: clamp(320px, 52dvh, 440px);
-  margin: 14px 0 0;
-  padding: 0;
-  overflow-y: auto;
-  border-top: 12px solid #3d4672;
-  background-color: var(--kind);
-  box-shadow: var(--paper-shadow);
-  list-style: none;
-}
-
-@media (max-height: 480px) {
-  .inbox-list {
-    max-height: clamp(200px, 52dvh, 300px);
-  }
-}
-
-.inbox-list li + li {
-  border-top: 1px solid rgba(27, 32, 64, 0.28);
-}
-
-.inbox-list button {
-  display: grid;
-  grid-template-columns: 5.4rem minmax(0, 1fr) minmax(0, 24%);
-  overflow-wrap: anywhere;
-  gap: 4px 16px;
-  align-items: baseline;
-  width: 100%;
-  padding: 11px 20px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.inbox-list button:hover {
-  background-color: rgba(255, 255, 255, 0.36);
-}
-
-.inbox-list button:focus-visible {
-  outline-offset: -3px;
-}
-
-.inbox-list button > :last-child {
-  color: var(--text-secondary);
-}
-
-.inbox-list__state {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.inbox-list__state--new {
-  width: fit-content;
-  padding: 2px 7px 0;
-  background-color: var(--violet-ink);
-  color: #ffffff;
-}
-
-.inbox-list__review {
-  display: block;
-  color: var(--violet-ink);
-  font: 700 0.9rem/1.4 var(--font-mono);
 }
 
 /* ---------- The cases: a sheet of large stamps ---------- */
@@ -3949,12 +3834,6 @@ button.out-gap {
   }
   .colleague-quote.colleague-quote--noor > .ink-seal--own {
     bottom: 16px;
-  }
-  .inbox-list button {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px 10px;
-    padding: 8px 12px;
-    line-height: 1.32;
   }
   /* Two stamps in a row, as in an album */
   .case-drawer:not(.case-drawer--desk) {
