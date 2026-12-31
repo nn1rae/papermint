@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
 
@@ -15,6 +15,8 @@ interface DayCardProps {
 
 /** Long enough for the short news. A longer line gets time to be read. */
 const shownFor = (gossip: string) => 2600 + Math.max(0, gossip.length - 80) * 60;
+/** A click this soon was on its way to the desk before the card came down, so the desk gets it. */
+const LET_THROUGH_MS = 400;
 /** Must match page-tears delay in theme.css (360ms). */
 const DAY_TEAR_DELAY_MS = 360;
 
@@ -25,6 +27,11 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
   const finished = useRef(false);
   const shownMs = shownFor(gossip);
   const tearHandleRef = useRef<ScheduledCue | null>(null);
+  const [letsThrough, setLetsThrough] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLetsThrough(false), LET_THROUGH_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const finish = useCallback((skipped: boolean) => {
     if (finished.current) return;
@@ -59,7 +66,7 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
   return (
     <div
       className={`day-card${prefersReducedMotion() ? ' day-card--still' : ''}`}
-      style={{ '--shown': `${shownMs}ms` } as React.CSSProperties}
+      style={{ '--shown': `${shownMs}ms`, pointerEvents: letsThrough ? 'none' : undefined } as React.CSSProperties}
       onClick={() => finish(true)}
       onAnimationStart={(e) => {
         if (e.animationName !== 'day-card-in' || prefersReducedMotion()) return;

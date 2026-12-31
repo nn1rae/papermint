@@ -50,7 +50,7 @@ for (const width of [320, 1280]) {
     await jumpTo(page, 8);
     await endDay(page);
     await expect(card(page)).toContainText('Thursday');
-    await expect(bar(page)).toHaveCount(0);
+    await expect(bar(page)).toBeHidden();
     // Whoever knocks does not move the page that the player reads.
     const slip = page.locator('.slip').last();
     await slip.evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -58,6 +58,15 @@ for (const width of [320, 1280]) {
     await page.keyboard.press('Enter');
     await expect(bar(page)).toBeVisible();
     expect(Math.abs((await slip.boundingBox())!.y - before)).toBeLessThan(2);
+
+    // Not at the top of the desk either, where the knock is in view.
+    await page.reload();
+    const file = page.locator('.paper').first();
+    await expect(file).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 60));
+    const top = (await file.boundingBox())!.y;
+    await expect(bar(page)).toBeVisible();
+    expect(Math.abs((await file.boundingBox())!.y - top)).toBeLessThan(2);
 
     // Closing the book leaves the caller waiting.
     await bar(page).getByRole('button', { name: 'Open the book' }).click();
@@ -88,7 +97,7 @@ test('nobody knocks during a meeting, and Noor sees to a caller who was left wai
   await openTab(page, 'Interviews');
   await bookMeeting(page, caseDef.people.find((p) => p.slotCost === 1)!.name);
   await page.waitForTimeout(1500);
-  await expect(bar(page)).toHaveCount(0);
+  await expect(bar(page)).toBeHidden();
   await openTab(page, 'Desk');
   await page.locator('.day-card').click();
   await expect(bar(page)).toBeVisible();

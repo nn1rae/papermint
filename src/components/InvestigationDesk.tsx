@@ -93,10 +93,6 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     const paper = document
       .querySelector(`[data-doc-id="${request.documentId}"]`)
       ?.closest<HTMLElement>('.paper-spot');
-    // Its place can be half off the screen of a phone.
-    if (paper && paper.getBoundingClientRect().bottom > 0) {
-      paper.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    }
     if (!paper || prefersReducedMotion()) {
       if (prefersReducedMotion()) soundEngine.playFileArrives();
       return;
@@ -105,6 +101,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     const x = request.from.left - to.left;
     const y = request.from.top - to.top;
     paper.style.zIndex = '60';
+    // It flies over other slips, and a click there is for the slip.
+    paper.style.pointerEvents = 'none';
     const flight = paper.animate?.(
       [
         { transform: `translate(${x}px, ${y}px) rotate(-6deg)`, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
@@ -118,6 +116,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     );
     const land = () => {
       paper.style.zIndex = '';
+      paper.style.pointerEvents = '';
     };
     if (!flight) {
       soundEngine.playFileArrives();
