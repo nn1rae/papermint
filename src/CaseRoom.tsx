@@ -9,6 +9,7 @@ import { DayCard } from './components/DayCard';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
 import { DeskLines } from './components/DeskLines';
+import { RainLight } from './components/WindowLight';
 import { DocumentSheet } from './components/DocumentSheet';
 import { PageRow, PinToPage } from './components/PageRow';
 import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
@@ -47,6 +48,7 @@ import { prefersReducedMotion } from './engine/motion';
 import { clipTo, hasLoosePages, namePage, openPages, pageKey, saveToReport, takeOff, takePage, withoutFinding } from './engine/loosePages';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
+import { weatherAt } from './engine/weather';
 import { liftMug, standMug } from './engine/mug';
 import { nextTea } from './engine/week';
 import { afterCaller, CALLER_DAY, callerFor, DEADLINE_NEWS, DESK_KEEPS, deskKeepsDay, newsFor } from './engine/office';
@@ -233,6 +235,14 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   }, [dayLight, onDayLight]);
   // Only leaving the case brings back morning. A false sunrise also stops the rain.
   useEffect(() => () => onDayLight('morning'), [onDayLight]);
+  const weather =
+    state.submission || !state.hasCompletedIntro ? null : weatherAt(caseDef.id, caseDef.schedule, state.slotsSpent);
+  const isWet = weather?.kind === 'rain';
+  // The rain that the player sees is also the rain that they hear.
+  useEffect(() => {
+    soundEngine.setWet(isWet);
+    return () => soundEngine.setWet(false);
+  }, [isWet]);
 
   // The deadline counts as one more day.
   const day =
@@ -1118,6 +1128,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       </header>
 
       <DeskLines pattern={activeTab} paused={covered} />
+      {isWet && atDesk && <RainLight paused={covered} />}
       {/* One notice at a time: news about this case goes first. */}
       {notice === 'midweek' && midweekEvent ? (
         <EmailBar
@@ -1181,6 +1192,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             caseDef={caseDef}
             state={state}
             tools={tools}
+            mistMarks={weather?.kind === 'mist' ? weather.marks : undefined}
             mugInHand={mugInHand}
             onStandMug={handleStandMug}
             onLiftMug={takeMug}

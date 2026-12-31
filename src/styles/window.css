@@ -1,0 +1,157 @@
+/*
+ * The window behind the player. Its light lies on the desk, behind the papers. Its shade falls on the
+ * papers too, but stays faint, and leaves the bar, the dialogs and an open file alone.
+ */
+.window-light,
+.window-shade {
+  --pane-gap: 14px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+
+.window-light {
+  z-index: -1;
+}
+
+.window-shade {
+  z-index: 5;
+}
+
+/* The light in the settings wins: there is no street lamp by day, and no low sun at night. */
+:root[data-light='evening'] :is(.window-light--rain, .window-shade--rain),
+:root[data-light='morning'] :is(.window-light--mist, .window-shade--mist) {
+  opacity: 1;
+}
+
+.window-light--rain,
+.window-shade--rain {
+  position: fixed;
+  inset: 0;
+}
+
+/* It scrolls with the desk, so that the drawing stays beside its heading. */
+.window-light--mist,
+.window-shade--mist {
+  position: absolute;
+  inset: -560px -24px auto;
+  height: 1000px;
+  /* It fades out on all sides, because a wide screen shows more desk around it. */
+  mask-image:
+    linear-gradient(transparent, #000 160px, #000 780px, transparent),
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+}
+
+.window-light__glass,
+.window-shade__glass {
+  position: absolute;
+  top: 0;
+  left: 38%;
+  width: 57%;
+  height: 1100px;
+  transform: skewX(-13.5deg);
+  transform-origin: 0 0;
+}
+
+/* Four panes, with the bars left dark */
+.window-light__glass {
+  --pane: linear-gradient(var(--glow), var(--glow));
+  background:
+    var(--pane) 0 0 / calc(50% - var(--pane-gap) / 2) 47%,
+    var(--pane) 100% 0 / calc(50% - var(--pane-gap) / 2) 47%,
+    var(--pane) 0 100% / calc(50% - var(--pane-gap) / 2) 51.4%,
+    var(--pane) 100% 100% / calc(50% - var(--pane-gap) / 2) 51.4%;
+  background-repeat: no-repeat;
+}
+
+.window-light--rain .window-light__glass {
+  --glow: rgba(255, 204, 122, 0.21);
+}
+
+.window-light--mist .window-light__glass {
+  --glow: rgba(150, 166, 224, 0.2);
+  filter: blur(8px);
+}
+
+.window-shade__glass {
+  background:
+    linear-gradient(90deg, transparent calc(50% - var(--pane-gap) / 2), var(--shade) 0 calc(50% + var(--pane-gap) / 2), transparent 0),
+    linear-gradient(transparent 47%, var(--shade) 0 48.6%, transparent 0);
+}
+
+.window-shade--rain .window-shade__glass {
+  --shade: rgba(12, 14, 40, 0.13);
+  box-shadow: 0 0 2px 200vmax var(--shade);
+}
+
+.window-shade--mist .window-shade__glass {
+  --shade: rgba(12, 14, 40, 0.09);
+  background: linear-gradient(90deg, transparent calc(50% - 22px), var(--shade) 50%, transparent calc(50% + 22px));
+  box-shadow: 0 0 26px 200vmax var(--shade), inset 0 0 26px var(--shade);
+}
+
+.window-light canvas,
+.window-shade canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(1.3px);
+}
+
+.window-shade canvas {
+  opacity: 0.12;
+}
+
+.desk-files {
+  position: relative;
+}
+
+/* The bare desk beside the heading: a strip on small screens, and a wide corner on large ones */
+.window-drawing {
+  position: absolute;
+  top: 536px;
+  right: calc(24px + 16%);
+  width: 46px;
+  transform: skewX(-21deg);
+  filter: blur(0.5px);
+  overflow: visible;
+}
+
+.window-drawing path {
+  fill: none;
+  stroke: rgba(226, 214, 184, 0.42);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 640px) {
+  .window-drawing {
+    top: 532px;
+    right: calc(24px + 20%);
+    width: 66px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .window-drawing {
+    top: 538px;
+    right: calc(24px + 12%);
+    width: 110px;
+    filter: blur(0.8px);
+  }
+}
+
+.low-graphics :is(.window-light, .window-shade) {
+  display: none;
+}
+
+@media (forced-colors: active), print {
+  .window-light,
+  .window-shade {
+    display: none;
+  }
+}

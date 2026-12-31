@@ -244,6 +244,10 @@ function swapStereoBuffer(ctx: BaseAudioContext, srcBuf: AudioBuffer): AudioBuff
   return out;
 }
 
+/** It stays wet while the window shows rain. */
+const atLeastDrizzle = (mood: WeatherMood): WeatherMood =>
+  mood === 'quiet' || mood === 'drips' ? 'drizzle' : mood;
+
 function nextWeatherMood(cur: WeatherMood, light: RoomLight): WeatherMood {
   const r = Math.random();
   if (light === 'morning') {
@@ -689,10 +693,12 @@ class ProceduralSoundEngine {
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
+  private wet = false;
   private thunderHoldUntil = 0;
   private roomControls: {
     apply: (tc?: number) => void;
     onLightChange: (light: RoomLight) => void;
+    onWet: () => void;
   } | null = null;
   private stopRoom: (() => void) | null = null;
   private readonly rainCache = new WeakMap<BaseAudioContext, Promise<AudioBuffer>>();
@@ -774,6 +780,12 @@ class ProceduralSoundEngine {
   public setLight(light: RoomLight): void {
     this.light = light;
     this.roomControls?.onLightChange(light);
+  }
+
+  /** The desk shows rain on the window, so the room must not fall quiet. */
+  public setWet(wet: boolean): void {
+    this.wet = wet;
+    if (wet) this.roomControls?.onWet();
   }
 
   public setEnabled(enabled: boolean): void {
@@ -1101,6 +1113,7 @@ class ProceduralSoundEngine {
         : Math.random() < 0.55
           ? 'drizzle'
           : 'quiet';
+    if (this.wet) mood = atLeastDrizzle(mood);
     let airDrift = 1;
     let rainTone = 1;
     let breezePan = 0;
@@ -1147,6 +1160,11 @@ class ProceduralSoundEngine {
           mood = 'drips';
           gustBoost = 0;
         }
+        apply(1.6);
+      },
+      onWet: () => {
+        if (!alive) return;
+        mood = atLeastDrizzle(mood);
         apply(1.6);
       },
     };
@@ -1312,6 +1330,7 @@ class ProceduralSoundEngine {
       weatherTimer = window.setTimeout(() => {
         if (!alive) return;
         mood = nextWeatherMood(mood, this.light);
+        if (this.wet) mood = atLeastDrizzle(mood);
         gustBoost = 0;
         rainTone = 0.86 + Math.random() * 0.28;
         apply(6.5);

@@ -21,11 +21,14 @@ import { ObjectSpot } from './DeskObject';
 import { DeskTools } from './DeskTools';
 import { Planner } from './Planner';
 import { ColleagueStamp } from './ColleagueStamp';
+import { MistLight } from './WindowLight';
 
 interface InvestigationDeskProps {
   caseDef: CaseDefinition;
   state: GameState;
   tools: readonly DeskTool[];
+  /** How far the drawing on the misted window has got. Undefined when the glass is clear. */
+  mistMarks?: number;
   /** The mug is in the player's hand. A file that they click gets it. */
   mugInHand: boolean;
   onStandMug: (docId: string) => void;
@@ -45,6 +48,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
   tools,
+  mistMarks,
   mugInHand,
   onStandMug,
   onLiftMug,
@@ -243,7 +247,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
         </section>
       )}
 
-      <section aria-labelledby="desk-files-heading">
+      <section className="desk-files" aria-labelledby="desk-files-heading">
+        {mistMarks !== undefined && <MistLight marks={mistMarks} />}
         <div className="section-header-row">
           <div>
             <h2 id="desk-files-heading" className="section-title">

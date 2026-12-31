@@ -487,13 +487,14 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
   it('starts room air/rain/radiator without scheduling any 1 Hz clock ticks and stops cleanly', () => {
     vi.useFakeTimers();
     const stopCalls: number[] = [];
+    const levels: number[] = [];
     const makeParam = () => ({
       value: 0,
       setValueAtTime: vi.fn(),
       linearRampToValueAtTime: vi.fn(),
       exponentialRampToValueAtTime: vi.fn(),
       cancelScheduledValues: vi.fn(),
-      setTargetAtTime: vi.fn(),
+      setTargetAtTime: vi.fn((level: number) => levels.push(level)),
     });
     const makeNode = () => ({
       connect: vi.fn(function (this: unknown) {
@@ -563,6 +564,16 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
       soundEngine.at(mockCtx, bus, 10, () => soundEngine.playDistantChair('noon'));
       expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(beforePreview + 1);
 
+      // How deep the rain sounds gives its mood away: 0.85 is quiet, and 0.72 is drips.
+      const isDry = () => levels.some((level) => level === 0.85 || level === 0.72);
+      vi.advanceTimersByTime(3_600_000);
+      expect(isDry()).toBe(true);
+      soundEngine.setWet(true);
+      levels.length = 0;
+      vi.advanceTimersByTime(3_600_000);
+      expect(levels.length).toBeGreaterThan(0);
+      expect(isDry()).toBe(false);
+
       stop();
       expect(stopCalls.length).toBeGreaterThanOrEqual(5);
 
@@ -571,6 +582,7 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
       vi.advanceTimersByTime(360_000);
       expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(afterStop);
     } finally {
+      soundEngine.setWet(false);
       globalThis.fetch = origFetch;
       vi.useRealTimers();
     }
