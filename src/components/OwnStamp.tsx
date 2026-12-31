@@ -127,15 +127,25 @@ const BOOK_SOUND = {
   close: () => soundEngine.playBookClose(),
 };
 
-/** `foot` says what still waits. The way out is the plain button for as long as something does. */
+/**
+ * `foot` says what still waits. The way out is the plain button for as long as something does.
+ * `startsAtTitle` is for a card with nothing to answer, where the way out would take the focus and scroll to the end.
+ */
 const Card: React.FC<{
   title: string;
   onClose: () => void;
   foot?: string;
+  startsAtTitle?: boolean;
   sound?: { open: () => void; close: () => void };
   children: React.ReactNode;
-}> = ({ title, onClose, foot, sound, children }) => {
+}> = ({ title, onClose, foot, startsAtTitle = false, sound, children }) => {
   const ref = useCardDialog(sound);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!startsAtTitle) return;
+    ref.current?.scrollTo(0, 0);
+    titleRef.current?.focus({ preventScroll: true });
+  }, [ref, startsAtTitle]);
   return (
     <dialog
       ref={ref}
@@ -145,7 +155,7 @@ const Card: React.FC<{
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="aftermath-dialog__body">
-        <h2 id="own-stamp-title">{title}</h2>
+        <h2 id="own-stamp-title" ref={titleRef} tabIndex={startsAtTitle ? -1 : undefined}>{title}</h2>
         {children}
       </div>
       <div className="aftermath-dialog__footer">
@@ -443,7 +453,7 @@ export const StampButton: React.FC<{ cases: readonly CaseSummary[]; stamp: OwnSt
         Your stamp book
       </button>
       {isOpen && (
-        <Card title="Stamps" onClose={() => setOpen(false)} sound={BOOK_SOUND}>
+        <Card title="Stamps" onClose={() => setOpen(false)} sound={BOOK_SOUND} startsAtTitle>
           <p className="stamp-book__hand">Not to be lent. N.H.</p>
           <BookPage stamp={stamp} reports={reports} />
         </Card>
