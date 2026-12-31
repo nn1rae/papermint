@@ -978,6 +978,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           ? 'aftermath'
           : null;
 
+  /** Room for the caller all Thursday, from the work that starts it. */
+  const isCallerExpected = !notice && !readingEmail && day === CALLER_DAY && !state.caller;
+
   // 4. Main Investigation Workspace
   return (
     <>
@@ -1127,11 +1130,12 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             requestAnimationFrame(() => focusVisibleInMain());
           }}
         />
-      ) : notice === 'door' && caller ? (
+      ) : (notice === 'door' || isCallerExpected) && caller ? (
         <EmailBar
           key="door"
           inert={covered}
           away={!atDesk}
+          isExpected={isCallerExpected}
           kicker="Not about this case"
           subject={caller.note}
           readLabel="Open the book"

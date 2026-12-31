@@ -406,6 +406,8 @@ interface EmailBarProps {
   inert: boolean;
   /** Waits on the desk, unseen, while the player works on another page. */
   away: boolean;
+  /** Only keeps the place free for somebody who comes in a moment. */
+  isExpected?: boolean;
   kicker: string;
   subject: string;
   onRead: () => void;
@@ -434,6 +436,7 @@ const arrivesByPost = () => soundEngine.playEmailArrive();
 export const EmailBar: React.FC<EmailBarProps> = ({
   inert,
   away,
+  isExpected = false,
   kicker,
   subject,
   onRead,
@@ -444,12 +447,12 @@ export const EmailBar: React.FC<EmailBarProps> = ({
 }) => {
   const arriveRef = useRef<ScheduledCue | null>(null);
   useEffect(() => {
-    if (prefersReducedMotion()) onArrive();
+    if (!isExpected && prefersReducedMotion()) onArrive();
     return () => {
       arriveRef.current?.cancel();
       arriveRef.current = null;
     };
-  }, [onArrive]);
+  }, [onArrive, isExpected]);
 
   // It takes room above the desk. If that is off the screen, the page holds still.
   const barRef = useRef<HTMLDivElement>(null);
@@ -466,9 +469,9 @@ export const EmailBar: React.FC<EmailBarProps> = ({
     <div
       ref={barRef}
       // Hidden and not removed, so that it does not drop in again on every visit to the desk.
-      className={`aftermath-bar paper-surface kind--email${away ? ' aftermath-bar--away' : ''}`}
+      className={`aftermath-bar paper-surface kind--email${away ? ' aftermath-bar--away' : isExpected ? ' aftermath-bar--expected' : ''}`}
       role="status"
-      inert={inert || away}
+      inert={inert || away || isExpected}
       onAnimationStart={(e) => {
         if (e.animationName !== 'email-drop' || prefersReducedMotion()) return;
         arriveRef.current?.cancel();

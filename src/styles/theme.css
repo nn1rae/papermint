@@ -4674,6 +4674,12 @@ button.out-gap {
   visibility: hidden;
 }
 
+/* The place is free before the knock, so that the desk does not move under a click. */
+.aftermath-bar--expected {
+  visibility: hidden;
+  animation: none;
+}
+
 .aftermath-bar__subject {
   display: block;
   margin-top: 4px;

@@ -582,18 +582,20 @@ for (const width of [390, 767]) {
   });
 }
 
-test('on a phone, a requested file and every interview reply scroll into view', async ({ page }) => {
-  // Below a longer list, the page holds still and the new file can land above the screen.
+test('on a phone, a requested file does not move the page, and every interview reply scrolls into view', async ({ page }) => {
+  // Below a longer list, the new file can land above the screen.
   const caseDef = CASE_POOL.find((c) => c.isShort && c.documentRequests.length === 2)!;
   const [person] = caseDef.people;
   await page.setViewportSize({ width: 390, height: 844 });
   await pinCaseInStorage(page, caseDef.id);
   await page.goto('/');
   await startWork(page);
-  await page.getByRole('button', { name: 'Request file' }).last().click();
-  await expect(
-    page.locator(`[data-doc-id="${caseDef.documentRequests.at(-1)!.documentId}"]`)
-  ).toBeInViewport({ ratio: 1 });
+  const slip = page.locator('.slip').filter({ hasText: caseDef.documentRequests.at(-1)!.title });
+  await slip.scrollIntoViewIfNeeded();
+  const before = (await slip.boundingBox())!.y;
+  await slip.getByRole('button', { name: 'Request file' }).click();
+  await expect(page.locator(`[data-doc-id="${caseDef.documentRequests.at(-1)!.documentId}"]`)).toBeInViewport();
+  expect(Math.abs((await slip.boundingBox())!.y - before)).toBeLessThan(2);
 
   await openTab(page, 'Interviews');
   await bookMeeting(page);

@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { CASE_13 } from '../../case/case13';
 import { caseHash } from '../../src/engine/caseLink';
+import { STORAGE_PREFIX } from '../../src/engine/storage';
 import { openTab, requestFile, startWork } from './play';
 
 /** Whether the envelope lies on the name of the tab or on its number, or the tab cuts it off. */
@@ -36,8 +37,8 @@ for (const width of [320, 390, 871, 1280]) {
     await expect(bar).toBeVisible();
     await expect(envelope).toBeVisible();
 
-    // It does not push the slips down. The page may still move a little to show the whole new file.
-    if (width >= 871) expect(Math.abs((await asked.boundingBox())!.y - before)).toBeLessThan(60);
+    // Neither the email nor the new file moves the slips.
+    expect(Math.abs((await asked.boundingBox())!.y - before)).toBeLessThan(2);
     // Every button on the desk can be clicked where it stands, however far the page is scrolled.
     const covered = await page.evaluate(() => {
       const found: string[] = [];
@@ -76,5 +77,39 @@ for (const width of [320, 390, 871, 1280]) {
     await expect(envelope).toHaveCount(0);
     await openTab(page, 'Report');
     await expect(envelope).toHaveCount(0);
+  });
+}
+
+for (const wait of [100, 750]) {
+  test(`a second request ${wait} ms after the one that brings an email still counts`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/${caseHash(CASE_13.id)}`);
+    await startWork(page);
+    const { slotsPerDay } = CASE_13.schedule;
+    await page.evaluate(
+      ([key, slots]) => {
+        const saved = JSON.parse(localStorage.getItem(key)!);
+        localStorage.setItem(key, JSON.stringify({ ...saved, slotsSpent: slots }));
+      },
+      [STORAGE_PREFIX + CASE_13.id, 2 * slotsPerDay - 1] as const
+    );
+    await page.reload();
+    const ask = page.getByRole('button', { name: 'Request file' });
+    await ask.first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    // Both clicks happen in the page, at the same spot whatever moved, so that a slow machine keeps the pace.
+    const hit = await page.evaluate(async (ms) => {
+      const [first, second] = [...document.querySelectorAll<HTMLElement>('.slip button')];
+      const { x, y, width, height } = second.getBoundingClientRect();
+      const card = () => document.querySelector('.day-card');
+      first.click();
+      if (ms < 700) await new Promise((done) => setTimeout(done, ms));
+      else while (!card()) await new Promise((done) => requestAnimationFrame(done));
+      const under = document.elementFromPoint(x + width / 2, y + height / 2) as HTMLElement;
+      under.click();
+      return second.contains(under);
+    }, wait);
+    expect(hit).toBe(true);
+    await expect(page.locator('.slip--delivered')).toHaveCount(2);
+    await expect(page.locator('.aftermath-bar')).toBeVisible();
   });
 }
