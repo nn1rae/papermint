@@ -158,7 +158,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const proof = (...pinIds: string[]) => findProof(registry, kevin, pinIds, 6);
     const [note, boat, extra] = ['d01-f01', 'd02-m02-p01', 'd01-b01'];
 
-    expect(sort(note, 'd03-e04', 'd03-e06', extra)).toEqual({ support: [note, 'd03-e04', 'd03-e06'], leads: [], background: [], rest: [extra] });
+    expect(sort(note, 'd03-e04', 'd03-e06', extra)).toEqual({ support: [note, 'd03-e04', 'd03-e06'], leads: [], corroboration: [], background: [], rest: [extra] });
     // Row 03 is from another day, so it adds nothing to the two sessions.
     expect(sort('d03-e03', 'd03-e04', 'd03-e06').rest).toEqual(['d03-e03']);
     const lead = sort(note, 'd03-e04', 'd03-e05');

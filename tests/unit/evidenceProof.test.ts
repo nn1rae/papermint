@@ -179,7 +179,12 @@ describe('Case 10 from version 7 on', () => {
     expect(text).toContain('They do not yet show that the supplier was paid for it, or that it happened on all four evenings.');
     expect(text).not.toContain('two separate sources');
     expect(sortPins(case10.registry, sf, pins, 7)).toMatchObject({
-      support: ['d12-p10', 'd22-p05'], leads: [], background: ['d08-p11', 'd04-p05'], rest: ['d04-p14'],
+      support: ['d12-p10', 'd22-p05'],
+      leads: [],
+      // Who owns the supplier backs up who chose, and visitors’ hours are only context.
+      corroboration: [{ pinIds: ['d08-p11'], shows: 'the supplier’s owner chose to cool the house' }],
+      background: ['d04-p05'],
+      rest: ['d04-p14'],
     });
     expect(note.reasonCodes).toContain('incomplete_proof');
     // One finding leaves eight missed, which weigh more, so the note about proof needs a report with nothing missed.
@@ -191,7 +196,7 @@ describe('Case 10 from version 7 on', () => {
     expect(nearly).not.toContain('two separate sources');
     // Owner links fit the cat’s letter without replacing where the name came from.
     expect(sortPins(case10.registry, case10.problem('F9'), ['d18-p10', 'd07-p05', 'd08-p11', 'd02-p36'], 7))
-      .toEqual({ support: ['d18-p10', 'd07-p05'], leads: [], background: ['d08-p11', 'd02-p36'], rest: [] });
+      .toEqual({ support: ['d18-p10', 'd07-p05'], leads: [], corroboration: [], background: ['d08-p11', 'd02-p36'], rest: [] });
   });
 });
 
@@ -1508,6 +1513,24 @@ describe('Quick 32', () => {
     'p01-q01-pin p01-q03-pin d03-w03-c3 d03-w05-c3',
     'p01-q01-pin p01-q02-pin p01-q03-pin d04-n4-1',
   ])('is proved by %s', (pins) => expect(quick32.points('F1', pins)).toBe(20));
+
+  it('tells a till line that backs up the hatch book from proof, a lead and an unrelated line', () => {
+    const sort = (pins: string) => sortPins(quick32.registry, quick32.problem('F1'), pins.split(' '), 12);
+    const order = 'it was the order that brought the kitchen out';
+    // The same Thursday in both books, beside a proof that stands without the till
+    expect(sort('d06-s22 d04-n5-1 d02-w01-c3 d05-e04 d04-n8-1')).toEqual({
+      support: ['d06-s22', 'd04-n5-1', 'd02-w01-c3'],
+      leads: [],
+      corroboration: [{ pinIds: ['d05-e04'], shows: order }],
+      background: [],
+      rest: ['d04-n8-1'],
+    });
+    // It backs up what is shown even while the rest of the sentence is open.
+    expect(sort('d04-n5-1 d05-e04').corroboration).toEqual([{ pinIds: ['d05-e04'], shows: order }]);
+    // By itself it shows nothing yet, so it is only a lead.
+    expect(sort('d05-e04')).toMatchObject({ support: [], corroboration: [], leads: [{ pinIds: ['d05-e04'] }] });
+    expect(quick32.points('F1', 'd04-n5-1 d05-e04')).toBe(quick32.points('F1', 'd04-n5-1'));
+  });
 
   it('leaves a slot to spare', () => {
     const { totalSlots, minOptimalSlotCost, errors } = validateCase(SHORT_32);

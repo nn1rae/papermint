@@ -393,7 +393,14 @@ export function sortPins(
   pinIds: readonly string[],
   version: number,
   sentenceId?: string
-): { support: string[]; leads: { pinIds: string[]; text?: string }[]; background: string[]; rest: string[] } {
+): {
+  support: string[];
+  leads: { pinIds: string[]; text?: string }[];
+  /** Lines that back up a fact already shown, by a route that they do not complete. */
+  corroboration: { pinIds: string[]; shows: string }[];
+  background: string[];
+  rest: string[];
+} {
   const cells = pinIds.flatMap((id) => cellsOf(pinRegistry, id));
   const touching = (ids: readonly string[]) =>
     pinIds.filter((id) => cellsOf(pinRegistry, id).some((cell) => ids.includes(cell)));
@@ -401,6 +408,13 @@ export function sortPins(
   const support = touching(judged.support);
   const leads = judged.leads.map((lead) => ({ ...lead, pinIds: touching(lead.pinIds) }));
   const named = [...support, ...leads.flatMap((lead) => lead.pinIds)];
+  // Only the routes say what a line helps to show. An evidence group can also hold the claim that it contradicts.
+  const corroboration: { pinIds: string[]; shows: string }[] = [];
+  for (const part of judged.shown) {
+    const backing = touching(part.routes.flat(2)).filter((id) => !named.includes(id));
+    if (backing.length > 0) corroboration.push({ pinIds: backing, shows: part.shows });
+    named.push(...backing);
+  }
   const others = pinIds.filter((id) => !named.includes(id));
   const parts = partsOf(finding, version, sentenceId);
   const known = parts
@@ -414,6 +428,7 @@ export function sortPins(
   return {
     support,
     leads,
+    corroboration,
     background: others.filter((id) => known.includes(id)),
     rest: others.filter((id) => !known.includes(id)),
   };
