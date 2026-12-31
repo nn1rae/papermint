@@ -130,7 +130,9 @@ export function buildHistoryComparison(
   if (isClean) {
     summaryLine =
       result.wronglyAccused === 0
-        ? 'Your first report filed no findings, matching a clean supplier file.'
+        ? result.untested
+          ? 'Your first report filed no findings on a clean supplier file, and showed no control at work.'
+          : 'Your first report filed no findings, matching a clean supplier file.'
         : `Your first report raised ${result.wronglyAccused} unsupported accusation${result.wronglyAccused === 1 ? '' : 's'} on a clean file.`;
   } else {
     const misjudgedCount = Math.max(0, (result.raised?.length ?? result.caught) - result.caught);
@@ -182,7 +184,9 @@ export function buildHistoryComparison(
     inTheFiles = 'Nothing in the original papers showed a defect; the supplier’s controls held up at the time of review.';
     yourCoverage =
       result.wronglyAccused === 0
-        ? 'Your first report rightly declined to invent a flaw.'
+        ? result.untested
+          ? 'Your first report was right that there was no flaw, but it took the supplier’s word for it.'
+          : 'Your first report rightly declined to invent a flaw.'
         : 'Your first report accused the supplier of a flaw the original papers did not show.';
     notKnowableThen =
       'The developments in this letter happened after your original review and could not have been predicted from the initial file.';

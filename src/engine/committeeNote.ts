@@ -22,7 +22,8 @@ export type CommitteeJumpKind =
   | 'missed'
   | 'wrongly_accused'
   | 'duplicate'
-  | 'verdict';
+  | 'verdict'
+  | 'blank_page';
 
 export interface CommitteeJumpTarget {
   targetId: string;
@@ -42,6 +43,7 @@ export type ScoreReasonCode =
   | 'unsupported_verdict'
   | 'arguable_verdict'
   | 'no_deciding_line'
+  | 'untested_controls'
   | 'essential_condition'
   | 'missing_or_weak_conditions'
   | 'likelihood_rating'
@@ -89,6 +91,7 @@ export const markId = {
   wrong: (playerFindingId: string) => `mark-wrong-${playerFindingId}`,
   duplicate: (playerFindingId: string) => `mark-duplicate-${playerFindingId}`,
   verdict: () => 'mark-verdict',
+  blankPage: () => 'mark-blank-page',
 } as const;
 
 const REASON_PRIORITY: Record<ScoreReasonCode, number> = {
@@ -99,6 +102,7 @@ const REASON_PRIORITY: Record<ScoreReasonCode, number> = {
   incomplete_proof: 4,
   misstated_finding: 5,
   unsupported_verdict: 6,
+  untested_controls: 6,
   arguable_verdict: 7,
   no_deciding_line: 7,
   essential_condition: 7,
@@ -172,7 +176,9 @@ function collectReasons({
   const recommendedVerdict = VERDICT_LABELS[solution.verdict.recommended];
   const reasons: ScoreReason[] = [];
   /** The wrong verdict on a clean supplier also costs some of the blank page. */
-  const blankPageCut = evaluation.blankPagePoints === undefined ? 0 : MAX_FINDING_POINTS - evaluation.blankPagePoints;
+  const blankPageCut = evaluation.blankPagePoints === undefined
+    ? 0
+    : MAX_FINDING_POINTS - evaluation.blankPagePoints - evaluation.untestedCut;
 
   // 1. Misaligned verdict cap (v4+) or misaligned verdict without cap
   if (evaluation.cappedFrom !== undefined) {
@@ -251,7 +257,7 @@ function collectReasons({
   }
 
   // 2. Unsupported verdict credit cap (no real problem in findings on a non-clean case)
-  if (scoring.unsupportedVerdictCut > 0) {
+  if (scoring.unsupportedVerdictCut > 0 && !isClean) {
     reasons.push({
       code: 'unsupported_verdict',
       weight: scoring.unsupportedVerdictCut,
@@ -263,6 +269,27 @@ function collectReasons({
           targetId: markId.verdict(),
           kind: 'verdict',
           label: 'Open verdict explanation',
+        },
+      ],
+    });
+  }
+  // And its twin on a clean supplier: the board does not show the controls at work.
+  if (evaluation.untestedCut > 0) {
+    const shown = evaluation.testedControls?.length ?? 0;
+    reasons.push({
+      code: 'untested_controls',
+      weight: evaluation.untestedCut + scoring.unsupportedVerdictCut,
+      shortLabel: 'untested controls',
+      summary:
+        shown === 0
+          ? 'your board did not show any of the supplier’s controls at work'
+          : `your board showed ${shown} of the supplier’s ${solution.workingControls.length} controls at work`,
+      lesson: 'Before you call a supplier sound, pin each control from two sources: what was promised, and a day when it held.',
+      targets: [
+        {
+          targetId: markId.blankPage(),
+          kind: 'blank_page',
+          label: 'Open the blank page',
         },
       ],
     });
@@ -762,7 +789,12 @@ function buildHeldUpSentence(
 
   if (scoring.isClean) {
     if (evaluation.totalScore === evaluation.maxPossibleScore) {
-      return 'Nothing in the file was broken, and you resisted inventing a finding.';
+      return evaluation.testedControls
+        ? 'Nothing in the file was broken, and your board shows how you know.'
+        : 'Nothing in the file was broken, and you resisted inventing a finding.';
+    }
+    if (wronglyAccused.length === 0 && evaluation.isUntested) {
+      return `The supplier’s paperwork held up, but your report took their word for it${dupClause}.`;
     }
     if (wronglyAccused.length === 0) {
       return `The supplier’s paperwork held up, so leaving findings empty was right${dupClause}.`;

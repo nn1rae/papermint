@@ -15,6 +15,7 @@ import type {
   ProofPart,
   RiskLevel,
   SolutionEvidenceGroup,
+  SolutionWorkingControl,
   SolutionClause,
   SolutionFinding,
   StatementOption,
@@ -91,7 +92,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -119,6 +120,12 @@ export interface DebriefEvaluation {
   lineCut: number;
   /** Points for finding nothing where there was nothing to find. Missing in any other case, and before version 12. */
   blankPagePoints?: number;
+  /** On a clean supplier, the controls that the board shows at work. Missing in any other case, and before version 13. */
+  testedControls?: SolutionWorkingControl[];
+  /** Points that the blank page lost because the board does not show every control at work. */
+  untestedCut: number;
+  /** The report calls a clean supplier sound, and nothing in it shows that anybody looked. */
+  isUntested: boolean;
   /** What the case says for the line that the verdict stands on. Missing when the line does not carry it. */
   decidingLine?: DecidingLine;
   /** The conditions that the advice cannot do without, and that the player left out. */
@@ -158,6 +165,12 @@ export const ESSENTIAL_STAKE = 6;
 
 /** What a blank page earns beside conditions, which ask for something to be mended. It keeps that report at 60. */
 export const BLANK_PAGE_WITH_CONDITIONS = 12;
+
+/** How many sources have to show a control at work before the blank page is paid for it. */
+export const CONTROL_SOURCES = 2;
+
+/** The most that a verdict earns when nothing in the report holds it up. */
+export const UNSUPPORTED_VERDICT_POINTS = 3;
 
 /** The least a partly right finding earns from version 5 on, however sure the player was. */
 export const MIN_PARTIAL_POINTS = 3;
@@ -246,6 +259,23 @@ function lineThatCarries(
     line.pinIds.some((id) => cellsOf(pinRegistry, id).some((cell) => cells.includes(cell)))
   );
 }
+
+/** The controls that the board shows at work. Each needs two sources, as a finding does. */
+function controlsShown(
+  { workingControls }: CaseSolution,
+  { boardPinIds = [] }: PlayerSubmission,
+  pinRegistry: PinRegistry
+): SolutionWorkingControl[] {
+  const cells = new Set(boardPinIds.flatMap((id) => cellsOf(pinRegistry, id)));
+  return workingControls.filter((control) => countSources(control, pinRegistry, (id) => cells.has(id)) >= CONTROL_SOURCES);
+}
+
+/** How many sources a control has among its own pins, or among those that pass. */
+export const countSources = (
+  { relatedPinIds }: SolutionWorkingControl,
+  pinRegistry: PinRegistry,
+  isCounted: (pinId: string) => boolean = () => true
+) => new Set(relatedPinIds.filter(isCounted).flatMap((id) => pinRegistry.get(id)?.sourceId ?? [])).size;
 
 /** Whether a finding holds what its second rating asks for. */
 const carriesRating = ({ alsoStands }: SolutionFinding, { impactPartId }: PlayerFinding, cells: readonly string[]) =>
@@ -776,10 +806,19 @@ export function evaluateCaseSubmission(
   }
 
   // On a clean supplier, finding nothing is the finding. False alarms take their points from it, as they do elsewhere.
-  const blankPagePoints =
+  const blankPageMost =
     version >= 12 && isClean
       ? { recommended: MAX_FINDING_POINTS, arguable: BLANK_PAGE_WITH_CONDITIONS, misaligned: 0 }[verdictAlignment]
       : undefined;
+  // But only a player who looked can know that there was nothing, so the board has to show the controls at work.
+  const testedControls = version >= 13 && isClean ? controlsShown(solution, submission, pinRegistry) : undefined;
+  const blankPagePoints =
+    blankPageMost !== undefined && testedControls
+      ? Math.round((blankPageMost * testedControls.length) / Math.max(1, solution.workingControls.length))
+      : blankPageMost;
+  const untestedCut = (blankPageMost ?? 0) - (blankPagePoints ?? 0);
+  // One line that carries the advice is a control at work as well.
+  const isUntested = verdictAlignment !== 'misaligned' && testedControls?.length === 0 && !decidingLine;
 
   const baseVerdictPoints = verdictPoints;
   let clauseDeduction = 0;
@@ -842,14 +881,13 @@ export function evaluateCaseSubmission(
     if (essentialsLeftOut.length + worstLeftOpen.length > 0) verdictPoints -= ESSENTIAL_STAKE;
   }
 
-  // Only award full verdict credit if backed by at least one caught or misjudged finding
+  // Only award full verdict credit if backed by at least one caught or misjudged finding, or by a control at work
   let unsupportedVerdictCut = 0;
   if (
-    !isClean &&
-    caught.length === 0 &&
-    misjudged.length === 0
+    isUntested ||
+    (!isClean && caught.length === 0 && misjudged.length === 0)
   ) {
-    const capped = Math.min(verdictPoints, 3);
+    const capped = Math.min(verdictPoints, UNSUPPORTED_VERDICT_POINTS);
     unsupportedVerdictCut = Math.max(0, verdictPoints - capped);
     verdictPoints = capped;
   }
@@ -884,6 +922,9 @@ export function evaluateCaseSubmission(
     verdictStands: version >= 8 && verdictAlignment === 'arguable' && verdictPoints === maxVerdictPoints,
     lineCut,
     blankPagePoints,
+    testedControls,
+    untestedCut,
+    isUntested,
     decidingLine,
     essentialsLeftOut,
     leftOpen,

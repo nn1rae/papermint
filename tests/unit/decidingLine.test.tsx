@@ -268,6 +268,19 @@ describe('The line in the debrief', () => {
     expect(file(tuba, 'approve', { scoringVersion: 11 }).evaluation.normalizedScore).toBe(60);
   });
 
+  it('pays nobody for approving the tubas unseen', () => {
+    const tuba = byTitle('The Tuba');
+    const score = (decidingPinId: string | undefined, ...boardPinIds: string[]) =>
+      file(tuba, 'approve', { scoringVersion: 13, decidingPinId, boardPinIds }).evaluation.normalizedScore;
+    expect(score(undefined)).toBe(9);
+    // The right line carries the verdict alone. Each control then adds its share of the page.
+    expect(score('d05-e01', 'd05-e01')).toBe(43);
+    expect(score('d05-e01', 'd05-e01', 'p01-r02-pin')).toBe(63);
+    expect(score('d05-e01', 'd05-e01', 'p01-r02-pin', 'd03-m06-p01')).toBe(80);
+    expect(score('d05-e01', 'd05-e01', 'p01-r02-pin', 'd03-m06-p01', 'd05-e08', 'd03-m01-p02')).toBe(100);
+    expect(score(undefined, 'd05-e01', 'p01-r02-pin', 'd03-m06-p01', 'd05-e08', 'd03-m01-p02')).toBe(83);
+  });
+
   it('writes nothing in pencil on a verdict that the committee shares, and nothing at all on an older report', () => {
     const tuba = byTitle('The Tuba');
     expect(read(tuba, 'approve', { decidingPinId: 'd05-e01' })).toMatchObject({ stamp: 'Right call', pencil: undefined, notes: [] });

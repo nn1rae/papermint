@@ -75,7 +75,8 @@ const HABIT_SPECS: readonly HabitSpec[] = [
       const reportedReal = r.raised?.length ?? r.caught;
       // Leaving a broken supplier blank is not evidence of careful restraint;
       // approving a clean supplier cleanly or reporting real findings without false alarms is.
-      if (r.totalFindings === 0 || reportedReal > 0) return { opportunities: 1, slips: 0 };
+      // Nor is calling a clean one sound without a look at its controls.
+      if ((r.totalFindings === 0 && !r.untested) || reportedReal > 0) return { opportunities: 1, slips: 0 };
       return { opportunities: 0, slips: 0 };
     },
   },

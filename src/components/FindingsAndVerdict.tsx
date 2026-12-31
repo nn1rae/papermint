@@ -8,7 +8,7 @@ import type {
   VerdictChoice,
 } from '../engine/types';
 import { soundEngine } from '../engine/audio';
-import { CLAUSE_STAKE, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
+import { CLAUSE_STAKE, CONTROL_SOURCES, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
 import { FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, takePage } from '../engine/loosePages';
 import { getTotalSlots } from '../engine/storage';
@@ -491,7 +491,8 @@ const Verdict: React.FC<{
         {findings.length === 0 ? (
           <p className="finding__hint">
             Nothing yet. If you think that the supplier’s papers are sound, you can file a report
-            without findings.
+            without findings. It then rests on your board: pin every control that you checked, from{' '}
+            {CONTROL_SOURCES} different sources.
           </p>
         ) : (
           <ol className="verdict__findings">
@@ -668,6 +669,10 @@ const Verdict: React.FC<{
                       You picked no conditions, and each empty pick costs {CLAUSE_STAKE} points.
                     </span>
                   )}
+                {/* It goes by the board and never by the case, so it is no hint. */}
+                {findings.length === 0 && new Set(state.pins.map((p) => p.sourceId)).size < CONTROL_SOURCES && (
+                  <span role="alert"> You found nothing, and your board does not show that you checked.</span>
+                )}
                 {asksForLine && !hasLine && (
                   <span role="alert"> No line decides it yet, and an empty gap can cost {LINE_STAKE} points.</span>
                 )}
