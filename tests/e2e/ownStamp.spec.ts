@@ -89,6 +89,30 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 
+  test(`the stamp book of a whole career opens at the beginning, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate((key) => localStorage.setItem(key, '{"letters":"JT","after":1,"answered":true,"counted":true}'), OWN_STAMP_KEY);
+    await finish(page, ids.length);
+    const book = page.getByRole('button', { name: 'Your stamp book' });
+    const card = page.locator('dialog[open]');
+    const title = card.getByRole('heading', { name: 'Stamps' });
+    for (const open of [() => book.click(), () => book.press('Enter')]) {
+      await open();
+      await expect(title).toBeFocused();
+      expect(await card.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      expect(await card.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await shoot(page, `stamp-book-open-${width}`);
+      // The way out is the next stop, and does not lose the place on the track record.
+      await page.keyboard.press('Tab');
+      await expect(card.getByRole('button', { name: 'Back to work' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(card).toHaveCount(0);
+      await expect(book).toBeFocused();
+    }
+  });
+
   test(`three stamps on a slip come from one hand, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
