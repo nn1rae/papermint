@@ -1880,6 +1880,152 @@ html:has(.home)::after {
   color: var(--text-secondary);
 }
 
+/* The paper lies under the words, so that a torn edge does not cut off its own shadow. */
+.colleague-quote {
+  position: relative;
+  isolation: isolate;
+  color: var(--sheet-ink);
+}
+
+.colleague-quote__words {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The stamp stands beside the name. */
+.colleague-quote figcaption {
+  min-height: 74px;
+  padding-right: 100px;
+}
+
+/* Wilbur: a page out of his notebook. Every line of it is as high as a line of the words. */
+.colleague-quote--wilbur {
+  --rule: 1.75rem;
+  align-items: flex-start;
+  padding-top: calc(var(--rule) + 8px);
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 7px 7px rgba(5, 8, 25, 0.5));
+}
+
+.colleague-quote--wilbur::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), #a9b8d0 calc(var(--rule) - 1px) var(--rule)) 0 4px,
+    var(--paper-light),
+    var(--paper-grain-light),
+    #ede6d2;
+  -webkit-mask: radial-gradient(circle at 10px 11px, transparent 4.2px, #000 4.9px) 0 0 / 20px 100%;
+  mask: radial-gradient(circle at 10px 11px, transparent 4.2px, #000 4.9px) 0 0 / 20px 100%;
+  clip-path: polygon(0 3px, 3% 0, 8% 4px, 13% 1px, 19% 5px, 27% 1px, 34% 4px, 43% 0, 51% 5px, 60% 2px, 69% 5px, 77% 0, 86% 4px, 93% 1px, 100% 5px, 100% 100%, 0 100%);
+}
+
+.colleague-quote--wilbur :is(strong, blockquote, figcaption) {
+  display: block;
+  margin: 0;
+  line-height: var(--rule);
+}
+
+.colleague-quote--wilbur .signature {
+  line-height: 1;
+}
+
+/* Selwyn: typed */
+.colleague-quote--selwyn {
+  background: var(--paper-light), var(--paper-grain-light), #e9e3d3;
+}
+
+.colleague-quote--selwyn blockquote {
+  font: 1.06rem/1.6 'Low e', var(--font-mono);
+}
+
+/* Noor: the telephone pad, with the gum that held it along the top */
+.colleague-quote--noor {
+  --print: #5a2f3c;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 12px 20px;
+  padding-top: 0;
+  background:
+    repeating-linear-gradient(90deg, #a4777a 0 7px, #c79f9c 7px 9px) 0 0 / 100% 5px no-repeat,
+    var(--paper-light),
+    var(--paper-grain-light),
+    #d9b9b4;
+}
+
+.phone-pad {
+  display: flex;
+  flex: 0 0 calc(100% + 44px);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 20px;
+  margin: 0 -22px;
+  box-sizing: border-box;
+  padding: 14px 22px 8px;
+  border-bottom: 2px solid var(--print);
+  color: var(--print);
+}
+
+.phone-pad b {
+  margin-right: auto;
+  font: 600 1.06rem/1.3 var(--font-serif);
+}
+
+.phone-pad s {
+  text-decoration: line-through 2px var(--violet-ink);
+}
+
+.phone-pad i {
+  padding: 0 8px;
+  border-bottom: 1px dotted;
+  color: var(--violet-ink);
+  font: italic 1.14rem/1 var(--font-serif);
+}
+
+.phone-pad__boxes {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  color: var(--print);
+  list-style: none;
+}
+
+/* Clear of the boxes under it */
+.colleague-quote.colleague-quote--noor > .ink-seal--own {
+  bottom: 50px;
+}
+
+.phone-pad__boxes li {
+  position: relative;
+  padding-left: 21px;
+}
+
+.phone-pad__boxes li::before {
+  content: '';
+  position: absolute;
+  top: 0.35em;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 1.4px solid;
+}
+
+.phone-pad__boxes .is-ticked::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -2px;
+  width: 25px;
+  height: 25px;
+  background: var(--tick-2) no-repeat;
+}
+
 /* The player's staff pass */
 .career {
   display: grid;
@@ -3777,6 +3923,32 @@ button.out-gap {
   }
   .colleague-quote blockquote {
     font-size: 1.06rem;
+  }
+  .colleague-quote--wilbur {
+    padding-top: calc(var(--rule) + 8px);
+  }
+  .colleague-quote--selwyn blockquote {
+    font-size: 1rem;
+  }
+  .colleague-quote--noor {
+    gap: 10px 14px;
+    padding-top: 0;
+  }
+  .phone-pad {
+    flex-basis: calc(100% + 32px);
+    margin: 0 -16px;
+    padding-inline: 16px;
+  }
+  .phone-pad b,
+  .phone-pad__boxes li {
+    flex-basis: 100%;
+  }
+  .colleague-quote--noor figcaption {
+    min-height: 0;
+    padding-right: 0;
+  }
+  .colleague-quote.colleague-quote--noor > .ink-seal--own {
+    bottom: 16px;
   }
   .inbox-list button {
     grid-template-columns: minmax(0, 1fr);
@@ -13725,17 +13897,27 @@ html.low-graphics {
   gap: 18px;
 }
 
-.tea-offer .oval {
-  flex: 0 0 76px;
-  margin: 0;
-  color: var(--sheet-ink);
+/* No frame: the picture thins out at its edges, like the vignettes on a banknote. */
+.tea-offer__scene {
+  flex: 0 0 190px;
+  aspect-ratio: 1;
+  margin: -6px 0 -6px -16px;
+  color: var(--text-primary);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent), linear-gradient(transparent, #000 9% 91%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent) intersect, linear-gradient(transparent, #000 9% 91%, transparent);
+}
+
+.tea-offer__scene--person {
+  -webkit-mask: radial-gradient(closest-side, #000 80%, transparent);
+  mask: radial-gradient(closest-side, #000 80%, transparent);
 }
 
 .tea-offer p {
-  margin: 0 0 10px;
-  color: var(--sheet-ink);
+  margin: 0 0 12px;
+  color: var(--text-primary);
   font-family: var(--font-serif);
-  font-size: 1.14rem;
+  font-size: 1.2rem;
   line-height: 1.36;
 }
 
@@ -13743,20 +13925,30 @@ html.low-graphics {
   margin-bottom: 6px;
 }
 
-.filing__tea {
-  box-sizing: border-box;
-  max-width: 470px;
-  padding: 16px 22px;
-  box-shadow: var(--paper-shadow);
-}
-
+/* The table is in the dark room, and what they say is on the page under it. */
 .tea-break__head {
   display: flex;
   align-items: center;
   gap: 18px;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 150px;
+  padding: 10px 32px 10px 180px;
+  background: #10152d;
+  color: #f1ead8;
 }
 
-.tea-break__head .oval,
+.tea-break__face {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: 146px;
+  height: 172px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent);
+  mask-image: radial-gradient(closest-side, #000 78%, transparent);
+}
+
 .last-friday__scene > .oval {
   flex: 0 0 96px;
   margin: 0;
@@ -13766,6 +13958,40 @@ html.low-graphics {
 .tea-break__head h2,
 .tea-break__head p {
   margin: 0;
+}
+
+.tea-break__head h2 {
+  color: inherit;
+}
+
+.tea-break__head p {
+  margin-top: 4px;
+  color: #c3c9e6;
+}
+
+.tea-cup {
+  flex: 0 0 84px;
+  margin-left: auto;
+  fill: none;
+  stroke: #f1ead8;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tea-cup__steam {
+  opacity: 0.6;
+}
+
+.tea-cup__level {
+  fill: rgba(201, 156, 66, 0.55);
+  stroke: #f6e3a6;
+  stroke-width: 0.9;
+  transition: transform 700ms ease-in-out;
+}
+
+.tea-break .aftermath-dialog__body {
+  padding-top: 8px;
 }
 
 .tea-break__said,
@@ -13869,7 +14095,6 @@ html.low-graphics {
     flex-direction: column;
     gap: 6px;
   }
-  .tea-break__head .oval,
   .last-friday__scene > .oval {
     flex-basis: auto;
     width: 76px;
@@ -13877,11 +14102,25 @@ html.low-graphics {
   .tea-offer {
     gap: 14px;
   }
-  .tea-offer .oval {
-    flex-basis: 56px;
+  .tea-offer__scene {
+    flex-basis: 112px;
+    margin-left: -10px;
   }
-  .filing__tea {
-    padding: 14px 16px;
+  .tea-offer p {
+    font-size: 1.12rem;
+  }
+  .tea-break__head {
+    gap: 12px;
+    min-height: 112px;
+    padding: 10px 18px 10px 118px;
+  }
+  .tea-break__face {
+    left: 6px;
+    width: 100px;
+    height: 124px;
+  }
+  .tea-cup {
+    flex-basis: 58px;
   }
 }
 

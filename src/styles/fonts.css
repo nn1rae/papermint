@@ -110,3 +110,14 @@
   font-display: swap;
   src: url(../assets/fonts/newsreader-title.woff2?inline) format('woff2');
 }
+
+/* Selwyn's typewriter. Its “e” sits a little low, as one letter does on every old machine. A font of one letter
+   keeps the words whole for screen readers and for copying. It is the “e” of Courier Prime, 160 units of 2048 lower. */
+@font-face {
+  font-family: 'Low e';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/typewriter-e.ttf) format('truetype');
+  unicode-range: U+0065;
+}

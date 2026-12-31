@@ -51,7 +51,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   onReveal,
 }) => {
   const [skipped, setSkipped] = useState(prefersReducedMotion);
-  const { offer, wayOn } = useTeaOffer(tea);
+  const { offer, wayOn } = useTeaOffer(tea, true);
   const skippedRef = useRef(prefersReducedMotion());
   const pendingRef = useRef<ScheduledCue[]>([]);
   const stampRef = useRef<ScheduledCue | null>(null);
@@ -167,7 +167,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
           </h1>
           <p>{summary}</p>
           {gossip.map((line) => <p key={line}>{line}</p>)}
-          {offer && <div className="filing__tea paper-surface">{offer}</div>}
+          {offer}
           <button
             ref={wayOn}
             type="button"

@@ -262,14 +262,15 @@
   width: 150px;
 }
 
-.colleague-quote > .ink-seal {
-  flex: 0 0 84px;
-  align-self: flex-end;
-  margin-left: auto;
+.colleague-quote > .ink-seal--own {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  width: 80px;
 }
 
 .colleague-quote > .ink-seal--wide {
-  flex-basis: 112px;
+  width: 108px;
 }
 
 @media (max-width: 620px) {
@@ -287,22 +288,9 @@
   .intake__end .ink-seal--own {
     width: 112px;
   }
-  /* It stands beside the name, so that the words keep the whole width. */
-  .colleague-quote:has(> .ink-seal--own) {
-    position: relative;
-  }
-  .colleague-quote:has(> .ink-seal--own) figcaption {
-    min-height: 74px;
-    padding-right: 92px;
-  }
   .colleague-quote > .ink-seal--own {
-    position: absolute;
     right: 12px;
-    bottom: 12px;
     width: 72px;
-  }
-  .colleague-quote:has(> .ink-seal--wide) figcaption {
-    padding-right: 112px;
   }
   .colleague-quote > .ink-seal--wide {
     width: 98px;

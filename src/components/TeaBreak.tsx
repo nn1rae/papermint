@@ -7,6 +7,23 @@ import { useCardDialog } from './useCardDialog';
 
 const SIPS = 2;
 
+/** It empties with each question. The line below the conversation says the same in words. */
+const Cup: React.FC<{ left: number }> = ({ left }) => (
+  <svg className="tea-cup" viewBox="0 0 72 62" aria-hidden="true">
+    {left > 0 && <path className="tea-cup__steam" d="M24 10q-5-5 0-10M36 10q-5-5 0-10" />}
+    <clipPath id="tea-cup">
+      <path d="M9 14H53C53 34 46 48 40 52H22C16 48 9 34 9 14z" />
+    </clipPath>
+    <g clipPath="url(#tea-cup)">
+      <g className="tea-cup__level" style={{ transform: `translateY(${[40, 17, 0][left]}px)` }}>
+        <path d="M0 19H72V62H0z" />
+        <path d="M0 20H72M0 23H72M0 26H72M0 29H72M0 32H72M0 35H72M0 38H72M0 41H72M0 44H72M0 47H72M0 50H72" />
+      </g>
+    </g>
+    <path d="M52 20C67 16 68 40 47 39M9 14H53C53 34 46 48 40 52H22C16 48 9 34 9 14zM7 58H55" />
+  </svg>
+);
+
 /** Five minutes with a colleague. It costs nothing, and says nothing about a case. */
 export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onClose }) => {
   const ref = useCardDialog();
@@ -39,16 +56,17 @@ export const TeaBreak: React.FC<{ n: number; onClose: () => void }> = ({ n, onCl
       onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
     >
+      <header className="tea-break__head">
+        <span className="tea-break__face">
+          <Portrait look={by.look} foil />
+        </span>
+        <div>
+          <h2 id="tea-title">Tea with {firstName}</h2>
+          <p>{where}</p>
+        </div>
+        <Cup left={SIPS - asked.length} />
+      </header>
       <div className="aftermath-dialog__body">
-        <header className="tea-break__head">
-          <span className="oval">
-            <Portrait look={by.look} />
-          </span>
-          <div>
-            <h2 id="tea-title">Tea with {firstName}</h2>
-            <p>{where}</p>
-          </div>
-        </header>
         {setting && <p className="tea-break__table">{setting}</p>}
         <p className="tea-break__said">{opening}</p>
         {asked.map((i, turn) => (
