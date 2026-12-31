@@ -37,6 +37,8 @@ export interface CaseResult {
   incompleteProof?: number;
   /** True when the misaligned verdict cap lowered the score. */
   capped?: boolean;
+  /** True when a clean supplier was called sound and nothing in the report showed that anybody looked. */
+  untested?: boolean;
   raised?: { findingId: string; confidence?: Confidence }[];
   /** Missing on results saved before clauses were scored, and on other verdicts. */
   clauseIds?: string[];
@@ -180,6 +182,7 @@ export function recordFirstResult(
     ...(clauseGaps !== undefined && { clauseGaps }),
     incompleteProof,
     ...(evaluation.cappedFrom !== undefined && { capped: true }),
+    ...(evaluation.isUntested && { untested: true }),
     ...(deliverNow && { aftermathTold: true }),
     clauseIds: submission.clauseIds,
     conditionNote: submission.verdict === 'approve_with_conditions'

@@ -1,6 +1,6 @@
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from './frameworks';
 import { decodeCaseSolution } from './codec';
-import { MAX_CLAUSES } from './evaluator';
+import { CONTROL_SOURCES, countSources, MAX_CLAUSES } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
 import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview, type RiskLevel } from './types';
@@ -374,6 +374,14 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       solution.verdict.arguableAlternative !== 'approve_with_conditions')
   ) {
     errors.push('CLEAN_CASE_VERDICT_INVALID');
+  }
+  // The blank page is paid by its controls, so there has to be one, and two sources have to show each of them.
+  if (
+    isClean &&
+    (solution.workingControls.length === 0 ||
+      solution.workingControls.some((control) => countSources(control, pinRegistry) < CONTROL_SOURCES))
+  ) {
+    errors.push('CLEAN_CASE_CONTROL_UNPROVABLE');
   }
 
   if (!caseDef.isDemo || caseDef.clauses) {

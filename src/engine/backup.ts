@@ -122,7 +122,7 @@ const gameState = shape(
       v === null ||
       shape(
         { verdict, conditions: text, rationale: text, submittedAtSlot: num },
-        { clauseIds: list(text), decidingPinId: text, answer: shape({ findingId: text }, { pinId: text }), scoringVersion: num }
+        { clauseIds: list(text), decidingPinId: text, boardPinIds: list(text), answer: shape({ findingId: text }, { pinId: text }), scoringVersion: num }
       )(v),
   },
   {
@@ -166,6 +166,7 @@ const caseResult = shape(
     clauseGaps: num,
     incompleteProof: num,
     capped: flag,
+    untested: flag,
     raised: list(shape({ findingId: text }, { confidence })),
     clauseIds: list(text),
     conditionNote: text,

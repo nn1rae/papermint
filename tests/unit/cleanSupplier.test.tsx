@@ -9,7 +9,9 @@ import { summariseCase } from '../../src/engine/caseSummary';
 import { noteAbout } from '../../src/engine/career';
 import { loadCaseResults, recordFirstResult, saveCaseResult, type CaseResult } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
+import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
+import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
 import type {
   CaseDefinition,
@@ -58,6 +60,11 @@ const file = (verdict: VerdictChoice, clauseIds?: string[]): PlayerSubmission =>
   verdict, clauseIds, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 4,
 });
 const now = (verdict: VerdictChoice): PlayerSubmission => ({ ...file(verdict), scoringVersion: 12 });
+/** Every line that shows a control at work, as a player who checked them all would have it on the board. */
+const checked = solution.workingControls.flatMap((c) => c.relatedPinIds);
+const today = (verdict: VerdictChoice, boardPinIds: string[] = checked): PlayerSubmission => ({
+  ...file(verdict), scoringVersion: 14, boardPinIds,
+});
 const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
   evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
 
@@ -200,6 +207,51 @@ describe('Clean supplier', () => {
     });
   });
 
+  it('pays for the blank page only as far as the board shows the controls at work', () => {
+    const score = (verdict: VerdictChoice, pins?: string[]) => grade(today(verdict, pins)).normalizedScore;
+    expect([score('approve'), score('approve_with_conditions'), score('reject')]).toEqual([100, 60, 0]);
+    // Blind trust, with or without conditions. A report from before the board counted has none to miss.
+    expect([score('approve', []), score('approve_with_conditions', []), score('reject', [])]).toEqual([9, 9, 0]);
+    expect(grade({ ...today('approve'), boardPinIds: undefined }).normalizedScore).toBe(9);
+    expect(grade(now('approve')).normalizedScore).toBe(100);
+    expect(grade({ ...now('approve'), scoringVersion: 13 }).normalizedScore).toBe(100);
+    // One source is only somebody's word for it.
+    const registry = buildPinRegistry(CLEAN_CASE);
+    const [first] = solution.workingControls;
+    const oneSource = first.relatedPinIds.filter(
+      (id) => registry.get(id)!.sourceId === registry.get(first.relatedPinIds[0])!.sourceId
+    );
+    expect(grade(today('approve', oneSource)).testedControls).toEqual([]);
+    const one = grade(today('approve', first.relatedPinIds));
+    expect(one).toMatchObject({ isUntested: false, verdictPoints: 15 });
+    expect(one.testedControls).toContain(first);
+  });
+
+  it('does not take a report that nobody checked for restraint', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    });
+    const blind = grade(today('approve', []));
+    recordFirstResult(CLEAN_CASE.id, blind, today('approve', []));
+    expect(loadCaseResults()[CLEAN_CASE.id]).toMatchObject({ score: 9, untested: true });
+    vi.unstubAllGlobals();
+    const note = (submission: PlayerSubmission) =>
+      buildCommitteeNote({ solution, findings: [], submission, evaluation: grade(submission) });
+    expect(note(today('approve', [])).reasonCodes).toEqual(['untested_controls']);
+    expect(note(today('approve', [])).sentences[0]).toContain('took their word for it');
+    expect(note(today('approve')).reasonCodes).toEqual([]);
+    expect(note(today('reject', [])).reasonCodes).toEqual(['wrong_verdict']);
+  });
+
+  it('needs every clean case to have controls that two sources show', () => {
+    const [control] = solution.workingControls;
+    for (const workingControls of [[], [{ ...control, relatedPinIds: control.relatedPinIds.slice(0, 1) }]]) {
+      expect(validateCase(withSolution({ workingControls })).errors).toContain('CLEAN_CASE_CONTROL_UNPROVABLE');
+    }
+  });
+
   it('says on the committee card why a false alarm or a working control is not a problem', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('scrollTo', () => {});
@@ -311,6 +363,14 @@ describe('Clean supplier', () => {
     expect(alarmed).toContain('Nothing was wrong here');
     expect(alarmed).not.toContain('The page you left blank');
     expect(debrief(file('approve')).text).not.toContain('The page you left blank');
+    // Without a look at the controls the page is worth nothing, and the debrief names what was there to pin.
+    const blind = debrief(today('approve', [])).text;
+    expect(blind).toContain('Yours does not show that you checked.');
+    expect(blind).toContain(`−20: your board showed none of the ${solution.workingControls.length} controls at work`);
+    expect(blind).toContain('3 is the most that a verdict can earn');
+    for (const { title } of solution.workingControls) expect(blind).toContain(title);
+    expect(debrief(today('approve')).text).toContain('The page you left blankNothing missed 20 of 20');
+    expect(debrief(today('approve')).text).not.toContain('What your board did not show');
 
     recordFirstResult(CLEAN_CASE.id, grade(file('approve')), file('approve'));
     const result = loadCaseResults()[CLEAN_CASE.id];

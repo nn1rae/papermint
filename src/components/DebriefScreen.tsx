@@ -19,6 +19,7 @@ import {
   followStrings,
   lineForRating,
   readDoubts,
+  CONTROL_SOURCES,
   ESSENTIAL_STAKE,
   LINE_STAKE,
   MAX_CLAUSES,
@@ -28,6 +29,7 @@ import {
   sortPins,
   STRINGS_READ,
   tallyConfidence,
+  UNSUPPORTED_VERDICT_POINTS,
   VERDICT_LABELS,
 } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
@@ -120,7 +122,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     const reached = followStrings(caseDef, sol, ev, state.connections);
     return { solution: sol, evaluation: ev, pinRegistry: reg, strings: reached };
   }, [caseDef, state.findings, state.connections, submission]);
-  const { caught, misjudged, missed, wronglyAccused, duplicates, blankPagePoints, normalizedScore } = evaluation;
+  const { caught, misjudged, missed, wronglyAccused, duplicates, blankPagePoints, testedControls, untestedCut, normalizedScore } = evaluation;
 
   const isClean = solution.findings.length === 0;
   const results = loadCaseResults();
@@ -370,6 +372,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       `−${ESSENTIAL_STAKE}: you had a place for one of the worst problems, high for both likelihood and impact, and you left it open.`
     );
   }
+  if (evaluation.isUntested) {
+    verdictNotes.push(`With no control shown at work, ${UNSUPPORTED_VERDICT_POINTS} is the most that a verdict can earn.`);
+  }
+  const untested = solution.workingControls.filter((control) => !testedControls?.includes(control));
+  /** What the blank page lost to the verdict, before anybody looked at the board. */
+  const blankPageVerdictCut = MAX_FINDING_POINTS - (blankPagePoints ?? 0) - untestedCut;
   if (!isClean && !wrongVerdict) {
     if (submission.clauseIds && clauses.filter((c) => c.findingId && picked(c.clauseId)).length < MAX_CLAUSES) {
       verdictNotes.push(
@@ -477,7 +485,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           {fresh && <p><span className="ink">Fresh version</span> Your first report still counts towards your career.</p>}
           <p className="cover__count">
             {isClean
-              ? 'There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.'
+              ? `There was nothing to find. This supplier’s paperwork holds up, and a report with no findings was the right one.${
+                  evaluation.isUntested ? ' Yours does not show that you checked.' : ''
+                }`
               : solution.findings.length === 1 && misjudged.length === 1
               ? 'You were close on the only problem.'
               : `You caught ${caught.length} of ${solution.findings.length} problem${solution.findings.length === 1 ? '' : 's'}${
@@ -741,21 +751,38 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           })}
           {blankPagePoints !== undefined && (
             <Marked
+              id={markId.blankPage()}
+              itemRef={registerMarked(markId.blankPage())}
+              isJumpTarget={openedJump?.targetId === markId.blankPage()}
+              onReturn={returnToSummary}
               mark={blankPagePoints === MAX_FINDING_POINTS ? 'clean' : 'partly'}
               points={outOf(blankPagePoints, MAX_FINDING_POINTS)}
               title={state.findings.length === 0 ? 'The page you left blank' : 'Nothing was wrong here'}
               notes={
-                blankPagePoints === MAX_FINDING_POINTS
-                  ? []
-                  : [
-                      `−${MAX_FINDING_POINTS - blankPagePoints}: ${
-                        wrongVerdict
-                          ? 'you turned the supplier down, and there was nothing against them.'
-                          : 'you asked for conditions, and there was nothing to mend.'
-                      }`,
-                    ]
+                [
+                  blankPageVerdictCut > 0 &&
+                    `−${blankPageVerdictCut}: ${
+                      wrongVerdict
+                        ? 'you turned the supplier down, and there was nothing against them.'
+                        : 'you asked for conditions, and there was nothing to mend.'
+                    }`,
+                  untestedCut > 0 &&
+                    `−${untestedCut}: your board showed ${testedControls?.length || 'none'} of the ${solution.workingControls.length} controls at work. Each one needs pins from ${CONTROL_SOURCES} sources.`,
+                ].filter((note) => note !== false)
               }
             >
+              {untestedCut > 0 && (
+                <div data-testid="debrief-untested">
+                  <h4>What your board did not show</h4>
+                  <ul>
+                    {untested.map((control) => (
+                      <li key={control.id}>
+                        <strong>{control.title}.</strong> {control.explanation}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {blankPagePoints === MAX_FINDING_POINTS && (
                 <p>
                   {state.findings.length === 0

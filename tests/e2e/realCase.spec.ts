@@ -181,6 +181,16 @@ function planCarefulPlaythrough(caseDef: CaseDefinition): PlannedPlaythrough {
     return pairs;
   });
 
+  // With nothing to find, the careful run shows each control at work from two sources.
+  if (solution.findings.length === 0) {
+    for (const { relatedPinIds } of solution.workingControls) {
+      const lines = relatedPinIds.flatMap((id) => resolvePin(id) ?? []);
+      perFindingPairs.push(
+        lines.flatMap((a, i) => lines.slice(i + 1).filter((b) => b.sourceId !== a.sourceId).map((b) => [a, b]))
+      );
+    }
+  }
+
   let bestCost = Number.POSITIVE_INFINITY;
   let bestChoice: PinAcquisition[][] = [];
 
@@ -1169,7 +1179,7 @@ test('up to three clauses can be picked, kept over a reload and marked in the de
   await expect(list).toBeVisible();
   expect(Math.abs((await textBoxTop()) - before)).toBeLessThan(3);
   await send.click();
-  await expect(page.getByRole('alert')).toContainText('You picked no conditions');
+  await expect(page.getByRole('alert')).toContainText(['You picked no conditions', 'your board does not show that you checked']);
   await page.getByRole('button', { name: 'Not yet' }).click();
 
   const shown = await list.getByRole('button').allTextContents();
@@ -1552,8 +1562,8 @@ test('the strips lie in the order of the alphabet, so position never links match
     );
 
     expect(carefulScore).toBeGreaterThanOrEqual(90);
-    // With a clean supplier, approving without a finding is the careful run.
-    if (plan.findingsToSubmit.length > 0) expect(carefulScore).toBeGreaterThan(lazyScore + 40);
+    // With a clean supplier too: the right verdict earns little from somebody who opened nothing.
+    expect(carefulScore).toBeGreaterThan(lazyScore + 40);
     expect(carefulScore).toBeGreaterThan(accuseAllScore + 35);
   });
 });
