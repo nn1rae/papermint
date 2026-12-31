@@ -17,6 +17,8 @@ interface DayCardProps {
 const shownFor = (gossip: string) => 2600 + Math.max(0, gossip.length - 80) * 60;
 /** A click this soon was on its way to the desk before the card came down, so the desk gets it. */
 const LET_THROUGH_MS = 400;
+/** At its end the desk shows through the card, so the desk gets the clicks. day-card-out in theme.css is below half by now. */
+const SEEN_THROUGH_MS = 225;
 /** Must match page-tears delay in theme.css (360ms). */
 const DAY_TEAR_DELAY_MS = 360;
 
@@ -29,9 +31,13 @@ export const DayCard: React.FC<DayCardProps> = ({ yesterday, today, detail, goss
   const tearHandleRef = useRef<ScheduledCue | null>(null);
   const [letsThrough, setLetsThrough] = useState(true);
   useEffect(() => {
-    const timer = window.setTimeout(() => setLetsThrough(false), LET_THROUGH_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const timers = [window.setTimeout(() => setLetsThrough(false), LET_THROUGH_MS)];
+    // With less motion the card does not fade, and hides the desk to the end.
+    if (!prefersReducedMotion()) {
+      timers.push(window.setTimeout(() => setLetsThrough(true), shownMs - SEEN_THROUGH_MS));
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [shownMs]);
 
   const finish = useCallback((skipped: boolean) => {
     if (finished.current) return;

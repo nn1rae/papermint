@@ -65,6 +65,23 @@ it('discards a tear still waiting for audio to wake when the card closes itself'
   expect(play).not.toHaveBeenCalled();
 });
 
+it.each([false, true])('gives clicks to the desk while it shows through the leaving card (less motion=%s)', (still) => {
+  vi.useFakeTimers();
+  document.documentElement.classList.toggle('reduce-motion', still);
+  try {
+    act(() => root.render(
+      <DayCard yesterday="Mon" today="Tue" slots={2} detail="" gossip="" onDone={vi.fn()} />
+    ));
+    const card = page.querySelector<HTMLElement>('.day-card')!;
+    act(() => { vi.advanceTimersByTime(2300); });
+    expect(card.style.pointerEvents).toBe('');
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(card.style.pointerEvents).toBe(still ? '' : 'none');
+  } finally {
+    document.documentElement.classList.remove('reduce-motion');
+  }
+});
+
 it('times speech to the first word, including the delay before the room goes quiet', () => {
   const cancel = vi.fn();
   const schedule = vi.spyOn(soundEngine, 'scheduleFromAnimationEvent')
