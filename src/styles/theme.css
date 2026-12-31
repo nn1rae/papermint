@@ -8588,9 +8588,19 @@ body:has(dialog[open]) .uv-lamp {
     linear-gradient(#54649f 0 1.5px, #323f77 1.5px, #212b57);
 }
 
-.tray__box > .source-jump {
+.tray__sort {
+  display: flex;
   flex: none;
+  gap: 8px;
+}
+
+.tray__sort > * {
   margin-bottom: 10px;
+}
+
+.tray__sort .source-jump {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The cuttings can be read in full without taking them off the report. */
@@ -9157,7 +9167,7 @@ body:has(dialog[open]) .uv-lamp {
   margin-top: 4px;
 }
 
-.verdict__findings button {
+.verdict__row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -9176,7 +9186,7 @@ body:has(dialog[open]) .uv-lamp {
   cursor: pointer;
 }
 
-.verdict__findings button:hover {
+.verdict__row:hover {
   background-color: var(--sheet-pin-bg);
 }
 
@@ -9344,7 +9354,7 @@ body:has(dialog[open]) .uv-lamp {
   .clips {
     grid-template-columns: minmax(0, 1fr);
   }
-  .verdict__findings button {
+  .verdict__row {
     flex-direction: column;
     gap: 4px;
   }
@@ -14195,5 +14205,195 @@ html.low-graphics {
   .page-row button {
     min-width: 76px;
     padding-inline: 8px;
+  }
+}
+
+/* ---------- What the player pencils in, and the report on one sheet ---------- */
+.pencil-name {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 1.5px dashed #6d7088;
+  border-radius: 0;
+  background: none;
+}
+
+.pencil-name,
+.pencil-name::placeholder,
+.pencilled,
+.page-row__page .page-row__name {
+  color: #474b63;
+  font: italic 500 1.22rem/1.25 var(--font-serif);
+}
+
+.pencil-name::placeholder {
+  opacity: 1;
+}
+
+.finding__name {
+  display: block;
+  width: min(100%, 26rem);
+  margin: -8px 0 18px;
+}
+
+p.pencilled {
+  margin: -8px 0 16px;
+}
+
+.also-found p.pencilled {
+  margin-top: 0;
+}
+
+.page-row .page-row__naming {
+  flex: 0 0 172px;
+  min-width: 0;
+  background: var(--sheet-bg);
+}
+
+.verdict__row .pencilled {
+  display: block;
+}
+
+.verdict__findings--open {
+  padding-left: 0;
+  list-style: none;
+}
+
+.verdict__findings--open .pencilled {
+  display: inline;
+}
+
+.verdict__kind {
+  margin: 20px 0 4px;
+  font: 700 1rem var(--font-sans);
+}
+
+.verdict__open {
+  padding: 14px 8px 22px;
+}
+
+.verdict__open .choices {
+  margin: 18px 0;
+}
+
+.verdict__swap {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.verdict__swap p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.verdict__swap .btn-slate {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+/* ---------- The order of the drawer, and the strips that were ruled out ---------- */
+.tray__order,
+.tray__pile {
+  flex: none;
+  min-height: 44px;
+  font: 600 1rem var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tray__order {
+  padding: 4px 14px;
+  border: 1.5px solid #7f8dca;
+  background: none;
+  color: #f1ead8;
+}
+
+.tray__order[aria-pressed='true'] {
+  background: var(--sheet-bg);
+  color: var(--sheet-ink);
+}
+
+.tray__strips li {
+  display: flex;
+}
+
+.tray__strips .strip {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.strip__turn {
+  flex: none;
+  width: 76px;
+  padding: 4px 8px;
+  border: 0;
+  border-left: 1.5px dashed #8d8468;
+  background: #d3c9af;
+  color: var(--sheet-ink-secondary);
+  font: 500 0.92rem/1.15 var(--font-sans);
+  cursor: pointer;
+}
+
+.strip__turn:hover {
+  color: var(--sheet-ink);
+}
+
+/* The back of the paper is darker. */
+.is-face-down .strip {
+  --kind: #aba38c;
+}
+
+.is-face-down .strip__text {
+  text-decoration: line-through;
+}
+
+.tray__pile {
+  margin: 4px 6px 14px 0;
+  padding: 6px 14px;
+  border: 0;
+  background: #aba38c;
+  box-shadow: 3px 3px 0 #857d67, 6px 6px 0 #6b6553;
+  color: var(--sheet-ink);
+}
+
+:is(.strip__turn, .tray__pile):focus-visible {
+  --focus: #2c1f88;
+  outline-offset: -3px;
+}
+
+/* ---------- Search on the board ---------- */
+/* The search and the buttons stay on one row. */
+@media (max-width: 1000px) {
+  .board__hint {
+    display: none;
+  }
+  .board__find {
+    margin-right: auto;
+  }
+}
+
+.board__selection .board__find {
+  flex: 0 1 200px;
+  width: auto;
+  min-width: 120px;
+}
+
+.note--faint {
+  opacity: 0.28;
+}
+
+.note--faint:is(:hover, :focus, :focus-within) {
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .board__selection .board__find {
+    flex: 1 0 100%;
+  }
+  .board__selection:has(.board__find) ~ .board__list :is(.note, button, input, summary, select) {
+    scroll-margin-top: 226px;
   }
 }

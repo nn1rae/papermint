@@ -10,12 +10,12 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONTROL_SOURCES, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
-import { FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, takePage } from '../engine/loosePages';
+import { copyOf, FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, swapPages, takePage } from '../engine/loosePages';
 import { getTotalSlots } from '../engine/storage';
-import { riskLevel } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { BriefSheet, FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
 import { Fold } from './Fold';
+import { FrontSheet } from './FrontSheet';
 import { InkSeal } from './InkSeal';
 import { OwnMarkOnReport } from './OwnStamp';
 import { PageRow } from './PageRow';
@@ -39,6 +39,8 @@ interface FindingsAndVerdictProps {
     draftClauseIds?: string[];
     draftRationale?: string;
     draftDecidingPinId?: string;
+    findings?: PlayerFinding[];
+    faceDown?: string[];
   }) => void;
   onSubmitFinalReport: () => void;
   onNeedPins: () => void;
@@ -194,14 +196,14 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
       </button>
     </>
   );
-  const actions = (finding: PlayerFinding) => (
+  const actions = (finding: PlayerFinding, then?: string) => (
     <>
       <button
         type="button"
         className="btn-slate"
         onClick={() => {
           const copy = {
-            ...finding,
+            ...copyOf(finding),
             pinIds: finding.pinIds.filter((id) => state.pins.some((p) => p.pinId === id)),
           };
           if (hasPages) openAfresh(copy);
@@ -220,7 +222,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             action: 'Take it out',
             onConfirm: () => {
               onDeleteFinding(finding.id);
-              setPage(finding.brief && briefs.length > 1 ? 'brief' : 'new');
+              setPage(then ?? (finding.brief && briefs.length > 1 ? 'brief' : 'new'));
             },
           })
         }
@@ -253,8 +255,21 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           state={state}
           onUpdateDraft={onUpdateDraft}
           onSubmit={onSubmitFinalReport}
-          onOpenFinding={openTab}
+          onOpenPage={openTab}
           onNeedPins={onNeedPins}
+          actions={(finding) => actions(finding, 'verdict')}
+          onSwap={(id, insteadOf) => {
+            const next = swapPages(state, id, insteadOf);
+            onUpdateDraft(next);
+            soundEngine.playPageTurn();
+            // It was never on a full page, so the rest has to be written first.
+            if (next.findings !== state.findings) return;
+            place.current = freshPage();
+            setRevision((n) => n + 1);
+            setSaved(null);
+            setPage(id);
+            window.scrollTo({ top: 0 });
+          }}
         />
       ) : showsBrief ? (
         <BriefSheet
@@ -307,6 +322,12 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           letter={hasPages && !shown ? hand.page : undefined}
           others={pages.filter((p) => pageKey(p) !== pageKey(hand))}
           brief={hasPages && hand.brief}
+          hasName={hasPages}
+          faceDown={state.faceDown}
+          onTurn={(partId) => {
+            const down = state.faceDown ?? [];
+            onUpdateDraft({ faceDown: down.includes(partId) ? down.filter((id) => id !== partId) : [...down, partId] });
+          }}
           canSwitch={
             hasPages &&
             (hand.brief
@@ -437,16 +458,17 @@ const Verdict: React.FC<{
   state: GameState;
   onUpdateDraft: FindingsAndVerdictProps['onUpdateDraft'];
   onSubmit: () => void;
-  onOpenFinding: (id: string) => void;
+  onOpenPage: (id: string) => void;
   onNeedPins: () => void;
-}> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenFinding, onNeedPins }) => {
+  actions: (finding: PlayerFinding) => React.ReactNode;
+  onSwap: (id: string, insteadOf?: string) => void;
+}> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenPage, onNeedPins, actions, onSwap }) => {
   const { findings, draftVerdict, rubbedOut = [], draftClauseIds: chosen = [] } = state;
   /** When the verdict was chosen. One from an earlier visit has stood long enough. */
   const chosenAt = useRef(-Infinity);
   const isFiled = Boolean(state.submission);
   const clauses = [...(caseDef.clauses ?? [])].sort((a, b) => a.text.localeCompare(b.text, 'en'));
   const slotsLeft = getTotalSlots(caseDef.schedule) - state.slotsSpent;
-  const evidence = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
   const asksForLine =
     caseDef.asksForLine &&
     draftVerdict &&
@@ -495,25 +517,14 @@ const Verdict: React.FC<{
             {CONTROL_SOURCES} different sources.
           </p>
         ) : (
-          <ol className="verdict__findings">
-            {findings.map((f) => (
-              <li key={f.id}>
-                <button type="button" onClick={() => onOpenFinding(f.brief ? 'brief' : f.id)}>
-                  <span>
-                    {evidence.get(f.evidencePartId)}{' '}
-                    <span className="verdict__rating">
-                      {f.brief ? 'In brief' : `Likelihood ${f.likelihood}, impact ${f.impact}`}
-                    </span>
-                  </span>
-                  {!f.brief && (
-                    <span className={`risk-tag risk-tag--${riskLevel(f.likelihood, f.impact)}`}>
-                      {riskLevel(f.likelihood, f.impact)} risk
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ol>
+          <FrontSheet
+            caseDef={caseDef}
+            state={state}
+            onUpdateDraft={onUpdateDraft}
+            onOpenPage={onOpenPage}
+            actions={actions}
+            onSwap={onSwap}
+          />
         )}
       </div>
 

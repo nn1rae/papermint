@@ -192,7 +192,7 @@ test('a screen reader hears which view is open and what each group is', async ({
   await expect(gap).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('group', { name: 'They told us' }).getByRole('button')).not.toHaveCount(0);
   await page.locator('#gap-pins').click();
-  await expect(page.getByRole('group', { name: 'Your pins' }).getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('group', { name: 'Your pins' }).getByRole('listitem')).toHaveCount(2);
 });
 
 test('pin cards and focus rings stand out from the paper', async ({ page }) => {

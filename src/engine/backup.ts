@@ -56,6 +56,7 @@ const finding = {
   csfFunction: csf,
 };
 const findingExtras = {
+  name: text,
   confidence,
   treatment: oneOf(...Object.keys(TREATMENTS)),
   owner: oneOf(...Object.keys(RISK_OWNERS)),
@@ -64,10 +65,14 @@ const findingExtras = {
 };
 
 const briefFinding = { id: text, brief: oneOf(true), pinIds: list(text), evidencePartId: text, confidence };
+const keptPage = shape(
+  {},
+  { ...finding, ...findingExtras, id: oneOf(undefined), pinIds: oneOf(undefined), evidencePartId: oneOf(undefined) }
+);
 const savedFinding: Check = (v) =>
-  isObject(v) && v.brief !== undefined ? shape(briefFinding)(v) : shape(finding, findingExtras)(v);
+  isObject(v) && v.brief !== undefined ? shape(briefFinding, { name: text, kept: keptPage })(v) : shape(finding, findingExtras)(v);
 
-const findingDraft = shape({}, { ...finding, ...findingExtras, page: text, brief: flag });
+const findingDraft = shape({}, { ...finding, ...findingExtras, page: text, brief: flag, insteadOf: text });
 
 const gameState = shape(
   {
@@ -142,6 +147,7 @@ const gameState = shape(
     objectLeft: (v) => v === null || num(v),
     pinHoles: list(shape(place)),
     rubbedOut: list(verdict),
+    faceDown: list(text),
   }
 );
 

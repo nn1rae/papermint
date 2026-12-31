@@ -1189,7 +1189,7 @@ export function exportInvestigationMarkdown(
     lines.push('');
   } else {
     state.findings.forEach((f, index) => {
-      lines.push(`### Finding ${index + 1}${f.brief ? ', in brief' : ''}`);
+      lines.push(`### Finding ${index + 1}${f.brief ? ', in brief' : ''}${f.name ? `: ${f.name}` : ''}`);
       lines.push('');
       if (!f.brief) {
         lines.push(`- **NIST CSF 2.0 Function:** ${f.csfFunction}`);

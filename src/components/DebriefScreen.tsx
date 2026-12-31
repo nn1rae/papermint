@@ -220,6 +220,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   };
 
   const home = noteFromHome(caseDef, state);
+  /** Said only here, after filing: the player had the right words in their hand and ruled them out. */
+  const turnedDown = (finding: (typeof missed)[number], isShown = false) => {
+    const id = [finding.evidencePartId, ...(finding.acceptableAltEvidencePartIds ?? [])].find((part) => state.faceDown?.includes(part));
+    if (!id) return null;
+    const words = isShown && id === finding.evidencePartId ? '' : `“${evidenceMap.get(id)}” `;
+    return <p className="in-pencil">{words}You had this one in your hand, and turned it face down.</p>;
+  };
   const doubts = readDoubts(caseDef, evaluation, doubtedFiles(state));
   const titles = (problems: readonly SolutionFinding[]) => problems.map((p) => `“${p.title}”`).join(' and ');
   const earlyShowings = listEarlyShowings(caseDef.people, state.triggeredReactionKeys);
@@ -703,6 +710,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                     : issues
                 }
               >
+                {!breakdown.evidencePartMatch && turnedDown(solutionFinding)}
                 {breakdown.ratingCost > 0 && lostLine(solutionFinding, playerFinding)}
                 {pinsSorted(solutionFinding, playerFinding, !breakdown.proven)}
                 <Explained
@@ -745,6 +753,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   </>
                 }
               >
+                {turnedDown(finding, true)}
                 <Explained finding={finding} verdict={submission.verdict} version={version} sourceNames={sourceNames} />
               </Marked>
             );

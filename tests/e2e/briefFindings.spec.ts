@@ -73,7 +73,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       expect((await saved()).findings.map((f) => Boolean(f.brief))).toEqual([false, true, false, true, false]);
 
       await chooseVerdict(page, 2);
-      await expect(page.locator('.verdict__findings')).toContainText('In brief');
+      await expect(page.locator('.verdict__findings').last()).toContainText('In brief');
       await shoot('verdict');
       await fileReport(page);
       await readScore(page);

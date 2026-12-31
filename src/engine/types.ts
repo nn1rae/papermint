@@ -714,6 +714,8 @@ export interface TranscriptEntry {
 export interface FullFinding {
   id: string;
   brief?: undefined;
+  /** What the player calls it, in pencil. Nobody else reads it. */
+  name?: string;
   pinIds: string[];
   claimPartId: string;
   evidencePartId: string;
@@ -731,9 +733,12 @@ export interface FullFinding {
 }
 
 /** What goes in after the full pages of a full case: the sentence of proof, the pins and how sure the player is. */
-export interface BriefFinding extends Partial<Record<Exclude<keyof FullFinding, 'id' | 'brief' | 'pinIds' | 'evidencePartId' | 'confidence'>, undefined>> {
+export interface BriefFinding extends Partial<Record<Exclude<keyof FullFinding, 'id' | 'brief' | 'name' | 'pinIds' | 'evidencePartId' | 'confidence'>, undefined>> {
   id: string;
   brief: true;
+  name?: string;
+  /** What it said while it had a full page, in case it gets one again. The committee never sees it. */
+  kept?: Partial<Omit<FullFinding, 'id' | 'brief' | 'name' | 'pinIds' | 'evidencePartId' | 'confidence'>>;
   pinIds: string[];
   evidencePartId: string;
   confidence: Confidence;
@@ -747,6 +752,8 @@ export type FindingDraft = Partial<Omit<FullFinding, 'brief'>> & {
   brief?: boolean;
   /** Its letter, until it goes into the report and gets a number */
   page?: string;
+  /** The finding that goes in brief when this one is saved, because this one takes its full page */
+  insteadOf?: string;
 };
 
 export interface TimelineLogEntry {
@@ -841,4 +848,6 @@ export interface GameState {
   pinHoles?: { x: number; y: number }[];
   /** Verdicts that stood in the report for a while, and then gave way to another. */
   rubbedOut?: VerdictChoice[];
+  /** Strips for the sentence that the player ruled out and turned face down. */
+  faceDown?: string[];
 }

@@ -16,7 +16,7 @@ import type {
 import { onPages } from '../engine/loosePages';
 import { Fold } from './Fold';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
-import { SourceJump, usePinStrips } from './Tray';
+import { hasWords, SourceJump, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
 
 export interface BoardPlace {
@@ -203,6 +203,20 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   useScreenFocus(`${pins.length}:${groups.length}:${connections.length}`);
 
   const strips = usePinStrips(caseDef, pins);
+  const [filter, setFilter] = useState('');
+  const isSearching = Boolean(filter.trim()) && !isReadOnly;
+  const shown = isSearching ? strips.filter((strip) => hasWords(strip, filter, pins.find((p) => p.pinId === strip.id)?.note)) : strips;
+  const matches = new Set(shown.map((strip) => strip.id));
+  // The first card that fits comes into view, however far away it hangs.
+  const firstMatch = isSearching ? shown[0]?.id : undefined;
+  useEffect(() => {
+    const card = firstMatch && view.current?.querySelector<HTMLElement>(`.note[data-pin-id="${CSS.escape(firstMatch)}"]`);
+    if (!card) return;
+    const box = view.current!.getBoundingClientRect();
+    const at = card.getBoundingClientRect();
+    if (at.left >= box.left && at.right <= box.right && at.top >= box.top && at.bottom <= box.bottom) return;
+    view.current!.scrollBy({ left: at.left - box.left - 40, top: at.top - box.top - 40 });
+  }, [firstMatch]);
   const papers = new Map(strips.map((strip) => [strip.id, strip.paper]));
   const pinMap = new Map(pins.map((p) => [p.pinId, p]));
   const selected = selection.filter((id) => pinMap.has(id));
@@ -447,9 +461,17 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
       {pins.length > 0 && !isReadOnly && (
         <div className="board__selection paper-surface">
+          <input
+            type="search"
+            className="dd-input board__find"
+            aria-label="Find a word on the board"
+            placeholder="Find a word"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
           {viewMode === 'list' && (
             <SourceJump
-              strips={strips}
+              strips={shown}
               onJump={(i) => {
                 const card = list.current!.children[i] as HTMLElement;
                 card.focus({ preventScroll: true });
@@ -459,7 +481,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           )}
           {viewMode === 'canvas' && <span className="board__hint">Click a card or press Space to select it.</span>}
           <span role="status">
-            {selected.length ? `${selected.length} selected` : 'Select pins'}
+            {[
+              isSearching && `${shown.length} of ${pins.length}`,
+              selected.length ? `${selected.length} selected` : !isSearching && 'Select pins',
+            ].filter(Boolean).join(', ')}
           </span>
           <button
             type="button"
@@ -621,6 +646,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         isSelected && 'note--selected',
                         linkFrom === pin.pinId && 'note--linking',
                         isDragging && 'note--dragging',
+                        isSearching && !matches.has(pin.pinId) && 'note--faint',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -861,7 +887,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             </ul>
           )}
           <ul ref={list} className="board__list">
-          {strips.map(({ id, text, source, paper }) => {
+          {shown.map(({ id, text, source, paper }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
             const links = linkedTo(id);

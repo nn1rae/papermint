@@ -44,7 +44,7 @@ import { objectOnDesk, showObject } from './engine/deskObject';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
-import { clipTo, hasLoosePages, openPages, pageKey, takeOff, takePage, withoutFinding } from './engine/loosePages';
+import { clipTo, hasLoosePages, namePage, openPages, pageKey, saveToReport, takeOff, takePage, withoutFinding } from './engine/loosePages';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
 import { findSecret } from './engine/secrets';
 import { liftMug, standMug } from './engine/mug';
@@ -409,6 +409,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         soundEngine.playPin(false);
         setState((prev) => ({ ...prev, ...takeOff(prev, lastPinId, key) }));
       }}
+      onName={(key, name) => setState((prev) => ({ ...prev, ...namePage(prev, key, name) }))}
     />
   );
 
@@ -1383,13 +1384,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               soundEngine.playFindingSaved();
               emitFloatingChip(window.innerWidth * 0.5, 130, 'In the report', 'mint', finding.confidence && SURE_PRESS[finding.confidence]);
               emitMintBurst(window.innerWidth * 0.5, 140, 'spark');
-              setState((prev) => {
-                const exists = prev.findings.some((f) => f.id === finding.id);
-                const nextFindings = exists
-                  ? prev.findings.map((f) => (f.id === finding.id ? finding : f))
-                  : [...prev.findings, finding];
-                return { ...prev, findings: nextFindings, draftFinding: undefined };
-              });
+              setState((prev) => ({ ...prev, ...saveToReport(prev, finding) }));
             }}
             onDeleteFinding={(findingId) =>
               setState((prev) => ({
@@ -1408,6 +1403,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               draftClauseIds?: string[];
               draftRationale?: string;
               draftDecidingPinId?: string;
+              findings?: PlayerFinding[];
+              faceDown?: string[];
             }) => setState((prev) => ({ ...prev, ...patch }))}
             onSubmitFinalReport={handleSubmitFinalReport}
             onNeedPins={() => switchTab('desk')}

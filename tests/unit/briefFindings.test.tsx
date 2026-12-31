@@ -8,7 +8,7 @@ import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { createBackup } from '../../src/engine/backup';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission, exportInvestigationMarkdown } from '../../src/engine/evaluator';
-import { clipTo, FULL_PAGES, fullPages, inHand, takePage } from '../../src/engine/loosePages';
+import { clipTo, copyOf, FULL_PAGES, fullPages, inHand, namePage, nextLetter, openPages, pageWords, saveToReport, saySure, swapPages, takePage } from '../../src/engine/loosePages';
 import { createInitialGameState } from '../../src/engine/storage';
 import type {
   BoardPin, BriefFinding, CaseDefinition, FullFinding, GameState, PlayerFinding, PlayerSubmission,
@@ -43,6 +43,52 @@ describe('Which findings go in brief', () => {
     expect(fullPages({ findings: three, draftFinding: changing }, changing)).toBe(2);
     expect(fullPages({ findings: three, draftFinding: { ...changing, brief: true } })).toBe(2);
     expect(fullPages({ findings: [...three, brief('4')] })).toBe(3);
+  });
+});
+
+describe('Two findings that change places', () => {
+  const findings = [...three, brief('4')];
+
+  it('changes nothing in the report until the new full page is complete', () => {
+    const asked = swapPages({ findings }, '4', '2');
+    expect(asked.findings).toBe(findings);
+    expect(asked.draftFinding).toMatchObject({ id: '4', evidencePartId: 'e-03', insteadOf: '2' });
+    const done = saveToReport(asked, { ...full('4'), evidencePartId: 'e-03' });
+    expect(done.findings.map((f) => Boolean(f.brief))).toEqual([false, true, false, false]);
+    expect(done.draftFinding).toBeUndefined();
+    // Back again at once, with every word it had.
+    const back = swapPages(done, '2', '4');
+    expect(back.findings[1]).toEqual(full('2'));
+    expect(back.findings[3]).toMatchObject({ brief: true, kept: { claimPartId: 'c-02', likelihood: 'low' } });
+  });
+
+  it('leaves the other open pages alone, and keeps a change to the one that gives way', () => {
+    const kept = saveToReport(swapPages({ findings }, '4', '2'), full('4')).findings;
+    const page = { page: 'A', brief: true, pinIds: ['a'] };
+    const swapped = swapPages({ findings: kept, draftFinding: page, loosePages: [{ ...full('4'), confidence: 'certain' }] }, '2', '4');
+    expect(swapped.draftFinding).toEqual(page);
+    expect(swapped.loosePages).toMatchObject([{ id: '4', brief: true, confidence: 'certain' }]);
+    expect(fullPages(swapped)).toBe(3);
+  });
+
+  it('brings back what a finding said before it went in brief', () => {
+    const [, second] = saveToReport(swapPages({ findings }, '4', '2'), full('4')).findings;
+    expect(copyOf(second)).toEqual({ ...full('2'), brief: true });
+  });
+
+  it('changes how sure the player is on the open page too', () => {
+    const said = saySure({ findings, loosePages: [full('2')] }, '2', 'certain');
+    expect([said.findings[1].confidence, said.loosePages![0].confidence]).toEqual(['certain', 'certain']);
+  });
+});
+
+describe('A name in pencil', () => {
+  it('keeps a page that has nothing else, and is what the page is known by', () => {
+    const state = { findings: [], draftFinding: { page: 'A', name: 'The missing E' } };
+    expect(openPages(state)).toHaveLength(1);
+    expect(nextLetter(state)).toBe('B');
+    const next = namePage(clipTo(state, undefined, ['a']), 'B', 'Dear Marjorie');
+    expect(openPages(next).map((page) => pageWords(DEMO_CASE, { pins: [] }, page))).toEqual(['The missing E', 'Dear Marjorie']);
   });
 });
 
@@ -103,6 +149,14 @@ describe('Marking a finding in brief', () => {
     expect(listWeakSpots([...judged, ...judged])).toEqual([]);
   });
 
+  it('gets nothing for the words it kept from a full page', () => {
+    const one = cases[0];
+    const plain = mark(one, report(one.caseDef));
+    const kept = mark(one, report(one.caseDef, (f): BriefFinding => ({ ...f, name: 'Mine', kept: { claimPartId: 'c-01', likelihood: 'low', impact: 'low' } })));
+    expect(kept.normalizedScore).toBe(plain.normalizedScore);
+    expect(kept.caught.map((c) => c.pointsAwarded)).toEqual(plain.caught.map((c) => c.pointsAwarded));
+  });
+
   it('has no empty lines in the exported notes', () => {
     const notes = exportInvestigationMarkdown(DEMO_CASE, { ...createInitialGameState(DEMO_CASE), findings: [full('1'), brief('2')] });
     expect(notes).toContain('### Finding 2, in brief');
@@ -117,6 +171,10 @@ describe('Marking a finding in brief', () => {
     };
     const read = (value: object) => createBackup({ [key]: JSON.stringify(value) });
     expect(read(state).complete).toBe(true);
+    const named = { ...brief('4'), name: 'The missing E', kept: { claimPartId: 'c-02', likelihood: 'low' } };
+    expect(read({ ...state, findings: [named], draftFinding: { ...named, insteadOf: '1' }, faceDown: ['e-01'] }).complete).toBe(true);
+    expect(read({ ...state, findings: [{ ...named, kept: { likelihood: 'huge' } }] }).complete).toBe(false);
+    expect(read({ ...state, faceDown: [1] }).complete).toBe(false);
     expect(read({ ...state, findings: [{ ...brief('4'), pinIds: undefined }] }).complete).toBe(false);
   });
 });
@@ -140,13 +198,7 @@ describe('The report page', () => {
         state={state}
         onAskFirst={({ onConfirm }) => onConfirm()}
         onSaveFinding={(finding) =>
-          setState((prev) => ({
-            ...prev,
-            draftFinding: undefined,
-            findings: prev.findings.some((f) => f.id === finding.id)
-              ? prev.findings.map((f) => (f.id === finding.id ? finding : f))
-              : [...prev.findings, finding],
-          }))
+          setState((prev) => ({ ...prev, ...saveToReport(prev, finding) }))
         }
         onDeleteFinding={(id) => setState((prev) => ({ ...prev, findings: prev.findings.filter((f) => f.id !== id) }))}
         onUpdateDraft={(patch) => setState((prev) => ({ ...prev, ...patch }))}
@@ -225,6 +277,55 @@ describe('The report page', () => {
     expect(submit().disabled).toBe(false);
     act(() => submit().click());
     expect(now.findings[2]).toEqual(brief('4'));
+  });
+
+  const strips = () => [...page.querySelectorAll('.tray .strip__text')].map((strip) => strip.textContent);
+
+  it('turns a strip face down, finds it again by a word, and takes it back when it is chosen', () => {
+    open({ findings: three });
+    const [first, second] = strips();
+    click(page.querySelector('.strip__turn'));
+    expect(strips()[0]).toBe(second);
+    expect(now.faceDown).toHaveLength(1);
+    expect(button('1 face down. Look through the pile')).toBeTruthy();
+    click(button('1 face down. Look through the pile'));
+    expect(strips().at(-1)).toBe(first);
+    click([...page.querySelectorAll('.tray .strip')].at(-1));
+    expect(now.faceDown).toEqual([]);
+    expect(now.draftFinding?.evidencePartId).toBe(DEMO_CASE.statementParts.evidence.find((part) => part.text === first)!.id);
+    expect(page.querySelector('.tray__pile')).toBeNull();
+  });
+
+  it('shows the newest pin first when asked', () => {
+    open({ findings: three, pins: ['b', 'a', 'c'].map(pin), draftFinding: { page: 'A', brief: true, evidencePartId: 'e-03' } });
+    const filed = strips();
+    click(button('Newest first'));
+    expect(strips()).toEqual(['c', 'a', 'b']);
+    click(button('Newest first'));
+    expect(strips()).toEqual(filed);
+  });
+
+  it('lists the pages that are not in the report yet, and leads to them', () => {
+    open({ findings: [full('1')], loosePages: [{ page: 'B', name: 'Dear Marjorie', pinIds: ['a'] }] });
+    click(button('Verdict'));
+    click([...page.querySelectorAll('.verdict__row')].find((row) => row.textContent === 'B Dear Marjorie'));
+    expect(page.querySelector('h2')!.textContent).toBe('Page B');
+  });
+
+  it('changes places and how sure the player is on the front sheet', () => {
+    const named: BriefFinding = {
+      ...brief('4'), name: 'The missing E',
+      kept: { claimPartId: 'c-02', impactPartId: 'm-02', likelihood: 'low', impact: 'high', csfFunction: 'DE' },
+    };
+    open({ findings: [...three, named] });
+    click(button('Verdict'));
+    click([...page.querySelectorAll('.verdict__row')].find((row) => row.textContent!.includes('The missing E')));
+    click([...page.querySelectorAll('.verdict__open .choice')].find((c) => c.textContent!.startsWith('Certain')));
+    expect(now.findings[3].confidence).toBe('certain');
+    click(button('Give it a full page'));
+    click([...page.querySelectorAll('.verdict__swap button')].find((b) => b.textContent!.startsWith('2.')));
+    expect(now.findings.map((f) => Boolean(f.brief))).toEqual([false, true, false, false]);
+    expect(page.querySelector('[role="status"]')!.textContent).toContain('The missing E has the full page now');
   });
 
   it('never happens in a quick case', () => {

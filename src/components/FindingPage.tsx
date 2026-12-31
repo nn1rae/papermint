@@ -17,10 +17,11 @@ import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
-import { FULL_PAGES, isBlank, onPages } from '../engine/loosePages';
+import { FULL_PAGES, inBrief, isBlank, onPages } from '../engine/loosePages';
 import { Claim } from './Claim';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
+import { PencilName } from './PageRow';
 import { Tray, usePinStrips, type Strip, type TrayPlace } from './Tray';
 
 /** The three gaps in the sentence. `id` marks the gap on the page. */
@@ -56,7 +57,7 @@ const IMPACT_SCALE: Record<RiskLevel, string> = {
   high: 'people in danger, a loss that cannot be undone, or a client that cannot do its main job',
 };
 
-const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
+export const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
   { value: 'hunch', odds: 'under 50% sure' },
   { value: 'likely', odds: '50 to 80% sure' },
   { value: 'certain', odds: 'over 80% sure' },
@@ -187,7 +188,11 @@ export const FindingForm: React.FC<{
   brief?: boolean;
   /** The other kind of page is free for this finding. */
   canSwitch?: boolean;
-}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow, brief = false, canSwitch = false }) => {
+  /** A report of one page needs no names. */
+  hasName?: boolean;
+  faceDown?: readonly string[];
+  onTurn: (partId: string) => void;
+}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow, brief = false, canSwitch = false, hasName = false, faceDown = [], onTurn }) => {
   const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
@@ -302,6 +307,8 @@ export const FindingForm: React.FC<{
     const next = { ...draft, [gap.key]: partId };
     // A pending confirmation (replaceDraft) keeps the current strip and gap intact if cancelled.
     if (onChange(next) === false) return;
+    // A strip that is in the report is not ruled out.
+    if (faceDown.includes(partId)) onTurn(partId);
     const isClaim = gap.key === 'claimPartId';
     const land = () => (isClaim ? soundEngine.playClaimStripLand() : soundEngine.playProofStripLand());
     if (strip && !prefersReducedMotion()) {
@@ -356,10 +363,12 @@ export const FindingForm: React.FC<{
     const { claimPartId, evidencePartId, impactPartId } = draft;
     if (stillNeeded.length > 0 || !evidencePartId || !confidence) return;
     const id = editingId ?? `finding-${Date.now()}`;
-    if (brief) return onSave({ id, brief, pinIds, evidencePartId, confidence });
+    const name = draft.name?.trim() || undefined;
+    if (brief) return onSave(inBrief({ ...draft, id, name, pinIds, evidencePartId, confidence }));
     if (!claimPartId || !impactPartId || !likelihood || !impact || !csfFunction) return;
     onSave({
       id,
+      ...(name && { name }),
       pinIds,
       claimPartId,
       evidencePartId,
@@ -376,6 +385,7 @@ export const FindingForm: React.FC<{
   };
 
   const isTouched = !isBlank(draft);
+  const givesWay = findings.findIndex((f) => f.id === draft.insteadOf && !f.brief) + 1;
 
   return (
     <form ref={formRef} className="finding paper-surface" onSubmit={handleSave}>
@@ -386,6 +396,21 @@ export const FindingForm: React.FC<{
         </h2>
         <span className="mono-timestamp">{editingId ? 'Being changed' : 'Not in the report yet'}</span>
       </header>
+
+      {hasName && (
+        <PencilName
+          className="finding__name"
+          label="Your name for this finding"
+          value={draft.name}
+          onChange={(name) => update({ name })}
+        />
+      )}
+
+      {!brief && givesWay > 0 && (
+        <p className="finding__saved">
+          It takes the full page of finding {givesWay}, which goes in brief when you save this one.
+        </p>
+      )}
 
       {letter && (
         <p className="finding__hint finding__hint--kind">
@@ -430,6 +455,8 @@ export const FindingForm: React.FC<{
                 chosen={part ? [part.id] : []}
                 usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
                 onChoose={(id, strip) => place(gap, id, strip)}
+                faceDown={faceDown}
+                onTurn={onTurn}
               >
                 {pages}
                 {clipped.length > 0 && <ProofReference clipped={clipped} bookmark={bookmark} />}
@@ -700,6 +727,7 @@ export const FindingSheet: React.FC<{
           In the report
         </span>
       </header>
+      {finding.name && <p className="pencilled">{finding.name}</p>}
       {notice}
       {GAPS.map((gap) => (
         <p key={gap.id} className={`gap-row gap-row--${gap.id}`}>
@@ -770,6 +798,7 @@ export const BriefSheet: React.FC<{
         {findings.map(({ finding, number }) => (
           <li key={finding.id} aria-labelledby={`brief-${number}`}>
             <h3 id={`brief-${number}`}>Finding {number}</h3>
+            {finding.name && <p className="pencilled">{finding.name}</p>}
             <p className="proof">
               {caseDef.statementParts.evidence.find((p) => p.id === finding.evidencePartId)?.text}
             </p>

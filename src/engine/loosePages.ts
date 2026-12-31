@@ -1,4 +1,4 @@
-import type { CaseDefinition, FindingDraft, GameState } from './types';
+import type { BriefFinding, CaseDefinition, Confidence, FindingDraft, FullFinding, GameState, PlayerFinding } from './types';
 
 /** The page in hand is `draftFinding`. The other open pages lie beside it. */
 export type OpenPages = Pick<GameState, 'draftFinding' | 'loosePages'> & Partial<Pick<GameState, 'findings'>>;
@@ -94,6 +94,7 @@ export function takeOff(state: OpenPages, pinId: string, key?: string): OpenPage
 
 /** A few words that tell one page from the next: what it says so far, or else its first pin. */
 export function pageWords({ statementParts }: CaseDefinition, { pins }: Pick<GameState, 'pins'>, page: FindingDraft): string {
+  if (page.name?.trim()) return page.name.trim();
   const said =
     statementParts.evidence.find((part) => part.id === page.evidencePartId) ??
     statementParts.claims.find((part) => part.id === page.claimPartId) ??
@@ -126,3 +127,95 @@ export function withoutFinding(state: OpenPages, findingId: string): OpenPages {
     }),
   };
 }
+
+/** The letter that the next new page gets from `clipTo`. */
+export const nextLetter = (state: OpenPages): string =>
+  isBlank(state.draftFinding) ? pageKey(inHand(state)) : freeLetter(openPages(state));
+
+const changeOpen = (state: OpenPages, key: string, patch: FindingDraft): OpenPages => {
+  const change = (page: FindingDraft) => (pageKey(page) === key ? { ...page, ...patch } : page);
+  return {
+    draftFinding: state.draftFinding && change(state.draftFinding),
+    ...(state.loosePages && { loosePages: state.loosePages.map(change) }),
+  };
+};
+
+/** Pencils a name on an open page. */
+export const namePage = (state: OpenPages, key: string, name: string): OpenPages => changeOpen(state, key, { name });
+
+type Report = OpenPages & Pick<GameState, 'findings'>;
+
+/** A finding in brief. What it said on a full page stays with it, out of the committee's sight. */
+export function inBrief(page: FindingDraft & Pick<BriefFinding, 'id' | 'pinIds' | 'evidencePartId' | 'confidence'>): BriefFinding {
+  const { id, pinIds, evidencePartId, confidence, name } = page;
+  const { claimPartId, impactPartId, likelihood, impact, csfFunction, treatment, owner, due, residual } = page;
+  const kept = Object.fromEntries(
+    Object.entries({ claimPartId, impactPartId, likelihood, impact, csfFunction, treatment, owner, due, residual }).filter(
+      ([, value]) => value
+    )
+  );
+  return {
+    id,
+    brief: true,
+    ...(name && { name }),
+    pinIds,
+    evidencePartId,
+    confidence,
+    ...(Object.keys(kept).length > 0 && { kept }),
+  };
+}
+
+/** The page of a finding, to change it. One in brief brings along what it said before. */
+export function copyOf(finding: PlayerFinding): FindingDraft {
+  if (!finding.brief) return { ...finding };
+  const { kept, ...rest } = finding;
+  return { ...rest, ...kept } as FindingDraft;
+}
+
+/** Puts the page in hand into the report. If it takes the full page of another finding, that one goes in brief. */
+export function saveToReport(state: Report, finding: PlayerFinding): Report {
+  const other = finding.brief ? undefined : state.draftFinding?.insteadOf;
+  const makeRoom = (f: PlayerFinding): PlayerFinding =>
+    f.id === other && !f.brief && f.confidence ? inBrief({ ...f, confidence: f.confidence }) : f;
+  const isKnown = state.findings.some((f) => f.id === finding.id);
+  const findings = isKnown
+    ? state.findings.map((f) => (f.id === finding.id ? finding : makeRoom(f)))
+    : [...state.findings.map(makeRoom), finding];
+  const open = { draftFinding: undefined, loosePages: state.loosePages };
+  return { findings, ...(other ? changeOpen(open, other, { brief: true }) : open) };
+}
+
+/** The findings that can give up their full page. One that is already giving it up cannot do so twice. */
+export const canGiveWay = (state: Report): FullFinding[] => {
+  const promised = new Set(openPages(state).map((page) => page.insteadOf));
+  return state.findings.filter((f): f is FullFinding => !f.brief && Boolean(f.confidence) && !promised.has(f.id));
+};
+
+/**
+ * Gives a finding in brief the full page of another. When it has been on a full page before, they change places at
+ * once. Otherwise its page opens first, and nothing in the report changes until that page is complete.
+ */
+export function swapPages(state: Report, id: string, insteadOf?: string): Report {
+  const finding = state.findings.find((f) => f.id === id);
+  if (!finding?.brief) return state;
+  const isOpen = openPages(state).some((page) => page.id === id);
+  const page: FindingDraft = { ...(openPages(state).find((p) => p.id === id) ?? copyOf(finding)), brief: undefined, insteadOf };
+  const { claimPartId, impactPartId, likelihood, impact, csfFunction } = page;
+  if (!isOpen && claimPartId && impactPartId && likelihood && impact && csfFunction) {
+    const full = { ...page };
+    delete full.insteadOf;
+    delete full.brief;
+    const swapped = saveToReport({ ...state, draftFinding: page }, full as FullFinding);
+    // The page in hand was not the one that was saved.
+    const hand = state.draftFinding?.id === insteadOf && insteadOf ? { ...state.draftFinding, brief: true } : state.draftFinding;
+    return { ...swapped, draftFinding: hand };
+  }
+  const { draftFinding, loosePages } = takePage(state, page);
+  return { findings: state.findings, draftFinding: { ...draftFinding, ...page }, loosePages };
+}
+
+/** Changes only how sure the player is, also on a page where the finding is being changed. */
+export const saySure = (state: Report, id: string, confidence: Confidence): Report => ({
+  findings: state.findings.map((f) => (f.id === id ? { ...f, confidence } : f)),
+  ...changeOpen(state, id, { confidence }),
+});
