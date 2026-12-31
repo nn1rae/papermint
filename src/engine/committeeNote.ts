@@ -638,8 +638,8 @@ function collectReasons({
       summary,
       lesson:
         misjudgedImpactDemoted.length > 0
-          ? 'Judge impact by who gets harmed and what breaks on a realistic bad day—two steps off loses full credit.'
-          : 'Judge impact by who gets harmed and what breaks on a realistic bad day.',
+          ? 'Judge impact by who gets harmed and what the client can no longer do on a realistic bad day—two steps off loses full credit.'
+          : 'Judge impact by who gets harmed and what the client can no longer do on a realistic bad day.',
       targets: targets.slice(0, 2),
     });
   }

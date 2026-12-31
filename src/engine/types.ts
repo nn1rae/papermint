@@ -767,7 +767,7 @@ export interface PlayerSubmission {
   rationale: string;
   /** The pinned line that a verdict without conditions stands on, in the cases that ask for one. */
   decidingPinId?: string;
-  /** What was on the board when the report was filed. Missing before scoring version 13. */
+  /** What was on the board when the report was filed. Missing before scoring version 14. */
   boardPinIds?: string[];
   submittedAtSlot: number;
   /** What the player said when the committee asked about a rating. No pin means that they gave way. */
@@ -784,10 +784,11 @@ export interface PlayerSubmission {
    * 11 lets a pin that was not in the finding carry its rating, when the committee asks.
    * 12 pays for the blank page where there was nothing to find, so that a clean supplier is marked out of as much
    * as a case with one problem.
-   * 13 pays for the blank page only as far as the board shows that the controls work.
+   * 13 lets High stand for a test that hides from the client that it is failing at its main job.
+   * 14 pays for the blank page only as far as the board shows that the controls work.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 }
 
 export interface GameState {

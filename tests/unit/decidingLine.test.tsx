@@ -271,7 +271,7 @@ describe('The line in the debrief', () => {
   it('pays nobody for approving the tubas unseen', () => {
     const tuba = byTitle('The Tuba');
     const score = (decidingPinId: string | undefined, ...boardPinIds: string[]) =>
-      file(tuba, 'approve', { scoringVersion: 13, decidingPinId, boardPinIds }).evaluation.normalizedScore;
+      file(tuba, 'approve', { scoringVersion: 14, decidingPinId, boardPinIds }).evaluation.normalizedScore;
     expect(score(undefined)).toBe(9);
     // The right line carries the verdict alone. Each control then adds its share of the page.
     expect(score('d05-e01', 'd05-e01')).toBe(43);

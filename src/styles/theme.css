@@ -10444,6 +10444,16 @@ body:has(dialog[open]) .uv-lamp {
   margin: 0 0 8px;
 }
 
+/* On a replay, the whole card belongs to the first report. */
+.after-work .career-as-of {
+  margin: 6px 0 0;
+  font-weight: 700;
+}
+
+.key-deed .career-as-of {
+  margin: 0 0 12px;
+}
+
 /* The last promotion is a deed, with the key to the archive. */
 .after-work:has(.key-deed) {
   grid-template-columns: minmax(0, 1fr);

@@ -92,7 +92,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -120,7 +120,7 @@ export interface DebriefEvaluation {
   lineCut: number;
   /** Points for finding nothing where there was nothing to find. Missing in any other case, and before version 12. */
   blankPagePoints?: number;
-  /** On a clean supplier, the controls that the board shows at work. Missing in any other case, and before version 13. */
+  /** On a clean supplier, the controls that the board shows at work. Missing in any other case, and before version 14. */
   testedControls?: SolutionWorkingControl[];
   /** Points that the blank page lost because the board does not show every control at work. */
   untestedCut: number;
@@ -811,7 +811,7 @@ export function evaluateCaseSubmission(
       ? { recommended: MAX_FINDING_POINTS, arguable: BLANK_PAGE_WITH_CONDITIONS, misaligned: 0 }[verdictAlignment]
       : undefined;
   // But only a player who looked can know that there was nothing, so the board has to show the controls at work.
-  const testedControls = version >= 13 && isClean ? controlsShown(solution, submission, pinRegistry) : undefined;
+  const testedControls = version >= 14 && isClean ? controlsShown(solution, submission, pinRegistry) : undefined;
   const blankPagePoints =
     blankPageMost !== undefined && testedControls
       ? Math.round((blankPageMost * testedControls.length) / Math.max(1, solution.workingControls.length))

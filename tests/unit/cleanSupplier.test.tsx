@@ -63,7 +63,7 @@ const now = (verdict: VerdictChoice): PlayerSubmission => ({ ...file(verdict), s
 /** Every line that shows a control at work, as a player who checked them all would have it on the board. */
 const checked = solution.workingControls.flatMap((c) => c.relatedPinIds);
 const today = (verdict: VerdictChoice, boardPinIds: string[] = checked): PlayerSubmission => ({
-  ...file(verdict), scoringVersion: 13, boardPinIds,
+  ...file(verdict), scoringVersion: 14, boardPinIds,
 });
 const grade = (submission: PlayerSubmission, findings: PlayerFinding[] = []) =>
   evaluateCaseSubmission(CLEAN_CASE, solution, findings, submission);
@@ -214,6 +214,7 @@ describe('Clean supplier', () => {
     expect([score('approve', []), score('approve_with_conditions', []), score('reject', [])]).toEqual([9, 9, 0]);
     expect(grade({ ...today('approve'), boardPinIds: undefined }).normalizedScore).toBe(9);
     expect(grade(now('approve')).normalizedScore).toBe(100);
+    expect(grade({ ...now('approve'), scoringVersion: 13 }).normalizedScore).toBe(100);
     // One source is only somebody's word for it.
     const registry = buildPinRegistry(CLEAN_CASE);
     const [first] = solution.workingControls;

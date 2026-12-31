@@ -49,10 +49,11 @@ const LIKELIHOOD_SCALE: Record<RiskLevel, string> = {
   medium: 'it could happen, but not every time',
   high: 'it is happening, or nothing would stop it',
 };
+// Measured on the client and the people around it. A product that fails at its own job is not high for that alone.
 const IMPACT_SCALE: Record<RiskLevel, string> = {
   low: 'a nuisance',
   medium: 'real harm, but limited or able to be put right',
-  high: 'people in danger, a loss that cannot be undone, or a failure at the main job',
+  high: 'people in danger, a loss that cannot be undone, or a client that cannot do its main job',
 };
 
 const CONFIDENCE_LEVELS: { value: Confidence; odds: string }[] = [
@@ -545,6 +546,10 @@ export const FindingForm: React.FC<{
                 </span>
               ))}
             </div>
+            <p className="finding__hint">
+              Impact is the harm to the client, and to anybody else who could be hurt or lose by it. A product that
+              does not work is not high by itself. Ask what follows if they go on relying on it.
+            </p>
           </div>
 
           <div className="finding__block" role="group" aria-labelledby="csf-label">
