@@ -9053,6 +9053,39 @@ body:has(dialog[open]) .uv-lamp {
   outline: none;
 }
 
+.finding__hint--kind {
+  margin: -6px 0 18px;
+}
+
+/* The findings that came after the full pages */
+.also-found {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.also-found li + li {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sheet-rule);
+}
+
+.also-found p {
+  margin: 0 0 8px;
+}
+
+.also-found__pins {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.also-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* The last page. It has no drawer beside it. */
 .finding.verdict {
   max-width: 860px;

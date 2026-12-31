@@ -27,7 +27,7 @@ import type {
   CaseDefinition,
   Confidence,
   NistCsfFunction,
-  PlayerFinding,
+  FullFinding,
   PlayerSubmission,
   RiskLevel,
   SolutionEvidenceGroup,
@@ -39,7 +39,7 @@ import { validateCase } from '../../src/engine/validator';
 import { listJudgements } from '../../src/engine/weakSpots';
 
 /** A flawless finding for every real problem in a case. */
-const perfectFindings = (caseDef: CaseDefinition): PlayerFinding[] =>
+const perfectFindings = (caseDef: CaseDefinition): FullFinding[] =>
   decodeCaseSolution(caseDef.encodedSolution).findings.map((sf) => ({
     id: `pf-${sf.id}`,
     pinIds: [
@@ -67,7 +67,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         const full = evaluateCaseSubmission(caseDef, solution, complete, submission);
         expect(full.normalizedScore, caseDef.id).toBe(100);
         if (!complete.length) continue;
-        const findings = complete.map((f, i): PlayerFinding => i ? f : {
+        const findings = complete.map((f, i): FullFinding => i ? f : {
           ...f, csfFunction: f.csfFunction === 'RC' ? 'PR' : 'RC',
         });
         const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
@@ -108,7 +108,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const caseDef = CASE_POOL.find((c) => c.id === 'kevin-thrupling-it-2027')!;
     const solution = decodeCaseSolution(caseDef.encodedSolution);
     const [finding] = perfectFindings(caseDef);
-    const run = (pinIds: string[], scoringVersion: 5 | 6 = 6, patch: Partial<PlayerFinding> = {}) =>
+    const run = (pinIds: string[], scoringVersion: 5 | 6 = 6, patch: Partial<FullFinding> = {}) =>
       evaluateCaseSubmission(caseDef, solution, [{ ...finding, pinIds, ...patch }], {
         verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
       });
@@ -468,7 +468,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     const [good] = perfectFindings(DEMO_CASE);
     const reached = (
       strings: string[][],
-      findings: PlayerFinding[] = [],
+      findings: FullFinding[] = [],
       { findings: problems, ...rest } = solution
     ) => {
       const sol = { ...rest, findings: problems };

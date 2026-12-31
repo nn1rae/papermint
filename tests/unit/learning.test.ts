@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitTerms } from '../../src/components/Glossary';
 import { riskLevel, reviewTreatment } from '../../src/engine/treatment';
-import type { PlayerFinding } from '../../src/engine/types';
+import type { FullFinding } from '../../src/engine/types';
 import { listWeakSpots, type Judgement } from '../../src/engine/weakSpots';
 import { GLOSSARY } from '../../src/glossary';
 
@@ -24,7 +24,7 @@ describe('Glossary', () => {
 });
 
 describe('Treatment plan', () => {
-  const finding: PlayerFinding = {
+  const finding: FullFinding = {
     id: 'f',
     pinIds: [],
     claimPartId: '',
@@ -42,7 +42,7 @@ describe('Treatment plan', () => {
   });
 
   it('comments only on plans, and only where the choices clash', () => {
-    const review = (patch: Partial<PlayerFinding>) =>
+    const review = (patch: Partial<FullFinding>) =>
       reviewTreatment({ ...finding, ...patch }, 'approve_with_conditions').join(' ');
     expect(review({})).toBe('');
     expect(review({ treatment: 'mitigate', owner: 'service', due: 'live', residual: 'low' })).toContain(

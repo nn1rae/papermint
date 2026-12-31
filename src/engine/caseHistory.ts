@@ -108,7 +108,7 @@ export function buildHistoryComparison(
       findings.push({
         title: sf?.title ?? 'Unsupported accusation',
         status: item.status,
-        claim: claimMap.get(item.claimPartId),
+        claim: claimMap.get(item.claimPartId ?? ''),
         evidence: evidenceMap.get(item.evidencePartId),
         sources,
         confidence: item.confidence,

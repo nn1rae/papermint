@@ -8,7 +8,7 @@ import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { CLAUSE_STAKE, ESSENTIAL_STAKE, evaluateCaseSubmission, OPEN_RISK_CAP } from '../../src/engine/evaluator';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { CaseDefinition, PlayerFinding, PlayerSubmission } from '../../src/engine/types';
+import type { CaseDefinition, FullFinding, PlayerSubmission } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 
 let career: CaseDefinition[] = [];
@@ -26,10 +26,10 @@ const essentialsOf = (caseDef: CaseDefinition) => clausesOf(caseDef).filter((c) 
 /** Every problem found and rated as the committee has it, so that only the conditions can cost anything. */
 function file(
   caseDef: CaseDefinition, clauseIds: string[], scoringVersion: 8 | 9 | 10 = 9,
-  change: (findings: PlayerFinding[]) => PlayerFinding[] = (f) => f
+  change: (findings: FullFinding[]) => FullFinding[] = (f) => f
 ) {
   const solution = decodeCaseSolution(caseDef.encodedSolution);
-  const findings: PlayerFinding[] = change(solution.findings.map((sf) => ({
+  const findings: FullFinding[] = change(solution.findings.map((sf) => ({
     id: `pf-${sf.id}`,
     pinIds: [...sf.evidenceGroups.flatMap((g) => g.pinIds), ...(sf.proof ?? []).flatMap((p) => p.routes.flat(2))],
     claimPartId: sf.claimPartId, evidencePartId: sf.evidencePartId, impactPartId: sf.impactPartId,
@@ -193,7 +193,7 @@ describe('The worst first', () => {
 });
 
 describe('What the client lives with', () => {
-  const show = async (caseDef: CaseDefinition, ...rest: [string[], 9 | 10, ((f: PlayerFinding[]) => PlayerFinding[])?]) => {
+  const show = async (caseDef: CaseDefinition, ...rest: [string[], 9 | 10, ((f: FullFinding[]) => FullFinding[])?]) => {
     const { findings, submission } = file(caseDef, ...rest);
     const none = () => {};
     const host = document.createElement('div');

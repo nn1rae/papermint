@@ -237,7 +237,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   );
   const ownWords = (finding: PlayerFinding, isVoid?: boolean) => (
     <>
-      {told(finding.claimPartId, isVoid)}
+      {finding.claimPartId && told(finding.claimPartId, isVoid)}
       <p className="proof">
         <span className="visually-hidden">You wrote: </span>
         {evidenceMap.get(finding.evidencePartId)}
@@ -1212,7 +1212,7 @@ const Explained: React.FC<{
   version: number;
   sourceNames: ReadonlyMap<string, string>;
 }> = ({ finding, playerFinding, verdict, version, sourceNames }) => {
-  const treatmentNotes = playerFinding ? reviewTreatment(playerFinding, verdict) : [];
+  const treatmentNotes = playerFinding && !playerFinding.brief ? reviewTreatment(playerFinding, verdict) : [];
   const guide = CSF_GUIDE[finding.csfSubcategoryId];
   const accepted = acceptedViews(finding, version);
   const views = [

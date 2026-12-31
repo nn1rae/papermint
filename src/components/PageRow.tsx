@@ -54,11 +54,11 @@ export const PageRow: React.FC<{
             data-page={key}
             aria-pressed={isOn(key)}
             aria-disabled={isIdle || undefined}
-            aria-label={`${number ? `Finding ${number}` : `Page ${page.page}`}: ${words}`}
+            aria-label={`${number ? `Finding ${number}` : `Page ${page.page}`}${page.brief ? ', in brief' : ''}: ${words}`}
             onClick={() => !isIdle && onPick(key)}
           >
             <b>{number || page.page}</b>
-            <span>{words}</span>
+            <span>{page.brief && 'In brief: '}{words}</span>
           </button>
         );
       })}

@@ -10,7 +10,7 @@ import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission, findProof, findQuestion } from '../../src/engine/evaluator';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { BoardPin, CaseDefinition, PlayerFinding, PlayerSubmission, RiskLevel, SolutionFinding } from '../../src/engine/types';
+import type { BoardPin, CaseDefinition, FullFinding, PlayerSubmission, RiskLevel, SolutionFinding } from '../../src/engine/types';
 
 let main: CaseDefinition[] = [];
 beforeAll(async () => {
@@ -38,7 +38,7 @@ const boardOf = (caseDef: CaseDefinition, ids: readonly string[]): BoardPin[] =>
   return ids.map((id) => ({ ...registry.get(id)!, x: 0, y: 0, groupId: null, note: '', pinnedAtSlot: 0 }));
 };
 /** Proved with as few pins as it takes, and none that carries the second rating. */
-const proved = (caseDef: CaseDefinition, sf: SolutionFinding, patch: Partial<PlayerFinding> = {}): PlayerFinding => {
+const proved = (caseDef: CaseDefinition, sf: SolutionFinding, patch: Partial<FullFinding> = {}): FullFinding => {
   const registry = buildPinRegistry(caseDef);
   const carries = sf.alsoStands?.pinIds ?? [];
   const lines = [...sf.evidenceGroups.flatMap((g) => g.pinIds), ...(sf.proof ?? []).flatMap((p) => p.routes.flat(2))];
@@ -48,7 +48,7 @@ const proved = (caseDef: CaseDefinition, sf: SolutionFinding, patch: Partial<Pla
     likelihood: sf.likelihood, impact: sf.impact, csfFunction: sf.csfFunction, confidence: 'certain', ...patch,
   };
 };
-const mark = (caseDef: CaseDefinition, findings: PlayerFinding[], patch: Partial<PlayerSubmission> = {}) => {
+const mark = (caseDef: CaseDefinition, findings: FullFinding[], patch: Partial<PlayerSubmission> = {}) => {
   const solution = solve(caseDef);
   const submission: PlayerSubmission = {
     verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 11,
@@ -72,7 +72,7 @@ describe('The committee asks about a rating', () => {
         for (const pinId of pinIds) {
           const label = `${caseDef.title} ${sf.id} ${pinId}`;
           const plain = proved(caseDef, sf, { likelihood, impact });
-          const points = (findings: PlayerFinding[], patch?: Partial<PlayerSubmission>) =>
+          const points = (findings: FullFinding[], patch?: Partial<PlayerSubmission>) =>
             mark(caseDef, findings, patch).evaluation.caught[0]?.pointsAwarded;
           const clipped = [{ ...plain, pinIds: [...plain.pinIds, pinId] }];
           expect(points(clipped), label).toBe(20);
@@ -112,7 +112,7 @@ describe('The committee asks about a rating', () => {
 
   it('asks once, whether or not the rating can be defended, and only where it can be answered', async () => {
     const { caseDef, finding, pins } = highKevin();
-    const ask = (findings: PlayerFinding[], board = pins, patch?: Partial<PlayerSubmission>, def = caseDef) => {
+    const ask = (findings: FullFinding[], board = pins, patch?: Partial<PlayerSubmission>, def = caseDef) => {
       const { evaluation, submission } = mark(def, findings, patch);
       return findQuestion(def, evaluation, submission, board);
     };

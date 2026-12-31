@@ -1,7 +1,10 @@
 import type { CaseDefinition, FindingDraft, GameState } from './types';
 
 /** The page in hand is `draftFinding`. The other open pages lie beside it. */
-export type OpenPages = Pick<GameState, 'draftFinding' | 'loosePages'>;
+export type OpenPages = Pick<GameState, 'draftFinding' | 'loosePages'> & Partial<Pick<GameState, 'findings'>>;
+
+/** The committee reads this many findings in full, in every full case, so the number is no hint. */
+export const FULL_PAGES = 3;
 
 /** A quick case has one problem at most, so its report keeps to one page at a time. */
 export const hasLoosePages = (caseDef: Pick<CaseDefinition, 'isShort'>): boolean => !caseDef.isShort;
@@ -9,7 +12,7 @@ export const hasLoosePages = (caseDef: Pick<CaseDefinition, 'isShort'>): boolean
 /** A change to a finding always counts as something, even when nothing on it is left. */
 export const isBlank = (page: FindingDraft = {}): boolean =>
   !page.id &&
-  Object.entries(page).every(([key, value]) => key === 'page' || !value || (Array.isArray(value) && !value.length));
+  Object.entries(page).every(([key, value]) => key === 'page' || key === 'brief' || !value || (Array.isArray(value) && !value.length));
 
 /** What a page is known by: the finding that it changes, or its letter. */
 export const pageKey = (page: FindingDraft): string => page.id ?? page.page ?? '';
@@ -27,9 +30,26 @@ const lettered = (page: FindingDraft, others: readonly FindingDraft[]): FindingD
     ? page
     : { ...page, page: freeLetter(others) };
 
+/** How many findings have a full page, in the report or still open. The page in question does not count. */
+export const fullPages = (state: OpenPages, except?: FindingDraft): number => {
+  const open = [...(isBlank(state.draftFinding) ? [] : [state.draftFinding!]), ...(state.loosePages ?? [])];
+  const isOpen = (id: string) => open.some((page) => page.id === id);
+  const key = except && pageKey(except);
+  return (
+    open.filter((page) => !page.brief && (key === undefined || pageKey(page) !== key)).length +
+    (state.findings ?? []).filter((f) => !f.brief && !isOpen(f.id) && f.id !== key).length
+  );
+};
+
+/** A new page. What it asks for is settled here, so it never changes while the player fills it in. */
+const born = (page: string | undefined, state: OpenPages): FindingDraft =>
+  fullPages(state) >= FULL_PAGES ? { page, brief: true } : { page };
+
 /** The page in hand with its letter, also when nothing is on it yet. */
-export const inHand = ({ draftFinding = {}, loosePages = [] }: OpenPages): FindingDraft =>
-  lettered(draftFinding, loosePages);
+export const inHand = (state: OpenPages): FindingDraft => {
+  const page = lettered(state.draftFinding ?? {}, state.loosePages ?? []);
+  return isBlank(page) ? born(page.page, state) : page;
+};
 
 /** Every open page that has something on it, by letter. Changes to findings come last. */
 export const openPages = (state: OpenPages): FindingDraft[] =>
@@ -52,7 +72,7 @@ export function clipTo(state: OpenPages, key: string | undefined, pinIds: readon
   if (key === undefined && isBlank(state.draftFinding)) return { ...state, draftFinding: add(hand) };
   if (key === undefined) {
     const pages = openPages(state);
-    return { draftFinding: hand, loosePages: [...(state.loosePages ?? []), add({ page: freeLetter(pages) })] };
+    return { draftFinding: hand, loosePages: [...(state.loosePages ?? []), add(born(freeLetter(pages), state))] };
   }
   return pageKey(hand) === key
     ? { ...state, draftFinding: add(hand) }

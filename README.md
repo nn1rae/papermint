@@ -18,7 +18,7 @@ PaperMint is a free browser game about third-party risk, the part of GRC (govern
 2. **Pin.** Any line, table row or diagram node can go on your evidence board.
 3. **Spend time.** Extra documents and interviews cost time slots, and you cannot afford them all.
 4. **Interview.** Ask questions, or put a pinned line on the table and see how they react. A paper that brings out nothing new costs a sip of their tea, and when the cup is empty they look at no more papers that day.
-5. **Write findings.** In a full case you can keep several pages open, and put a line on one of them as you pin it. Clip at least two pins to each finding as proof, rate its risk, pick a NIST CSF 2.0 function and say how sure you are. Being certain pays more when you are right and costs more when you are wrong.
+5. **Write findings.** In a full case you can keep several pages open, and put a line on one of them as you pin it. The committee reads three findings in full, and any more go in brief. Clip at least two pins to each finding as proof and say how sure you are. A full page also needs a risk rating and a NIST CSF 2.0 function. Being certain pays more when you are right and costs more when you are wrong.
 6. **Decide.** You submit your report once. The debrief shows what you caught, missed and got wrong, with the closest ISO 27001 controls and UK GDPR rules.
 
 The game never hints that you missed something. Until the debrief, being observant is the only help you get.

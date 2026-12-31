@@ -134,8 +134,9 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       <article key={finding.id} className="review__sheet paper-surface">
         <h2>
           Finding {idx + 1} of {state.findings.length}
+          {finding.brief && ', in brief'}
         </h2>
-        {GAPS.map((gap) => {
+        {GAPS.filter((gap) => finding[gap.key]).map((gap) => {
           const text = caseDef.statementParts[gap.list].find((p) => p.id === finding[gap.key])?.text;
           return (
             <p key={gap.id} className={`gap-row gap-row--${gap.id}`}>

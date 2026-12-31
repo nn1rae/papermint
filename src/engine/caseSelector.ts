@@ -10,7 +10,8 @@ export const COMPLETED_CASES_STORAGE_KEY = 'papermint:completed-case-ids:v1';
 export const CASE_RESULTS_STORAGE_KEY = 'papermint:case-results:v1';
 
 export interface FirstFindingSummary {
-  claimPartId: string;
+  /** Missing on a finding in brief. */
+  claimPartId?: string;
   evidencePartId: string;
   pinIds: string[];
   status: 'caught' | 'misjudged' | 'wrong';

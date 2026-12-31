@@ -63,7 +63,11 @@ const findingExtras = {
   residual: level,
 };
 
-const findingDraft = shape({}, { ...finding, ...findingExtras, page: text });
+const briefFinding = { id: text, brief: oneOf(true), pinIds: list(text), evidencePartId: text, confidence };
+const savedFinding: Check = (v) =>
+  isObject(v) && v.brief !== undefined ? shape(briefFinding)(v) : shape(finding, findingExtras)(v);
+
+const findingDraft = shape({}, { ...finding, ...findingExtras, page: text, brief: flag });
 
 const gameState = shape(
   {
@@ -105,7 +109,7 @@ const gameState = shape(
     ),
     groups: list(shape({ ...place, id: text, title: text, accent: text, width: num, height: num })),
     connections: list(shape({ id: text, fromPinId: text, toPinId: text, label: text })),
-    findings: list(shape(finding, findingExtras)),
+    findings: list(savedFinding),
     timelineLog: list(
       shape(
         { id: text, slotIndex: num, timestampLabel: text, kicker: text, headline: text },
@@ -168,8 +172,8 @@ const caseResult = shape(
     rationale: text,
     firstFindings: list(
       shape(
-        { claimPartId: text, evidencePartId: text, pinIds: list(text), status: findingStatus },
-        { findingId: text, confidence }
+        { evidencePartId: text, pinIds: list(text), status: findingStatus },
+        { claimPartId: text, findingId: text, confidence }
       )
     ),
     aftermathTold: flag,
@@ -177,7 +181,7 @@ const caseResult = shape(
     review: (v) => reviewDraft(v) || reviewFiled(v),
     laterTold: flag,
     laterRead: flag,
-    judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }) })),
+    judgements: list(shape({ csf }, { rated: shape({ likelihood: num, impact: num, csf }), brief: oneOf(true) })),
     strings: num,
     linkedIssueMissed: flag,
     rank: num,

@@ -1,4 +1,4 @@
-import type { PlayerFinding, RiskLevel, VerdictChoice } from './types';
+import type { FullFinding, RiskLevel, VerdictChoice } from './types';
 
 export const TREATMENTS = {
   mitigate: 'Mitigate: fix it or make it smaller',
@@ -31,7 +31,7 @@ export function riskLevel(likelihood: RiskLevel, impact: RiskLevel): RiskLevel {
 }
 
 /** Comments on a player's treatment plan. It looks only at whether the choices fit together. */
-export function reviewTreatment(finding: PlayerFinding, verdict: VerdictChoice): string[] {
+export function reviewTreatment(finding: FullFinding, verdict: VerdictChoice): string[] {
   const { treatment, owner, due, residual } = finding;
   if (!treatment && !owner && !due && !residual) return [];
   const notes: string[] = [];

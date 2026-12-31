@@ -250,7 +250,8 @@ function lineThatCarries(
 /** Whether a finding holds what its second rating asks for. */
 const carriesRating = ({ alsoStands }: SolutionFinding, { impactPartId }: PlayerFinding, cells: readonly string[]) =>
   Boolean(
-    alsoStands?.pinIds?.some((id) => cells.includes(id)) || alsoStands?.impactPartIds?.includes(impactPartId)
+    alsoStands?.pinIds?.some((id) => cells.includes(id)) ||
+      (impactPartId && alsoStands?.impactPartIds?.includes(impactPartId))
   );
 
 const secondRating = (sf: SolutionFinding, version: number) =>
@@ -305,7 +306,8 @@ export function findQuestion(
   if (!asked) return undefined;
   const { solutionFinding: sf, playerFinding: pf, spare } = asked;
   const { part } = ratingInDoubt(sf, pf, version);
-  return { findingId: pf.id, part, yours: pf[part], ours: sf[part], pinIds: spare };
+  const yours = pf[part];
+  return yours && { findingId: pf.id, part, yours, ours: sf[part], pinIds: spare };
 }
 
 /** What some pins prove about a problem. Marks, the debrief and the board all go by this. */
@@ -482,13 +484,14 @@ export function evaluateCaseSubmission(
   playerFindings.forEach((pf, pIdx) => {
     const pinIds = pinIdsOf(pf);
     solution.findings.forEach((sf, sIdx) => {
-      const claimMatch =
-        pf.claimPartId === sf.claimPartId ||
-        (sf.acceptableAltClaimPartIds?.includes(pf.claimPartId) ?? false);
       const evidencePartMatch = fitsEvidence(sf, pf.evidencePartId, version);
-      const impactPartMatch =
-        pf.impactPartId === sf.impactPartId ||
-        (sf.acceptableAltImpactPartIds?.includes(pf.impactPartId) ?? false);
+      // In brief, one sentence stands for all three.
+      const claimMatch = pf.brief
+        ? evidencePartMatch
+        : pf.claimPartId === sf.claimPartId || (sf.acceptableAltClaimPartIds?.includes(pf.claimPartId) ?? false);
+      const impactPartMatch = pf.brief
+        ? evidencePartMatch
+        : pf.impactPartId === sf.impactPartId || (sf.acceptableAltImpactPartIds?.includes(pf.impactPartId) ?? false);
 
       const judged = judgeProof(sf, pinIds, version, pf.evidencePartId);
       const matchedGroupCount = judged.matchedGroups.length;
@@ -526,13 +529,13 @@ export function evaluateCaseSubmission(
     matchedSolutionIds.add(sf.id);
 
     const issues: string[] = [];
-    if (!cand.claimMatch) {
+    if (!cand.claimMatch && !pf.brief) {
       issues.push(wrongPart('They told us', claims, sf.claimPartId));
     }
     if (!cand.evidencePartMatch) {
       issues.push(wrongPart('The evidence shows', evidence, sf.evidencePartId));
     }
-    if (!cand.impactPartMatch) {
+    if (!cand.impactPartMatch && !pf.brief) {
       issues.push(wrongPart('It matters because', impacts, sf.impactPartId));
     }
     const { proven, shown, open, matchedGroups, leadGroups } = cand.judged;
@@ -554,11 +557,12 @@ export function evaluateCaseSubmission(
 
     const answer = version >= 11 && submission.answer?.findingId === pf.id ? submission.answer : undefined;
     const shownPins = answer?.pinId ? cellsOf(pinRegistry, answer.pinId) : [];
-    const second = carriesRating(sf, pf, [...pinIdsOf(pf), ...shownPins]) ? secondRating(sf, version) : undefined;
+    const second = !pf.brief && carriesRating(sf, pf, [...pinIdsOf(pf), ...shownPins]) ? secondRating(sf, version) : undefined;
     const lStands = second !== undefined && pf.likelihood === second.likelihood;
     const iStands = second !== undefined && pf.impact === second.impact;
-    const lDist = lStands ? 0 : riskDistance(pf.likelihood, sf.likelihood);
-    const iDist = iStands ? 0 : riskDistance(pf.impact, sf.impact);
+    // The committee rates and files what comes in brief, so there is nothing to be off by.
+    const lDist = lStands || pf.brief ? 0 : riskDistance(pf.likelihood, sf.likelihood);
+    const iDist = iStands || pf.brief ? 0 : riskDistance(pf.impact, sf.impact);
     // Of several pins, it says which one did it.
     const carrier = [...pf.pinIds, ...(answer?.pinId ? [answer.pinId] : [])].find((id) =>
       cellsOf(pinRegistry, id).some((cell) => second?.pinIds?.includes(cell))
@@ -583,7 +587,7 @@ export function evaluateCaseSubmission(
     const ratingNote = `−${ratingCost}: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}, and each step off costs ${RATING_STEP_COST}.`;
 
     const accepted = acceptedFunctions(sf, version);
-    const csfExact = accepted.includes(pf.csfFunction);
+    const csfExact = pf.brief || accepted.includes(pf.csfFunction);
     const bestCsf = accepted.map((code) => CSF_FUNCTION_NAMES[code]).join(' or ');
 
     const isCaught =
@@ -677,9 +681,9 @@ export function evaluateCaseSubmission(
         pointsAwarded: pts,
         issues,
         breakdown: {
-          claimMatch: cand.claimMatch,
+          claimMatch: pf.brief || cand.claimMatch,
           evidencePartMatch: cand.evidencePartMatch,
-          impactPartMatch: cand.impactPartMatch,
+          impactPartMatch: pf.brief || cand.impactPartMatch,
           matchedGroupCount: cand.matchedGroupCount,
           proven,
           factsShown: shown.length,
@@ -711,7 +715,7 @@ export function evaluateCaseSubmission(
     }
     const matchedAlarm = solution.falseAlarms.find(
       (fa) =>
-        fa.relatedClaimPartIds.includes(pf.claimPartId) ||
+        (!pf.brief && fa.relatedClaimPartIds.includes(pf.claimPartId)) ||
         pinIdsOf(pf).some((pid) => fa.relatedPinIds.includes(pid))
     );
     const matchedControl = solution.workingControls.find((wc) =>
@@ -823,7 +827,7 @@ export function evaluateCaseSubmission(
           .filter(({ solutionFinding, playerFinding, deductions }) => {
             // The conditions were chosen before the committee asked, so an answer never counts against them.
             const { likelihood, impact } =
-              deductions.ratingPoints > 0 || playerFinding.id === answeredId ? solutionFinding : playerFinding;
+              playerFinding.brief || deductions.ratingPoints > 0 || playerFinding.id === answeredId ? solutionFinding : playerFinding;
             return likelihood === 'high' && impact === 'high';
           })
           .map((c) => c.solutionFinding.id)
@@ -1129,28 +1133,22 @@ export function exportInvestigationMarkdown(
     lines.push('');
   } else {
     state.findings.forEach((f, index) => {
-      lines.push(`### Finding ${index + 1}`);
+      lines.push(`### Finding ${index + 1}${f.brief ? ', in brief' : ''}`);
       lines.push('');
-      lines.push(
-        `- **NIST CSF 2.0 Function:** ${f.csfFunction}`
-      );
-      lines.push(
-        `- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`
-      );
+      if (!f.brief) {
+        lines.push(`- **NIST CSF 2.0 Function:** ${f.csfFunction}`);
+        lines.push(`- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`);
+      }
       if (f.confidence) lines.push(`- **Confidence:** ${f.confidence.toUpperCase()}`);
       if (f.treatment) lines.push(`- **Treatment:** ${TREATMENTS[f.treatment]}`);
       if (f.owner) lines.push(`- **Risk Owner:** ${RISK_OWNERS[f.owner]}`);
       if (f.due) lines.push(`- **Due:** ${DUE_DATES[f.due]}`);
       if (f.residual) lines.push(`- **Residual Risk:** ${f.residual.toUpperCase()}`);
-      lines.push(
-        `- **They told us:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`
-      );
+      if (!f.brief) lines.push(`- **They told us:** ${claimMap.get(f.claimPartId) ?? f.claimPartId}`);
       lines.push(
         `- **The evidence shows:** ${evidenceMap.get(f.evidencePartId) ?? f.evidencePartId}`
       );
-      lines.push(
-        `- **It matters because:** ${impactMap.get(f.impactPartId) ?? f.impactPartId}`
-      );
+      if (!f.brief) lines.push(`- **It matters because:** ${impactMap.get(f.impactPartId) ?? f.impactPartId}`);
       lines.push('- **Supporting Pins:**');
       for (const pid of f.pinIds) {
         const meta = pinRegistry.get(pid);

@@ -18,7 +18,7 @@ import type {
   CaseSolution,
   Confidence,
   NistCsfFunction,
-  PlayerFinding,
+  FullFinding,
   PlayerSubmission,
   RiskLevel,
   VerdictChoice,
@@ -85,8 +85,8 @@ const cleanSolution: CaseSolution = {
 
 const perfectFinding = (
   sf = firstProblem,
-  patch: Partial<PlayerFinding> = {}
-): PlayerFinding => ({
+  patch: Partial<FullFinding> = {}
+): FullFinding => ({
   id: `pf-${sf.id}`,
   pinIds: sf.evidenceGroups.map((g) => g.pinIds[0]),
   claimPartId: sf.claimPartId,
@@ -124,7 +124,7 @@ const submissionOf = (
 
 const evaluateAndNote = (
   solution: CaseSolution,
-  findings: PlayerFinding[],
+  findings: FullFinding[],
   submission: PlayerSubmission,
   options?: {
     connections?: { id: string; fromPinId: string; toPinId: string; label: string }[];
@@ -296,7 +296,7 @@ describe('buildCommitteeNote', () => {
     const control = demoSolution.workingControls.find(
       (wc) => !demoSolution.falseAlarms.some((fa) => fa.relatedPinIds.includes(wc.relatedPinIds[0]))
     )!;
-    const wrongFinding = (id: string, pinId: string, confidence: Confidence): PlayerFinding => ({
+    const wrongFinding = (id: string, pinId: string, confidence: Confidence): FullFinding => ({
       id,
       pinIds: [pinId],
       claimPartId: 'none',

@@ -699,7 +699,7 @@ function collectReasons({
     const weight = caughtCsf.reduce((sum, c) => sum + c.deductions.csfFunction, 0);
     const summary =
       caughtCsf.length === 1
-        ? `you filed “${caughtCsf[0].solutionFinding.title}” under NIST CSF ${CSF_FUNCTION_NAMES[caughtCsf[0].playerFinding.csfFunction]} rather than ${CSF_FUNCTION_NAMES[caughtCsf[0].solutionFinding.csfFunction]}`
+        ? `you filed “${caughtCsf[0].solutionFinding.title}” under NIST CSF ${CSF_FUNCTION_NAMES[caughtCsf[0].playerFinding.csfFunction!]} rather than ${CSF_FUNCTION_NAMES[caughtCsf[0].solutionFinding.csfFunction]}`
         : `your NIST CSF control classification missed the best-fitting function on ${caughtCsf.length} findings`;
     reasons.push({
       code: 'control_classification',

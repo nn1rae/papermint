@@ -13,7 +13,7 @@ import { buildCommitteeNote } from '../../src/engine/committeeNote';
 import { decidingPinOf, evaluateCaseSubmission, exportInvestigationMarkdown } from '../../src/engine/evaluator';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
-import type { BoardPin, CaseDefinition, PlayerFinding, PlayerSubmission, SolutionFinding, VerdictChoice } from '../../src/engine/types';
+import type { BoardPin, CaseDefinition, FullFinding, PlayerSubmission, SolutionFinding, VerdictChoice } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
 import { listJudgements } from '../../src/engine/weakSpots';
 
@@ -25,7 +25,7 @@ beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());
 
 const byTitle = (start: string) => main.find((c) => c.title.startsWith(start))!;
-const right = (sf: SolutionFinding, patch: Partial<PlayerFinding> = {}): PlayerFinding => ({
+const right = (sf: SolutionFinding, patch: Partial<FullFinding> = {}): FullFinding => ({
   id: `pf-${sf.id}`,
   pinIds: [...sf.evidenceGroups.flatMap((g) => g.pinIds), ...(sf.proof ?? []).flatMap((p) => p.routes.flat(2))],
   claimPartId: sf.claimPartId,
@@ -45,7 +45,7 @@ const file = (
   caseDef: CaseDefinition,
   verdict: VerdictChoice,
   patch: Partial<PlayerSubmission> = {},
-  findings?: PlayerFinding[]
+  findings?: FullFinding[]
 ) => {
   const solution = decodeCaseSolution(caseDef.encodedSolution);
   const filed = findings ?? solution.findings.map((sf) => right(sf));
@@ -145,7 +145,7 @@ describe('The line that decides it', () => {
   });
 
   it('counts a second rating only when the finding carries it', () => {
-    const rated = (title: string, id: string, patch: Partial<PlayerFinding>, extra: string[] = [], scoringVersion: 7 | 8 = 8) => {
+    const rated = (title: string, id: string, patch: Partial<FullFinding>, extra: string[] = [], scoringVersion: 7 | 8 = 8) => {
       const caseDef = byTitle(title);
       const sf = decodeCaseSolution(caseDef.encodedSolution).findings.find((f) => f.id === id)!;
       const plain = (sf.alsoStands?.pinIds ?? []).filter((pin) => !extra.includes(pin));

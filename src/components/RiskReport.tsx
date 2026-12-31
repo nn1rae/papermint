@@ -23,8 +23,11 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
   const evidence = new Map(caseDef.statementParts.evidence.map((e) => [e.id, e.text]));
   const impacts = new Map(caseDef.statementParts.impacts.map((m) => [m.id, m.text]));
   const risks = state.findings
-    .map((f) => ({ ...f, level: riskLevel(f.likelihood, f.impact) }))
+    .flatMap((f) => (f.brief ? [] : [{ ...f, level: riskLevel(f.likelihood, f.impact) }]))
     .sort((a, b) => LEVELS[b.level] - LEVELS[a.level]);
+  const briefs = state.findings.filter((f) => f.brief);
+  const sources = (pinIds: readonly string[]) =>
+    [...new Set(pinIds.map((id) => pinRegistry.get(id)?.sourceTitle ?? id))].join('; ');
   const count = (level: keyof typeof LEVELS) => risks.filter((r) => r.level === level).length;
   const clauses = (caseDef.clauses ?? []).filter((c) => submission.clauseIds?.includes(c.id));
   const line = pinRegistry.get(submission.decidingPinId ?? '');
@@ -49,6 +52,7 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
         {risks.length === 0
           ? 'The assessment recorded no risks.'
           : `The assessment recorded ${risks.length} risk${risks.length === 1 ? '' : 's'}: ${count('high')} high, ${count('medium')} medium and ${count('low')} low.`}
+        {briefs.length > 0 && ` ${briefs.length} more ${briefs.length === 1 ? 'is' : 'are'} listed in brief, without a rating.`}
       </p>
       {submission.rationale.trim() && (
         <p style={{ whiteSpace: 'pre-wrap' }}>{submission.rationale.trim()}</p>
@@ -95,8 +99,7 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
                   <td>
                     {evidence.get(r.evidencePartId)} {impacts.get(r.impactPartId)}
                     <small>
-                      Sources:{' '}
-                      {[...new Set(r.pinIds.map((id) => pinRegistry.get(id)?.sourceTitle ?? id))].join('; ')}
+                      Sources: {sources(r.pinIds)}
                     </small>
                   </td>
                   <td>
@@ -114,6 +117,19 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
               ))}
             </tbody>
           </table>
+        </>
+      )}
+
+      {briefs.length > 0 && (
+        <>
+          <h2>Also found, in brief</h2>
+          <ul>
+            {briefs.map((f) => (
+              <li key={f.id}>
+                {evidence.get(f.evidencePartId)} <small>Sources: {sources(f.pinIds)}</small>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </article>,

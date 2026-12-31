@@ -711,8 +711,9 @@ export interface TranscriptEntry {
   slotIndex: number;
 }
 
-export interface PlayerFinding {
+export interface FullFinding {
   id: string;
+  brief?: undefined;
   pinIds: string[];
   claimPartId: string;
   evidencePartId: string;
@@ -729,8 +730,21 @@ export interface PlayerFinding {
   residual?: RiskLevel;
 }
 
+/** What goes in after the full pages of a full case: the sentence of proof, the pins and how sure the player is. */
+export interface BriefFinding extends Partial<Record<Exclude<keyof FullFinding, 'id' | 'brief' | 'pinIds' | 'evidencePartId' | 'confidence'>, undefined>> {
+  id: string;
+  brief: true;
+  pinIds: string[];
+  evidencePartId: string;
+  confidence: Confidence;
+}
+
+export type PlayerFinding = FullFinding | BriefFinding;
+
 /** The finding in the builder that is not saved yet. `id` is set while editing a saved one. */
-export type FindingDraft = Partial<PlayerFinding> & {
+export type FindingDraft = Partial<Omit<FullFinding, 'brief'>> & {
+  /** It asks only for what a finding in brief needs. What was filled in before stays, in case it gets a page again. */
+  brief?: boolean;
   /** Its letter, until it goes into the report and gets a number */
   page?: string;
 };

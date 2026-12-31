@@ -8,7 +8,7 @@ import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../../src/engine/frameworks';
 import { createInitialGameState } from '../../src/engine/storage';
 import { buildPinRegistry, pinLabel, pinPlace } from '../../src/engine/pinRegistry';
-import type { CaseDefinition, PlayerFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
+import type { CaseDefinition, FullFinding, PlayerSubmission, VerdictChoice } from '../../src/engine/types';
 
 const demo = decodeCaseSolution(DEMO_CASE.encodedSolution);
 const [problem] = demo.findings;
@@ -27,7 +27,7 @@ const caseWith = (recommended: VerdictChoice, arguableAlternative?: VerdictChoic
     })),
   }),
 });
-const caught: PlayerFinding = {
+const caught: FullFinding = {
   id: 'pf-1',
   pinIds: problem.evidenceGroups.map((g) => g.pinIds[0]),
   claimPartId: problem.claimPartId,
@@ -162,12 +162,12 @@ describe('Verdict line in the debrief', () => {
 
   it('gives the reason for the function that the player chose, then the other view, from version 6 on', () => {
     const accepts = caseWith('reject');
-    const other: PlayerFinding['csfFunction'] = problem.csfFunction === 'DE' ? 'PR' : 'DE';
+    const other: FullFinding['csfFunction'] = problem.csfFunction === 'DE' ? 'PR' : 'DE';
     accepts.encodedSolution = encodeCaseSolution({
       ...decodeCaseSolution(accepts.encodedSolution),
       findings: [{ ...problem, csfReason: 'FIRST.', acceptedCsf: [{ csfFunction: other, reason: 'SECOND.' }] }],
     });
-    const shown = (csfFunction: PlayerFinding['csfFunction'], version: 5 | 6) =>
+    const shown = (csfFunction: FullFinding['csfFunction'], version: 5 | 6) =>
       debrief(accepts, 'reject', undefined, [{ ...caught, csfFunction }], [], version).text!;
     const [main, second] = [problem.csfFunction, other].map((code) => CSF_FUNCTION_NAMES[code]);
 
@@ -200,7 +200,7 @@ describe('Verdict line in the debrief', () => {
 
   it('says which facts the pins showed and which were inferred, and names a whole proof, from version 7 on', () => {
     const cooling = decodeCaseSolution(CASE_10.encodedSolution).findings.find((f) => f.id === 'F5')!;
-    const filed: PlayerFinding = {
+    const filed: FullFinding = {
       ...caught, ...cooling, id: 'pf-5', csfFunction: cooling.csfFunction,
       pinIds: ['d12-p10', 'd22-p05', 'd08-p11', 'd04-p14'],
     };
@@ -221,7 +221,7 @@ describe('Verdict line in the debrief', () => {
     const reject = caseWith('reject');
     const proof = problem.evidenceGroups.slice(0, 2).map((g) => g.pinIds[0]);
     const count = (text: string | null, words: string) => text!.split(words).length - 1;
-    const shown = (version: 5 | 6, pinned: string[], tied: string[] = [], findings: PlayerFinding[] = []) =>
+    const shown = (version: 5 | 6, pinned: string[], tied: string[] = [], findings: FullFinding[] = []) =>
       debrief(reject, 'reject', undefined, findings, tied, version, pinned);
 
     const seen = shown(6, proof);

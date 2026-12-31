@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type {
+  BriefFinding,
   CaseDefinition,
   FindingDraft,
   GameState,
@@ -9,11 +10,11 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
-import { hasLoosePages, inHand, isBlank, openPages, pageKey, takePage } from '../engine/loosePages';
+import { FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, takePage } from '../engine/loosePages';
 import { getTotalSlots } from '../engine/storage';
 import { riskLevel } from '../engine/treatment';
 import type { ConfirmRequest } from './ConfirmDialog';
-import { FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
+import { BriefSheet, FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
 import { Fold } from './Fold';
 import { InkSeal } from './InkSeal';
 import { OwnMarkOnReport } from './OwnStamp';
@@ -73,7 +74,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const place = bookmark ?? local;
   const { findings, draftFinding: draft, submission } = state;
   const isFiled = Boolean(submission);
-  /** The id of a finding, or one of the two other pages. */
+  /** The id of a finding, the sheet with those in brief, or one of the two other pages. */
   const [page, setPage] = useState<string>(() => (isFiled ? 'verdict' : (draft?.id ?? 'new')));
   const turnTo = (next: string) => {
     soundEngine.playPageTurn();
@@ -88,12 +89,13 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   useEffect(() => {
     savedRef.current?.focus({ preventScroll: true });
   }, [saved]);
-  useScreenFocus(`${page} ${findings.length} ${Boolean(draft?.id)} ${revision}`);
+  useScreenFocus(`${page} ${findings.length} ${Boolean(draft?.id)} ${revision} ${Boolean(draft?.brief)}`);
 
   // A full case has room for several open pages. Taking one up puts down the one in hand.
   const hasPages = hasLoosePages(caseDef) && !isFiled;
   const pages = hasPages ? openPages(state) : [];
   const hand = inHand(state);
+  const briefs = findings.flatMap((finding, i) => (finding.brief ? [{ finding, number: i + 1 }] : []));
   const take = (next?: string | FindingDraft) => {
     const taken = takePage(state, next);
     setSaved(null);
@@ -130,18 +132,19 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     return false;
   };
   const isBeingChanged = Boolean(shown && draft?.id === shown.id);
+  const showsBrief = briefs.length > 0 && (page === 'brief' || Boolean(shown?.brief && !isBeingChanged));
   const lettered = pages.filter((p) => !p.id);
   const openTab = (id: string) => {
-    if (!hasPages || id === 'verdict') return turnTo(id);
+    if (!hasPages || id === 'verdict' || id === 'brief') return turnTo(id);
     if (id === 'new') return openAfresh();
     const open = pages.find((p) => pageKey(p) === id);
     if (open && draft !== open && pageKey(hand) !== id) return openAfresh(id);
     turnTo(open && !open.id ? 'new' : id);
   };
-  const currentTab = shown?.id ?? (page === 'new' && hasPages && !isBlank(draft) ? pageKey(hand) : page);
+  const currentTab = showsBrief || shown?.brief ? 'brief' : shown?.id ?? (page === 'new' && hasPages && !isBlank(draft) ? pageKey(hand) : page);
 
   const tabs = [
-    ...findings.map((f, i) => ({
+    ...findings.map((f, i) => f.brief ? undefined : ({
       id: f.id,
       label: (
         <>
@@ -150,7 +153,10 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         </>
       ),
       isOpen: draft?.id === f.id || pages.some((p) => p.id === f.id),
-    })),
+    })).filter((tab) => tab !== undefined),
+    ...(briefs.length > 0
+      ? [{ id: 'brief', label: 'In brief', isOpen: pages.some((p) => briefs.some(({ finding }) => finding.id === p.id)) }]
+      : []),
     ...lettered.map((p) => ({
       id: pageKey(p),
       label: (
@@ -170,6 +176,59 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         ]),
     { id: 'verdict', label: 'Verdict', isOpen: false },
   ];
+
+  // Two findings that change places leave one of them open.
+  const [unfinished] = pages;
+  const onward = (
+    <>
+      {unfinished && (
+        <button type="button" className="btn-mint" onClick={() => openTab(pageKey(unfinished))}>
+          Go on with {unfinished.id ? `finding ${findings.findIndex((f) => f.id === unfinished.id) + 1}` : `page ${unfinished.page}`}
+        </button>
+      )}
+      <button type="button" className={unfinished ? 'btn-slate' : 'btn-mint'} onClick={() => openTab('new')}>
+        Write another
+      </button>
+      <button type="button" className="btn-mint" onClick={() => turnTo('verdict')}>
+        Go to the verdict
+      </button>
+    </>
+  );
+  const actions = (finding: PlayerFinding) => (
+    <>
+      <button
+        type="button"
+        className="btn-slate"
+        onClick={() => {
+          const copy = {
+            ...finding,
+            pinIds: finding.pinIds.filter((id) => state.pins.some((p) => p.pinId === id)),
+          };
+          if (hasPages) openAfresh(copy);
+          else replaceDraft(copy);
+        }}
+      >
+        Change
+      </button>
+      <button
+        type="button"
+        className="btn-slate"
+        onClick={() =>
+          onAskFirst({
+            title: `Take out finding ${findings.indexOf(finding) + 1}?`,
+            detail: 'Its page goes in the bin. The pins stay on your board.',
+            action: 'Take it out',
+            onConfirm: () => {
+              onDeleteFinding(finding.id);
+              setPage(finding.brief && briefs.length > 1 ? 'brief' : 'new');
+            },
+          })
+        }
+      >
+        Take out
+      </button>
+    </>
+  );
 
   return (
     <div className="report">
@@ -197,7 +256,23 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           onOpenFinding={openTab}
           onNeedPins={onNeedPins}
         />
-      ) : shown && !isBeingChanged ? (
+      ) : showsBrief ? (
+        <BriefSheet
+          caseDef={caseDef}
+          findings={briefs}
+          pins={state.pins}
+          notice={
+            briefs.some(({ finding }) => finding.id === saved?.id) && (
+              <p ref={savedRef} tabIndex={-1} role="status" className="finding__saved">
+                Finding {findings.findIndex((f) => f.id === saved?.id) + 1} is in the report, in brief.
+              </p>
+            )
+          }
+          actions={(finding: BriefFinding) => !isFiled && <div className="also-found__actions">{actions(finding)}</div>}
+        >
+          {!isFiled && <footer className="finding__foot">{onward}</footer>}
+        </BriefSheet>
+      ) : shown && !shown.brief && !isBeingChanged ? (
         <FindingSheet
           key={shown.id}
           caseDef={caseDef}
@@ -214,48 +289,8 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
         >
           {!isFiled && (
             <footer className="finding__foot">
-              {lettered.length > 0 && (
-                <button type="button" className="btn-mint" onClick={() => openTab(pageKey(lettered[0]))}>
-                  Go on with page {lettered[0].page}
-                </button>
-              )}
-              <button type="button" className={lettered.length > 0 ? 'btn-slate' : 'btn-mint'} onClick={() => openTab('new')}>
-                Write another
-              </button>
-              <button type="button" className="btn-mint" onClick={() => turnTo('verdict')}>
-                Go to the verdict
-              </button>
-              <button
-                type="button"
-                className="btn-slate"
-                onClick={() => {
-                  const copy = {
-                    ...shown,
-                    pinIds: shown.pinIds.filter((id) => state.pins.some((p) => p.pinId === id)),
-                  };
-                  if (hasPages) openAfresh(copy);
-                  else replaceDraft(copy);
-                }}
-              >
-                Change
-              </button>
-              <button
-                type="button"
-                className="btn-slate"
-                onClick={() =>
-                  onAskFirst({
-                    title: `Take out finding ${findings.indexOf(shown) + 1}?`,
-                    detail: 'Its page goes in the bin. The pins stay on your board.',
-                    action: 'Take it out',
-                    onConfirm: () => {
-                      onDeleteFinding(shown.id);
-                      setPage('new');
-                    },
-                  })
-                }
-              >
-                Take out
-              </button>
+              {onward}
+              {actions(shown)}
             </footer>
           )}
         </FindingSheet>
@@ -271,6 +306,13 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           draft={isBeingChanged || !draft?.id ? draft : undefined}
           letter={hasPages && !shown ? hand.page : undefined}
           others={pages.filter((p) => pageKey(p) !== pageKey(hand))}
+          brief={hasPages && hand.brief}
+          canSwitch={
+            hasPages &&
+            (hand.brief
+              ? fullPages(state, hand) < FULL_PAGES
+              : fullPages(state, hand) >= FULL_PAGES || briefs.length > 0 || pages.some((p) => p.brief))
+          }
           pageRow={
             hasPages && (
               <PageRow
@@ -291,14 +333,19 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
               setRevision((n) => n + 1);
               window.scrollTo({ top: 0 });
             }
-            // Its letter is fixed as soon as something is on it.
-            onUpdateDraft({ draftFinding: next && hasPages && !next.id ? { ...next, page: hand.page } : next });
+            // Its letter and its kind are fixed as soon as something is on it.
+            onUpdateDraft({
+              draftFinding:
+                next && hasPages && !next.id
+                  ? { ...next, page: hand.page, ...(isBlank(draft) && hand.brief && { brief: true }) }
+                  : next,
+            });
           }}
           onSave={(finding) => {
             place.current = freshPage();
             onSaveFinding(finding);
             setSaved({ id: finding.id });
-            setPage(finding.id);
+            setPage(finding.brief ? 'brief' : finding.id);
             window.scrollTo({ top: 0 });
           }}
           onNeedPins={onNeedPins}
@@ -450,16 +497,18 @@ const Verdict: React.FC<{
           <ol className="verdict__findings">
             {findings.map((f) => (
               <li key={f.id}>
-                <button type="button" onClick={() => onOpenFinding(f.id)}>
+                <button type="button" onClick={() => onOpenFinding(f.brief ? 'brief' : f.id)}>
                   <span>
                     {evidence.get(f.evidencePartId)}{' '}
                     <span className="verdict__rating">
-                      Likelihood {f.likelihood}, impact {f.impact}
+                      {f.brief ? 'In brief' : `Likelihood ${f.likelihood}, impact ${f.impact}`}
                     </span>
                   </span>
-                  <span className={`risk-tag risk-tag--${riskLevel(f.likelihood, f.impact)}`}>
-                    {riskLevel(f.likelihood, f.impact)} risk
-                  </span>
+                  {!f.brief && (
+                    <span className={`risk-tag risk-tag--${riskLevel(f.likelihood, f.impact)}`}>
+                      {riskLevel(f.likelihood, f.impact)} risk
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

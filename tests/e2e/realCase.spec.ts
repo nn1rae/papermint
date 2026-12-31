@@ -7,6 +7,7 @@ import { decodeCaseSolution } from '../../src/engine/codec';
 import { MAX_CLAUSES } from '../../src/engine/evaluator';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { NOTHING_TO_ADD, TEA_SIPS } from '../../src/engine/interview';
+import { FULL_PAGES } from '../../src/engine/loosePages';
 import { getMidweekSlot } from '../../src/engine/midweek';
 import { buildPinRegistry, pinPlace } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, NistCsfFunction, SolutionClause } from '../../src/engine/types';
@@ -29,6 +30,7 @@ import {
   readScore,
   requestFile,
   saveFinding,
+  sayHowSure,
   showBoardAsList,
   showPaper,
   startWork,
@@ -1448,13 +1450,14 @@ test('the strips lie in the order of the alphabet, so position never links match
 
     await openTab(carefulPage, 'Report');
 
-    for (const f of plan.findingsToSubmit) {
+    for (const [i, f] of plan.findingsToSubmit.entries()) {
+      const inBrief = !caseDef.isShort && i >= FULL_PAGES;
       const words = (list: 'claims' | 'evidence' | 'impacts', id: string) =>
         caseDef.statementParts[list].find((part) => part.id === id)!.text;
       await carefulPage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
-      await fillGap(carefulPage, 'claim', words('claims', f.claimPartId));
+      if (!inBrief) await fillGap(carefulPage, 'claim', words('claims', f.claimPartId));
       await fillGap(carefulPage, 'evidence', words('evidence', f.evidencePartId));
-      await fillGap(carefulPage, 'impact', words('impacts', f.impactPartId));
+      if (!inBrief) await fillGap(carefulPage, 'impact', words('impacts', f.impactPartId));
       await carefulPage.locator('#gap-pins').click();
       for (const pid of f.pinIds) {
         const meta = pinRegistry.get(pid)!;
@@ -1464,7 +1467,8 @@ test('the strips lie in the order of the alphabet, so position never links match
           .first()
           .click();
       }
-      await rateFinding(carefulPage, f.likelihood, f.impact, f.csfFunction, 'certain');
+      if (inBrief) await sayHowSure(carefulPage, 'certain');
+      else await rateFinding(carefulPage, f.likelihood, f.impact, f.csfFunction, 'certain');
       await saveFinding(carefulPage);
     }
 
@@ -1519,6 +1523,7 @@ test('the strips lie in the order of the alphabet, so position never links match
     await openTab(accusePage, 'Report');
     for (let i = 0; i < caseDef.statementParts.claims.length; i++) {
       const claim = caseDef.statementParts.claims[i];
+      const inBrief = !caseDef.isShort && i >= FULL_PAGES;
       const ev =
         caseDef.statementParts.evidence[i % caseDef.statementParts.evidence.length];
       const imp =
@@ -1526,10 +1531,11 @@ test('the strips lie in the order of the alphabet, so position never links match
 
       await accusePage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await clipPins(accusePage);
-      await fillGap(accusePage, 'claim', claim.text);
+      if (!inBrief) await fillGap(accusePage, 'claim', claim.text);
       await fillGap(accusePage, 'evidence', ev.text);
-      await fillGap(accusePage, 'impact', imp.text);
-      await rateFinding(accusePage);
+      if (!inBrief) await fillGap(accusePage, 'impact', imp.text);
+      if (inBrief) await sayHowSure(accusePage);
+      else await rateFinding(accusePage);
       await saveFinding(accusePage);
     }
 

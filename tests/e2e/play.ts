@@ -88,11 +88,12 @@ export async function rateFinding(
     .getByRole('group', { name: 'Which kind of control failed?' })
     .getByRole('button', { name: CSF_FUNCTION_NAMES[control] })
     .click();
-  await page
-    .getByRole('group', { name: 'How sure are you?' })
-    .getByRole('button', { name: confidence })
-    .click();
+  await sayHowSure(page, confidence);
 }
+
+/** All that a finding in brief asks for below its sentence and its pins. */
+export const sayHowSure = (page: Page, confidence: Confidence = 'likely') =>
+  page.getByRole('group', { name: 'How sure are you?' }).getByRole('button', { name: confidence }).click();
 
 export const saveFinding = (page: Page) =>
   page.getByRole('button', { name: 'Add to the report' }).click();

@@ -7,12 +7,14 @@ import {
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from './frameworks';
 import type { NistCsfFunction, RiskLevel } from './types';
 
-/** How the player did on one real problem. Without `rated`, they missed it. */
+/** How the player did on one real problem. Without `rated` or `brief`, they missed it. */
 export interface Judgement {
   /** The best fit, or the function that the player picked if the committee accepts it too. */
   csf: NistCsfFunction;
   /** Steps above (+) or below (−) the reference rating, and the function the player picked. */
   rated?: { likelihood: number; impact: number; csf: NistCsfFunction };
+  /** They found it and put it in brief, so there is nothing to compare. */
+  brief?: true;
 }
 
 const STEP: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
@@ -23,7 +25,7 @@ export function listJudgements(evaluation: DebriefEvaluation): Judgement[] {
   const judge = (
     { solutionFinding: sf, playerFinding: pf }: CaughtFindingResult | MisjudgedFindingResult,
     steps: { likelihoodDistance: number; impactDistance: number }
-  ): Judgement => ({
+  ): Judgement => pf.brief ? { csf: sf.csfFunction, brief: true } : ({
     csf: acceptedFunctions(sf, evaluation.scoring.version).includes(pf.csfFunction) ? pf.csfFunction : sf.csfFunction,
     rated: {
       // A rating that stands beside the committee's is no steps off, so it is no habit to mend.
@@ -88,9 +90,9 @@ function collectWeakSpots(judgements: Judgement[]): WeakSpotEntry[] {
 
   for (const [code, name] of Object.entries(CSF_FUNCTION_NAMES)) {
     const all = judgements.filter((j) => j.csf === code);
-    const missed = all.filter((j) => !j.rated).length;
+    const missed = all.filter((j) => !j.rated && !j.brief).length;
     add(missed, all.length, 1 / 2, 'missed_issues', `You missed ${missed} of ${all.length} ${name} problems.`);
-    const found = all.length - missed;
+    const found = all.filter((j) => j.rated).length;
     const misfiled = all.filter((j) => j.rated && j.rated.csf !== code).length;
     add(
       misfiled,

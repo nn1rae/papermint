@@ -4,7 +4,9 @@ import type {
   BoardPin,
   CaseDefinition,
   Confidence,
+  BriefFinding,
   FindingDraft,
+  FullFinding,
   NistCsfFunction,
   PlayerFinding,
   RiskLevel,
@@ -15,7 +17,7 @@ import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
-import { isBlank, onPages } from '../engine/loosePages';
+import { FULL_PAGES, isBlank, onPages } from '../engine/loosePages';
 import { Claim } from './Claim';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
@@ -179,7 +181,11 @@ export const FindingForm: React.FC<{
   others?: readonly FindingDraft[];
   /** The open pages, for the top of each drawer */
   pageRow?: React.ReactNode;
-}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow }) => {
+  /** It asks only for the evidence, the proof and how sure the player is. */
+  brief?: boolean;
+  /** The other kind of page is free for this finding. */
+  canSwitch?: boolean;
+}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow, brief = false, canSwitch = false }) => {
   const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
@@ -193,9 +199,12 @@ export const FindingForm: React.FC<{
     [caseDef]
   );
 
+  const gaps = brief ? GAPS.filter((gap) => gap.list === 'evidence') : GAPS;
   const firstGap = (from: FindingDraft): string =>
-    GAPS.find((gap) => !from[gap.key])?.id ?? 'gap-pins';
-  const [openGap, setOpenGap] = useState(() => bookmark.gap ?? firstGap(draft));
+    gaps.find((gap) => !from[gap.key])?.id ?? 'gap-pins';
+  const [chosenGap, setOpenGap] = useState(() => bookmark.gap ?? firstGap(draft));
+  // The player may come from a page that has more gaps.
+  const openGap = chosenGap === 'gap-pins' || gaps.some((gap) => gap.id === chosenGap) ? chosenGap : 'gap-evidence';
   const formRef = useRef<HTMLFormElement>(null);
 
   // The next gap opens by itself. On a computer the cursor waits in its filter.
@@ -325,22 +334,30 @@ export const FindingForm: React.FC<{
     }
   };
 
+  // Or a report could be nothing but findings in brief.
+  const waits =
+    brief &&
+    !findings.find((f) => f.id === editingId)?.brief &&
+    findings.filter((f) => !f.brief && f.id !== editingId).length < FULL_PAGES;
   const pinsNeeded = 2 - pinIds.length;
   const stillNeeded = [
-    ...GAPS.filter((gap) => !draft[gap.key]).map((gap) => `“${gap.lead}”`),
+    ...gaps.filter((gap) => !draft[gap.key]).map((gap) => `“${gap.lead}”`),
     pinsNeeded > 0 && `${pinsNeeded} more pin${pinsNeeded === 1 ? '' : 's'}`,
-    (!likelihood || !impact) && 'the risk',
-    !csfFunction && 'the kind of control',
+    !brief && (!likelihood || !impact) && 'the risk',
+    !brief && !csfFunction && 'the kind of control',
     !confidence && 'how sure you are',
+    waits && 'three full pages in the report first',
   ].filter(Boolean);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     const { claimPartId, evidencePartId, impactPartId } = draft;
-    if (stillNeeded.length > 0 || !claimPartId || !evidencePartId || !impactPartId) return;
-    if (!likelihood || !impact || !csfFunction || !confidence) return;
+    if (stillNeeded.length > 0 || !evidencePartId || !confidence) return;
+    const id = editingId ?? `finding-${Date.now()}`;
+    if (brief) return onSave({ id, brief, pinIds, evidencePartId, confidence });
+    if (!claimPartId || !impactPartId || !likelihood || !impact || !csfFunction) return;
     onSave({
-      id: editingId ?? `finding-${Date.now()}`,
+      id,
       pinIds,
       claimPartId,
       evidencePartId,
@@ -361,11 +378,22 @@ export const FindingForm: React.FC<{
   return (
     <form ref={formRef} className="finding paper-surface" onSubmit={handleSave}>
       <header className="finding__head">
-        <h2>{letter ? `Page ${letter}` : `Finding ${number}`}</h2>
+        <h2>
+          {letter ? `Page ${letter}` : `Finding ${number}`}
+          {brief && ', in brief'}
+        </h2>
         <span className="mono-timestamp">{editingId ? 'Being changed' : 'Not in the report yet'}</span>
       </header>
 
-      {GAPS.map((gap) => {
+      {letter && (
+        <p className="finding__hint finding__hint--kind">
+          {brief
+            ? 'In brief, the committee needs only the evidence, the proof and how sure you are. It rates the risk itself.'
+            : 'The committee reads three full pages. Any more findings go in brief.'}
+        </p>
+      )}
+
+      {gaps.map((gap) => {
         const part = parts[gap.list].find((p) => p.id === draft[gap.key]);
         const isOpen = openGap === gap.id;
         return (
@@ -476,69 +504,73 @@ export const FindingForm: React.FC<{
           ))}
       </div>
 
-      <div className="finding__block" role="group" aria-labelledby="risk-label">
-        <h3 id="risk-label">How big is the risk?</h3>
-        <div className="matrix">
-          <span className="matrix__corner">
-            <Term name="likelihood">Likelihood</Term>
-          </span>
-          {[...LEVELS].reverse().map((l) => (
-            <React.Fragment key={l}>
-              <span className="matrix__row">
-                <b>{capital(l)}</b>
-                <small>{LIKELIHOOD_SCALE[l]}</small>
+      {!brief && (
+        <>
+          <div className="finding__block" role="group" aria-labelledby="risk-label">
+            <h3 id="risk-label">How big is the risk?</h3>
+            <div className="matrix">
+              <span className="matrix__corner">
+                <Term name="likelihood">Likelihood</Term>
+              </span>
+              {[...LEVELS].reverse().map((l) => (
+                <React.Fragment key={l}>
+                  <span className="matrix__row">
+                    <b>{capital(l)}</b>
+                    <small>{LIKELIHOOD_SCALE[l]}</small>
+                  </span>
+                  {LEVELS.map((i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`matrix__cell matrix__cell--${riskLevel(l, i)}`}
+                      aria-pressed={likelihood === l && impact === i}
+                      aria-label={`Likelihood ${l}, impact ${i}`}
+                      onClick={() => {
+                        soundEngine.playPencil(LEVELS.indexOf(riskLevel(l, i)) + 1, 'circle');
+                        update({ likelihood: l, impact: i });
+                      }}
+                    >
+                      {capital(riskLevel(l, i))}
+                    </button>
+                  ))}
+                </React.Fragment>
+              ))}
+              <span className="matrix__corner">
+                <Term name="impact">Impact</Term>
               </span>
               {LEVELS.map((i) => (
+                <span key={i} className="matrix__column">
+                  <b>{capital(i)}</b>
+                  <small>{IMPACT_SCALE[i]}</small>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="finding__block" role="group" aria-labelledby="csf-label">
+            <h3 id="csf-label">
+              Which kind of control failed? <Term name="NIST CSF">NIST CSF 2.0</Term>
+            </h3>
+            <div className="choices choices--pairs">
+              {(Object.keys(CSF_FUNCTION_NAMES) as NistCsfFunction[]).map((code) => (
                 <button
-                  key={i}
+                  key={code}
                   type="button"
-                  className={`matrix__cell matrix__cell--${riskLevel(l, i)}`}
-                  aria-pressed={likelihood === l && impact === i}
-                  aria-label={`Likelihood ${l}, impact ${i}`}
+                  className="choice"
+                  aria-pressed={csfFunction === code}
                   onClick={() => {
-                    soundEngine.playPencil(LEVELS.indexOf(riskLevel(l, i)) + 1, 'circle');
-                    update({ likelihood: l, impact: i });
+                    soundEngine.playPencil(1);
+                    update({ csfFunction: code });
                   }}
                 >
-                  {capital(riskLevel(l, i))}
+                  <b>{CSF_FUNCTION_NAMES[code]}</b>
+                  <small>{CSF_FUNCTION_SCOPE[code]}</small>
                 </button>
               ))}
-            </React.Fragment>
-          ))}
-          <span className="matrix__corner">
-            <Term name="impact">Impact</Term>
-          </span>
-          {LEVELS.map((i) => (
-            <span key={i} className="matrix__column">
-              <b>{capital(i)}</b>
-              <small>{IMPACT_SCALE[i]}</small>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="finding__block" role="group" aria-labelledby="csf-label">
-        <h3 id="csf-label">
-          Which kind of control failed? <Term name="NIST CSF">NIST CSF 2.0</Term>
-        </h3>
-        <div className="choices choices--pairs">
-          {(Object.keys(CSF_FUNCTION_NAMES) as NistCsfFunction[]).map((code) => (
-            <button
-              key={code}
-              type="button"
-              className="choice"
-              aria-pressed={csfFunction === code}
-              onClick={() => {
-                soundEngine.playPencil(1);
-                update({ csfFunction: code });
-              }}
-            >
-              <b>{CSF_FUNCTION_NAMES[code]}</b>
-              <small>{CSF_FUNCTION_SCOPE[code]}</small>
-            </button>
-          ))}
-        </div>
-      </div>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="finding__block" role="group" aria-labelledby="confidence-label">
         <h3 id="confidence-label">How sure are you?</h3>
@@ -567,47 +599,49 @@ export const FindingForm: React.FC<{
         </p>
       </div>
 
-      <Fold
-        summary="What should happen next? (Optional, not scored)"
-        filled={Boolean(draft.treatment || draft.owner || draft.due || draft.residual)}
-      >
-        <p className="finding__hint">
-          Your plan goes into the risk register in your report. The debrief comments on it.
-        </p>
-        <div className="plan-grid">
-          <PlanSelect
-            id="treatment-select"
-            term="risk treatment"
-            label="Treatment"
-            value={draft.treatment}
-            options={TREATMENTS}
-            onChange={(treatment) => update({ treatment })}
-          />
-          <PlanSelect
-            id="owner-select"
-            term="risk owner"
-            label="Risk owner"
-            value={draft.owner}
-            options={RISK_OWNERS}
-            onChange={(owner) => update({ owner })}
-          />
-          <PlanSelect
-            id="due-select"
-            label="Done by"
-            value={draft.due}
-            options={DUE_DATES}
-            onChange={(due) => update({ due })}
-          />
-          <PlanSelect
-            id="residual-select"
-            term="residual risk"
-            label="Residual risk"
-            value={draft.residual}
-            options={RESIDUAL_LEVELS}
-            onChange={(residual) => update({ residual })}
-          />
-        </div>
-      </Fold>
+      {!brief && (
+        <Fold
+          summary="What should happen next? (Optional, not scored)"
+          filled={Boolean(draft.treatment || draft.owner || draft.due || draft.residual)}
+        >
+          <p className="finding__hint">
+            Your plan goes into the risk register in your report. The debrief comments on it.
+          </p>
+          <div className="plan-grid">
+            <PlanSelect
+              id="treatment-select"
+              term="risk treatment"
+              label="Treatment"
+              value={draft.treatment}
+              options={TREATMENTS}
+              onChange={(treatment) => update({ treatment })}
+            />
+            <PlanSelect
+              id="owner-select"
+              term="risk owner"
+              label="Risk owner"
+              value={draft.owner}
+              options={RISK_OWNERS}
+              onChange={(owner) => update({ owner })}
+            />
+            <PlanSelect
+              id="due-select"
+              label="Done by"
+              value={draft.due}
+              options={DUE_DATES}
+              onChange={(due) => update({ due })}
+            />
+            <PlanSelect
+              id="residual-select"
+              term="residual risk"
+              label="Residual risk"
+              value={draft.residual}
+              options={RESIDUAL_LEVELS}
+              onChange={(residual) => update({ residual })}
+            />
+          </div>
+        </Fold>
+      )}
 
       <footer className="finding__foot">
         <button type="submit" className="btn-mint" disabled={stillNeeded.length > 0}>
@@ -616,6 +650,11 @@ export const FindingForm: React.FC<{
         {isTouched && (
           <button type="button" className="btn-slate" onClick={() => onChange(undefined)}>
             {editingId ? 'Cancel the change' : 'Clear the page'}
+          </button>
+        )}
+        {canSwitch && isTouched && (
+          <button type="button" className="btn-slate" onClick={() => update({ brief: !brief })}>
+            {brief ? 'Give it a full page' : 'Put it in brief'}
           </button>
         )}
         {stillNeeded.length > 0 && <p>Still needed: {stillNeeded.join(', ')}.</p>}
@@ -628,7 +667,7 @@ export const FindingForm: React.FC<{
 export const FindingSheet: React.FC<{
   caseDef: CaseDefinition;
   number: number;
-  finding: PlayerFinding;
+  finding: FullFinding;
   pins: BoardPin[];
   notice?: React.ReactNode;
   children?: React.ReactNode;
@@ -687,6 +726,43 @@ export const FindingSheet: React.FC<{
           </div>
         )}
       </dl>
+      {children}
+    </article>
+  );
+};
+
+/** Every finding that is in the report in brief, on one sheet. */
+export const BriefSheet: React.FC<{
+  caseDef: CaseDefinition;
+  findings: { finding: BriefFinding; number: number }[];
+  pins: BoardPin[];
+  notice?: React.ReactNode;
+  /** What the player can still do with one of them */
+  actions: (finding: BriefFinding) => React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ caseDef, findings, pins, notice, actions, children }) => {
+  const strips = usePinStrips(caseDef, pins);
+  return (
+    <article className="finding paper-surface">
+      <header className="finding__head">
+        <h2>Also found, in brief</h2>
+      </header>
+      {notice}
+      <ul className="also-found">
+        {findings.map(({ finding, number }) => (
+          <li key={finding.id} aria-labelledby={`brief-${number}`}>
+            <h3 id={`brief-${number}`}>Finding {number}</h3>
+            <p className="proof">
+              {caseDef.statementParts.evidence.find((p) => p.id === finding.evidencePartId)?.text}
+            </p>
+            <p className="also-found__pins">
+              {strips.filter((pin) => finding.pinIds.includes(pin.id)).map((pin) => pin.source).join('; ')}
+            </p>
+            <p>Sure? <b>{capital(finding.confidence)}</b></p>
+            {actions(finding)}
+          </li>
+        ))}
+      </ul>
       {children}
     </article>
   );
