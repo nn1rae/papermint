@@ -9919,8 +9919,10 @@ body:has(dialog[open]) .uv-lamp {
   transition: none;
 }
 
-/* The files slide out while the brief comes to rest. */
+/* The files slide out while the brief comes to rest. Before that they wait unseen over the buttons,
+   and a click there is for the button. */
 .case-opening.is-ready ~ .brief .file-stack__sheet {
+  pointer-events: none;
   animation: case-file-out 520ms cubic-bezier(0.2, 0.9, 0.3, 1) 720ms backwards;
 }
 

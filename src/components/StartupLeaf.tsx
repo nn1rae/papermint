@@ -165,9 +165,12 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       rootRef.current?.style.setProperty('--look-y', String(e.clientY / window.innerHeight - 0.5));
     };
     window.addEventListener('keydown', press);
+    // On the window, because the page gets the clicks once it is in sight, and they skip the rest too.
+    window.addEventListener('click', handlePress, true);
     window.addEventListener('pointermove', look);
     return () => {
       window.removeEventListener('keydown', press);
+      window.removeEventListener('click', handlePress, true);
       window.removeEventListener('pointermove', look);
     };
   }, [handlePress]);
@@ -232,6 +235,8 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
         }),
       }),
       play(backdropRef.current!, { opacity: [1, 0, 0], easing: 'ease-in-out' }, time(leave) - 80),
+      // The same curve, so the page can be used from the moment that the backdrop is half gone.
+      play(rootRef.current!, { pointerEvents: ['auto', 'none', 'none'], easing: 'ease-in-out' }, time(leave) - 80),
     ];
     const land = poses.findIndex((p, i) => i > leave && Math.hypot(p.x - home.x, p.y - home.y) < 10);
     const landMs = land >= 0 ? time(land) : flightMs - 60;
@@ -259,7 +264,6 @@ export const StartupLeaf: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       ref={rootRef}
       className="startup"
       aria-hidden="true"
-      onClick={handlePress}
     >
       <div ref={backdropRef} className="startup__backdrop">
         <svg

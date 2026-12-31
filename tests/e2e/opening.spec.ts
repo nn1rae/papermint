@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseVerdict, fileReport, leaveCase, readScore, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, pauseAnimations, readScore, startWork } from './play';
 
 test('a missing case room leaves the drawer usable and a loaded room works offline', async ({ page, context }) => {
   const room = '**/assets/CaseRoom-*.js';
@@ -74,4 +74,33 @@ test('stamps still print after leaving a busy drawer and returning offline', asy
       item.width === Math.round(item.clientWidth * devicePixelRatio)
     ))).toBe(true);
   }
+});
+
+test('a stamp opens on the first click while the startup leaf is still on its way home', async ({ page }) => {
+  await page.goto('/#intro');
+  await expect(page.locator('.startup__sprig')).toBeVisible();
+  await page.evaluate(() => document.querySelector('.startup')!.getAnimations({ subtree: true }).forEach((animation) => {
+    animation.pause();
+    animation.currentTime = Number(animation.effect!.getComputedTiming().endTime) - 200;
+  }));
+  await page.locator('[data-case-id]').first().click({ timeout: 5000 });
+  await expect(page.locator('.startup')).toHaveCount(0);
+  await expect(page.locator('.case-opening')).toBeVisible();
+});
+
+test('a button of the brief works on the first click as soon as it is in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.locator('[data-case-id]').first().click();
+  await page.locator('.case-opening.is-ready').waitFor();
+  await pauseAnimations(page);
+  // The dark is nearly gone, and the files have not come out yet.
+  await page.evaluate(() => document.getAnimations().forEach((animation) => {
+    animation.currentTime = 700;
+  }));
+  for (const name of ['All cases', 'Settings', 'Start work']) {
+    await page.getByRole('button', { name, exact: true }).click({ trial: true, timeout: 5000 });
+  }
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
