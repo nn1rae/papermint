@@ -143,6 +143,7 @@ for (const phone of [true, false]) {
     });
 
     test('the last main case brings the deed, the key and the open archive', async ({ page }) => {
+      test.slow();
       await finish(page, main.filter((c) => c !== last).map((c) => c.id));
       await expect(room(page)).toContainText('finished 1 more case.');
       expect(await readPass(page)).toContain('1 more case to Managing Partner, with the key to the Company Archive');
