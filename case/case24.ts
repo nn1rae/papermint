@@ -4685,28 +4685,28 @@ export const CASE_24: CaseDefinition = {
         "lines": true
       },
       "slotCost": 1,
-      "bio": "Sixty-seven. The last of Nunwick & Son, who make the other map. Sells about six a year. Dusts on Wednesdays, and buys a cake on Thursdays.",
-      "openingLine": "A customer! Oh. Well, do come in anyway.",
-      "defaultPinReaction": "How very interesting. I should not dream of having an opinion about it.",
+      "bio": "Sixty-seven. The last of Nunwick & Son, who make the other map. Sells about six a year, and is delighted to see you. Dusts on Wednesdays, and buys a cake on Thursdays.",
+      "openingLine": "A customer! Oh. Well, do come in anyway, sit anywhere, mind the globe, how lovely, you’ve brought a notebook.",
+      "defaultPinReaction": "How very interesting! No, I shouldn’t dream of having an opinion about it, but do show me another.",
       "questions": [
         {
           "id": "i07-q1",
           "prompt": "What happened to your family in 1951?",
-          "response": "My father copied a map, as everybody did, and he copied it beautifully. On the steps of the court old Septimus asked him whether he had enjoyed the inn at Nowthwaite. He settled on the spot. For the rest of his life he could not hear the word “inn” without sitting down.",
+          "response": "My father copied a map, as everybody did, and he copied it beautifully, you could have framed it, and on the steps of the court old Septimus came up and asked him, ever so politely, whether he had enjoyed the inn at Nowthwaite. He settled on the spot. For the rest of his life he couldn’t hear the word “inn” without sitting down.",
           "responsePinId": "i07-p01",
           "responseContextLabel": "Peregrine · Answer 1"
         },
         {
           "id": "i07-q2",
           "prompt": "Who else has copied from your map?",
-          "response": "Nobody copies mine. They copy Fothergale’s by way of mine, which is a different sort of insult. The parcels people came in 2004 and took all the inns and chapels. I did think of mentioning Nowthwaite. It seemed a pity to spoil it.",
+          "response": "Oh, nobody copies mine! No, they copy Fothergale’s, by way of mine, do you see, which is so much worse, and I was delighted, because the parcels people came in 2004, and they wanted all the inns, and they wanted all the chapels, and they took the lot, and I ought to have mentioned Nowthwaite, only they were so pleased with it.",
           "responsePinId": "i07-p02",
           "responseContextLabel": "Peregrine · Answer 2"
         },
         {
           "id": "i07-q3",
           "prompt": "Should a map ever leave something out?",
-          "response": "It should have manners. I know of nine things in this valley that are on neither sheet, and two of them are very happy.",
+          "response": "It should have manners! I know of nine things in this valley that are on neither sheet, and I could go on about seven of them until it got dark. The other two are very happy.",
           "responsePinId": "i07-p03",
           "responseContextLabel": "Peregrine · Answer 3"
         }
@@ -4728,7 +4728,7 @@ export const CASE_24: CaseDefinition = {
           "reactionContextLabel": "Peregrine · Reply 01",
           "early": {
             "questionId": "i07-q1",
-            "reaction": "The glebe is very pleasant of an evening. I believe that people walk there.",
+            "reaction": "The glebe is very pleasant of an evening, everybody says so, there are bats. I believe that people walk there.",
             "reactionPinId": "i07-p05",
             "reactionContextLabel": "Peregrine · First reply 01"
           }
@@ -4739,7 +4739,7 @@ export const CASE_24: CaseDefinition = {
             "d24-p06",
             "d24-p07"
           ],
-          "reaction": "That was my computer. We had had words about a stream. She became so angry that she looked it up.",
+          "reaction": "That was my computer, and it was all about a stream, we had had words, and she became so angry that she looked it up. I was never so flattered.",
           "reactionPinId": "i07-p06",
           "reactionContextLabel": "Peregrine · Reply 02"
         },
@@ -4749,7 +4749,7 @@ export const CASE_24: CaseDefinition = {
             "d12-p02",
             "d23-p18"
           ],
-          "reaction": "Forty pounds a year, for ever, for one village. I take it round myself on the first of April. She writes me a receipt, and we do not look at each other.",
+          "reaction": "Forty pounds a year, for ever, for one village, and I call it a bargain, because I take it round myself on the first of April, and she writes me a receipt. We do not look at each other.",
           "reactionPinId": "i07-p07",
           "reactionContextLabel": "Peregrine · Reply 03"
         },
@@ -4761,7 +4761,7 @@ export const CASE_24: CaseDefinition = {
             "d04-p17",
             "d04-p20"
           ],
-          "reaction": "Not the Aunts? They are the only thing on my father’s sheet that he went out and measured. He was so proud of them. There are ten on ours.",
+          "reaction": "Not the Aunts? But they’re the only thing on my father’s sheet that he went out and measured, and he was so proud of them, he used to tell the postman. There are ten on ours.",
           "reactionPinId": "i07-p08",
           "reactionContextLabel": "Peregrine · Reply 04"
         },
@@ -4780,7 +4780,7 @@ export const CASE_24: CaseDefinition = {
             "d10-p17",
             "d25-p02"
           ],
-          "reaction": "Four and a half stars. How pleased he would have been. He always said that it looked comfortable.",
+          "reaction": "Four and a half stars! How pleased he would have been, he always said that it looked comfortable.",
           "reactionPinId": "i07-p09",
           "reactionContextLabel": "Peregrine · Reply 05"
         },
@@ -4791,7 +4791,7 @@ export const CASE_24: CaseDefinition = {
             "d25-p10",
             "d18-p02"
           ],
-          "reaction": "If one customer brings you six kronor in every ten, he is not a customer. He is your landlord.",
+          "reaction": "If one customer brings you six kronor in every ten, he isn’t a customer. He’s your landlord. Dear me, that came out rather well, and it isn’t at all nice.",
           "reactionPinId": "i07-p10",
           "reactionContextLabel": "Peregrine · Reply 06"
         }

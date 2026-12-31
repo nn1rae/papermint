@@ -4982,35 +4982,35 @@ export const CASE_20: CaseDefinition = {
         "lines": true
       },
       "slotCost": 1,
-      "bio": "Fifty-eight. Fifth of the name. Has one glass eye and will not say which, though she will give you three guesses and a biscuit.",
-      "openingLine": "Sit in the light. No, my light. You have three guesses, and most people waste the first one on the left.",
-      "defaultPinReaction": "I have looked at that with both of them, and I have nothing to say about it.",
+      "bio": "Fifty-eight. Fifth of the name, and speaks for all of them. Has one glass eye and will not say which, though she will give you three guesses and a biscuit.",
+      "openingLine": "Sit in the light. No, our light. You have three guesses, and most people waste the first one on the left.",
+      "defaultPinReaction": "We have looked at that with both of them, and we have nothing to say about it.",
       "ownWork": {
         "sourceOrPinIds": [
           "doc-01",
           "doc-05"
         ],
-        "reaction": "That is my handwriting, and I meant it when I wrote it."
+        "reaction": "That is our handwriting. It has not changed since 1871, and we meant it."
       },
       "questions": [
         {
           "id": "i01-q1",
           "prompt": "Which of your eyes is made of glass?",
-          "response": "That is one guess gone. I was seven. It was a dart, and it was my brother. Ottilie’s teacher made me the first one, and Ottilie has made the other eleven. When I was sixteen she told me that nobody would ever know. I have been trying to catch her out since.",
+          "response": "That is one guess gone. We were seven. It was a dart, and it was our brother. Ottilie’s teacher made us the first one, and Ottilie has made the other eleven. When we were sixteen she told us that nobody would ever know. We have been trying to catch her out since.",
           "responsePinId": "i01-p01",
           "responseContextLabel": "Hesper · Answer 1"
         },
         {
           "id": "i01-q2",
           "prompt": "Why do you think it is the apprentice?",
-          "response": "She went on to the second lamp on the sixth of August. The first eye went on the fourteenth. I can count. She did own up to an owl, and I thought the better of her for it. Then there was another one on the Tuesday.",
+          "response": "She went on to the second lamp on the sixth of August. The first eye went on the fourteenth. We can count. She did own up to an owl, and we thought the better of her for it. Then there was another one on the Tuesday.",
           "responsePinId": "i01-p02",
           "responseContextLabel": "Hesper · Answer 2"
         },
         {
           "id": "i01-q3",
           "prompt": "What happens to the house when Miss Raybould goes?",
-          "response": "People ask me that as if I had not thought of it. I have thought of it every night since she was sixty. We have had three pupils. One went into paint. One could not do greens. One looked into a widower’s eye for four minutes and married him.",
+          "response": "We have been asked that since our great-grandfather had a cough. There was always somebody coming on. We have thought of it every night since Miss Raybould was sixty. We have had three pupils. One went into paint. One could not do greens. One looked into a widower’s eye for four minutes and married him.",
           "responsePinId": "i01-p03",
           "responseContextLabel": "Hesper · Answer 3"
         }
@@ -5028,7 +5028,7 @@ export const CASE_20: CaseDefinition = {
           "reactionContextLabel": "Hesper · Shown item 01",
           "early": {
             "questionId": "i01-q2",
-            "reaction": "Zainab is a nice child. I have some papers of hers somewhere. Everybody has papers.",
+            "reaction": "Zainab is a nice child. We have some papers of hers somewhere. Everybody has papers.",
             "reactionPinId": "i01-p05",
             "reactionContextLabel": "Hesper · First reply 01"
           }
@@ -5040,7 +5040,7 @@ export const CASE_20: CaseDefinition = {
             "d14-p02",
             "d25-p27"
           ],
-          "reaction": "She did tell me. I looked at the record and it said ANNEALED, so I told her that the box must be broken. I have just heard myself say that. My father would have put me in the box.",
+          "reaction": "She did tell us. We looked at the record and it said ANNEALED, so we told her that the box must be broken. I have just heard myself say that. My father would have put me in the box.",
           "reactionPinId": "i01-p06",
           "reactionContextLabel": "Hesper · Shown item 02"
         },
@@ -5062,7 +5062,7 @@ export const CASE_20: CaseDefinition = {
             "d14-p12",
             "d25-p37"
           ],
-          "reaction": "It is the only oven in Stourwick that will take nineteen pies. My grandfather designed it for the purpose. The eyes came later.",
+          "reaction": "It is the only oven in Stourwick that will take nineteen pies. We designed it for the purpose, when we were our grandfather. The eyes came later.",
           "reactionPinId": "i01-p08",
           "reactionContextLabel": "Hesper · Shown item 04"
         },
@@ -5073,7 +5073,7 @@ export const CASE_20: CaseDefinition = {
             "d19-p04",
             "d19-p05"
           ],
-          "reaction": "Sebastian told me that he had been bought by “some people in spectacles”. He did not say that they had chairs. I have bought a machine from a man whose landlord wants my customers.",
+          "reaction": "Sebastian told us that he had been bought by “some people in spectacles”. He did not say that they had chairs. We have bought a machine from a man whose landlord wants our customers.",
           "reactionPinId": "i01-p09",
           "reactionContextLabel": "Hesper · Shown item 05"
         },
@@ -5083,7 +5083,7 @@ export const CASE_20: CaseDefinition = {
             "d17-p12",
             "d17-p08"
           ],
-          "reaction": "Four in October? He told me on Thursday that he had not sat down. I said, “Poor Aubrey,” and I bought him a cushion.",
+          "reaction": "Four in October? He told us on Thursday that he had not sat down. We said, “Poor Aubrey,” and we bought him a cushion.",
           "reactionPinId": "i01-p10",
           "reactionContextLabel": "Hesper · Shown item 06"
         }
@@ -5677,35 +5677,35 @@ export const CASE_20: CaseDefinition = {
         "extra": "headset"
       },
       "slotCost": 2,
-      "bio": "Thirty-four. Builds cameras and has a cat called Aperture. Answers exactly the question that she has been asked, and then waits to see whether there is a better one.",
-      "openingLine": "Hello. I have forty minutes, and I will not say “great question”. Go ahead.",
-      "defaultPinReaction": "I do not know enough about that to be exact, so I will not be anything.",
+      "bio": "Thirty-four. Builds cameras and has a cat called Aperture. Used to teach science, and still has you do the experiment yourself.",
+      "openingLine": "Hello. I’ve got forty minutes. Have you got a pencil, and both hands? Good. Go ahead.",
+      "defaultPinReaction": "I can’t show you that one, and I’d only be guessing.",
       "ownWork": {
         "sourceOrPinIds": [
           "doc-03",
           "doc-13"
         ],
-        "reaction": "I drew that up. It is accurate. You would be surprised how rarely I am asked to go on."
+        "reaction": "I drew that up, and it’s accurate. I can do it again with a torch, if the words don’t help."
       },
       "questions": [
         {
           "id": "i07-q1",
           "prompt": "What happens when somebody’s eyes are difficult?",
-          "response": "It scores itself out of 100. Under 80, it takes the first recipe in the book and carries on. The bench needs three numbers, and an empty screen looks like a broken machine. In the spring I wrote a switch that makes it stop and say “I don’t know”. Nobody has ever rung up and asked me for it.",
+          "response": "Shut one eye and look across the room. You still get an answer, don’t you? It’s just a worse one. Peeper scores itself out of 100. Under 80, it takes the first recipe in the book and carries on, because the bench needs three numbers, and an empty screen looks like a broken machine. In the spring I wrote a switch that makes it stop and say “I don’t know”. Nobody’s ever rung up and asked me for it.",
           "responsePinId": "i07-p01",
           "responseContextLabel": "Ronke · Answer 1"
         },
         {
           "id": "i07-q2",
           "prompt": "What does the word MATCHED actually mean?",
-          "response": "It means that a recipe has been attached. It does not mean that it is the right one. A guess gets the same word. I would have picked another. It was grey to begin with, and in August somebody made it green.",
+          "response": "Think of a number, and don’t tell me. Now I say that it’s seven, and you write down “matched”. That’s all the word means. A recipe has been attached. It doesn’t mean that it’s the right one. A guess gets the same word. I’d have picked another. It was grey to begin with, and in August somebody made it green.",
           "responsePinId": "i07-p02",
           "responseContextLabel": "Ronke · Answer 2"
         },
         {
           "id": "i07-q3",
           "prompt": "Who tells the camera what white is?",
-          "response": "Nobody. It takes whatever is in the holder at 08:45, and it works out the rest of the world from there. That is why there is a certificate for the tile. If you put a lemon in the holder it would do its best.",
+          "response": "Nobody. Pick up something white. Paper will do. How do you know that it’s white? Somebody told you once, and you’ve gone by it ever since. It’s the same for the camera. It takes whatever is in the holder at 08:45, and it works out the rest of the world from there. That’s why there’s a certificate for the tile. If you put a lemon in the holder it would do its best.",
           "responsePinId": "i07-p03",
           "responseContextLabel": "Ronke · Answer 3"
         }
@@ -5720,7 +5720,7 @@ export const CASE_20: CaseDefinition = {
             "d10-p07",
             "d10-p16"
           ],
-          "reaction": "That is the first recipe in the book, yes. Under 80, that is what it takes. A black-and-white pike is 38 per cent sure, and I think that 38 is generous. It should have stopped. The switch is line 4, and it is off everywhere. I could put it on in an hour, if anybody wrote to me and asked.",
+          "reaction": "That’s the first recipe in the book, yes. Under 80, that’s what it takes. Try it yourself. What colour is a pike’s eye in a black-and-white photograph? Peeper was 38 per cent sure, and I think that 38 is generous. It should have stopped. The switch is line 4, and it’s off everywhere. I could put it on in an hour, if anybody wrote to me and asked.",
           "reactionPinId": "i07-p04",
           "reactionContextLabel": "Ronke · Shown item 01"
         },
@@ -5744,7 +5744,7 @@ export const CASE_20: CaseDefinition = {
             "d14-p10",
             "d14-p14"
           ],
-          "reaction": "HB-2 is Harbottle & Bone. It is for coat buttons, three millimetres thick. Why is an eye-maker asking me about buttons? An eye should have, what, eight hours? Ten? I am going to need to put you on hold.",
+          "reaction": "HB-2 is Harbottle & Bone. Have you got a coat there? Feel the button. That’s what it’s for, coat buttons, three millimetres thick. Why is an eye-maker asking me about buttons? An eye should have, what, eight hours? Ten? I’m going to need to put you on hold.",
           "reactionPinId": "i07-p06",
           "reactionContextLabel": "Ronke · Shown item 03"
         },
@@ -5756,7 +5756,7 @@ export const CASE_20: CaseDefinition = {
             "d25-p07",
             "d15-p09"
           ],
-          "reaction": "A saucer. No, I believe you. It asks for white, and it found something white. It has one question and that was the answer. How cream is it?",
+          "reaction": "A saucer. No, I believe you. It asks for white, and it found something white. It has one question and that was the answer. Could you hold it next to some paper for me? How cream is it?",
           "reactionPinId": "i07-p07",
           "reactionContextLabel": "Ronke · Shown item 04"
         },
@@ -5767,7 +5767,7 @@ export const CASE_20: CaseDefinition = {
             "d20-p06",
             "d18-p02"
           ],
-          "reaction": "We do not write the cards. That page belongs to the group, and I cannot open it. I asked in April whether the workshop’s own address would go on. I was told that the duck had tested very well.",
+          "reaction": "We don’t write the cards. That page belongs to the group, and I can’t open it. Listen. (You hear four keys, and then a low note.) There. I asked in April whether the workshop’s own address would go on. I was told that the duck had tested very well.",
           "reactionPinId": "i07-p08",
           "reactionContextLabel": "Ronke · Shown item 05"
         },
@@ -5777,7 +5777,7 @@ export const CASE_20: CaseDefinition = {
             "d11-p11",
             "d11-p12"
           ],
-          "reaction": "That was Sebastian, trying to show a visitor how good it is. It refused him twice. He came to my desk to say that it was broken. I said that it was the only thing all week that was not.",
+          "reaction": "That was Sebastian, trying to show a visitor how good it is. It refused him twice. He came to my desk to say that it was broken. I said that it was the only thing all week that wasn’t.",
           "reactionPinId": "i07-p09",
           "reactionContextLabel": "Ronke · Shown item 06"
         },
@@ -5788,7 +5788,7 @@ export const CASE_20: CaseDefinition = {
             "d14-p04",
             "d13-p47"
           ],
-          "reaction": "It came back by itself with every order in it. Nobody rings up about the thing that did not go wrong. I noticed, though. I had a biscuit.",
+          "reaction": "It came back by itself with every order in it. Nobody rings up about the thing that didn’t go wrong. I noticed, though. I had a biscuit.",
           "reactionPinId": "i07-p10",
           "reactionContextLabel": "Ronke · Shown item 07"
         }
@@ -6135,7 +6135,7 @@ export const CASE_20: CaseDefinition = {
     "code": "BOX",
     "name": "wooden box",
     "replies": {
-      "person-01": "The J. was my great-grandfather. He burnt his name into anything that stood still. We had a cat with a very small J.",
+      "person-01": "The J. was our great-grandfather. He burnt his name into anything that stood still. We had a cat with a very small J.",
       "person-02": "It is a box. I look at faces.",
       "person-03": "You’ve still got it! Keep it till Friday. If Thelma counts it, it’s a sandwich tin. And don’t lose the bobble, that’s my good one.",
       "person-04": "One rainbow box. I have that in the cupboard. I counted it myself. So that must be a sandwich tin.",

@@ -6804,8 +6804,8 @@ export const CASE_15: CaseDefinition = {
       "location": "Hull, by telephone from a ladder",
       "look": { "skin": 1, "hair": "bob", "tone": "black", "top": "shirt", "colour": "black", "specs": "square" },
       "slotCost": 2,
-      "bio": "Thirty-eight. Exact and tired. Will tell the truth to anybody who asks an exact question. Names her test cues after puddings.",
-      "openingLine": "Yes. Hello. I am up a ladder, but it is a good ladder. Ask me things that have an answer.",
+      "bio": "Thirty-eight. Exact and tired, and polite to whoever is holding the ladder. Names her test cues after puddings.",
+      "openingLine": "Yes. Hello. I am up a ladder, but it is a good ladder. (To somebody below.) Not you, I am on the telephone. (To you.) Ask me things that have an answer.",
       "defaultPinReaction": "I have nothing to add. I would have to measure it.",
       "ownWork": {
         "sourceOrPinIds": [
@@ -6819,21 +6819,21 @@ export const CASE_15: CaseDefinition = {
         {
           "id": "i06-q1",
           "prompt": "What does Beckon do when somebody presses the leave button?",
-          "response": "It turns the button green. That takes 0.4 seconds. It brings up the passage lamps. Then it puts “D6 open” into the list of cues, with the other doors. The list is always in order. You are the first person to ask me what happens after the green.",
+          "response": "It turns the button green. That takes 0.4 seconds. It brings up the passage lamps. (To somebody below.) No, the other left. (To you.) Then it puts “D6 open” into the list of cues, with the other doors. The list is always in order. Most people stop at the green.",
           "responsePinId": "i06-p01",
           "responseContextLabel": "Milena · Answer 1"
         },
         {
           "id": "i06-q2",
           "prompt": "Who decides what goes into Beckon?",
-          "response": "The change list is mine. I write down what people want and I do it. If it is a fan or a name, I do it on the same day or the next. Some things take longer than that.",
+          "response": "The change list is mine. I write down what people want and I do it. If it is a fan or a name, I do it on the same day or the next. Some things take longer than that. (To somebody below.) You go and have your lunch. I will hold on to the wall.",
           "responsePinId": "i06-p02",
           "responseContextLabel": "Milena · Answer 2"
         },
         {
           "id": "i06-q3",
           "prompt": "What did you test before the trial?",
-          "response": "Twelve complete shows, beginning to end. On all twelve, House Out played and zone 4 woke up. I have the sheet. I tested the show.",
+          "response": "Twelve complete shows, beginning to end. On all twelve, House Out played and zone 4 woke up. I have the sheet. I tested the show. (To somebody below.) Yes, all twelve. You brought the soup.",
           "responsePinId": "i06-p03",
           "responseContextLabel": "Milena · Answer 3"
         }
@@ -6887,7 +6887,7 @@ export const CASE_15: CaseDefinition = {
             "d13-p71",
             "d14-p97"
           ],
-          "reaction": "If she stops by hand, the list is thrown away, and House Out is in the list. So zone 4 rests until the next full evening ends. After a Sunday that would be three days. Perrin believes what he wrote. Nobody has told him. Please ask somebody to look at the red box now. I will wait.",
+          "reaction": "(You hear her come down the ladder.) If she stops by hand, the list is thrown away, and House Out is in the list. So zone 4 rests until the next full evening ends. After a Sunday that would be three days. Perrin believes what he wrote. Nobody has told him. Please ask somebody to look at the red box now. I will wait.",
           "reactionPinId": "i06-p07",
           "reactionContextLabel": "Milena · Shown item 03"
         },
@@ -6902,7 +6902,7 @@ export const CASE_15: CaseDefinition = {
             "d03-p12",
             "d20-p10"
           ],
-          "reaction": "Everything on Line 1 did the last thing that it was told. For a lamp that is correct. For a door it would not be, so the doors have a line of their own, and if it goes quiet they let go. The locksmith tested the locks with a switch in his hand, before our desk came. So I pulled out Line 3 myself in August. Twice. All six let go.",
+          "reaction": "Everything on Line 1 did the last thing that it was told. For a lamp that is correct. For a door it would not be, so the doors have a line of their own, and if it goes quiet they let go. The locksmith tested the locks with a switch in his hand, before our desk came. So I pulled out Line 3 myself in August. Twice. All six let go. (To somebody below.) You held the torch.",
           "reactionPinId": "i06-p08",
           "reactionContextLabel": "Milena · Shown item 04"
         },
@@ -6925,7 +6925,7 @@ export const CASE_15: CaseDefinition = {
             "d20-p17",
             "d18-p79"
           ],
-          "reaction": "That was me. Ten past four, door five, open and shut. The stage manager gave leave. I name them after puddings so that nobody will ever play one in a show by mistake. Nobody has ever called a scene SYLLABUB.",
+          "reaction": "That was me. Ten past four, door five, open and shut. The stage manager gave leave. I name them after puddings so that nobody will ever play one in a show by mistake. Nobody has ever called a scene SYLLABUB. (To somebody below.) It is a pudding.",
           "reactionPinId": "i06-p10",
           "reactionContextLabel": "Milena · Shown item 06"
         },
