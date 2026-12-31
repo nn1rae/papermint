@@ -411,6 +411,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     };
   }, [caught.length, normalizedScore]);
 
+  // The job and the pay are as they stood after the first report, whatever this replay scored.
+  const isReplay = Boolean(committeeNote.replayNote);
+  const asOf = isReplay && (
+    <p id="career-as-of" className="career-as-of">From your first report</p>
+  );
+
   const pay = step && (
     <>
       <p>
@@ -610,14 +616,15 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       </section>
 
       {step && (
-        <section aria-labelledby="career-heading" data-testid="debrief-career" className="after-work">
-          <ColleagueQuote note={step.note} firstReport={Boolean(committeeNote.replayNote)} />
+        <section aria-labelledby={isReplay ? 'career-as-of career-heading' : 'career-heading'} data-testid="debrief-career" className="after-work">
+          <ColleagueQuote note={step.note} firstReport={isReplay} />
           {step.opensArchive ? (
-            <KeyDeed title={step.career.title} hadKey={hasOtherKey()} onOpenArchive={onOpenArchive}>
+            <KeyDeed title={step.career.title} asOf={asOf} hadKey={hasOtherKey()} onOpenArchive={onOpenArchive}>
               {pay}
             </KeyDeed>
           ) : (
             <div className="payslip paper-surface">
+              {asOf}
               <h2 id="career-heading">
                 {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
               </h2>
@@ -1013,7 +1020,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             verdict={firstResult.verdict}
             news={news}
             showComparison
-            isReplay={fresh || Boolean(committeeNote.replayNote)}
+            isReplay={fresh || isReplay}
             fullCase={fresh ? undefined : caseDef}
           />
         </section>

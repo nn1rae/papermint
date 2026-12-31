@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_10 } from '../../case/case10';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
+import type { CaseSummary } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../../src/engine/frameworks';
 import { createInitialGameState } from '../../src/engine/storage';
@@ -50,7 +51,8 @@ const debrief = (
   findings = [caught],
   tied: string[] = [],
   scoringVersion: 5 | 6 | 7 = 5,
-  pinned: string[] = []
+  pinned: string[] = [],
+  cases: CaseSummary[] = [caseDef]
 ) => {
   const registry = buildPinRegistry(caseDef);
   const pins = pinned.map((pinId) => ({ ...registry.get(pinId)!, pinId, x: 0, y: 0, groupId: '', note: '', pinnedAtSlot: 0 }));
@@ -63,7 +65,7 @@ const debrief = (
   act(() =>
     root.render(
       <DebriefScreen
-        cases={[caseDef]}
+        cases={cases}
         caseDef={caseDef}
         state={{ ...createInitialGameState(caseDef), findings, connections, pins, submission }}
         onExportMarkdown={() => {}}
@@ -85,6 +87,8 @@ const debrief = (
     cover: page.querySelector('.cover__count')!.textContent,
     others: [...page.querySelectorAll<HTMLDetailsElement>('.marked__others')].map((d) => [d.open, d.textContent]),
     career: page.querySelector('[data-testid="debrief-career"]')?.textContent,
+    score: Number(page.querySelector('[data-testid="debrief-score"]')!.textContent!.match(/Score: (\d+)/)![1]),
+    careerCard: page.querySelector('[data-testid="debrief-career"]'),
     text: page.textContent,
     lastSection: page.querySelector('main')!.lastElementChild!.id,
   };
@@ -258,6 +262,36 @@ describe('Verdict line in the debrief', () => {
     expect(payslip(2)).toContain('£100 of that is for string.');
     expect(payslip(0)).not.toContain('string');
     expect(payslip()).not.toContain('string');
+  });
+
+  it('dates the rank and salary card to the first report, but only on a replay that differs', () => {
+    const none = { heldUp: 0, total: 0 };
+    const caseDef = caseWith('reject');
+    const { score } = debrief(caseDef, 'reject');
+    const card = (deed: boolean, patch = {}) => {
+      const first = {
+        score, caught: 1, totalFindings: 1, wronglyAccused: 0, verdict: 'reject',
+        confidence: { hunch: none, likely: none, certain: none }, ...patch,
+      };
+      // The last of eleven main cases brings the deed, if there is an archive to open.
+      const earlier = deed ? Array.from({ length: 10 }, (_, i) => ({ ...caseDef, id: `main-${i}` })) : [];
+      const cases = deed ? [...earlier, caseDef, { ...caseDef, id: 'lent', archived: true }] : [caseDef];
+      const results = Object.fromEntries([...earlier, caseDef].map(({ id }) => [id, { ...first, rank: 0 }]));
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => (key.includes('case-results') ? JSON.stringify(results) : null),
+      });
+      return debrief(caseDef, 'reject', undefined, [caught], [], 5, [], cases).careerCard!;
+    };
+    for (const deed of [false, true]) {
+      const box = deed ? '.key-deed' : '.payslip';
+      const replay = card(deed, { score: score - 1 });
+      expect(replay.querySelector(box)!.firstElementChild!.textContent).toBe('From your first report');
+      expect(replay.getAttribute('aria-labelledby')).toBe('career-as-of career-heading');
+      const first = card(deed);
+      expect(first.querySelector(box)).not.toBeNull();
+      expect(first.textContent).not.toContain('first report');
+      expect(first.getAttribute('aria-labelledby')).toBe('career-heading');
+    }
   });
 
   it('puts the next case after everything about this one', () => {
