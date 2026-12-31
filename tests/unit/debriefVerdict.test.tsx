@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASE_10 } from '../../case/case10';
+import { SHORT_32 } from '../../case/short32';
 import { DebriefScreen } from '../../src/components/DebriefScreen';
 import { DEMO_CASE } from '../../src/demoCase/demoCase';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
@@ -210,11 +211,30 @@ describe('Verdict line in the debrief', () => {
     expect(shown.text).toContain('They do not yet show that the supplier was paid for it');
     expect(shown.text).toContain('5 of 20');
     expect(shown.others[0]).toEqual([false, expect.stringMatching(
-      /^Your other pins \(2\)These fit the problem but proved no part of it: WHO-08, .*They cost you nothing: RULE-04, /
+      /^Your other pins \(1\)They cost you nothing: RULE-04, /
     )]);
+    expect(shown.text).toMatch(/Backs it up: WHO-08, .* This supports your finding that the supplier’s owner chose to cool the house/);
     const registry = buildPinRegistry(CASE_10);
     const [a, b, c] = ['d11-p20', 'd11-p23', 'd16-p08'].map((id) => pinLabel(registry.get(id)!));
     expect(shown.text).toContain(`You pinned enough to prove this, including ${a}, ${b} and ${c}, but`);
+  });
+
+  it('credits a till line that backs up the hatch book, without calling it proof or useless', () => {
+    const order = decodeCaseSolution(SHORT_32.encodedSolution).findings[0];
+    const filed: FullFinding = {
+      ...caught, ...order, id: 'pf-1', csfFunction: order.csfFunction,
+      pinIds: ['d06-s22', 'd04-n5-1', 'd02-w01-c3', 'd05-e04', 'd04-n3-1', 'd04-n8-1'],
+    };
+    const shown = debrief(SHORT_32, 'approve_with_conditions', undefined, [filed], [], 7);
+    const registry = buildPinRegistry(SHORT_32);
+    const place = (id: string) => `${registry.get(id)!.sourceCode}, ${pinPlace(registry.get(id)!)}`;
+    expect(shown.text).toContain(
+      `Backs it up: ${place('d05-e04')}. This supports your finding that it was the order that brought the kitchen out, but would not prove it alone.`
+    );
+    expect(shown.others[0]).toEqual([false,
+      `Your other pins (2)These fit the problem, but your proof does not rest on them: ${place('d04-n3-1')}.` +
+      `They cost you nothing: ${place('d04-n8-1')}.`,
+    ]);
   });
 
   it('says when a missed problem was proved on the board, unless a string already did', () => {

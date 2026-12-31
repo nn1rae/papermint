@@ -286,10 +286,16 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
   const pinsSorted = (finding: SolutionFinding, { pinIds, evidencePartId }: PlayerFinding, leadsTold = false) => {
     // Older reports had no such rule, so a line could look useless beside full marks.
     if (version < 6) return null;
-    const { support, leads, background, rest } = sortPins(pinRegistry, finding, pinIds, version, evidencePartId);
+    const { support, leads, corroboration, background, rest } = sortPins(pinRegistry, finding, pinIds, version, evidencePartId);
     return (
       <>
         {support.length > 0 && <p><strong>What held up:</strong> {places(support)}.</p>}
+        {corroboration.map(({ pinIds: backing, shows }) => (
+          <p key={backing[0]}>
+            <strong>Backs it up:</strong> {places(backing)}. This supports your finding that {shows}, but would not
+            prove it alone.
+          </p>
+        ))}
         {leads.map((lead) => (
           <p key={lead.pinIds[0]}>
             <strong>Only a lead:</strong> {places(lead.pinIds)}. {!leadsTold && lead.text}
@@ -299,7 +305,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <details className="marked__others">
             <summary>Your other pins ({background.length + rest.length})</summary>
             {background.length > 0 && (
-              <p className="marked__pins">These fit the problem but proved no part of it: {places(background)}.</p>
+              <p className="marked__pins">These fit the problem, but your proof does not rest on them: {places(background)}.</p>
             )}
             {rest.length > 0 && <p className="marked__pins">They cost you nothing: {places(rest)}.</p>}
           </details>
