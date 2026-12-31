@@ -6,6 +6,8 @@ interface SouvenirInfo {
   sound: SouvenirSound;
   /** What happens when it is opened. */
   line: string;
+  /** What it says after a wrong introduction: the company it would like, never a name. Only Friday’s tin has no friend. */
+  wants?: string;
   /** Its size on the shelf, in pixels. What an open souvenir shows may stick out above this. */
   size: readonly [width: number, height: number];
   art: React.ReactNode;
@@ -57,6 +59,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A reading glass from Wrenbrook',
     sound: 'metal',
     line: 'You hold it over the doctor’s handwriting, and it says “pay her”. It only needed somebody to look.',
+    wants: 'The reading glass has nothing to read. It would like something in pen, the worse the better.',
     size: [66, 86],
     art: (
       <>
@@ -85,6 +88,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Field box 143, a spare from Fenmere Water',
     sound: 'metal',
     line: 'The door sticks, then gives. Yorkshire on the outside, Brno on the inside, and one key for every box on the fen.',
+    wants: 'The field box still has its lock. It has always wondered who went off with the other key.',
     size: [64, 80],
     art: (
       <>
@@ -118,6 +122,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A sealed letter from Ellerwick Hospitals',
     sound: 'soft',
     line: 'It does not open on a timer. Inside, in pen, it says: “I wanted to tell you this myself.”',
+    wants: 'The letter was written by hand, and not in a hurry. It would like somebody to offer to help with the long words, so that it can say no.',
     size: [80, 62],
     art: (
       <>
@@ -142,6 +147,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Gerald, the big goat from Clatterfield',
     sound: 'soft',
     line: 'The light goes green. Gerald has eaten your ticket, and he still has better access than you do.',
+    wants: 'Gerald has never met anybody with the same name. He says that he would know what to call them.',
     size: [74, 86],
     art: (
       <>
@@ -181,6 +187,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A copper diving helmet from Skarrow',
     sound: 'metal',
     line: 'The helmet is gone. The label is still there, so the count is still 312 of 312.',
+    wants: 'The helmet has been counted for years by people who only read the label. It would like somebody who walks up and looks.',
     size: [74, 84],
     art: (
       <>
@@ -215,6 +222,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Alderman in his window, from Tansy Row',
     sound: 'squeak',
     line: 'The light catches the glass, and there is the next question, the right way round. The cat has subtitles.',
+    wants: 'The Alderman has not eaten for ninety-one years. He would not mind watching somebody who does.',
     size: [82, 88],
     art: (
       <>
@@ -252,6 +260,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A door plate from the Whimbrel',
     sound: 'bell',
     line: 'Behind the B is the bird that it stands for. No passenger should have to know a bird, so now you do.',
+    wants: 'The door plate has spent its life on a night train, looking at a corridor. It would like a view.',
     size: [68, 82],
     art: (
       <>
@@ -283,6 +292,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The end of cask 26 from Kilnavrach',
     sound: 'wood',
     line: 'You wipe off the dust. “46”, in Senga’s chalk. The cask was lighter all along, and nobody had stolen a drop.',
+    wants: 'The cask has been asked to a tasting. It would sooner not turn up without something to eat.',
     size: [80, 82],
     art: (
       <>
@@ -308,6 +318,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Peggy’s thimble from the Homing Union',
     sound: 'tick',
     line: 'Under it is one rubber ring and a slip that says 10:12:46. That is where you put the thimble. She won.',
+    wants: 'The thimble has had nothing to mend since it won. It would like somebody with a great many clothes.',
     size: [66, 76],
     art: (
       <>
@@ -336,6 +347,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A very small giant flower from Haverthwick',
     sound: 'wood',
     line: 'Out come the three blocks, and she is 21 centimetres shorter. She would rather not discuss it.',
+    wants: 'The flower is used to being stared at. She would like somebody who can hold a pose for longer than she can.',
     size: [60, 98],
     art: (
       <>
@@ -364,6 +376,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A word slip with a ribbon from the Ropewalk',
     sound: 'soft',
     line: 'You turn it over. It was cut from the lid of a chocolate box, and there is a kitten. The photograph never showed him.',
+    wants: 'The slip has something on its back, and nobody has said so. It would like to be lent to somebody who looks behind things.',
     size: [80, 72],
     art: (
       <>
@@ -399,6 +412,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Wilf’s tobacco tin from Ulsay',
     sound: 'metal',
     line: 'One steel ball, kept since 1989. Everybody wrote down 1.5 mm. Nobody asked the ball.',
+    wants: 'The tobacco tin has its own opinion of the sea. It would like somebody who has sat through a few high tides and said nothing.',
     size: [82, 46],
     art: (
       <>
@@ -431,6 +445,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Wilf’s narrowboat from Pennywhistle Pier',
     sound: 'drip',
     line: 'Wilf waves from the hatch. He left in February, and he is very sorry to hear that his login did not.',
+    wants: 'Wilf has found a key in his other jacket. He would like to know if it still opens anything.',
     size: [98, 52],
     art: (
       <>
@@ -462,6 +477,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Room service from the Marmalade',
     sound: 'bell',
     line: 'You lift the lid. Duchess looks at you. The night porter’s sausage is no longer a matter for discussion.',
+    wants: 'Duchess has some sausage left. She would like company that will not ask for any.',
     size: [84, 66],
     art: (
       <>
@@ -496,6 +512,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The safety book from Bellwether’s, bitten',
     sound: 'whoosh',
     line: 'Every line says 48,212 files, 41 minutes, passed. The goat gave up after one bite.',
+    wants: 'The safety book has been signed by everybody and read out by nobody. It would like a good clear voice, and it does not mind whose.',
     size: [66, 84],
     art: (
       <>
@@ -519,6 +536,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Colonel on his piano, from Candlewick Hall',
     sound: 'squeak',
     line: '“Morning, my loves. Two dozen mangoes, please.” It is Winnie’s voice. It is not Winnie.',
+    wants: 'The Colonel will read out anything that you put in front of him. He would like something with a bit of circus in it.',
     size: [76, 94],
     art: (
       <>
@@ -554,6 +572,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A wardrobe that rustles, from the Doublet Room',
     sound: 'wood',
     line: 'The doors fly open. The card on top says “Good legs. Not to be trusted with a sword.”',
+    wants: 'Something in the wardrobe has lost a button. It would like somebody small who is good with a needle.',
     size: [72, 92],
     art: (
       <>
@@ -592,6 +611,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A Kevin from Captain Mildew’s',
     sound: 'wood',
     line: 'Inside Kevin there is Moira, who does the nights, and Jago, who does the mornings and the kisses.',
+    wants: 'Kevin has been at his desk since nine, and nobody has rung.',
     size: [56, 84],
     art: (
       <>
@@ -632,6 +652,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Number 7’s house telephone from Sprockley Green',
     sound: 'bell',
     line: 'It rings until the goats are in. Then somebody picks it up, and it is not Father Christmas. It is a goat.',
+    wants: 'The telephone does not mind who picks it up, as long as he sounds as if he works there.',
     size: [80, 66],
     art: (
       <>
@@ -662,6 +683,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Gerald, who is not a fire door, from Hackbarrow',
     sound: 'wood',
     line: 'The bucket goes, and Gerald goes with it. The door shuts by itself, which is all it ever wanted.',
+    wants: 'Gerald is always being told what he is not. He would like somebody who answers to Gerald and is quite sure what he is.',
     size: [82, 92],
     art: (
       <>
@@ -698,6 +720,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A cheese in a jumper from Cold Ottery',
     sound: 'soft',
     line: '“Hello,” says the cheese. Then you see the number that nobody read. It is a 3, and she is far too warm.',
+    wants: 'The cheese says hello. She would not say no to a drop of something.',
     size: [70, 74],
     art: (
       <>
@@ -728,6 +751,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A viaduct in the fog from Brackenlow',
     sound: 'bell',
     line: 'The fog lifts, and there it is: £27 of viaduct. Clement the badger would like you not to be sad.',
+    wants: 'The viaduct is all ready, and there is nothing to go over it. It would like something that belongs to a train.',
     size: [78, 86],
     art: (
       <>
@@ -760,6 +784,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Vicar of Little Tibbering, six inches tall',
     sound: 'tick',
     line: 'He gets out his tape. Sixteen feet. It is always sixteen feet. It is never fifteen.',
+    wants: 'The Vicar has his tape out. He would like something from deep water that will keep still while he measures it.',
     size: [60, 92],
     art: (
       <>
@@ -789,6 +814,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Mrs Dibble from Fernditch, on loan',
     sound: 'squeak',
     line: 'She puts the letter behind her back. It says why she lives here, and it is nobody’s business but hers.',
+    wants: 'Mrs Dibble has been out in all weathers with nothing to read. She would like something new, however short.',
     size: [58, 88],
     art: (
       <>
@@ -824,6 +850,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The gorilla’s label from Eskerby Junction',
     sound: 'soft',
     line: 'You turn the label over, and a photograph falls out: Dad, me and George. Somebody had claimed him on the first morning.',
+    wants: 'The label would like to meet somebody else who has been on the staff for longer than anybody can remember.',
     size: [84, 88],
     art: (
       <>
@@ -858,6 +885,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The marrow under guard from Quadderby',
     sound: 'wood',
     line: 'The padlock is real. The marrow is last month’s newspaper. The other one has been at Dot’s since May.',
+    wants: 'The marrow is under guard, and nobody will talk to it about growing. It would like somebody who works in the ground.',
     size: [94, 66],
     art: (
       <>
@@ -903,6 +931,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Three bells from the House of Shades',
     sound: 'bell',
     line: 'The third bell rings. It is a lady in a green anorak, who would like to leave now. This time the door opens.',
+    wants: 'The third bell is for the lady in the green anorak. She would like to go home now, by any way that has a light on it.',
     size: [92, 74],
     art: (
       <>
@@ -939,6 +968,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The refuge hut from Wrackholm',
     sound: 'wood',
     line: 'The sea came twice, and then it came again before midnight. Somebody had left the lamp on.',
+    wants: 'The hut has left the lamp on. It would like an old hand from the islands who does not rattle on.',
     size: [80, 92],
     art: (
       <>
@@ -982,6 +1012,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Agatha’s winter box from Nettlebourne',
     sound: 'soft',
     line: 'The lid comes off. She has not put on two pounds. She was asleep, and she would like that written down.',
+    wants: 'Agatha is awake, but only just. She would stay up for something sweet.',
     size: [88, 70],
     art: (
       <>
@@ -1031,6 +1062,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The last shell from Mallender & Daughters',
     sound: 'whoosh',
     line: 'The ribbon comes away, and there is only a pencil and a count. The red was never for the audience. It meant that everybody could go home.',
+    wants: 'The shell always goes last. It would like somebody to hold a long, low note until it does.',
     size: [78, 88],
     art: (
       <>
@@ -1070,6 +1102,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A bass, not a tuba, from Ulverthwaite',
     sound: 'metal',
     line: 'The note comes out and opens. “7. That we would sign.” The basses knew first. It was on the board, where it had been for everybody.',
+    wants: 'The bass has finished its note, and is looking at the sky. It would like something loud to finish on.',
     size: [80, 94],
     art: (
       <>
@@ -1113,6 +1146,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A fork in the green from Twanley',
     sound: 'squeak',
     line: 'The turf lifts, and a worm looks up. “A hundred and fifty-six,” it says. It was there. Nobody had asked.',
+    wants: 'The worm would like a word about the soil, with somebody large.',
     size: [80, 90],
     art: (
       <>
@@ -1151,6 +1185,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Boat nineteen from Teaselbridge',
     sound: 'spark',
     line: 'She unfolds, and she is all biscuit tins. Somebody has hung the box on her horn, and one by one the lights behind her come up.',
+    wants: 'Boat nineteen has her lamp lit and room for one. She would like to call on somebody who keeps it dark.',
     size: [84, 80],
     art: (
       <>
@@ -1198,6 +1233,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Keeper’s wage packet from Hankerby',
     sound: 'tick',
     line: 'Three pounds, one fish, and the July pay run. “Any objection?” There was none. He was asleep on it.',
+    wants: 'The wage packet is mostly fish. It would like a colleague who has never once asked about the money.',
     size: [82, 72],
     art: (
       <>
@@ -1242,6 +1278,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Clive’s hat box from Mabberley’s',
     sound: 'soft',
     line: 'There is no hat, and there never was. There is only Clive, in wax, and he is wearing the lid.',
+    wants: 'The hat box keeps its lid down. It would like somebody tall enough to look over the brim.',
     size: [78, 82],
     art: (
       <>
@@ -1285,6 +1322,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A belfry handbell from Spindlebeck',
     sound: 'bell',
     line: 'It chimes once, sharp on six o’clock. Inside the rim is a tiny tag: “G-07 expired. Spectacles inside.”',
+    wants: 'The handbell has struck six, and nobody has come. It would like something for the vestry door, and it would like it to be a mystery.',
     size: [68, 84],
     art: (
       <>
@@ -1312,6 +1350,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A twine-tied parcel of books from Brimswold',
     sound: 'wood',
     line: 'Three large-print mysteries, tied in brown twine. Tucked under the knot is a laminated route card—and no ginger biscuits.',
+    wants: 'The parcel is tied up and ready to go. It only wants somebody to say when it is six o’clock.',
     size: [78, 76],
     art: (
       <>
@@ -1344,6 +1383,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A warm-pool thermometer from Keldstowe',
     sound: 'spark',
     line: 'The shiny AV9 sticker peels back at the corner. Underneath it says AV-4B, and the water is still thirty-four and a half.',
+    wants: 'The thermometer has done the water, and it was the same as last time. It would like to try something that goes in the post.',
     size: [72, 86],
     art: (
       <>
@@ -1368,6 +1408,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Yellow pouch W-114 from Tarnstowe',
     sound: 'soft',
     line: 'You slip out the reversible card. There is no name on the plastic, only a barcode, a USB stick and one wrapped peppermint.',
+    wants: 'The pouch has a peppermint in it, and it worries about the heat. It would like somebody with a number.',
     size: [84, 72],
     art: (
       <>
@@ -1401,6 +1442,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The 4G failover router from Whinshaw Depot',
     sound: 'spark',
     line: 'The green light blinks from fibre to standby. At 03:18 the encrypted bundle slips home to the safe, and nobody wakes Nora.',
+    wants: 'The router is up at 03:18 anyway. It would like some sums to check until the morning.',
     size: [84, 78],
     art: (
       <>
@@ -1436,6 +1478,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Mr Marmot’s passbook from Oatshaw Credit Union',
     sound: 'wood',
     line: 'Inside the front cover it says £9,999 and “UAT-SEED-14”. Tucked behind the blotting paper are four thousand Class B votes nobody mentioned.',
+    wants: 'The passbook does not like to be left alone at night. It would like somebody who stays up, with a small green light on.',
     size: [74, 86],
     art: (
       <>
@@ -1466,6 +1509,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The red pendant hub from Marrowbeck',
     sound: 'bell',
     line: 'You slide the SIM tray open. Inside sits a CrossFell roaming card, a signed v3.1.4 stamp and no EU-West wire at all.',
+    wants: 'The hub answers everybody at once. It would like to meet somebody who hears both sides first.',
     size: [84, 80],
     art: (
       <>
@@ -1496,6 +1540,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The jar from the counter at Dolliphant’s',
     sound: 'tick',
     line: 'The lid comes off, and one of them is yours. It says 49 at both ends. You have checked the middle.',
+    wants: 'The jar says the same thing all the way through. It would like somebody slow enough to check.',
     size: [68, 88],
     art: (
       <>
@@ -1525,6 +1570,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Malcolm’s green-ink table box from Briggstowe',
     sound: 'wood',
     line: 'The divider stays shut between A and B. Out from the middle slot slides one signed sheet: six feet of leylandii, and not a word from either side’s notes.',
+    wants: 'The box has heard both sides, and it may not repeat a word. It would like somebody to call if it all gets too much.',
     size: [86, 82],
     art: (
       <>
@@ -1553,6 +1599,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A small velvet box from Quince Row',
     sound: 'tick',
     line: 'The lid goes up, and it looks at you. There is a crumb at seven o’clock. You would know him anywhere.',
+    wants: 'The box has been looking at the inside of its own lid. It would like somebody who will look back.',
     size: [78, 82],
     art: (
       <>
@@ -1584,6 +1631,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A small brown bear from Chipping Thrawl',
     sound: 'wood',
     line: 'You clear your throat, and the paddle goes up. Say nothing else, or he will have the shelf.',
+    wants: 'The bear has never been outbid, and he would like to know if he can be outstared.',
     size: [80, 86],
     art: (
       <>
@@ -1610,6 +1658,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A tobacco tin from Tenter Lane',
     sound: 'metal',
     line: 'The lid comes off, and there is one tag inside, for a grey sock. It has gone home. This time it stayed there.',
+    wants: 'The tobacco tin has no tobacco in it. It would like to meet somebody else who is not what it says on the lid.',
     size: [84, 74],
     art: (
       <>
@@ -1635,6 +1684,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A cough sweet tin from Chapel Row',
     sound: 'metal',
     line: 'The lid comes up, and there are eleven small e’s inside. You could write “sleeplessness” twice. After that you would have to go to bed.',
+    wants: 'The cough sweet tin has eleven of something small. It would like to compare lids.',
     size: [88, 70],
     art: (
       <>
@@ -1661,6 +1711,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A bus ticket from the 14:10',
     sound: 'tick',
     line: 'The driver punches it, twice a day, for whoever gets on. It is good for a return, and it does not say from where.',
+    wants: 'The ticket has only ever been asked about luggage. It would like somebody to sit next to, even if they take up two seats.',
     size: [92, 66],
     art: (
       <>
@@ -1685,6 +1736,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The back half of Duchess',
     sound: 'soft',
     line: 'The sum is on the lining, above the tail, in borrowed pencil. It comes to Hubert.',
+    wants: 'The back half has never seen where it is going. It would like an outing, and to be told about it afterwards.',
     size: [92, 84],
     art: (
       <>
@@ -1719,6 +1771,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A cracker, with the right joke in it',
     sound: 'spark',
     line: 'It has the snowman in it this time. On the back of the slip, in ink, somebody has written a nine.',
+    wants: 'The cracker has a joke in it, and nobody on the other end. It would like somebody with a bit that sticks out.',
     size: [104, 46],
     art: (
       <>
@@ -1756,6 +1809,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Norfolk, the second one',
     sound: 'wood',
     line: 'It lifts out if you are careful. Underneath, in pencil, somebody has written “a bit large”. He was right.',
+    wants: 'Norfolk has been posted, and it has been lost, and it has been kept. It has never been asked to a party.',
     size: [96, 70],
     art: (
       <>
@@ -1793,6 +1847,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'Jethro Nabb’s tape measure',
     sound: 'metal',
     line: 'It pulls out as far as 42, where somebody has inked the 2 into a nought. It is very neat work.',
+    wants: 'The tape measure goes up to sixty. It would like to show somebody who has not been that far.',
     size: [84, 72],
     art: (
       <>
@@ -1828,6 +1883,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Great Alfonso’s hat',
     sound: 'soft',
     line: 'You count to five, and look. She has been standing there since four, with the ring on. She gives you a moment to think about it.',
+    wants: 'There is somebody in the hat who can count to four. She has heard that there is more.',
     size: [86, 62],
     art: (
       <>
@@ -1857,6 +1913,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The hermit’s slate',
     sound: 'metal',
     line: 'A small grey stone comes out from behind it, and hums. It would like to know if you have fallen. You say that you are fine. It asks if there is anybody there with you.',
+    wants: 'The slate has had a quiet few years. It would not mind being spoken to rudely.',
     size: [78, 58],
     art: (
       <>
@@ -1884,6 +1941,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'A teacake, not toasted',
     sound: 'soft',
     line: 'You ask it, quite pleasantly, if you might have some butter. Everybody comes out.',
+    wants: 'The teacake has been rude to everybody, and they all answered back at once. It would like somebody who thinks it over first.',
     size: [88, 46],
     art: (
       <>
@@ -1916,6 +1974,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The Finder’s hat',
     sound: 'soft',
     line: 'There is a biscuit tin under it, with two telephones inside. One of them is ringing. It says MOTHER. You put the hat back.',
+    wants: 'The hat has fetched everybody out for the day. It would like to hear about one that got away.',
     size: [74, 88],
     art: (
       <>
@@ -1950,6 +2009,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The pike from over the fire',
     sound: 'wood',
     line: 'He weighed forty-one pounds when he was caught, and he has been this size ever since. There is a card behind him, in the Steward’s writing. It says that he is a sardine.',
+    wants: 'The pike says that there used to be a great deal more of him. He would like somebody to go and look for the rest.',
     size: [92, 66],
     art: (
       <>
@@ -1983,6 +2043,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The dish cover from Dudgeon Hall',
     sound: 'metal',
     line: 'You lift it. There is no dinner, only a place card in very neat handwriting. It says THE BUTLER. He has had it ready for nineteen years, in case anybody asked.',
+    wants: 'The dish cover has laid the place, and nobody has said what time.',
     size: [92, 66],
     art: (
       <>
@@ -2008,6 +2069,7 @@ export const SOUVENIRS: Record<string, SouvenirInfo> = {
     name: 'The clock that everybody wanted',
     sound: 'tick',
     line: 'You open the front. There are three twenty-pound notes in it, and a plumber’s bill. Across the bill he has written, “No charge. Mind the candle.”',
+    wants: 'The clock is expecting somebody between eight and one. It would like company that is used to waiting.',
     size: [70, 88],
     art: (
       <>

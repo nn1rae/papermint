@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { FRIENDS, hasFriendsToMeet, loadMet, loadShelfDisplay, resolveLedge } from '../engine/friends';
+import { hasFriendsToMeet, loadMet, loadShelfDisplay, resolveLedge } from '../engine/friends';
 
 type Props = { caseId: string } | { caseIds: readonly string[] };
 
@@ -57,7 +57,7 @@ export const ShelfFrame: React.FC<ShelfFrameProps> = ({
     <p id="souvenir-help" className="souvenir-shelf__help">
       Click to open, drag or nudge with arrow keys.{' '}
       <strong>
-        Friends found: {met} of {FRIENDS.length}.
+        Friends found: {met}.
       </strong>
     </p>
   </section>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYABLE_CASES } from '../../src/activeCase';
+import { SOUVENIRS } from '../../src/components/souvenirArt';
 import { findFriends, friendOf, FRIENDS, MAX_LEDGE, resolveLedge, stirringFor, toggleShelfPin } from '../../src/engine/friends';
 import { isCalm, layOut, settle, stepShelf, type Thing } from '../../src/engine/shelf';
 
@@ -12,6 +13,19 @@ describe('Souvenir shelf', () => {
     const [a, b] = FRIENDS[0].pair;
     expect(findFriends(b, a)).toBe(FRIENDS[0]);
     expect(findFriends(a, a)).toBeUndefined();
+  });
+
+  it('lets every souvenir say what company it wants, without a word of its friend’s name', () => {
+    const small = new Set(['from', 'with', 'that', 'over', 'number', 'small', 'very', 'little', 'everybody', 'wanted']);
+    const words = (text: string) => (text.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !small.has(w));
+    const wishes = PLAYABLE_CASES.map((c) => SOUVENIRS[c.id].wants ?? '');
+    expect(new Set(wishes).size).toBe(PLAYABLE_CASES.length);
+    for (const { id } of PLAYABLE_CASES) {
+      const { name, wants = '' } = SOUVENIRS[id];
+      const theirs = words(SOUVENIRS[friendOf(id)!.other].name).filter((w) => !words(name).includes(w));
+      expect(wants, id).not.toBe('');
+      expect(words(wants).filter((w) => theirs.includes(w)), id).toEqual([]);
+    }
   });
 
   it('narrows a wrong guess to three cubbies, and never to one while others wait', () => {

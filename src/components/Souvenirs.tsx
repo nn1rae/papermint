@@ -456,16 +456,20 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
   );
 
   const handleStrangersMeet = (aId: string, bId: string) => {
-    const looking = [activeId, aId, bId].find(
+    // While its friend waits in a cubby, the same keepsake goes on looking.
+    const looking = [stirring.length > 0 ? seeker : null, activeId, aId, bId].find(
       (id) => (id === aId || id === bId) && !isMetOwned(id)
     );
     setSeeker(looking ?? null);
     // A filter could hide the cubbies that stir.
     setFilter('all');
     if (!looking) setLine('They are polite about it. Each of them already has a friend.');
-    else if (stirringFor(looking, owned, met).length > 0)
-      setLine(`${SOUVENIRS[looking].name} is polite about it, but looks round at the cubbies. Somebody in there was listening.`);
-    else setLine(`${SOUVENIRS[looking].name} is polite about it, but looks at the door. Its friend has not come in yet.`);
+    else {
+      const isIn = stirringFor(looking, owned, met).length > 0;
+      setLine(`They are polite about it. ${SOUVENIRS[looking].wants} ${
+        isIn ? 'Somebody in the cubbies was listening.' : 'Nobody like that has come in yet.'
+      }`);
+    }
   };
 
   const handleFriendsMeet = useCallback(
@@ -479,19 +483,23 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
     [onRecordMet]
   );
 
+  /** What the seeker wants stays in sight while the player tries the cubbies that stir. */
+  const wish = (movedId: string) =>
+    seeker && movedId !== seeker && stirring.length > 0 ? SOUVENIRS[seeker].wants : undefined;
+
   const toggleOnStage = (id: string) => {
     setActiveId(id);
     if (stageIds.includes(id)) {
       soundEngine.playCubbyPlace();
       setStageIds((ids) => ids.filter((other) => other !== id));
       setOpenIds((ids) => ids.filter((other) => other !== id));
-      setLine(`${SOUVENIRS[id].name} — put back in its cubby.`);
+      setLine(wish(id) ?? `${SOUVENIRS[id].name} — put back in its cubby.`);
       return;
     }
     soundEngine.playSouvenirPickup();
     const next = [...stageIds, id].slice(-MAX_LEDGE);
     setStageIds(next);
-    setLine(SOUVENIRS[id].name);
+    setLine((next.includes(seeker ?? '') && wish(id)) || SOUVENIRS[id].name);
   };
 
   const filteredOwned = useMemo(() => {
@@ -528,7 +536,7 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
             <p className="curio-dialog__meta">
               {owned.length} keepsake{owned.length === 1 ? '' : 's'} ·{' '}
               <strong>
-                Friends found: {met.length} of {FRIENDS.length}.
+                Friends found: {met.length}.
               </strong>
             </p>
           </div>
@@ -718,8 +726,8 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
               <div className="curio-notes__empty paper-surface">
                 <p>
                   No souvenirs have been introduced yet. Open a few and listen to what they say, then
-                  put two on the play ledge. If you guess wrong, watch the cubbies: one of those that
-                  stir holds the friend.
+                  put two on the play ledge. If you guess wrong, one of them says what company it would
+                  like, and one of the cubbies that stir holds the friend.
                 </p>
               </div>
             ) : (

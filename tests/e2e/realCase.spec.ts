@@ -5,7 +5,6 @@ import { createBackup } from '../../src/engine/backup';
 import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { MAX_CLAUSES } from '../../src/engine/evaluator';
-import { FRIENDS } from '../../src/engine/friends';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { NOTHING_TO_ADD, TEA_SIPS } from '../../src/engine/interview';
 import { getMidweekSlot } from '../../src/engine/midweek';
@@ -2302,7 +2301,7 @@ for (const width of [360, 1280]) {
       const box = (await souvenir(name).boundingBox())!;
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
-    await expect(shelf).toContainText(`Friends found: 0 of ${FRIENDS.length}`);
+    await expect(shelf).toContainText('Friends found: 0.');
 
     await souvenir(/Gerald, the big goat/).click();
     await expect(shelf.getByRole('status')).toContainText('eaten your ticket');
@@ -2326,10 +2325,10 @@ for (const width of [360, 1280]) {
     await page.waitForTimeout(500);
     await page.mouse.up();
     await expect(shelf).toContainText('He is stuffed, thank you.');
-    await expect(shelf).toContainText(`Friends found: 1 of ${FRIENDS.length}`);
+    await expect(shelf).toContainText('Friends found: 1.');
 
     await page.reload();
-    await expect(shelf).toContainText(`Friends found: 1 of ${FRIENDS.length}`);
+    await expect(shelf).toContainText('Friends found: 1.');
 
     // Opening the Curio cabinet reveals the Friends notes record and lets players curate the shelf.
     await shelf.getByRole('button', { name: /Curio cabinet/ }).click();
@@ -2368,15 +2367,24 @@ test('the curio cabinet names no pair, and answers a wrong guess with three cubb
   await expect(introduce).toBeVisible();
   await expect(stirring).toHaveCount(0);
   await introduce.click();
-  await expect(cabinet.getByRole('status')).toContainText('looks round at the cubbies');
+  await expect(cabinet.getByRole('status')).toContainText('He would not mind watching somebody who does. Somebody in the cubbies');
   await expect(stirring).toHaveCount(3);
   await expect(cabinet.locator('[data-cubby="whiskerlight-suites-2027"]')).toHaveClass(/stirs/);
 
+  // A second wrong guess leaves the same keepsake looking, with its wish in sight.
+  await cubby('clatterfield-thrum-2026').click();
+  await cubby('skarrow-nightfold-2026').click();
+  await expect(cabinet.getByRole('status')).toContainText('The Alderman has not eaten');
+  await introduce.click();
+  await expect(cabinet.getByRole('status')).toContainText('They are polite about it. The Alderman');
+  await expect(cabinet.locator('[data-cubby="whiskerlight-suites-2027"]')).toHaveClass(/stirs/);
+
   // A friend that has not come in yet stirs nothing.
-  await cubby('tansy-row-limebox-2027').click();
+  await cabinet.getByRole('button', { name: 'Tidy ledge' }).click();
+  await cubby('clatterfield-thrum-2026').click();
   await cubby('kilnavrach-gauger-2027').click();
   await introduce.click();
-  await expect(cabinet.getByRole('status')).toContainText('has not come in yet');
+  await expect(cabinet.getByRole('status')).toContainText('Nobody like that has come in yet.');
   await expect(stirring).toHaveCount(0);
 
   await cabinet.getByRole('button', { name: 'Tidy ledge' }).click();
