@@ -259,13 +259,23 @@ function synthTail(
   return normalizePeak(out, 0.9);
 }
 
-// [freq, density, grainMs, tailS]
-const PP: Record<PaperStock, readonly [number, number, number, number]> = {
-  sheet: [2900, 95, 2.2, 0.14],
-  card: [1850, 62, 2.8, 0.11],
-  thin: [3900, 135, 1.6, 0.16],
-  stack: [2100, 80, 2.6, 0.18],
+// [freq, density, grainMs, tailS, lpHz]
+const PP: Record<PaperStock, readonly [number, number, number, number, number]> = {
+  sheet: [2650, 95, 2.3, 0.14, 4600],
+  card: [1800, 62, 2.8, 0.11, 3900],
+  thin: [3450, 135, 1.7, 0.16, 5600],
+  stack: [2050, 80, 2.6, 0.18, 4200],
 };
+
+// Trim paper level after gentle high-end rolloff (~12–15% quieter overall) so paper sits softly over the room.
+const PAPER_GAIN = 0.94;
+
+function shapePaper(samples: Float32Array, sr: number, lpHz: number, tailMs: number): Float32Array {
+  filterBiquad(samples, sr, 'lowpass', lpHz, 0.72);
+  fadeEnd(samples, sr, tailMs);
+  for (let i = 0; i < samples.length; i++) samples[i] *= PAPER_GAIN;
+  return samples;
+}
 
 const mk = (
   key: string,
@@ -278,7 +288,7 @@ export const paper = {
     const s = o.stock ?? 'sheet';
     const f = clampF(o.force ?? 0.65);
     return mk(`paper:contact:${s}:${quant(f * 100, 15)}`, 4, (sr, _i, r) =>
-      synthContact(sr, r, 2.4, PP[s][0] * 1.15, 1.1, f, 320)
+      shapePaper(synthContact(sr, r, 2.8, PP[s][0] * 1.08, 1.05, f, 300), sr, PP[s][4], 2)
     );
   },
   body(
@@ -293,14 +303,14 @@ export const paper = {
     return mk(
       `paper:body:${s}:${quant(d * 1000, 20)}:${quant(dn, 15)}:${c}:${quant(hz, 150)}`,
       4,
-      (sr, _i, r) => synthGrains(sr, r, d, dn, p[2], hz, 1.15, c, 260, -14)
+      (sr, _i, r) => shapePaper(synthGrains(sr, r, d, dn, p[2], hz, 1.1, c, 240, -14), sr, p[4], 5)
     );
   },
   tail(o: { stock?: PaperStock; duration?: number } = {}): LayerBufferSpec {
     const s = o.stock ?? 'sheet';
     const d = o.duration ?? PP[s][3];
     return mk(`paper:tail:${s}:${quant(d * 1000, 20)}`, 3, (sr, _i, r) =>
-      synthTail(sr, r, d, PP[s][0] * 0.72, 0.9, 'bandpass', 240)
+      shapePaper(synthTail(sr, r, d, PP[s][0] * 0.72, 0.9, 'bandpass', 240), sr, PP[s][4] * 0.85, 4)
     );
   },
 };

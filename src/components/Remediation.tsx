@@ -69,7 +69,10 @@ export const Remediation: React.FC<RemediationProps> = ({ caseDef, review }) => 
         ref={heading}
         aria-expanded={expanded}
         aria-controls={id}
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => {
+          soundEngine.playCardSlide(!expanded);
+          setExpanded(!expanded);
+        }}
       >
         {expanded ? 'Fold away' : filed ? 'Read the reply' : citation || decision ? 'Resume review' : review.actions ? 'Review the evidence' : 'Review the fix'}
       </button>

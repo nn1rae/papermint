@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { soundEngine } from '../engine/audio';
 import { DESK_TOOLS, type DeskTool } from '../engine/career';
 import { listDates, searchFiles } from '../engine/deskTools';
 import type { RegisteredPinMeta } from '../engine/pinRegistry';
@@ -81,7 +82,7 @@ export const DeskTools: React.FC<DeskToolsProps> = ({ tools, docs, onOpenLine })
       )}
 
       {tools.includes('timeline') && (
-        <details>
+        <details onToggle={(e) => soundEngine.playCardSlide(e.currentTarget.open)}>
           <summary>
             {DESK_TOOLS.timeline.name}: {dates.length} date{dates.length === 1 ? '' : 's'}
           </summary>

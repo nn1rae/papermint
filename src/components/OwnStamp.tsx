@@ -209,6 +209,7 @@ const FirstStrike: React.FC<{ after: number; onClose: () => void }> = ({ after, 
                 type="button"
                 className="btn-slate"
                 onClick={() => {
+                  soundEngine.playControlTap();
                   setStruck(undefined);
                   setSays('');
                   requestAnimationFrame(() => field.current?.focus());
@@ -388,7 +389,13 @@ const Slip: React.FC<{ stamp: OwnStamp; onClose: () => void }> = ({ stamp, onClo
           </div>
         </>
       )}
-      <details className="fold">
+      <details
+        className="fold"
+        onToggle={(e) => {
+          if (e.currentTarget.open) soundEngine.playSheetOpen('sheet');
+          else soundEngine.playSheetClose();
+        }}
+      >
         <summary>The same stamps on other papers</summary>
         <div className="other-strikes">
           {COLLEAGUES.flatMap((by) =>

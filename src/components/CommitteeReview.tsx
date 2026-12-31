@@ -116,6 +116,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   const next = () => {
     if (!stamped) return setStamped(true);
     if (isLast) return onDone();
+    soundEngine.playPageTurn();
     setIdx(idx + 1);
     setStamped(prefersReducedMotion());
   };

@@ -642,7 +642,7 @@ function clothBrushSpec(kind: ClothKind, durationS = 0.072): LayerBufferSpec {
     chamois: { bpHz: 780, q: 0.82, hpHz: 220, lpHz: 1700, rate: 85, gMs: 2.4, smoothMix: 0.55 },
     linen: { bpHz: 1120, q: 0.85, hpHz: 280, lpHz: 2250, rate: 105, gMs: 2.0, smoothMix: 0.4 },
     wool: { bpHz: 440, q: 0.78, hpHz: 130, lpHz: 1050, rate: 68, gMs: 3.0, smoothMix: 0.65 },
-    tissue: { bpHz: 3650, q: 0.85, hpHz: 1250, lpHz: 6800, rate: 175, gMs: 1.1, smoothMix: 0.08 },
+    tissue: { bpHz: 3200, q: 0.85, hpHz: 1150, lpHz: 5200, rate: 175, gMs: 1.2, smoothMix: 0.08 },
   };
   const c = cfg[kind];
   return {
@@ -901,7 +901,7 @@ export function playDeskObjectPickup(runner: CueRunner, art: DeskObjectArt): voi
       r.l(pb('thin', 0.054, 'fast-start', 2250, 82), 0.52, 0.014, 0.45, 1);
     } else if (art === 'card') {
       // Folded dinner-menu card + brass tag #117 lifted off two sheets of crisp laundry tissue paper
-      r.l(clothBrushSpec('tissue', 0.082), 0.96, 0, 0.45, 1);
+      r.l(clothBrushSpec('tissue', 0.082), 0.84, 0, 0.45, 1);
       r.l(pc('card', 0.64), 1.18, 0.004, 0.45, 1);
       r.l(pb('card', 0.08, 'fast-start'), 0.94, 0.006, 0.45, 1);
       r.l(mc(0.42, 3900), 0.6, 0.024, 0.4, 1);
@@ -992,7 +992,7 @@ export function playDeskObjectPutDown(
       r.l(wb(195, 0.074, 0.64), 0.74, 0.003, 0.35, 0.9, 1, undefined, undefined, ['lowpass', 1100, 740, 0.72]);
     } else if (art === 'card') {
       // Folded dinner menu + brass tag #117 settling onto two sheets of crisp laundry tissue paper
-      r.l(clothBrushSpec('tissue', 0.086), 1.04, 0, 0.4, 0.95);
+      r.l(clothBrushSpec('tissue', 0.086), 0.9, 0, 0.4, 0.95);
       r.landing([0.003, 0.015], [0.64, 0.52], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.0 : 0.76, at, 0.4, 0.95));
       r.l(mc(0.42, 3750), 0.6, 0.02, 0.4, 1);
       r.l(mb(1650, 0.08, 0.32), 0.34, 0.021, 0.35, 1);
@@ -1171,6 +1171,22 @@ export function playCubbyTidy(runner: CueRunner): void {
       r.l(wc(0.62, 1620), 1.04, at, 0.4, 0.95, rt, pan);
       r.l(wb(300, 0.062, 0.58), 0.96, at + 0.002, 0.4, 0.95, rt, pan);
     }
+  });
+}
+
+/** Subtle dry shift inside wooden pigeonholes when cubbies stir after a wrong souvenir introduction. */
+export function playCubbyStir(runner: CueRunner): void {
+  runner.playCue('curio-cubby-stir', { tier: 3, space: 'room' }, (r) => {
+    for (const [at, pan, rt, sc] of [
+      [0, -0.28, 1.08, 0.78],
+      [0.064, 0.22, 0.96, 1],
+      [0.136, -0.06, 1.02, 0.72],
+    ] as const) {
+      r.l(wc(0.42, 1420), 0.68 * sc, at, 0.45, 1.0, rt, pan);
+      r.l(wb(325, 0.048, 0.42), 0.66 * sc, at + 0.002, 0.45, 1.0, rt, pan);
+    }
+    // Faint cast-keepsake micro-shift on the second cubby
+    r.l(mc(0.32, 3150), 0.34, 0.068, 0.45, 1.0, 1.02, 0.22);
   });
 }
 

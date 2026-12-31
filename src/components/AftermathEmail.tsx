@@ -92,6 +92,7 @@ function HistoryComparisonFold({
       data-testid="aftermath-comparison"
       onToggle={(event) => {
         const isOpen = event.currentTarget.open;
+        soundEngine.playCardSlide(isOpen);
         setOpened(isOpen);
         if (isOpen && !loadedCase) loadFullCase();
       }}
@@ -202,6 +203,7 @@ function OriginalTerms({ caseDef, news }: Pick<AftermathEmailProps, 'caseDef' | 
 
   return (
     <details onToggle={event => {
+      soundEngine.playCardSlide(event.currentTarget.open);
       if (!event.currentTarget.open || !ids?.length || loaded) return;
       loadLetterCase(caseDef.id).then(
         source => setLoaded(ids.flatMap(id => source.clauses?.find(c => c.id === id)?.text ?? [])),

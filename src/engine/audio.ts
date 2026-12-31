@@ -54,6 +54,7 @@ import {
   playBookOpen as playSecBookOpen,
   playBookStrikeThrough as playSecBookStrikeThrough,
   playCubbyPlace as playSecCubbyPlace,
+  playCubbyStir as playSecCubbyStir,
   playCubbyTidy as playSecCubbyTidy,
   playDeskObjectPickup as playSecDeskObjectPickup,
   playDeskObjectPutDown as playSecDeskObjectPutDown,
@@ -421,7 +422,8 @@ function whisperSpec(key: string, durS: number, density: number, freqHz: number,
         }
       }
       filterBiquad(out, sr, 'bandpass', freqHz * (0.9 + rng() * 0.2), q);
-      filterBiquad(out, sr, 'highpass', 380, Math.SQRT1_2);
+      filterBiquad(out, sr, 'highpass', 360, Math.SQRT1_2);
+      filterBiquad(out, sr, 'lowpass', Math.min(5200, freqHz * 1.8), 0.72);
       fadeEnd(out, sr, 4);
       return normalizePeak(out, 0.88);
     },
@@ -522,6 +524,147 @@ function purrSpec(): LayerBufferSpec {
   };
 }
 
+/**
+ * Precomputed muffled wooden office chair shifted across floorboards in an adjoining room.
+ * Combines uneven stick-slip hardwood-leg scrape on oak boards, light floorboard coupling,
+ * staggered leg settles, wall-absorption lowpass (~1.25 kHz), and next-room reflections.
+ */
+function distantChairSpec(): LayerBufferSpec {
+  return {
+    key: 'room:distant-chair-v2',
+    variants: 4,
+    build: (sr, v, rng) => {
+      const twoStep = v % 2 === 1;
+      const dur = twoStep ? 0.84 : 0.76;
+      const len = Math.round(dur * sr);
+      const scrape = new Float32Array(len);
+      const floor = new Float32Array(len);
+      const twoPi = Math.PI * 2;
+
+      // Movement speed envelope: one push-back or a brief two-step chair scoot
+      const speedAt = (t: number): number => {
+        if (twoStep) {
+          if (t >= 0.02 && t < 0.21) {
+            const u = (t - 0.02) / 0.19;
+            return 0.74 * Math.sin(Math.pow(u, 0.75) * Math.PI);
+          }
+          if (t >= 0.29 && t < 0.61) {
+            const u = (t - 0.29) / 0.32;
+            return Math.sin(Math.pow(u, 0.7) * Math.PI);
+          }
+          return 0;
+        }
+        if (t >= 0.02 && t < 0.51) {
+          const u = (t - 0.02) / 0.49;
+          return Math.sin(Math.pow(u, 0.66) * Math.PI) * (0.76 + 0.24 * Math.sin(u * Math.PI * 2.5));
+        }
+        return 0;
+      };
+
+      // 1. Hardwood chair-leg stick-slip drag across floorboards (irregular chatter + damped wood body)
+      const baseWood = 235 + rng() * 55;
+      let t = 0.022;
+      while (t < dur - 0.15) {
+        const spd = speedAt(t);
+        if (spd < 0.05) {
+          t += 0.01;
+          continue;
+        }
+        // Stick-slip repetition speeds up with hand push and catches unevenly on board seams
+        const rate = 44 + 78 * spd;
+        t += Math.max(0.0038, -Math.log(Math.max(1e-4, 1 - rng())) / rate);
+        if (t >= dur - 0.15) break;
+        const s = speedAt(t);
+        if (s < 0.05) continue;
+        const gMs = 4.0 + rng() * 6.5;
+        const gLen = Math.max(16, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const catchBoost = rng() < 0.16 ? 1.65 : 1;
+        const amp = (0.22 + 0.78 * Math.pow(rng(), 1.45)) * (0.35 + 0.85 * s) * catchBoost;
+        const tau = (gMs / 1000) * 0.45;
+        // Subtle downward timber pitch drift as speed eases
+        const f1 = baseWood * (0.9 + 0.16 * s) * (0.9 + rng() * 0.2);
+        const f2 = f1 * (1.72 + rng() * 0.18);
+        const f3 = f1 * (2.68 + rng() * 0.24);
+        const w1 = (twoPi * f1) / sr;
+        const w2 = (twoPi * f2) / sr;
+        const w3 = (twoPi * f3) / sr;
+        const p1 = rng() * twoPi;
+        const p2 = rng() * twoPi;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          const env = Math.exp(-(i / sr) / tau);
+          const wood = Math.sin(w1 * i + p1) * 0.4 + Math.sin(w2 * i + p2) * 0.36 + Math.sin(w3 * i) * 0.22;
+          scrape[idx + i] += (wood * 0.48 + (rng() * 2 - 1) * 0.68) * amp * env;
+        }
+      }
+
+      // 2. Floorboard drag vibration & muffled wooden leg settles
+      let rough = 0.6;
+      let lp = 0;
+      const aRough = 1 - Math.exp((-twoPi * 22) / sr);
+      const aLp = 1 - Math.exp((-twoPi * 260) / sr);
+      for (let i = 0; i < len; i++) {
+        const s = speedAt(i / sr);
+        if (s <= 0) continue;
+        rough += aRough * (0.25 + 1.25 * rng() - rough);
+        lp += aLp * (rng() * 2 - 1 - lp);
+        floor[i] = lp * rough * s;
+      }
+
+      const addLegSettle = (atS: number, amp: number, f0: number) => {
+        const start = Math.floor(atS * sr);
+        const nLen = Math.round(0.052 * sr);
+        let ph = 0;
+        const wWood = (twoPi * (f0 * 2.45)) / sr;
+        for (let i = 0; i < nLen && start + i < len; i++) {
+          const lt = i / sr;
+          const att = Math.min(1, lt / 0.002);
+          ph += (twoPi * f0 * Math.pow(0.56, Math.min(1, lt / 0.016))) / sr;
+          const body = Math.sin(ph) * Math.exp(-lt / 0.015);
+          const tap = (Math.sin(wWood * i) * 0.5 + (rng() * 2 - 1) * 0.45) * Math.exp(-lt / 0.0055);
+          floor[start + i] += (body * 0.62 + tap * 0.55) * amp * att;
+        }
+      };
+      addLegSettle(0.015, 0.28, 128 + rng() * 14);
+      const endT = twoStep ? 0.615 : 0.515;
+      addLegSettle(endT, 0.42, 118 + rng() * 16);
+      addLegSettle(endT + 0.03 + rng() * 0.018, 0.3, 138 + rng() * 16);
+
+      // Shape and balance scrape vs floorboard independently so the wooden scrape stays clear through the wall
+      filterBiquad(scrape, sr, 'bandpass', 540, 0.72);
+      filterBiquad(scrape, sr, 'highpass', 180, Math.SQRT1_2);
+      normalizePeak(scrape, 0.9);
+
+      filterBiquad(floor, sr, 'lowpass', 360, 0.72);
+      filterBiquad(floor, sr, 'highpass', 72, Math.SQRT1_2);
+      normalizePeak(floor, 0.46);
+
+      const dry = new Float32Array(len);
+      for (let i = 0; i < len; i++) dry[i] = scrape[i] * 0.88 + floor[i] * 0.62;
+      // Through-wall / closed-door attenuation above ~1.25 kHz
+      filterBiquad(dry, sr, 'lowpass', 1250, 0.72);
+
+      // Bake adjoining-room & hallway early reflections so it sits clearly behind a wall
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) out[i] = dry[i];
+      const taps: readonly [delayS: number, gain: number][] = [
+        [0.018, 0.28],
+        [0.034, 0.21],
+        [0.054, 0.14],
+        [0.078, 0.09],
+        [0.106, 0.05],
+      ];
+      for (const [dS, g] of taps) {
+        const shift = Math.round((dS + (rng() - 0.5) * 0.004) * sr);
+        for (let i = 0; i + shift < len; i++) out[i + shift] += dry[i] * g;
+      }
+      filterBiquad(out, sr, 'lowpass', 1320, 0.72);
+      fadeEnd(out, sr, 24);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
 const graphsByBus = new WeakMap<AudioNode, AudioGraph>();
 
 /**
@@ -606,6 +749,25 @@ class ProceduralSoundEngine {
     this.withGraph((graph, now) => {
       const { stop } = this.startRoomAir(graph.ctx, graph.roomInput, now, light, urgency);
       stop(now + duration);
+    });
+  }
+
+  public playDistantChair(light: RoomLight = this.light): void {
+    this.withGraph((graph, now) => {
+      this.scheduleDistantChair(graph, graph.roomInput, now, light);
+    });
+  }
+
+  private scheduleDistantChair(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    light: RoomLight = this.light
+  ): void {
+    const lvl = light === 'evening' ? 0.033 : light === 'morning' ? 0.043 : 0.048;
+    const pan = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.28);
+    this.scheduleRoomVoice(graph, dest, 'room-chair', at, 0.95, (r) => {
+      r.l(distantChairSpec(), lvl, 0, 0.65, 1.4, 0.96 + Math.random() * 0.08, pan);
     });
   }
 
@@ -1195,6 +1357,22 @@ class ProceduralSoundEngine {
     };
     scheduleRadiator();
 
+    // Rare muffled wooden chair shifted in an adjoining room (sparser late in the evening).
+    let chairTimer = 0;
+    const scheduleChair = () => {
+      const baseWait = this.light === 'evening' ? 160000 : 95000;
+      const spread = this.light === 'evening' ? 160000 : 115000;
+      const waitMs = baseWait + Math.random() * spread;
+      chairTimer = window.setTimeout(() => {
+        if (!alive) return;
+        if (performance.now() >= this.thunderHoldUntil) {
+          this.scheduleDistantChair(graph, room, ctx.currentTime + 0.05, this.light);
+        }
+        scheduleChair();
+      }, waitMs);
+    };
+    scheduleChair();
+
     return () => {
       alive = false;
       window.clearTimeout(driftTimer);
@@ -1204,6 +1382,7 @@ class ProceduralSoundEngine {
       window.clearTimeout(thunderDelayTimer);
       window.clearTimeout(thunderSwellTimer);
       window.clearTimeout(radTimer);
+      window.clearTimeout(chairTimer);
       for (const th of [...activeThunder]) th.stop();
       if (this.roomControls === controls) this.roomControls = null;
       const now = ctx.currentTime;
@@ -2176,7 +2355,7 @@ class ProceduralSoundEngine {
       if (nowMs - this.lastHoverAt < 120) return;
       this.lastHoverAt = nowMs;
     }
-    this.cue('hover-paper', 4, (r) => r.l(whisperSpec('hover', 0.044, 115, 2550, 1.1), 1.9, 0, 0.9, 1.8));
+    this.cue('hover-paper', 4, (r) => r.l(whisperSpec('hover', 0.044, 115, 2300, 1.1), 1.6, 0, 0.9, 1.8));
   }
 
   public playScribble(): void {
@@ -2190,15 +2369,15 @@ class ProceduralSoundEngine {
 
   public playStripTakeoff(): void {
     this.cue('strip-takeoff', 4, (r) => {
-      r.l(whisperSpec('takeoff', 0.046, 105, 2900, 1), 1.64, 0, 0.75, 1.5);
-      r.l(pc('thin', 0.35), 1.16, 0, 0.75, 1.5);
+      r.l(whisperSpec('takeoff', 0.046, 105, 2550, 1), 1.38, 0, 0.75, 1.5);
+      r.l(pc('thin', 0.35), 1.12, 0, 0.75, 1.5);
     });
   }
 
   public playIntakeSlideAway(): void {
     this.cue('intake-slide-away', 4, (r) => {
       const p = r.pan(0, 0.45, 0.14, 0);
-      r.l(whisperSpec('intake-slide', 0.135, 95, 2250, 0.95), 1.5, 0, 0.85, 1.7, 1, undefined, p);
+      r.l(whisperSpec('intake-slide', 0.135, 95, 2050, 0.95), 1.28, 0, 0.85, 1.7, 1, undefined, p);
     });
   }
 
@@ -2283,6 +2462,9 @@ class ProceduralSoundEngine {
   }
   public playCubbyPlace(): void {
     playSecCubbyPlace(this);
+  }
+  public playCubbyStir(): void {
+    playSecCubbyStir(this);
   }
   public playCubbyTidy(): void {
     playSecCubbyTidy(this);

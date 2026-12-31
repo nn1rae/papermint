@@ -650,7 +650,10 @@ const Verdict: React.FC<{
               type="button"
               className="btn-mint"
               disabled={!draftVerdict}
-              onClick={() => setConfirming(true)}
+              onClick={() => {
+                soundEngine.playControlTap();
+                setConfirming(true);
+              }}
             >
               File the report
             </button>
@@ -689,7 +692,10 @@ const Verdict: React.FC<{
                 ref={backRef}
                 type="button"
                 className="btn-slate"
-                onClick={() => setConfirming(false)}
+                onClick={() => {
+                  soundEngine.playControlTap();
+                  setConfirming(false);
+                }}
               >
                 Not yet
               </button>

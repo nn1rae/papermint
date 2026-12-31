@@ -194,8 +194,11 @@ export function cardFlexSpec(): LayerBufferSpec {
         out[i] = (Math.sin(ph) * 0.6 + (rng() * 2 - 1) * 0.45) * (i < attN ? (i + 1) / attN : 1) * Math.exp(-t / 0.014);
       }
       filterBiquad(out, sr, 'highpass', 290, Math.SQRT1_2);
+      normalizePeak(out, 0.85);
+      filterBiquad(out, sr, 'lowpass', 4200, 0.72);
       fadeEnd(out, sr, 4);
-      return normalizePeak(out, 0.85);
+      for (let i = 0; i < len; i++) out[i] *= 0.92;
+      return out;
     },
   };
 }
@@ -482,10 +485,10 @@ const OPEN_CFG: Record<
   Paper,
   readonly [number, number, number, number, number, number, number, readonly number[], readonly number[]]
 > = {
-  sheet: [1.55, 0.175, 1.05, 2700, 4000, 0.115, 0.38, [0, 0.011], [0.95, 0.5]],
-  card: [1.26, 0.135, 0.96, 1750, 2450, 0.095, 0.32, [0, 0.008], [0.95, 0.5]],
-  thin: [1.62, 0.21, 1.02, 3500, 5600, 0.135, 0.4, [0, 0.008, 0.02], [0.96, 0.5, 0.38]],
-  stack: [1.44, 0.24, 0.96, 1950, 2950, 0.155, 0.38, [0, 0.015, 0.032, 0.052], [0.95, 0.62, 0.56, 0.46]],
+  sheet: [1.55, 0.175, 1.05, 2500, 3550, 0.115, 0.38, [0, 0.011], [0.95, 0.5]],
+  card: [1.26, 0.135, 0.96, 1700, 2350, 0.095, 0.32, [0, 0.008], [0.95, 0.5]],
+  thin: [1.62, 0.21, 1.02, 3150, 4700, 0.135, 0.4, [0, 0.008, 0.02], [0.96, 0.5, 0.38]],
+  stack: [1.44, 0.24, 0.96, 1900, 2800, 0.155, 0.38, [0, 0.015, 0.032, 0.052], [0.95, 0.62, 0.56, 0.46]],
 };
 
 export function playFileOpen(paper: Paper = 'sheet', engine: CueRunner = soundEngine): void {

@@ -1169,6 +1169,15 @@ const CUES: CueDef[] = [
     0.36
   ),
   sectionCue(
+    'curio-cubby-stir',
+    'playCubbyStir',
+    3,
+    'Curio cabinet cubbies stir — quiet wooden pigeonhole shifts after a wrong introduction',
+    0.5,
+    (e) => e.playCubbyStir(),
+    0.36
+  ),
+  sectionCue(
     'desk-barometer-tick',
     'playBarometerTick',
     4,
@@ -1221,6 +1230,15 @@ const CUES: CueDef[] = [
     2.5,
     (e) => e.playRoomSample(2.5, 0),
     2.6
+  ),
+  simpleCue(
+    'room-chair',
+    'playDistantChair (room ambient)',
+    4,
+    'Rare muffled wooden chair shifted across floorboards in an adjoining room (through wall, ~1.5–5 min intervals)',
+    0.95,
+    (e) => e.playDistantChair('noon'),
+    0.85
   ),
   simpleCue(
     'room-urgent',

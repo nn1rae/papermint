@@ -177,7 +177,10 @@ export const ArchiveIndex: React.FC<IndexProps> = ({ tiles, count, filter, onCha
             </span>
             {filtered && <button type="button" className="quiet-text-btn" onClick={reset}>Show all boxes</button>}
             <button type="button" className="quiet-text-btn" aria-expanded={showKey}
-              aria-controls="archive-stamp-key" onClick={() => setShowKey(!showKey)}>
+              aria-controls="archive-stamp-key" onClick={() => {
+                soundEngine.playCardSlide(!showKey);
+                setShowKey(!showKey);
+              }}>
               {showKey ? 'Fold away stamp key' : 'Stamp key'}
             </button>
           </div>

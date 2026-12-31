@@ -158,7 +158,8 @@ export const App: React.FC = () => {
     // The engravings print again at their new sharpness.
     if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
     if (patch.soundOn) soundEngine.playSoundReady();
-    if (patch.volume) soundEngine.playVolumeCheck();
+    else if (patch.volume !== undefined) soundEngine.playVolumeCheck();
+    else if (patch.soundOn === undefined) soundEngine.playControlTap();
   };
 
   const showCase = (next: CaseSummary) => {

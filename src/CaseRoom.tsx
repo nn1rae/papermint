@@ -1127,6 +1127,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           onRead={() => setReadingEmail('midweek')}
           // The investigation log can open it again.
           onDismiss={() => {
+            soundEngine.playCardSlide(false);
             setState((prev) => ({ ...prev, midweek: 'read' }));
             requestAnimationFrame(() => focusVisibleInMain());
           }}
@@ -1144,6 +1145,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           onArrive={knock}
           onRead={() => setShowVisitors(true)}
           onDismiss={() => {
+            soundEngine.playCardSlide(false);
             setState((prev) => ({ ...prev, caller: 'noor' }));
             requestAnimationFrame(() => focusVisibleInMain());
           }}
@@ -1159,6 +1161,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onRead={() => setReadingEmail('aftermath')}
             // It stays unread in the inbox on the case list.
             onDismiss={() => {
+              soundEngine.playCardSlide(false);
               setState((prev) => ({ ...prev, aftermathRead: true }));
               requestAnimationFrame(() => focusVisibleInMain());
             }}

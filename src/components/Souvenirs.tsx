@@ -426,6 +426,12 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
   const dialogRef = useCardDialog();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const ledgeRef = useRef<LedgeHandle>(null);
+  const stirAudioRef = useRef<ScheduledCue | null>(null);
+
+  useEffect(() => () => {
+    stirAudioRef.current?.cancel();
+    stirAudioRef.current = null;
+  }, []);
 
   const [tab, setTab] = useState<'cabinet' | 'notes'>('cabinet');
   const [filter, setFilter] = useState<CabinetFilter>('all');
@@ -466,6 +472,12 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
     if (!looking) setLine('They are polite about it. Each of them already has a friend.');
     else {
       const isIn = stirringFor(looking, owned, met).length > 0;
+      if (isIn) {
+        stirAudioRef.current?.cancel();
+        stirAudioRef.current = soundEngine.schedule(prefersReducedMotion() ? 0 : 140, () =>
+          soundEngine.playCubbyStir()
+        );
+      }
       setLine(`They are polite about it. ${SOUVENIRS[looking].wants} ${
         isIn ? 'Somebody in the cubbies was listening.' : 'Nobody like that has come in yet.'
       }`);
@@ -588,7 +600,10 @@ const CurioCabinet: React.FC<CurioCabinetProps> = ({
                     <button
                       type="button"
                       className="btn-mint curio-stage__btn"
-                      onClick={() => ledgeRef.current?.slideTogether(stageIds[0], stageIds[1])}
+                      onClick={() => {
+                        soundEngine.playControlTap();
+                        ledgeRef.current?.slideTogether(stageIds[0], stageIds[1]);
+                      }}
                     >
                       Introduce them
                     </button>

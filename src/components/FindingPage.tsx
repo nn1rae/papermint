@@ -140,6 +140,7 @@ const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = (
         aria-expanded={expanded}
         aria-controls="proof-quotes"
         onClick={() => {
+          soundEngine.playCardSlide(!expanded);
           bookmark.expanded = !expanded;
           setExpanded(!expanded);
         }}
@@ -653,12 +654,24 @@ export const FindingForm: React.FC<{
           {editingId ? 'Save the change' : 'Add to the report'}
         </button>
         {isTouched && (
-          <button type="button" className="btn-slate" onClick={() => onChange(undefined)}>
+          <button
+            type="button"
+            className="btn-slate"
+            onClick={() => {
+              if (onChange(undefined) !== false) soundEngine.playSheetClose();
+            }}
+          >
             {editingId ? 'Cancel the change' : 'Clear the page'}
           </button>
         )}
         {canSwitch && isTouched && (
-          <button type="button" className="btn-slate" onClick={() => update({ brief: !brief })}>
+          <button
+            type="button"
+            className="btn-slate"
+            onClick={() => {
+              if (update({ brief: !brief }) !== false) soundEngine.playPageTurn();
+            }}
+          >
             {brief ? 'Give it a full page' : 'Put it in brief'}
           </button>
         )}

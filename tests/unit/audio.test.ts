@@ -554,8 +554,22 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
       soundEngine.setLight('morning');
       soundEngine.setUrgency(0);
 
+      // Over a long quiet session, rare room events (radiator, distant chair) fire cleanly.
+      vi.advanceTimersByTime(360_000);
+      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBeGreaterThanOrEqual(2);
+
+      // Direct distant-chair preview also runs through the room voice pool cleanly.
+      const beforePreview = soundEngine.getGraphStats(bus)?.totalStarted ?? 0;
+      soundEngine.at(mockCtx, bus, 10, () => soundEngine.playDistantChair('noon'));
+      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(beforePreview + 1);
+
       stop();
       expect(stopCalls.length).toBeGreaterThanOrEqual(5);
+
+      // After stopping the room, no further rare ambient timers fire.
+      const afterStop = soundEngine.getGraphStats(bus)?.totalStarted ?? 0;
+      vi.advanceTimersByTime(360_000);
+      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(afterStop);
     } finally {
       globalThis.fetch = origFetch;
       vi.useRealTimers();
@@ -774,6 +788,7 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       soundEngine.playBackRoomReply();
       soundEngine.playFolderHandover();
       soundEngine.playCubbyPlace();
+      soundEngine.playCubbyStir();
       soundEngine.playCubbyTidy();
       soundEngine.playReviewFiled();
       soundEngine.playOwnStampStrike();
@@ -812,6 +827,7 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       expect(byId.get('tea-break-reply')?.tier).toBe(3);
       expect(byId.get('friday-backroom-reply')?.tier).toBe(3);
       expect(byId.get('curio-cubby-place')?.tier).toBe(3);
+      expect(byId.get('curio-cubby-stir')?.tier).toBe(3);
       expect(byId.get('curio-cubby-tidy')?.tier).toBe(3);
       expect(byId.get('own-stamp-strike')).toMatchObject({ tier: 2, space: 'room' });
       expect(byId.get('thick-envelope-open')).toMatchObject({ tier: 2, space: 'room' });
