@@ -214,6 +214,7 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
 
     await expect(page.getByTestId('debrief-score')).toContainText('100');
     await expect(page.locator('.colleague-quote')).toContainText('On your first report');
+    await expect(page.locator('.payslip')).toContainText('From your first report');
     await expect(page.locator('.colleague-quote blockquote')).toHaveText(firstQuote);
     const debriefCompare = page.getByTestId('aftermath-comparison');
     await expect(debriefCompare).toBeVisible();

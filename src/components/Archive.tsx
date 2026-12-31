@@ -292,17 +292,21 @@ const DeedBox: React.FC<{ tile: CaseTile; indexed: boolean; onChooseCase: (caseD
 /** The last promotion comes as a deed, with the key to the archive. The children are the rest of the payslip. */
 export const KeyDeed: React.FC<{
   title: string;
+  /** On a replay, says that the deed belongs to the first report. */
+  asOf?: React.ReactNode;
   /** They let themselves in long ago. */
   hadKey: boolean;
   onOpenArchive: () => void;
   children: React.ReactNode;
 }> = ({
   title,
+  asOf,
   hadKey,
   onOpenArchive,
   children,
 }) => (
   <div className="key-deed paper-surface">
+    {asOf}
     <p className="key-deed__opening">Know all persons by these presents</p>
     <h2 id="career-heading">Promoted to {title}</h2>
     <div className="key-deed__key" aria-hidden="true">
