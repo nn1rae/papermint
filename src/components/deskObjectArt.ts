@@ -251,12 +251,31 @@ ${car(318, '#e59aa0', 'CAR')}${car(345, '#9fc5a4', '£2.40')}${car(372, '#f0d27c
 <path d="M188 84q22-18 60-18h206" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".5"/><path d="M536 104q7 34 1 74" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".35"/>`;
 export const SHIP_IN_HAND = svg('30 44 540 250', SHIP);
 
+// ---------- The glove ----------
+
+// The left one, back upwards, so the thumb is on the right.
+const HAND = 'M70 372C66 330 62 296 58 262C52 226 40 176 36 138C33 118 38 108 48 107C59 106 65 116 69 134L84 200C84 160 80 98 82 64C83 45 91 37 101 37C112 37 118 46 119 64L124 190C128 146 130 84 134 48C136 30 144 23 154 24C165 25 171 34 170 52L163 192C172 152 182 104 190 76C195 60 204 54 213 57C223 60 226 70 223 86C216 124 208 176 206 222C214 238 222 238 234 222C246 206 256 192 266 184C277 176 289 179 292 189C295 199 289 207 281 217C262 242 244 274 222 296C212 306 208 318 207 334L206 372z';
+const STITCHES = Array.from({ length: 42 }, (_, row) => `M26 ${20 + row * 7.5}${'l4.5 6l4.5 -6'.repeat(30)}`).join('');
+const RIB = Array.from({ length: 20 }, (_, i) => `M${70 + i * 7} 330q-1 22 .5 46`).join('');
+/** Two people have mended it. The first had the right wool and all the time in the world. */
+const FIRST_DARN = `<path d="M141 48h22M141 52h22M141 56h22M141 60h22M141 64h22M141 68h22" stroke="#c39164" stroke-width="2.2"/><path d="M143 46v24M147 46v24M151 46v24M155 46v24M159 46v24M163 46v24" stroke="#8f6340" stroke-width="1.7" stroke-dasharray="2.4 1.9"/>`;
+const SECOND_DARN = `<path d="M253 208l22 21M259 200l22 21M266 195l19 16M249 217l18 19M279 195l-24 28M287 203l-25 29M271 193l-21 21M262 232q-5 9 3 12" stroke="#5d6f9d" stroke-width="2.7" stroke-linecap="round"/>`;
+export const GLOVE = svg(
+  '20 12 284 374',
+  `<defs><clipPath id="do-hand"><path d="${HAND}"/></clipPath><linearGradient id="do-wool" x1="0" x2="1" y1="0" y2=".5"><stop offset="0" stop-color="#a5754c"/><stop offset=".5" stop-color="#855836"/><stop offset="1" stop-color="#5b3922"/></linearGradient></defs>
+<path d="${HAND}" fill="url(#do-wool)"/><g clip-path="url(#do-hand)" fill="none" stroke-linecap="round"><path d="${STITCHES}" stroke="#4a2c19" stroke-width="1.7" opacity=".75"/><path d="${STITCHES}" stroke="#d2a679" stroke-width=".7" opacity=".55" transform="translate(-1 -2)"/>
+<path d="M64 322h150v64H64z" fill="#6d4529"/><path d="${RIB}" stroke="#3b2213" stroke-width="2.6"/><path d="${RIB}" stroke="#bb8a5e" stroke-width=".9" opacity=".7" transform="translate(2.5 0)"/><path d="M64 324q74 9 150 0" stroke="#3b2213" stroke-width="2"/>
+<path d="M88 214q4 18 2 36M124 200q3 26 0 50M164 204q-4 24-1 46M208 232q-10 30 6 60" stroke="#3b2213" stroke-width="3" opacity=".5"/><path d="M206 372C207 330 210 310 222 296C244 274 262 242 281 217" stroke="#2c180c" stroke-width="7" opacity=".35"/></g>
+<g fill="none" clip-path="url(#do-hand)">${FIRST_DARN}${SECOND_DARN}</g><path d="${HAND}" fill="none" stroke="#2c180c" stroke-width="2.2" stroke-linejoin="round"/>`
+);
+
 export const ON_DESK = {
   box: { art: BOX_ON_DESK, looks: 'A wooden box with a round window of dark glass' },
   barometer: { art: barometerOnDesk(LENT_AT), looks: 'A brass pocket barometer in a leather case' },
   jar: { art: svg('0 0 380 470', jar(46)), looks: 'A jar of marmalade with a cloth lid' },
   card: { art: cardInHand(0), looks: 'A folded card with footprints drawn on it' },
   ship: { art: SHIP_IN_HAND, looks: 'A ship in a bottle' },
+  glove: { art: GLOVE, looks: 'A brown woollen glove, for a left hand' },
 };
 
 /** The object as the player left it. An eye that is still in the box does not show through the dark glass. */

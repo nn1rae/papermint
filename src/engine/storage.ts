@@ -86,6 +86,7 @@ const LISTS = [
   'loosePages',
   'timelineLog',
   'mugRings',
+  'tidied',
   'pinHoles',
   'rubbedOut',
   'faceDown',

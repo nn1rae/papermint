@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
+import { CASE_13 } from '../../case/case13';
 import { CASE_20 } from '../../case/case20';
 import { CASE_21 } from '../../case/case21';
 import { CASE_22 } from '../../case/case22';
@@ -8,7 +9,7 @@ import { CASE_23 } from '../../case/case23';
 import { CASE_24 } from '../../case/case24';
 import { ObjectSpot } from '../../src/components/DeskObject';
 import { feetAt, LABEL, MAX_METRES, metresAt } from '../../src/components/deskObjectArt';
-import { LENT_AT, noteFromHome, objectOnDesk, showObject } from '../../src/engine/deskObject';
+import { hasArrived, LENT_AT, noteFromHome, objectOnDesk, showObject } from '../../src/engine/deskObject';
 import { replyToPin, sipsLeft } from '../../src/engine/interview';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import { createInitialGameState } from '../../src/engine/storage';
@@ -22,7 +23,7 @@ const show = (caseDef: CaseDefinition, personId: string, state = createInitialGa
 describe('The object on the desk', () => {
   it('stays rare', () => {
     expect(CASE_POOL.filter((c) => c.deskObject).map((c) => c.id)).toEqual([
-      CASE_20, CASE_23, CASE_24, CASE_21, CASE_22,
+      CASE_13, CASE_20, CASE_23, CASE_24, CASE_21, CASE_22,
     ].map((c) => c.id));
   });
 
@@ -54,6 +55,31 @@ describe('The object on the desk', () => {
     // An older report does not say, and a present does not go back.
     expect(left(CASE_24)).toBeUndefined();
     expect(left(CASE_23, null)).toBeUndefined();
+  });
+
+  it('comes only after a talk with the person who leaves it, and can be shown only when it has been found', () => {
+    const before = createInitialGameState(CASE_13);
+    expect(hasArrived(CASE_13, before)).toBe(false);
+    expect(objectOnDesk(CASE_13, before)).toBeUndefined();
+    const said = (id: string) => ({ id, personId: id, speakerPrompt: '', response: '', slotIndex: 1 });
+    const other = { ...before, transcripts: { 'person-01': [said('person-01')] } };
+    expect(hasArrived(CASE_13, other)).toBe(false);
+    const talked = { ...before, transcripts: { 'person-04': [said('person-04')] } };
+    expect(objectOnDesk(CASE_13, talked)?.name).toBe('brown glove');
+    expect(showObject(CASE_13, talked, 'person-01')).toBeUndefined();
+    const found = { ...talked, objectLeft: null };
+    expect(showObject(CASE_13, found, 'person-01')?.response).toBe(CASE_13.deskObject!.replies!['person-01']);
+    expect(noteFromHome(CASE_13, found)?.text).toBe(CASE_13.deskObject!.home!.asLent);
+    expect(noteFromHome(CASE_13, { ...before, objectLeft: null })).toBeUndefined();
+    const back = { ...found, transcripts: { 'person-04': [said('person-04'), showObject(CASE_13, found, 'person-04')!] } };
+    expect(objectOnDesk(CASE_13, back)).toBeUndefined();
+    expect(noteFromHome(CASE_13, back)).toBeUndefined();
+  });
+
+  it('never says why somebody left the glove, because his claims are a question in the case', () => {
+    const { replies, home } = CASE_13.deskObject!;
+    expect(Object.keys(replies!)).toEqual(CASE_13.people.map((p) => p.id));
+    expect([...Object.values(replies!), home!.asLent].join(' ')).not.toMatch(/claim|seventeen|eighteen|table|chair|Vera|wife/i);
   });
 
   it('is shown to a person once, and costs no tea', () => {
@@ -105,7 +131,7 @@ describe('The object on the desk', () => {
   it('leaves behind what it lay on, when somebody keeps it', () => {
     const spot = (caseDef: CaseDefinition, isKept: boolean) =>
       renderToStaticMarkup(<ObjectSpot object={caseDef.deskObject!} isKept={isKept} onPickUp={() => {}} />);
-    for (const caseDef of [CASE_21, CASE_22, CASE_23]) {
+    for (const caseDef of [CASE_13, CASE_21, CASE_22, CASE_23]) {
       expect(spot(caseDef, false)).toContain('<button');
       expect(spot(caseDef, true)).not.toContain('<button');
       // A cloth never changes its creases, except for the mark of the thing.

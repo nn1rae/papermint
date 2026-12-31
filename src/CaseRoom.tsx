@@ -42,6 +42,7 @@ import {
   exportInvestigationMarkdown,
 } from './engine/evaluator';
 import { objectOnDesk, showObject } from './engine/deskObject';
+import { hasCatSlept } from './engine/catNight';
 import { NOTHING_TO_ADD, replyToPin } from './engine/interview';
 import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek';
 import { prefersReducedMotion } from './engine/motion';
@@ -476,10 +477,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     setOpenDocumentId(doc.id);
     setHighlightPinId(targetPinId ?? null);
     setState((prev) => {
-      if (prev.openedDocumentIds.includes(doc.id)) return prev;
+      const isNew = !prev.openedDocumentIds.includes(doc.id);
+      const isTidied = hasCatSlept(caseDef, prev.slotsSpent) && !prev.tidied?.includes(doc.id);
+      if (!isNew && !isTidied) return prev;
       return {
         ...prev,
-        openedDocumentIds: [...prev.openedDocumentIds, doc.id],
+        ...(isNew && { openedDocumentIds: [...prev.openedDocumentIds, doc.id] }),
+        ...(isTidied && { tidied: [...(prev.tidied ?? []), doc.id] }),
       };
     });
   };
@@ -1198,7 +1202,13 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onLiftMug={takeMug}
             onPutMugBack={putMugBack}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
-            onPickUpObject={() => setHeldObject({})}
+            onPickUpObject={() => {
+              setHeldObject({});
+              // Something left behind can be shown to people from now on.
+              if (caseDef.deskObject?.leftBy && state.objectLeft === undefined && !state.submission) {
+                setState((prev) => ({ ...prev, objectLeft: null }));
+              }
+            }}
             onRequestDocument={handleRequestDocument}
             onReadEmail={() => setReadingEmail('midweek')}
           />

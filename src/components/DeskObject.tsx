@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LENT_AT } from '../engine/deskObject';
 import type { DeskObject, GameState } from '../engine/types';
 import {
-  ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, drawObject, EYES, feetAt, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
+  ABOARD, BOX_IN_HAND, cardInHand, dialInHand, drawGlass, drawObject, EYES, feetAt, GLOVE, jarInHand, LABEL, MAX_METRES, metresAt, ON_DESK, SHIP_IN_HAND, STEPS,
 } from './deskObjectArt';
 import { soundEngine } from '../engine/audio';
 import { catchLight } from '../engine/shine';
@@ -212,6 +212,16 @@ const Jar: React.FC = () => {
   );
 };
 
+const Glove: React.FC = () => (
+  <div
+    className="study__thing study__thing--glove"
+    role="img"
+    aria-label="One fingertip has been darned in the same brown, with small, even stitches. The thumb has been darned in blue, and the stitches are too tight."
+  >
+    <Art svg={GLOVE} />
+  </div>
+);
+
 const Card: React.FC = () => {
   const [step, setStep] = useState(0);
   return (
@@ -324,6 +334,7 @@ export const ObjectStudy: React.FC<
       {object.art === 'jar' && <Jar />}
       {object.art === 'card' && <Card />}
       {object.art === 'ship' && <Ship />}
+      {object.art === 'glove' && <Glove />}
     </dialog>
   );
 };

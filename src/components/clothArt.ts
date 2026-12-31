@@ -253,6 +253,25 @@ const tissue = (isKept: boolean) => {
   );
 };
 
+// ---------- The glove: the cloth that a signalman pulls the levers with, because a bare hand rusts them ----------
+
+const leverCloth = (isKept: boolean) => {
+  const cotton: Corners = [[14, 22], [258, 12], [262, 280], [12, 288]];
+  const edge = closed(edgeOf(cotton, 11, { step: 7, bow: 5, waver: 1.8 }));
+  const checks = Array.from({ length: 10 }, (_, i) => {
+    const at = 0.05 + i * 0.1;
+    const look = `stroke-width="${i % 2 ? 9 : 3}"`;
+    return `<path d="M${xy(...on(cotton, at, -0.05))}L${xy(...on(cotton, at, 1.05))}M${xy(...on(cotton, -0.05, at))}L${xy(...on(cotton, 1.05, at))}" ${look}/>`;
+  }).join('');
+  // It goes round the lever in the same place every time, so the red has gone from there.
+  const worn = `<radialGradient id="cloth-worn"><stop offset="0" stop-color="#cfc6b4" stop-opacity=".78"/><stop offset="1" stop-color="#cfc6b4" stop-opacity="0"/></radialGradient><ellipse cx="136" cy="252" rx="150" ry="24" fill="url(#cloth-worn)"/>`;
+  return laid(
+    edge,
+    `<path d="${FULL}" fill="#bdb4a2"/><g stroke="#9a423d" stroke-opacity=".62">${checks}</g>${weave(3, 0.3)}${worn}${folds('cloth-f', cotton, [0, 0.5, 1], [0, 0.5, 1], 0.2, 9)}${isKept ? dent(134, 158, 112, 158, 34, 13) : weight(84, 116, 152, 0.4, 13)}`,
+    `<path d="${edge}" fill="none" stroke="#fff" stroke-opacity=".45"/>`
+  );
+};
+
 /** What it is, for somebody who hears the desk, and how to draw it. Only a thing that somebody keeps leaves an empty one. */
 export const CLOTHS: Record<Art, { name: string; draw: (isKept: boolean) => string }> = {
   box: { name: 'glasses cloth', draw: lensCloth },
@@ -260,4 +279,5 @@ export const CLOTHS: Record<Art, { name: string; draw: (isKept: boolean) => stri
   jar: { name: 'tea towel', draw: towel },
   ship: { name: 'corner of a blanket', draw: blanket },
   card: { name: 'tissue paper', draw: tissue },
+  glove: { name: 'lever cloth', draw: leverCloth },
 };

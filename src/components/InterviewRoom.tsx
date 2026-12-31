@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { pressFor } from '../engine/inkPad';
 import type { BoardPin, CaseDefinition, GameState } from '../engine/types';
 import { deriveCaseVoiceProfiles, deriveVoiceProfile, soundEngine, type ScheduledCue } from '../engine/audio';
-import { hasSeenObject, objectOnDesk } from '../engine/deskObject';
+import { hasSeenObject, objectToShow } from '../engine/deskObject';
 import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
@@ -526,7 +526,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                     </button>
                   );
                 })}
-                {object && (hasSeen || objectOnDesk(caseDef, state)) && (
+                {object && (hasSeen || objectToShow(caseDef, state)) && (
                   <button
                     type="button"
                     className="ask__question"

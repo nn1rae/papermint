@@ -144,6 +144,7 @@ const gameState = shape(
     hasTea: flag,
     mugOn: text,
     mugRings: list(text),
+    tidied: list(text),
     objectLeft: (v) => v === null || num(v),
     pinHoles: list(shape(place)),
     rubbedOut: list(verdict),

@@ -247,7 +247,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
     seenPins.add(pinId);
     allPublicIds.push(pinId);
   }
-  for (const id of [...Object.keys(object?.replies ?? {}), ...(object?.keptBy ? [object.keptBy] : [])]) {
+  for (const id of [...Object.keys(object?.replies ?? {}), ...[object?.keptBy, object?.leftBy].filter((id) => id !== undefined)]) {
     if (!caseDef.people.some((p) => p.id === id)) errors.push(`OBJECT_PERSON_UNKNOWN:${id}`);
   }
 

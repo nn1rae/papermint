@@ -88,6 +88,10 @@
 .object--ship {
   width: min(226px, 100%);
 }
+.object--glove {
+  width: min(178px, 100%);
+  rotate: 13deg;
+}
 .object svg,
 .study svg {
   display: block;
@@ -101,6 +105,9 @@
   }
   .object--jar:hover {
     rotate: -8deg;
+  }
+  .object--glove:hover {
+    rotate: 10deg;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -170,6 +177,9 @@
 }
 .study__thing--jar {
   max-width: min(360px, 48dvh);
+}
+.study__thing--glove {
+  max-width: min(380px, 56dvh);
 }
 .study__thing--card {
   max-width: min(480px, 62dvh);

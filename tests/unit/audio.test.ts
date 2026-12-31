@@ -781,7 +781,7 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
       soundEngine.playArchiveArrive();
       soundEngine.playArchiveStamp();
       soundEngine.playNoteFlip();
-      for (const art of ['box', 'barometer', 'jar', 'card', 'ship'] as const) {
+      for (const art of ['box', 'barometer', 'jar', 'card', 'ship', 'glove'] as const) {
         soundEngine.playDeskObjectPickup(art);
         soundEngine.playDeskObjectPutDown(art);
         soundEngine.playDeskObjectPutDown(art, 'table');

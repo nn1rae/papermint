@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL } from '../../case/all';
-import { FOILS, LOOKS, stationery, stickerPlace } from '../../src/engine/stationery';
+import { FOILS, lieOf, LOOKS, stationery, stickerPlace } from '../../src/engine/stationery';
 
 describe('The paper of a file', () => {
   it('stays the same, and differs from the file of that kind before it', () => {
@@ -25,6 +25,21 @@ describe('The paper of a file', () => {
     expect(new Set(papers.map(([kind, , foil]) => kind + foil)).size).toBe(kinds * FOILS);
     const places = new Set(CASE_POOL.map((c) => JSON.stringify(stickerPlace(c.id, 'doc-01'))));
     expect(places.size).toBeGreaterThan(CASE_POOL.length * 0.9);
+  });
+
+  it('gives each file a turn of its own, and another one once it has been read', () => {
+    for (const c of CASE_POOL) {
+      for (const { id } of c.documents) {
+        const [before, after] = [lieOf(c.id, id, false), lieOf(c.id, id, true)];
+        expect(lieOf(c.id, id, false)).toEqual(before);
+        const [a, b] = [before, after].map(({ rotate }) => parseFloat(String(rotate)));
+        expect(Math.abs(a)).toBeLessThanOrEqual(0.8);
+        expect(Math.abs(b)).toBeLessThanOrEqual(1.3);
+        expect(Math.abs(a - b)).toBeGreaterThan(0.65);
+        // The player's own marks stay as they were made.
+        expect({ ...after, rotate: 0 }).toEqual({ ...before, rotate: 0 });
+      }
+    }
   });
 
   it('gives an interview the plain paper of our own record', () => {

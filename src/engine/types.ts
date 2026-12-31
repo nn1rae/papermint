@@ -407,7 +407,7 @@ export type MidweekEvent = { email: { subject: string; body: string[] } } & (
 /** One thing on the desk that belonged to somebody. It is optional, and nothing says when it is missed. */
 export interface DeskObject {
   id: string;
-  art: 'box' | 'barometer' | 'jar' | 'card' | 'ship';
+  art: 'box' | 'barometer' | 'jar' | 'card' | 'ship' | 'glove';
   /** On a pin, in the place of a file code. */
   code: string;
   /** With "the" in front of it, in the middle of a sentence. */
@@ -418,10 +418,12 @@ export interface DeskObject {
   readings?: { pinId: string; metres: number; text: string }[];
   /** What each person says when it is put in front of them. The others use their usual words. */
   replies?: Record<string, string>;
+  /** It is not there from the start: this person leaves it behind when the player has talked to them. No readings then. */
+  leftBy?: string;
   /** The person who does not give it back. */
   keptBy?: string;
   /** It was only lent. The note that comes back when it goes home says how the player left it. */
-  home?: { owner: string; asLent: string; changed: string };
+  home?: { owner: string; asLent: string; changed?: string };
 }
 
 export interface CaseDefinition {
@@ -842,6 +844,8 @@ export interface GameState {
   mugOn?: string;
   /** Files where the mug stood before, oldest first. */
   mugRings?: string[];
+  /** Files that the player opened after the cat had slept among them. They lie straight again. */
+  tidied?: string[];
   /** How the lent object was put down: the metres on the dial, or which eye is in the box. Null is as it came. */
   objectLeft?: number | null;
   /** Where cards hung on the board before, oldest first. */

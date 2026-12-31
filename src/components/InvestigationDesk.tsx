@@ -9,13 +9,14 @@ import { PLAYABLE_CASES } from '../activeCase';
 import { soundEngine } from '../engine/audio';
 import { NOOR, type DeskTool } from '../engine/career';
 import { pressFor } from '../engine/inkPad';
-import { objectOnDesk } from '../engine/deskObject';
+import { hasCatSlept, pushedAside } from '../engine/catNight';
+import { hasArrived, objectOnDesk } from '../engine/deskObject';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds, stableHash } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
 import { pinnedPlaces, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
-import { stationery, stickerPlace } from '../engine/stationery';
+import { lieOf, stationery, stickerPlace } from '../engine/stationery';
 import { kindLabel, Sketch, Sticker } from './Artwork';
 import { ObjectSpot } from './DeskObject';
 import { DeskTools } from './DeskTools';
@@ -202,12 +203,26 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
     );
   };
 
-  // It lies among the first files, in a place that goes by the case only.
+  // Where the cat has slept, the files around that place are pushed aside until the player picks them up.
+  const papers = useRef<HTMLUListElement>(null);
+  const [columns, setColumns] = useState(1);
+  const catSlept = hasCatSlept(caseDef, state.slotsSpent);
+  useLayoutEffect(() => {
+    if (!catSlept || !papers.current) return;
+    const list = papers.current;
+    const count = () => setColumns(getComputedStyle(list).gridTemplateColumns.split(' ').length);
+    count();
+    window.addEventListener('resize', count);
+    return () => window.removeEventListener('resize', count);
+  }, [catSlept]);
+
+  // It lies among the first files, in a place that goes by the case only. One that somebody left behind
+  // lies after the last file, so that no file moves when it comes.
   const object = caseDef.deskObject;
   const isKept = !objectOnDesk(caseDef, state);
   const withObject = (papers: React.ReactNode[]) => {
-    if (!object) return papers;
-    const place = 1 + (stableHash(caseDef.id) % 4);
+    if (!object || !hasArrived(caseDef, state)) return papers;
+    const place = object.leftBy ? papers.length : 1 + (stableHash(caseDef.id) % 4);
     const spot = (
       <ObjectSpot key={object.id} object={object} isKept={isKept} left={state.objectLeft} onPickUp={onPickUpObject} />
     );
@@ -277,8 +292,8 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
           />
         )}
 
-        <ul className={`papers${mugInHand ? ' papers--mug' : ''}`}>
-          {withObject(unlockedDocs.map((doc) => {
+        <ul ref={papers} className={`papers${mugInHand ? ' papers--mug' : ''}`}>
+          {withObject(unlockedDocs.map((doc, i) => {
             const isOpened = openedSet.has(doc.id);
             const flags = pinnedPlaces(doc, pinnedIds);
             const pinned = flags.length;
@@ -287,7 +302,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
               <li
                 key={doc.id}
                 className={`paper-spot ${stationery(caseDef, doc.id)}`}
-                style={stickerPlace(caseDef.id, doc.id)}
+                style={{
+                  ...stickerPlace(caseDef.id, doc.id),
+                  ...lieOf(caseDef.id, doc.id, isOpened),
+                  ...(catSlept && !state.tidied?.includes(doc.id) && pushedAside(i, columns)),
+                }}
                 data-lean="13"
                 onPointerEnter={() => soundEngine.playHoverPaper()}
               >

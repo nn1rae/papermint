@@ -1005,9 +1005,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
       {home && (
         <section aria-labelledby="home-heading" data-testid="debrief-home">
           <h2 id="home-heading" className="section-title">
-            Back where it belongs
+            {home.object.leftBy ? 'Still on your desk' : 'Back where it belongs'}
           </h2>
-          <p className="section-subtitle">The {home.object.name} was only lent. It went home with your report.</p>
+          <p className="section-subtitle">
+            {home.object.leftBy
+              ? `The ${home.object.name} is still where he left it.`
+              : `The ${home.object.name} was only lent. It went home with your report.`}
+          </p>
           <div className="gone-home paper-surface">
             <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawObject(home.object.art, state.objectLeft) }} />
             <blockquote>

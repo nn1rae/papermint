@@ -5220,25 +5220,10 @@ button.out-gap {
   list-style: none;
 }
 
-/* The same small turns in the same order, whatever the file is */
+/* Its turn belongs to the file, and is set in `stationery.ts`. */
 .paper-spot {
   display: grid;
   position: relative;
-}
-.paper-spot:nth-child(5n + 1) {
-  rotate: -0.7deg;
-}
-.paper-spot:nth-child(5n + 2) {
-  rotate: 0.5deg;
-}
-.paper-spot:nth-child(5n + 3) {
-  rotate: -0.3deg;
-}
-.paper-spot:nth-child(5n + 4) {
-  rotate: 0.8deg;
-}
-.paper-spot:nth-child(5n) {
-  rotate: -0.5deg;
 }
 
 .paper {
@@ -5318,16 +5303,8 @@ button.out-gap {
   grid-column: 2;
   grid-row: 1 / span 2;
   margin: -4px -5px 0 0;
-  rotate: 7deg;
-}
-
-/* Nobody stamps two papers at the same angle. */
-.paper-spot:nth-child(even) .paper__pins {
-  rotate: -3deg;
-}
-
-.paper-spot:nth-child(3n) .paper__pins {
-  rotate: 4deg;
+  /* Nobody stamps two papers at the same angle. */
+  rotate: var(--pressed, 7deg);
 }
 
 .paper__title {
@@ -5382,14 +5359,6 @@ button.out-gap {
   -webkit-mask: var(--tick, var(--tick-3)) center / contain no-repeat;
   mask: var(--tick, var(--tick-3)) center / contain no-repeat;
   background: linear-gradient(var(--violet-ink) 0 0);
-}
-
-.paper-spot:nth-child(even) {
-  --tick: var(--tick-2);
-}
-
-.paper-spot:nth-child(3n) {
-  --tick: var(--tick-1);
 }
 
 .sticker {

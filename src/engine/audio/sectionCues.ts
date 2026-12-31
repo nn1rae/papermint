@@ -876,10 +876,10 @@ export function playNoteFlip(runner: CueRunner): void {
 }
 
 // =========================================================================
-// D. Five Personal Desk Objects (DeskObject.tsx & InterviewRoom.tsx)
+// D. Personal Desk Objects (DeskObject.tsx & InterviewRoom.tsx)
 // =========================================================================
 
-/** Picking up one of the five personal desk objects off its cloth on the desk (clothArt.ts). */
+/** Picking up one of the personal desk objects off its cloth on the desk (clothArt.ts). */
 export function playDeskObjectPickup(runner: CueRunner, art: DeskObjectArt): void {
   runner.playCue(`desk-object-pickup-${art}`, { tier: 3, space: 'room' }, (r) => {
     if (art === 'box') {
@@ -905,6 +905,10 @@ export function playDeskObjectPickup(runner: CueRunner, art: DeskObjectArt): voi
       r.l(pc('card', 0.64), 1.18, 0.004, 0.45, 1);
       r.l(pb('card', 0.08, 'fast-start'), 0.94, 0.006, 0.45, 1);
       r.l(mc(0.42, 3900), 0.6, 0.024, 0.4, 1);
+    } else if (art === 'glove') {
+      // Knitted wool glove lifted off a cotton lever cloth: only cloth, with no weight in it
+      r.l(clothBrushSpec('wool', 0.07), 0.56, 0, 0.4, 1);
+      r.l(fc(0.3), 0.4, 0.004, 0.4, 1);
     } else {
       // Ship in a bottle cradle lifted off thick folded wool blanket
       r.l(clothBrushSpec('wool', 0.078), 0.54, 0, 0.4, 1);
@@ -916,7 +920,7 @@ export function playDeskObjectPickup(runner: CueRunner, art: DeskObjectArt): voi
 }
 
 /**
- * Setting down one of the five desk objects:
+ * Setting down one of the desk objects:
  * - 'cloth' (default, DeskObject.tsx): cushioned by each owner's cloth (glasses cloth, chamois, tea towel, blanket, tissue)
  * - 'table' (InterviewRoom.tsx): crisp bare wooden interview table
  */
@@ -955,6 +959,9 @@ export function playDeskObjectPutDown(
         ]);
         r.l(mc(0.46, 3750), 0.74, 0.018, 0.4, 1);
         r.l(mb(1650, 0.085, 0.36), 0.42, 0.019, 0.35, 1);
+      } else if (art === 'glove') {
+        r.landing([0, 0.012], [0.5, 0.38], (at, f) => r.l(fc(f), 0.72, at, 0.35, 0.9));
+        r.l(clothBrushSpec('wool', 0.056), 0.5, 0.003, 0.35, 0.95);
       } else {
         r.landing([0, 0.011], [0.74, 0.62], (at, f, i) => {
           r.l(wc(f, i === 0 ? 1580 : 1140), i === 0 ? 0.9 : 0.68, at, 0.35, 0.9);
@@ -996,6 +1003,9 @@ export function playDeskObjectPutDown(
       r.landing([0.003, 0.015], [0.64, 0.52], (at, f, i) => r.l(pc('card', f), i === 0 ? 1.0 : 0.76, at, 0.4, 0.95));
       r.l(mc(0.42, 3750), 0.6, 0.02, 0.4, 1);
       r.l(mb(1650, 0.08, 0.32), 0.34, 0.021, 0.35, 1);
+    } else if (art === 'glove') {
+      r.l(clothBrushSpec('wool', 0.066), 0.54, 0, 0.35, 0.95);
+      r.landing([0.003, 0.014], [0.42, 0.32], (at, f) => r.l(fc(f), 0.56, at, 0.35, 0.9));
     } else {
       // Ship in a bottle cradle landing dead & muffled on a folded wool blanket + soft internal glass shift
       r.l(clothBrushSpec('wool', 0.078), 0.54, 0, 0.35, 0.95);

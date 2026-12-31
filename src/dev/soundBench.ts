@@ -977,7 +977,7 @@ const CUES: CueDef[] = [
     (e) => e.playNoteFlip(),
     0.3
   ),
-  ...(['box', 'barometer', 'jar', 'card', 'ship'] as const).flatMap((art) => [
+  ...(['box', 'barometer', 'jar', 'card', 'ship', 'glove'] as const).flatMap((art) => [
     sectionCue(
       `desk-object-pickup-${art}`,
       `playDeskObjectPickup('${art}')`,
