@@ -31,6 +31,8 @@ export const GAPS = [
   { key: 'impactPartId', list: 'impacts', id: 'gap-impact', lead: 'It matters because' },
 ] as const;
 type Gap = (typeof GAPS)[number];
+/** While it is written, the page starts from the proof. The other two drawers would suggest what to look for. */
+const WRITING_ORDER: readonly Gap[] = [GAPS[1], GAPS[0], GAPS[2]];
 
 /** What fills a gap: the claim is theirs, so it is on gold. The rest is the player's own, in violet ink. */
 export const Filling: React.FC<{ gap: Gap; children: React.ReactNode }> = ({ gap, children }) => {
@@ -113,6 +115,8 @@ export interface FindingPlace {
   trays: Record<string, TrayPlace>;
   expanded?: boolean;
   quoteTop?: number;
+  /** The pages that the player turned out the whole evidence drawer for */
+  turnedOut?: string[];
 }
 
 export const freshPage = (): FindingPlace => ({
@@ -206,10 +210,16 @@ export const FindingForm: React.FC<{
     [caseDef]
   );
 
-  const gaps = brief ? GAPS.filter((gap) => gap.list === 'evidence') : GAPS;
-  const firstGap = (from: FindingDraft): string =>
-    gaps.find((gap) => !from[gap.key])?.id ?? 'gap-pins';
-  const [chosenGap, setOpenGap] = useState(() => bookmark.gap ?? firstGap(draft));
+  const gaps = brief ? WRITING_ORDER.slice(0, 1) : WRITING_ORDER;
+  const firstGap = (from: FindingDraft) =>
+    (from.pinIds?.length ?? 0) < 2 ? 'gap-pins' : gaps.find((gap) => !from[gap.key])?.id;
+  const [chosenGap, setOpenGap] = useState(() => bookmark.gap ?? firstGap(draft) ?? 'gap-pins');
+  const pageId = letter ?? editingId ?? '';
+  const [turnedOut, setTurnedOut] = useState(bookmark.turnedOut ?? []);
+  const turnOut = () => {
+    bookmark.turnedOut = [...turnedOut, pageId];
+    setTurnedOut(bookmark.turnedOut);
+  };
   // The player may come from a page that has more gaps.
   const openGap = chosenGap === 'gap-pins' || gaps.some((gap) => gap.id === chosenGap) ? chosenGap : 'gap-evidence';
   const formRef = useRef<HTMLFormElement>(null);
@@ -323,7 +333,7 @@ export const FindingForm: React.FC<{
       land();
     }
     // With several pages open, the player goes through one drawer for all of them.
-    if (wasEmpty && !others.length) goToGap(firstGap(next));
+    if (wasEmpty && !others.length) goToGap(firstGap(next) ?? gap.id);
   };
 
   const togglePin = (pinId: string, strip?: HTMLElement) => {
@@ -350,8 +360,8 @@ export const FindingForm: React.FC<{
     findings.filter((f) => !f.brief && f.id !== editingId).length < FULL_PAGES;
   const pinsNeeded = 2 - pinIds.length;
   const stillNeeded = [
-    ...gaps.filter((gap) => !draft[gap.key]).map((gap) => `“${gap.lead}”`),
     pinsNeeded > 0 && `${pinsNeeded} more pin${pinsNeeded === 1 ? '' : 's'}`,
+    ...gaps.filter((gap) => !draft[gap.key]).map((gap) => `“${gap.lead}”`),
     !brief && (!likelihood || !impact) && 'the risk',
     !brief && !csfFunction && 'the kind of control',
     !confidence && 'how sure you are',
@@ -420,52 +430,6 @@ export const FindingForm: React.FC<{
         </p>
       )}
 
-      {gaps.map((gap) => {
-        const part = parts[gap.list].find((p) => p.id === draft[gap.key]);
-        const isOpen = openGap === gap.id;
-        return (
-          <div key={gap.id} className={`gap-row gap-row--${gap.id}`}>
-            <span className="gap-row__lead" id={`${gap.id}-lead`}>
-              {gap.lead}
-            </span>
-            <button
-              id={gap.id}
-              type="button"
-              className={`gap${part && !isOpen ? '' : ' hole'}${isOpen ? ' hole--open' : ''}`}
-              aria-expanded={isOpen}
-              aria-describedby={`${gap.id}-lead`}
-              onClick={() => openGapByUser(gap.id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                place(gap, e.dataTransfer.getData('text/plain'));
-              }}
-            >
-              {part ? (
-                <Filling gap={gap}>{part.text}</Filling>
-              ) : (
-                <span className="gap__empty">{isOpen ? 'Pick a strip' : 'Choose…'}</span>
-              )}
-            </button>
-            {isOpen && (
-              <Tray
-                title={gap.lead}
-                place={bookmark.trays[gap.id]}
-                strips={parts[gap.list]}
-                chosen={part ? [part.id] : []}
-                usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
-                onChoose={(id, strip) => place(gap, id, strip)}
-                faceDown={faceDown}
-                onTurn={onTurn}
-              >
-                {pages}
-                {clipped.length > 0 && <ProofReference clipped={clipped} bookmark={bookmark} />}
-              </Tray>
-            )}
-          </div>
-        );
-      })}
-
       <div className="gap-row">
         <span className="gap-row__lead" id="gap-pins-lead">
           The proof
@@ -532,6 +496,65 @@ export const FindingForm: React.FC<{
             </div>
           ))}
       </div>
+
+      {gaps.map((gap) => {
+        const part = parts[gap.list].find((p) => p.id === draft[gap.key]);
+        const isOpen = openGap === gap.id;
+        const isEvidence = gap.list === 'evidence';
+        const isShut = !isEvidence && !part && !draft.evidencePartId;
+        const asks = isEvidence && !turnedOut.includes(pageId);
+        return (
+          <div key={gap.id} className={`gap-row gap-row--${gap.id}`}>
+            <span className="gap-row__lead" id={`${gap.id}-lead`}>
+              {gap.lead}
+            </span>
+            <button
+              id={gap.id}
+              type="button"
+              className={`gap${part && !isOpen ? '' : ' hole'}${isOpen ? ' hole--open' : ''}`}
+              aria-expanded={isOpen}
+              aria-describedby={`${gap.id}-lead`}
+              onClick={() => openGapByUser(gap.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                place(gap, e.dataTransfer.getData('text/plain'));
+              }}
+            >
+              {part ? (
+                <Filling gap={gap}>{part.text}</Filling>
+              ) : (
+                <span className="gap__empty">{isOpen && !isShut ? 'Pick a strip' : 'Choose…'}</span>
+              )}
+            </button>
+            {isOpen && isShut && (
+              <div className="tray" role="group" aria-label={gap.lead}>
+                <div className="tray__box">
+                  {pages}
+                  <p className="tray__none">This drawer opens when you have said what the evidence shows.</p>
+                </div>
+              </div>
+            )}
+            {isOpen && !isShut && (
+              <Tray
+                title={gap.lead}
+                place={bookmark.trays[gap.id]}
+                strips={parts[gap.list]}
+                chosen={part ? [part.id] : []}
+                usedIn={(id) => usedIn(editingId, (f) => f[gap.key] === id)}
+                onChoose={(id, strip) => place(gap, id, strip)}
+                faceDown={faceDown}
+                onTurn={onTurn}
+                proof={asks ? clipped : undefined}
+                onTurnOut={turnOut}
+              >
+                {pages}
+                {clipped.length > 0 && !asks && <ProofReference clipped={clipped} bookmark={bookmark} />}
+              </Tray>
+            )}
+          </div>
+        );
+      })}
 
       {!brief && (
         <>

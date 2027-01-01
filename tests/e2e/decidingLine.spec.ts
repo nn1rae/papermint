@@ -42,8 +42,8 @@ for (const [width, height] of [
 
     await openTab(page, 'Report');
     await page.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
-    await fillGap(page, 'claim', words('claims', finding.claimPartId));
     await fillGap(page, 'evidence', words('evidence', finding.evidencePartId));
+    await fillGap(page, 'claim', words('claims', finding.claimPartId));
     await fillGap(page, 'impact', words('impacts', finding.impactPartId));
     await clipPins(page, 4);
     await rateFinding(page, finding.likelihood, 'high', finding.csfFunction, 'certain');

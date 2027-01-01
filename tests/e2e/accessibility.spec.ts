@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
-import { chooseVerdict, fileReport, hearCommittee, showBoardAsList } from './play';
+import { chooseVerdict, fileReport, hearCommittee, showBoardAsList, turnOutDrawer } from './play';
 import { decodeCaseSolution } from '../../src/engine/codec';
 
 const [caseDef] = CASE_POOL;
@@ -187,10 +187,12 @@ test('a screen reader hears which view is open and what each group is', async ({
   }
   await tab(page, /Report/).click();
   // Each gap says what it is for, and its strips are a group with the same name.
-  const gap = page.locator('#gap-claim');
-  await expect(gap).toHaveAccessibleDescription('They told us');
+  const gap = page.locator('#gap-evidence');
+  await expect(gap).toHaveAccessibleDescription('The evidence shows');
+  await gap.click();
   await expect(gap).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('group', { name: 'They told us' }).getByRole('button')).not.toHaveCount(0);
+  await turnOutDrawer(page);
+  await expect(page.getByRole('group', { name: 'The evidence shows' }).getByRole('listitem')).not.toHaveCount(0);
   await page.locator('#gap-pins').click();
   await expect(page.getByRole('group', { name: 'Your pins' }).getByRole('listitem')).toHaveCount(2);
 });

@@ -36,6 +36,7 @@ import {
   showBoardAsList,
   showPaper,
   startWork,
+  turnOutDrawer,
 } from './play';
 
 const mainCases = CASE_POOL.slice(0, MAIN_GAME.length);
@@ -799,6 +800,7 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await openTab(page, 'Report');
   await clipPins(page);
   const claim = caseDef.statementParts.claims[1].text;
+  await fillGap(page, 'evidence', caseDef.statementParts.evidence[0].text);
   await fillGap(page, 'claim', claim);
   await openTab(page, 'Desk');
   await openTab(page, 'Report');
@@ -814,7 +816,6 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
 
   const save = page.getByRole('button', { name: 'Add to the report' });
   await expect(save).toBeDisabled();
-  await fillGap(page, 'evidence', caseDef.statementParts.evidence[0].text);
   await fillGap(page, 'impact', caseDef.statementParts.impacts[0].text);
   await rateFinding(page);
   await expect(page.getByText('Still needed')).toHaveCount(0);
@@ -1343,12 +1344,15 @@ test('the strips lie in the order of the alphabet, so position never links match
   await page.goto('/');
   await startWork(page);
   await openTab(page, 'Report');
-  for (const gap of ['#gap-claim', '#gap-evidence', '#gap-impact']) {
+  for (const gap of ['#gap-evidence', '#gap-claim', '#gap-impact']) {
     await page.locator(gap).click();
+    if (gap === '#gap-evidence') await turnOutDrawer(page);
     await expect(page.locator('.tray .strip[aria-pressed="true"]')).toHaveCount(0);
     const texts = await page.locator('.tray .strip__text').allTextContents();
     expect(texts.length).toBeGreaterThan(1);
     expect(texts).toEqual([...texts].sort((a, b) => a.localeCompare(b, 'en')));
+    // The other two drawers open after this.
+    if (gap === '#gap-evidence') await page.locator('.tray .strip').first().click();
   }
 });
 
@@ -1472,8 +1476,8 @@ test('the strips lie in the order of the alphabet, so position never links match
       const words = (list: 'claims' | 'evidence' | 'impacts', id: string) =>
         caseDef.statementParts[list].find((part) => part.id === id)!.text;
       await carefulPage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
-      if (!inBrief) await fillGap(carefulPage, 'claim', words('claims', f.claimPartId));
       await fillGap(carefulPage, 'evidence', words('evidence', f.evidencePartId));
+      if (!inBrief) await fillGap(carefulPage, 'claim', words('claims', f.claimPartId));
       if (!inBrief) await fillGap(carefulPage, 'impact', words('impacts', f.impactPartId));
       await carefulPage.locator('#gap-pins').click();
       for (const pid of f.pinIds) {
@@ -1548,8 +1552,8 @@ test('the strips lie in the order of the alphabet, so position never links match
 
       await accusePage.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await clipPins(accusePage);
-      if (!inBrief) await fillGap(accusePage, 'claim', claim.text);
       await fillGap(accusePage, 'evidence', ev.text);
+      if (!inBrief) await fillGap(accusePage, 'claim', claim.text);
       if (!inBrief) await fillGap(accusePage, 'impact', imp.text);
       if (inBrief) await sayHowSure(accusePage);
       else await rateFinding(accusePage);
@@ -1721,8 +1725,8 @@ test('terms explain themselves on hover, and a plan reaches the debrief and the 
   await openTab(page, 'Report');
   const { claims, evidence, impacts } = caseDef.statementParts;
   await clipPins(page);
-  await fillGap(page, 'claim', claims.find((c) => c.id === sf.claimPartId)!.text);
   await fillGap(page, 'evidence', evidence.find((e) => e.id === sf.evidencePartId)!.text);
+  await fillGap(page, 'claim', claims.find((c) => c.id === sf.claimPartId)!.text);
   await fillGap(page, 'impact', impacts[0].text);
   await rateFinding(page);
   await page.getByText('What should happen next?').click();
@@ -1862,8 +1866,8 @@ for (const width of [360, 1280]) {
     ]) {
       await page.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
       await clipPins(page);
-      await fillGap(page, 'claim', claim);
       await fillGap(page, 'evidence', evidence);
+      await fillGap(page, 'claim', claim);
       await fillGap(page, 'impact', second.statementParts.impacts[0].text);
       await rateFinding(page);
       await saveFinding(page);

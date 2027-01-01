@@ -75,8 +75,8 @@ async function playShortCase(
     const [sf] = solution.findings;
     await pinTwoSourcesForFinding(page, caseDef, 0);
     await openTab(page, 'Report');
-    await fillGap(page, 'claim', caseDef.statementParts.claims.find((c) => c.id === sf.claimPartId)!.text);
     await fillGap(page, 'evidence', caseDef.statementParts.evidence.find((e) => e.id === sf.evidencePartId)!.text);
+    await fillGap(page, 'claim', caseDef.statementParts.claims.find((c) => c.id === sf.claimPartId)!.text);
     await fillGap(page, 'impact', caseDef.statementParts.impacts.find((m) => m.id === sf.impactPartId)!.text);
     await clipPins(page, 2);
     await rateFinding(
@@ -197,8 +197,8 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     const [sf1] = decodeCaseSolution(c1.encodedSolution).findings;
     await pinTwoSourcesForFinding(page, c1, 0);
     await openTab(page, 'Report');
-    await fillGap(page, 'claim', c1.statementParts.claims.find((c) => c.id === sf1.claimPartId)!.text);
     await fillGap(page, 'evidence', c1.statementParts.evidence.find((e) => e.id === sf1.evidencePartId)!.text);
+    await fillGap(page, 'claim', c1.statementParts.claims.find((c) => c.id === sf1.claimPartId)!.text);
     await fillGap(page, 'impact', c1.statementParts.impacts.find((m) => m.id === sf1.impactPartId)!.text);
     await clipPins(page, 2);
     await rateFinding(page, sf1.likelihood, sf1.impact, sf1.csfFunction, 'certain');

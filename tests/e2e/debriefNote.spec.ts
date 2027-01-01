@@ -88,8 +88,8 @@ async function fileOneFinding(
 
   await pinTwoSourcesForFinding(page, caseDef, 0);
   await openTab(page, 'Report');
-  await fillGap(page, 'claim', claim);
   await fillGap(page, 'evidence', evidence);
+  await fillGap(page, 'claim', claim);
   await fillGap(page, 'impact', impactText);
   await clipPins(page, 2);
   await rateFinding(

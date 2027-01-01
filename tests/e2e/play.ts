@@ -82,8 +82,16 @@ export const showPaper = (page: Page, text: string) =>
   page.locator('.show .strip').filter({ hasText: text }).first().click();
 
 /** Fills one gap of the finding with the strip that says exactly this. */
+/** Shows every evidence strip, for a test that is not about asking for them by a word. */
+export async function turnOutDrawer(page: Page) {
+  const all = page.getByRole('button', { name: 'Turn out the whole drawer' });
+  if (await all.isVisible()) await all.click();
+}
+
+/** The evidence comes first, because the other two drawers stay shut until then. */
 export async function fillGap(page: Page, gap: 'claim' | 'evidence' | 'impact', text: string) {
   await page.locator(`#gap-${gap}`).click();
+  if (gap === 'evidence') await turnOutDrawer(page);
   await page.locator('.tray .strip').filter({ has: page.getByText(text, { exact: true }) }).click();
 }
 

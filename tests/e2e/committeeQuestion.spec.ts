@@ -30,8 +30,8 @@ for (const [width, height, reducedMotion] of [
       SHORT_06.statementParts[list].find((part) => part.id === id)!.text;
     await openTab(page, 'Report');
     await page.locator('.report__tab', { hasText: /^New (finding|page)$/ }).click();
-    await fillGap(page, 'claim', words('claims', finding.claimPartId));
     await fillGap(page, 'evidence', words('evidence', finding.evidencePartId));
+    await fillGap(page, 'claim', words('claims', finding.claimPartId));
     await fillGap(page, 'impact', words('impacts', finding.impactPartId));
     await page.locator('#gap-pins').click();
     for (const id of proof) await page.locator('.tray .strip').filter({ hasText: registry.get(id)!.text }).click();

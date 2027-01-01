@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import type { GameState } from '../../src/engine/types';
-import { chooseVerdict, clipPins, fileReport, openTab, rateFinding, readScore, saveFinding, showBoardAsList, startWork } from './play';
+import { chooseVerdict, clipPins, fileReport, openTab, rateFinding, readScore, saveFinding, showBoardAsList, startWork, turnOutDrawer } from './play';
 
 const write = (page: Page) => page.getByRole('button', { name: 'Write a finding' });
 const shoot = async (page: Page, name: string) => {
@@ -53,8 +53,9 @@ test.describe('Writing from the board', () => {
 
     const quotes = page.locator('#proof-quotes blockquote');
     const finish = async (index: number) => {
-      for (const gap of ['claim', 'evidence', 'impact']) {
+      for (const gap of ['evidence', 'claim', 'impact']) {
         await expect(page.locator(`#gap-${gap}`)).toHaveAttribute('aria-expanded', 'true');
+        if (gap === 'evidence') await turnOutDrawer(page);
         await expect(quotes).toHaveCount(2);
         await expect(quotes.first()).toBeVisible();
         await page.locator('.tray .strip').nth(index).click();
@@ -62,7 +63,8 @@ test.describe('Writing from the board', () => {
       await rateFinding(page);
       await saveFinding(page);
     };
-    await expect(quotes.first()).toContainText(pins[4].text);
+    await expect(page.locator('.reference--words blockquote').first()).toContainText(pins[4].text);
+    await expect(page.locator('.tray .strip')).toHaveCount(0);
     await shoot(page, 'proof');
     await finish(0);
     const first = (await saved()).findings[0];
@@ -80,6 +82,7 @@ test.describe('Writing from the board', () => {
 
     await page.locator('.report__tab').first().click();
     await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await page.locator('#gap-pins').click();
     const jump = page.getByLabel('Jump to a source');
     await jump.selectOption({ index: 2 });
     await expect(jump).toBeInViewport({ ratio: 1 });
@@ -159,6 +162,11 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       await page.locator('#gap-evidence').click();
       const row = '.tray .page-row';
       const tray = page.locator('.tray__strips');
+      // Each page opens its own drawer.
+      await page.locator(`${row} .page-row__page`).nth(1).click();
+      await turnOutDrawer(page);
+      await page.locator(`${row} .page-row__page`).nth(0).click();
+      await turnOutDrawer(page);
       await tray.evaluate((el) => { el.scrollTop = 300; });
       await page.locator(row).scrollIntoViewIfNeeded();
       const rowTop = await top(row);
@@ -173,6 +181,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       for (const gap of ['evidence', 'claim', 'impact']) {
         const open = page.locator(`#gap-${gap}`);
         if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click();
+        if (gap === 'evidence') await turnOutDrawer(page);
         await page.locator('.tray .strip').first().click();
       }
       await clipPins(page, 1);
@@ -190,6 +199,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       for (let i = 0; i < 5; i++) {
         await page.locator(`${row} .page-row__new`).click();
         await expect(page.locator(`${row} [aria-pressed="true"]`)).toBeInViewport({ ratio: 0.9 });
+        await turnOutDrawer(page);
         await page.locator('.tray .strip').nth(i).click();
       }
       await expect(page.locator(`${row} .page-row__page`)).toHaveCount(6);
@@ -204,11 +214,13 @@ test('a quick case still asks before it lets go of a change, and gives the focus
   await collect(page, 2);
   await openTab(page, 'Report');
   await expect(page.locator('.page-row')).toHaveCount(0);
-  for (const gap of ['claim', 'evidence', 'impact']) {
+  await clipPins(page);
+  await page.locator('#gap-evidence').click();
+  await turnOutDrawer(page);
+  for (const gap of ['evidence', 'claim', 'impact']) {
     await expect(page.locator(`#gap-${gap}`)).toHaveAttribute('aria-expanded', 'true');
     await page.locator('.tray .strip').first().click();
   }
-  await clipPins(page);
   await rateFinding(page);
   await saveFinding(page);
   await page.getByRole('button', { name: 'Change', exact: true }).click();
@@ -232,9 +244,10 @@ test.describe('Phone report', () => {
     await shoot(page, 'phone-list');
     await write(page).tap();
     const proof = page.getByRole('button', { name: /Proof for this finding/ });
-    await expect(proof).toHaveAttribute('aria-expanded', 'false');
-    await proof.tap();
-    await expect(page.locator('#proof-quotes blockquote')).toHaveCount(2);
+    const words = page.locator('.reference--words');
+    await expect(words.locator('blockquote')).toHaveCount(2);
+    await words.locator('.word').first().tap();
+    await expect(words.locator('.word').first()).toHaveAttribute('aria-pressed', 'true');
     await shoot(page, 'phone-proof');
     await openTab(page, 'Board');
     await page.getByRole('button', { name: /^Unpin/ }).first().tap();
@@ -246,12 +259,15 @@ test.describe('Phone report', () => {
     await page.getByRole('button', { name: 'Discard draft and start afresh' }).tap();
     const { pins, draftFinding } = await saved();
     expect(draftFinding?.pinIds).toEqual([pins[1].pinId, pins.at(-1)!.pinId]);
+    await page.locator('.tray').getByRole('button', { name: 'Turn out the whole drawer' }).tap();
+    await expect(proof).toHaveAttribute('aria-expanded', 'false');
     await proof.tap();
     for (let i = 0; i < 3; i++) {
       await expect(page.locator('#proof-quotes')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
       await page.locator('.tray .strip').first().tap();
     }
+    await page.locator('#gap-pins').tap();
     const jump = page.getByLabel('Jump to a source');
     await jump.selectOption({ index: 2 });
     await expect(jump).toBeInViewport({ ratio: 1 });

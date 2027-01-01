@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import type { GameState } from '../../src/engine/types';
-import { chooseVerdict, clipPins, fileReport, fillGap, hearCommittee, openTab, rateFinding, saveFinding, sayHowSure, showBoardAsList, startWork } from './play';
+import { chooseVerdict, clipPins, fileReport, fillGap, hearCommittee, openTab, rateFinding, saveFinding, sayHowSure, showBoardAsList, startWork, turnOutDrawer } from './play';
 
 const caseDef = CASE_POOL.find((c) => !c.isShort)!;
 const { claims, evidence, impacts } = caseDef.statementParts;
@@ -59,6 +59,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       await openTab(page, 'Report');
       await expect(page.getByRole('textbox', { name: 'Your name for this finding' })).toHaveValue('The missing E');
       await page.locator('#gap-evidence').click();
+      await turnOutDrawer(page);
       await page.getByRole('button', { name: `Turn face down: ${ruledOut}` }).click();
       await expect(page.locator('.tray .strip').filter({ hasText: ruledOut })).toHaveCount(0);
       await expect(page.locator('.strip__turn:focus')).toHaveCount(1);

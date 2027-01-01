@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { REPLAY_LOADERS } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openLetterBook, openMenu, openTab, pickUp, startWork } from './play';
+import { bookMeeting, chooseVerdict, fileReport, hearCommittee, leaveCase, openLetterBook, openMenu, openTab, pickUp, startWork, turnOutDrawer } from './play';
 
 const FULL_CASE = CASE_POOL.find((c) => c.id === 'clatterfield-thrum-2026')!;
 const QUICK_CASE = CASE_POOL[0];
@@ -366,13 +366,14 @@ test('board groups, interview jumps, finding edits, inline glossary, and pointer
   const standaloneTerm = page.locator('.finding .glossary-term').first();
   await standaloneTerm.focus();
   await expect(page.getByRole('tooltip')).toBeVisible();
-  await page.locator('#gap-claim').click();
-  await page.locator('.tray .strip').first().click();
-  await page.locator('.tray .strip').first().click();
-  await page.locator('.tray .strip').first().click();
-  // Clip two pins, rate, save.
+  // Clip two pins, fill the sentence, rate, save.
   await page.locator('.tray .strip[aria-pressed="false"]').first().click();
   await page.locator('.tray .strip[aria-pressed="false"]').first().click();
+  await page.locator('#gap-evidence').click();
+  await turnOutDrawer(page);
+  await page.locator('.tray .strip').first().click();
+  await page.locator('.tray .strip').first().click();
+  await page.locator('.tray .strip').first().click();
   await page.getByRole('button', { name: 'Likelihood high, impact high' }).click();
   await page.getByRole('group', { name: 'Which kind of control failed?' }).getByRole('button').first().click();
   await page.getByRole('group', { name: 'How sure are you?' }).getByRole('button').first().click();

@@ -8615,6 +8615,38 @@ body:has(dialog[open]) .uv-lamp {
   overflow-wrap: anywhere;
 }
 
+/* A word in the proof that the drawer can be asked for. All of them look the same, so that none is a hint. */
+.reference .word {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 2px 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted 1px rgba(44, 31, 136, 0.45);
+  text-underline-offset: 4px;
+}
+
+.reference .word::before {
+  content: none;
+}
+
+.reference .word:hover {
+  text-decoration: underline solid 2px var(--violet);
+}
+
+.reference .word[aria-pressed='true'] {
+  text-decoration: underline solid 3px var(--violet);
+}
+
+.reference .word:focus-visible {
+  --focus: #2c1f88;
+}
+
+.reference--words [role='region'] {
+  padding-top: 3px;
+}
+
 .tray__head {
   display: flex;
   align-items: center;
@@ -14326,6 +14358,22 @@ p.pencilled {
   background: #aba38c;
   box-shadow: 3px 3px 0 #857d67, 6px 6px 0 #6b6553;
   color: var(--sheet-ink);
+}
+
+.tray__all {
+  flex: none;
+  align-self: start;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #c9c2ff;
+  font: 600 1rem var(--font-sans);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 :is(.strip__turn, .tray__pile):focus-visible {

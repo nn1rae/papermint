@@ -51,6 +51,12 @@ const gaps = () =>
   );
 const openGap = () => page.querySelector('.gap[aria-expanded="true"]')?.id;
 const strips = () => [...page.querySelectorAll('.tray .strip__text')].map((s) => s.textContent);
+const search = () => page.querySelector<HTMLInputElement>('.tray input')!;
+const type = (words: string) => act(() => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search(), words);
+  search().dispatchEvent(new Event('input', { bubbles: true }));
+});
+const turnOut = () => click(button('Turn out the whole drawer'));
 const submit = () => page.querySelector<HTMLButtonElement>('form [type="submit"]')!;
 const { claims, evidence, impacts } = DEMO_CASE.statementParts;
 const textOf = (parts: typeof claims, id: string) => parts.find((part) => part.id === id)!.text;
@@ -76,6 +82,7 @@ describe('Finding page', () => {
   it('returns from the strips to the filter with Up or Escape', () => {
     open();
     const search = page.querySelector<HTMLInputElement>('.tray input')!;
+    expect(openGap()).toBe('gap-pins');
     const first = page.querySelector<HTMLButtonElement>('.tray .strip')!;
     const press = (key: string) => act(() => {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -104,31 +111,30 @@ describe('Finding page', () => {
     pins[2].sourceCode = 'S-2';
     pins[2].sourceTitle = 'Correspondence';
     open({ pins, draftFinding: { pinIds: ['c'] } });
-    const search = () => page.querySelector<HTMLInputElement>('.tray input')!;
     click(page.querySelector('#gap-pins'));
     expect([...page.querySelectorAll('.source-jump option')].map((o) => o.textContent))
       .toEqual(['Jump to a source…', 'S-1 · S', 'S-2 · Correspondence']);
-    act(() => {
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      set.call(search(), 'CORRESPONDENCE');
-      search().dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    type('CORRESPONDENCE');
     expect(strips()).toEqual(['c']);
     expect(page.querySelector('.source-jump')).toBeNull();
-    click(page.querySelector('#gap-claim'));
+    click(page.querySelector('#gap-evidence'));
     expect(search().value).toBe('');
     click(page.querySelector('#gap-pins'));
     expect(search().value).toBe('CORRESPONDENCE');
     click(button('Clear the page'));
-    expect(openGap()).toBe('gap-claim');
-    click(page.querySelector('#gap-pins'));
+    expect(openGap()).toBe('gap-pins');
     expect(strips()).toEqual(['a', 'b', 'c']);
   });
 
   it('can reread the full proof across gaps without taking it off the page', () => {
     const long = 'The page was left blank by a committee of twelve. '.repeat(12);
-    open({ pins: [{ ...pin('a'), text: long }, pin('b')], draftFinding: { pinIds: ['a'] } });
+    open({ pins: [{ ...pin('a'), text: long }, pin('b')], draftFinding: { pinIds: ['a'], evidencePartId: 'e-02' } });
+    click(page.querySelector('#gap-claim'));
     click(page.querySelector('.reference button'));
+    click(page.querySelector('#gap-evidence'));
+    // While the drawer is shut, the proof is always open, because its words open the drawer.
+    expect(page.querySelector('.reference--words blockquote')!.textContent).toContain(long);
+    turnOut();
     for (const gap of ['claim', 'evidence', 'impact']) {
       click(page.querySelector(`#gap-${gap}`));
       expect(page.querySelector('#proof-quotes')!.hasAttribute('hidden')).toBe(false);
@@ -146,7 +152,7 @@ describe('Finding page', () => {
     expect(page.querySelectorAll('form [aria-pressed="true"]:not(.page-row__page)')).toHaveLength(0);
     expect(submit().disabled).toBe(true);
     expect(page.querySelector('form')!.textContent).toContain(
-      'Still needed: “They told us”, “The evidence shows”, “It matters because”, 2 more pins, the risk, the kind of control, how sure you are.'
+      'Still needed: 2 more pins, “The evidence shows”, “They told us”, “It matters because”, the risk, the kind of control, how sure you are.'
     );
   });
 
@@ -155,32 +161,65 @@ describe('Finding page', () => {
     const draftFinding: FindingDraft = { pinIds: ['a'], claimPartId: 'c-02', impact: 'high' };
     open({ draftFinding });
     expect(gaps()).toEqual([textOf(claims, 'c-02'), '', '']);
-    expect(openGap()).toBe('gap-evidence');
+    expect(openGap()).toBe('gap-pins');
     expect(submit().disabled).toBe(true);
     expect(page.querySelector('form')!.textContent).toContain(
-      'Still needed: “The evidence shows”, “It matters because”, 1 more pin, the risk, the kind of control, how sure you are.'
+      'Still needed: 1 more pin, “The evidence shows”, “It matters because”, the risk, the kind of control, how sure you are.'
     );
   });
 
   it('shows every strip in the alphabet’s order, filters by word, fills the gap and opens the next', () => {
-    open({ findings: [finding] });
+    open({ findings: [finding], draftFinding: { pinIds: ['a', 'b'], evidencePartId: 'e-01' } });
+    expect(openGap()).toBe('gap-claim');
     const all = claims.map((c) => c.text).sort((a, b) => a.localeCompare(b, 'en'));
     expect(strips()).toEqual(all);
     expect(page.querySelectorAll('.strip__used')).toHaveLength(1);
     const target = claims.find((c) => c.id !== 'c-02')!;
-    act(() => {
-      const box = page.querySelector<HTMLInputElement>('.tray input')!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
-        box,
-        target.text.toUpperCase()
-      );
-      box.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    type(target.text.toUpperCase());
     expect(strips()).toEqual([target.text]);
     click(page.querySelector('.tray .strip'));
-    expect(gaps()).toEqual([target.text, '', '']);
+    expect(gaps()).toEqual([target.text, textOf(evidence, 'e-01'), '']);
+    expect(openGap()).toBe('gap-impact');
+    expect(strips()).toHaveLength(impacts.length);
+    // The last gap stays open. There is nowhere else to go.
+    click(page.querySelector('.tray .strip'));
+    expect(openGap()).toBe('gap-impact');
+  });
+
+  it('shows no statement that the player did not ask for, until they turn out the drawer', () => {
+    const words = { ...pin('a'), text: 'The replication ran at night.' };
+    open({ pins: [words, pin('b')], draftFinding: { page: 'A', pinIds: ['a', 'b'] } });
+    const nowhere = (list: typeof claims) => list.every((part) => !page.textContent!.includes(part.text));
     expect(openGap()).toBe('gap-evidence');
+    expect(strips()).toEqual([]);
+    for (const gap of ['claim', 'impact']) {
+      click(page.querySelector(`#gap-${gap}`));
+      expect(page.querySelector('.tray')!.textContent).toContain('This drawer opens when');
+      expect(nowhere([...claims, ...evidence, ...impacts])).toBe(true);
+    }
+    click(page.querySelector('#gap-evidence'));
+    const asked = [...page.querySelectorAll<HTMLElement>('.word')];
+    expect(asked.map((el) => el.textContent)).toEqual(['replication', 'ran', 'night']);
+    expect(asked.map((el) => el.tabIndex)).toEqual([0, -1, -1]);
+    click(asked[0]);
+    const some = evidence.filter((part) => /replication/i.test(part.text)).map((part) => part.text);
+    expect(some.length).toBeGreaterThan(0);
+    expect(some.length).toBeLessThan(evidence.length);
+    expect([...strips()].sort()).toEqual([...some].sort());
+    type('the');
+    expect(strips()).toEqual([]);
+    expect(page.querySelector('.tray__none')!.textContent).toBe('Nothing here has that word.');
+    type('');
+    expect(strips()).toHaveLength(some.length);
+    turnOut();
     expect(strips()).toHaveLength(evidence.length);
+    expect(document.activeElement).toBe(search());
+    // The next page starts with a shut drawer again.
+    click(page.querySelector('.tray .strip'));
+    click(page.querySelector('#gap-evidence'));
+    click(button('New page'));
+    click(page.querySelector('#gap-evidence'));
+    expect(strips()).toEqual([]);
   });
 
   it('opens a saved finding, changes it and saves it under the same id', () => {
@@ -215,10 +254,12 @@ describe('Finding page', () => {
     const pick = (i: number) => click(page.querySelectorAll('.tray .strip')[i]);
     click(page.querySelector('#gap-evidence'));
     const drawer = page.querySelector('.tray__strips');
+    turnOut();
     const texts = strips();
     pick(1);
     turn('B');
     expect(heading()).toBe('Page B');
+    turnOut();
     pick(2);
     // The same drawer, not a new one at its top
     expect(page.querySelector('.tray__strips')).toBe(drawer);

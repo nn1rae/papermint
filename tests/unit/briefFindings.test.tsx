@@ -234,6 +234,8 @@ describe('The report page', () => {
     expect(page.querySelector('h2')!.textContent).toBe('Page A, in brief');
     expect(page.querySelectorAll('.gap-row__lead')).toHaveLength(2);
     expect(page.querySelector('.matrix, #csf-label, #treatment-select')).toBeNull();
+    click(page.querySelector('#gap-evidence'));
+    click(button('Turn out the whole drawer'));
     click(page.querySelector('.tray .strip'));
     for (let i = 0; i < 2; i++) click(page.querySelector('.tray .strip[aria-pressed="false"]'));
     expect(page.textContent).toContain('Still needed: how sure you are.');
@@ -283,6 +285,8 @@ describe('The report page', () => {
 
   it('turns a strip face down, finds it again by a word, and takes it back when it is chosen', () => {
     open({ findings: three });
+    click(page.querySelector('#gap-evidence'));
+    click(button('Turn out the whole drawer'));
     const [first, second] = strips();
     click(page.querySelector('.strip__turn'));
     expect(strips()[0]).toBe(second);
