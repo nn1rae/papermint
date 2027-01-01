@@ -16,7 +16,7 @@ export const SECRETS = [
     id: 'cat',
     name: 'Ledger, the office cat',
     text: 'Noor checked behind the cabinet and saw nothing. Ledger saw Noor, and has made a note of it.',
-    hint: 'I looked behind the last folder in the cabinet. I may have missed something.',
+    hint: 'I looked behind the last folder. I may have missed something.',
   },
   {
     id: 'radiator',

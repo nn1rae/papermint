@@ -17,6 +17,7 @@ import {
   readScore,
   saveFinding,
   startWork,
+  findCase,
 } from './play';
 
 const VERDICT_INDEX = { approve: 0, approve_with_conditions: 1, reject: 2 } as const;
@@ -67,7 +68,7 @@ async function playShortCase(
     rationale?: string;
   }
 ) {
-  await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+  await (await findCase(page, caseDef.id)).click();
   await startWork(page);
 
   const solution = decodeCaseSolution(caseDef.encodedSolution);
@@ -190,7 +191,7 @@ test.describe('Colleague memories and optional case history comparison (3B)', ()
     await page.keyboard.press('Escape');
 
     // Replay Case 1 with a 100/100 catch -> Case 1's comparison & colleague memory stay anchored to the first run!
-    await page.locator(`[data-case-id="${c1.id}"]`).click();
+    await (await findCase(page, c1.id)).click();
     await page.getByRole('button', { name: 'Play again', exact: true }).click();
     await page.getByRole('button', { name: 'Delete and play again' }).click();
     await startWork(page);

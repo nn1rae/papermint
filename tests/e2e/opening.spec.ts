@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseVerdict, fileReport, leaveCase, pauseAnimations, readScore, startWork } from './play';
+import { pickUp, chooseVerdict, fileReport, leaveCase, pauseAnimations, readScore, startWork } from './play';
 
 test('a missing case room leaves the drawer usable and a loaded room works offline', async ({ page, context }) => {
   const room = '**/assets/CaseRoom-*.js';
@@ -33,7 +33,8 @@ test('a missing case room leaves the drawer usable and a loaded room works offli
   await readScore(page);
   await leaveCase(page);
 
-  const piece = page.locator('.case-drawer .cover-picture__piece');
+  await pickUp(page, 'week');
+  const piece = page.locator('.office-week .cover-picture__piece');
   await piece.scrollIntoViewIfNeeded();
   await expect(piece.locator('.engraving.is-printed')).toBeVisible();
   await page.getByRole('button', { name: 'Start a shift' }).click();

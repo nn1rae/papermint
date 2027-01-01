@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { openLetterBook, pickUp, readPass } from './play';
 import { CASE_POOL } from '../../case/all';
+import { MAIN_GAME } from '../../case/index';
 import { CASE_04 } from '../../case/case04';
 import { CASE_11 } from '../../case/case11';
 import { CASE_12 } from '../../case/case12';
@@ -91,8 +92,8 @@ for (const phone of [true, false]) {
       await pickUp(page, 'archive');
       const skipFolders = await page.locator('[data-case-id]').count();
       expect(skipPass).toContain('Managing Partner');
-      // The main game is done, so there is one more folder than there are cases.
-      expect(skipFolders).toBe(CASE_POOL.length + 1);
+      // The main game is filed in the week, so the Archive and the last folder are left.
+      expect(skipFolders).toBe(CASE_POOL.length - MAIN_GAME.length + 1);
       // The shelf is a separate download, so wait for it.
       await expect(page.locator('[data-souvenir]')).toHaveCount(4);
       await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);

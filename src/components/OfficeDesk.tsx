@@ -8,7 +8,7 @@ import { Envelope } from './Envelope';
 import { Pencil, STUB } from './Pencil';
 
 /** What the player can pick up from the desk. The intake tray is a room of its own. */
-export type DeskThing = 'post' | 'pass' | 'week' | 'archive';
+export type DeskThing = 'folders' | 'post' | 'pass' | 'week' | 'archive';
 
 interface OfficeDeskProps {
   cases: readonly CaseSummary[];

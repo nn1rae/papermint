@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CASE_POOL } from '../../case/all';
+import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { leaveCase, startWork } from './play';
+import { findCase, leaveCase, pickUp, startWork } from './play';
 
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
-const things = { pass: 'Your track record', week: 'Your week', archive: 'Company Archive' } as const;
+const things = { folders: 'The pile', pass: 'Your track record', week: 'Your week', archive: 'Company Archive' } as const;
 
 async function finish(page: Page, ids: string[]) {
   await page.goto('/');
@@ -59,7 +59,7 @@ for (const [width, height] of [[320, 568], [871, 967], [1280, 800]]) {
     await leaveCase(page);
     await expect(page.getByRole('region', { name: 'On your desk', exact: true })).toContainText('In progress');
     await expect(page.getByText('Next on your desk')).toHaveCount(0);
-    await expect(page.locator(`[data-case-id="${main[5].id}"]`)).toHaveCount(1);
+    await expect(await findCase(page, main[5].id)).toHaveCount(1);
   });
 }
 
@@ -67,4 +67,52 @@ test('when the drawers are empty, the last folder lies on the desk', async ({ pa
   await finish(page, main.map((c) => c.id));
   await expect(page.locator('.office-desk').getByRole('region', { name: 'Friday' })).toContainText('Noor has left one more folder on your chair.');
   await expect(page.locator('#desk-week')).toHaveAccessibleName('Your week: today is Friday');
+});
+
+for (const [width, height] of [[320, 568], [871, 967]]) {
+  test(`${width}px wide: what is filed leaves the desk, and can be read again from the week`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await finish(page, main.slice(0, 4).map((c) => c.id));
+    const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const early = await tall();
+    // Nothing that is finished lies about, and the pile is not in the way of the buttons below it.
+    await expect(page.locator('[data-case-id]')).toHaveCount(1);
+    await expect(page.locator('.office-cat')).toHaveCount(0);
+    const edges = await page.locator('.folder-pile > i').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
+    expect(edges).toHaveLength(main.length - 5);
+    expect(Math.max(...edges)).toBeLessThanOrEqual((await page.locator('#desk-folders').boundingBox())!.y + 8);
+
+    await pickUp(page, 'folders');
+    await expect(page.locator('.in-hand [data-case-id]')).toHaveCount(main.length - 5);
+    await expect(page.locator('.in-hand .office-cat')).toBeVisible();
+
+    await pickUp(page, 'week');
+    const filed = page.locator('.office-week [data-case-id]');
+    await expect(filed).toHaveCount(4);
+    await expect(filed.first()).toContainText('First run: 80');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // The last folder is gone, and the cat is on the desk.
+    await finish(page, [...main.map((c) => c.id), FRIDAY.id]);
+    await expect(page.locator('[data-case-id], .folder-pile')).toHaveCount(0);
+    await expect(page.locator('#desk-folders')).toHaveCount(0);
+    await page.locator('.office-desk .office-cat').click();
+    await expect(page.locator('.secret-note')).toContainText('Ledger');
+    expect(await tall()).toBeLessThanOrEqual(early + 40);
+    await pickUp(page, 'week');
+    await expect(filed).toHaveCount(main.length + 1);
+    await pickUp(page, 'pass');
+    await expect(page.locator('.in-hand .secret-shelf')).toContainText('Ledger, the office cat');
+
+    await pickUp(page, 'week');
+    await filed.first().click();
+    await expect(page.locator('.brief__words')).toContainText(main[0].briefLeadText);
+  });
+}
+
+test('a pick from the pile opens from its own stamp', async ({ page }) => {
+  await finish(page, main.slice(0, 2).map((c) => c.id));
+  await page.getByRole('button', { name: 'Pick one for me' }).click();
+  await expect(page.locator('.case-opening')).toBeVisible();
 });

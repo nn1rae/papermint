@@ -5,7 +5,7 @@ import { SHORT_18 } from '../../case/short18';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { summariseCase, withoutReviewText } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
-import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, refuseNextResultWrite, requestFile, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, refuseNextResultWrite, requestFile, startWork, findCase } from './play';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const shoot = async (page: Page, name: string) => {
@@ -66,7 +66,7 @@ for (const source of [SHORT_18, CASE_13]) {
         localStorage.setItem('papermint:completed-case-ids:v1', JSON.stringify(ids));
       }, completed);
       await page.reload();
-      await page.locator(`[data-case-id="${source.id}"]`).click();
+      await (await findCase(page, source.id)).click();
       await startWork(page);
       await chooseVerdict(page, short ? 0 : 2);
       await expect(page.locator('.aftermath-bar')).toHaveCount(0);
@@ -127,7 +127,7 @@ for (const source of [SHORT_18, CASE_13]) {
       const draft = { citation: 'C', decision: 'more' };
       expect(await saved()).toEqual({ ...original, review: draft });
       await page.keyboard.press('Escape');
-      await page.locator(`[data-case-id="${id}"]`).click();
+      await (await findCase(page, id)).click();
       await startWork(page);
       await chooseVerdict(page, 2);
       await fileReport(page);
@@ -154,7 +154,7 @@ for (const source of [SHORT_18, CASE_13]) {
     });
 
     test('an optional review survives dismissal, backup and a different verdict on replay', async ({ page }) => {
-      const tile = page.locator(`[data-case-id="${source.id}"]`);
+      const tile = () => findCase(page, source.id);
       const inbox = page.locator('.inbox-list').getByRole('button', { name: new RegExp(source.managerName) });
       const dialog = page.getByRole('dialog');
       const checkSize = async () => {
@@ -162,7 +162,7 @@ for (const source of [SHORT_18, CASE_13]) {
         expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
       };
       await page.goto('/');
-      await tile.click();
+      await (await tile()).click();
       await startWork(page);
       await chooseVerdict(page, 1);
       await button(page, clause.text).click();
@@ -172,7 +172,7 @@ for (const source of [SHORT_18, CASE_13]) {
       const score = await readScore(page);
       await expect(page.getByText(review.claim)).toHaveCount(0);
       await leaveCase(page);
-      await page.locator(`[data-case-id="${later.id}"]`).click();
+      await (await findCase(page, later.id)).click();
       await startWork(page);
       for (let i = 0; i < 3; i++) await requestFile(page);
       const bar = page.locator('.aftermath-bar');
@@ -263,7 +263,7 @@ for (const source of [SHORT_18, CASE_13]) {
         expect(await readPass(page)).toBe(career);
       }
 
-      await tile.click();
+      await (await tile()).click();
       await button(page, 'Play again').click();
       await button(page, 'Delete and play again').click();
       await startWork(page);
@@ -274,7 +274,7 @@ for (const source of [SHORT_18, CASE_13]) {
       await expect(page.getByText(review.replies.more)).toBeVisible();
       await leaveCase(page);
       await page.reload();
-      await expect(tile).toContainText(`First run: ${score}`);
+      await expect(await tile()).toContainText(`First run: ${score}`);
       await openLetterBook(page);
       await expect(inbox).toHaveCount(1);
       await inbox.click();

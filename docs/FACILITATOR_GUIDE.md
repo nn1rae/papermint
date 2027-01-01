@@ -17,7 +17,7 @@ Each player works alone, or in a pair on one screen, as an analyst who checks a 
 
 ## Send the link
 
-1. At the bottom of the case list, select **Share a case**, then choose the case. This copies its link.
+1. Select **Share a case**, at the bottom of the first page or at the top once you have started a case, then choose the case. This copies its link.
 2. Paste the link into your chat, email or lesson page. It names the case and gives nothing away.
 3. Ask players to open it in the browser they will use for the whole case.
 

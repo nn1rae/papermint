@@ -6,7 +6,7 @@ import { ACTIVE_CASE_STORAGE_KEY, CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STOR
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { evaluateCaseSubmission } from '../../src/engine/evaluator';
 import { caseSlot, createInitialGameState, STORAGE_PREFIX } from '../../src/engine/storage';
-import { bookMeeting, chooseVerdict, fileReport, leaveCase, openTab, readScore, startWork } from './play';
+import { bookMeeting, chooseVerdict, fileReport, leaveCase, openTab, readScore, startWork, findCase } from './play';
 
 const get = (page: Page, key: string) => page.evaluate(k => localStorage.getItem(k), key);
 const fits = async (page: Page) =>
@@ -29,7 +29,7 @@ test('a saved edition unavailable in this build never opens the published papers
   expect(await get(page, STORAGE_PREFIX + original.id)).toBeNull();
   expect(await get(page, STORAGE_PREFIX + slot)).toBe(state);
   await leaveCase(page);
-  await page.locator(`[data-case-id="${original.id}"]`).click();
+  await (await findCase(page, original.id)).click();
   await expect(page.locator('.brief__words')).toContainText(original.briefLeadText);
   expect(await get(page, STORAGE_PREFIX + slot)).toBe(state);
 });
@@ -102,7 +102,7 @@ for (const quick of [true, false]) {
         await question.getByRole('button', { name: 'Leave it' }).click();
         await expect(page.getByTestId('debrief-career')).toBeVisible();
         await leaveCase(page);
-        const resume = page.locator(`[data-case-id="${slot}"]`);
+        const resume = await findCase(page, slot);
         await expect(resume).toContainText('Fresh version');
         await fits(page);
         await resume.click();

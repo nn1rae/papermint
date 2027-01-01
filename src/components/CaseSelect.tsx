@@ -12,6 +12,7 @@ import {
   loadCaseResults,
   loadCompletedCaseIds,
   pickRandomCase,
+  stableHash,
   type CaseResult,
   type FolderColour,
 } from '../engine/caseSelector';
@@ -139,13 +140,15 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   if (friday.inProgress) onDesk.push(friday);
   const isNew = !record && completedIds.length === 0 && onDesk.length === 0;
   const firstCase = cases.find((c) => c.isShort) ?? cases[0];
-  // Finished folders go to the back of the drawer.
+  // Finished boxes go to the back of the shelf.
   const filed = [...tiles].sort((a, b) => Number(a.done) - Number(b.done));
   const fridayDue = career.mainLeft === 0 && !friday.done && !friday.inProgress;
+  // What is filed leaves the desk, and stays under its day in the week.
+  const main = tiles.filter((t) => !t.caseDef.archived);
+  const unread = main.filter((t) => !t.inProgress && !finished.includes(t.caseDef));
   // Noor lays the next folder out. In the archive the player takes the boxes down themselves.
-  const next = onDesk.length === 0 ? tiles.find((t) => !t.caseDef.archived && !t.done) : undefined;
-  // A new player has no desk yet, only the drawers.
-  const drawer = filed.filter((t) => !t.caseDef.archived && !t.inProgress && (isNew || t !== next));
+  const next = onDesk.length === 0 ? unread[0] : undefined;
+  const pile = unread.filter((t) => t !== next);
   // A link lends one case from the archive, and that one stays with the player.
   const archiveOpen = career.archiveOpen || hasKey;
   // A box on the desk leaves a card in its place.
@@ -173,19 +176,32 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       <button
         type="button"
         className="btn-slate"
-        onClick={() =>
-          onChooseCase(
-            pickRandomCase(dealtCases(cases, career), {
-              completedIds,
-              excludeCaseId: lastCaseId,
-              lastScore,
-              inProgressIds: tiles.filter((t) => t.inProgress).map((t) => t.caseDef.id),
-            })
-          )
-        }
+        onClick={() => {
+          const picked = pickRandomCase(dealtCases(cases, career), {
+            completedIds,
+            excludeCaseId: lastCaseId,
+            lastScore,
+            inProgressIds: tiles.filter((t) => t.inProgress).map((t) => t.caseDef.id),
+          });
+          // The opening starts from the stamp itself, so the pile has to be out.
+          if (!isNew && pile.some((t) => t.caseDef === picked)) flushSync(() => setInHand('folders'));
+          onChooseCase(picked);
+        }}
       >
         Pick one for me
       </button>
+      {!isNew && pile.length > 0 && (
+        <button
+          type="button"
+          id="desk-folders"
+          className="btn-slate"
+          aria-expanded={inHand === 'folders'}
+          onClick={() => pickUp('folders')}
+        >
+          Go through the pile ({pile.length})
+        </button>
+      )}
+      {!isNew && pile.length === 0 && <OfficeCat />}
     </div>
   );
 
@@ -290,6 +306,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             <button type="button" className="btn-slate" onClick={() => setShowAbout(true)}>
               About me
             </button>
+            {!isNew && <ShareCase cases={cases} />}
             <button type="button" className="btn-slate" onClick={onShowSettings}>
               Settings
             </button>
@@ -328,9 +345,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           onOpenIntake={onOpenIntake}
         >
           {onDesk.length > 0 && (
-            <DeskCases heading="On your desk" about="Carry on where you stopped.">
-              {onDesk.map((tile) => (
+            <DeskCases heading="On your desk" about="Carry on where you stopped." under={onDesk.at(-1)!.fresh ? 0 : pile.length}>
+              {onDesk.map((tile, i) => (
                 <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
+                  {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={pile} inHand={inHand === 'folders'} />}
                   <CaseFolder tile={tile} onChooseCase={onChooseCase} />
                   {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
                 </li>
@@ -338,8 +356,9 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             </DeskCases>
           )}
           {next && (
-            <DeskCases heading="Next on your desk">
+            <DeskCases heading="Next on your desk" under={pile.length}>
               <li data-lean="13">
+                <Underneath pile={pile} inHand={inHand === 'folders'} />
                 <CaseFolder tile={next} onChooseCase={onChooseCase} />
               </li>
             </DeskCases>
@@ -361,9 +380,23 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             Put it back
           </button>
           {inHand === 'post' && <ClientRegister cases={cases} inbox={inbox} setInbox={setInbox} />}
+          {inHand === 'folders' && (
+            <section aria-labelledby="pile-heading">
+              <h2 id="pile-heading" tabIndex={-1} className="section-title">The pile</h2>
+              <p className="section-subtitle">Take any of them. The one on top will wait.</p>
+              <Folders tiles={pile} onChooseCase={onChooseCase} />
+              <OfficeCat />
+            </section>
+          )}
           {inHand === 'pass' && trackRecord}
+          {inHand === 'pass' && <SecretShelf />}
           {inHand === 'week' && (
-            <OfficeWeek finished={finished} mainLeft={career.mainLeft} fridayDone={friday.done} />
+            <OfficeWeek
+              filed={finished.flatMap((c) => tiles.find((t) => t.caseDef === c) ?? [])}
+              friday={friday}
+              mainLeft={career.mainLeft}
+              onChooseCase={onChooseCase}
+            />
           )}
           {inHand === 'archive' && archive}
         </div>
@@ -373,44 +406,46 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       <NoorLeft cases={cases} stamp={stamp} onChange={() => setStamp(loadOwnStamp())} />
 
-      {friday.done && !friday.inProgress && <FridayFolder tile={friday} onChooseCase={onChooseCase} />}
-
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
-      <CaseDrawer
-        id="quick"
-        heading="Five-minute cases"
-        about="One day, two slots, a few files. See whether the paperwork holds up."
-        tiles={drawer.filter((t) => t.caseDef.isShort)}
-        onChooseCase={onChooseCase}
-      />
+      {/* A new player has no desk yet, only the drawers. */}
       {isNew && (
-        <section className="intake-door paper-surface" aria-labelledby="intake-door-title">
-          <div>
-            <h2 id="intake-door-title" className="section-title">
-              The intake tray
-            </h2>
-            <p>
-              A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
-              watch the house rules grow.
-              {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
-            </p>
-          </div>
-          <button type="button" className="btn-mint" onClick={onOpenIntake}>
-            Start a shift
-          </button>
-        </section>
+        <>
+          <CaseDrawer
+            id="quick"
+            heading="Five-minute cases"
+            about="One day, two slots, a few files. See whether the paperwork holds up."
+            tiles={main.filter((t) => t.caseDef.isShort)}
+            onChooseCase={onChooseCase}
+          />
+          <section className="intake-door paper-surface" aria-labelledby="intake-door-title">
+            <div>
+              <h2 id="intake-door-title" className="section-title">
+                The intake tray
+              </h2>
+              <p>
+                A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
+                watch the house rules grow.
+                {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
+              </p>
+            </div>
+            <button type="button" className="btn-mint" onClick={onOpenIntake}>
+              Start a shift
+            </button>
+          </section>
+          <CaseDrawer
+            id="case"
+            heading="Full cases"
+            about="A working week each, with people to meet and files to ask for."
+            tiles={main.filter((t) => !t.caseDef.isShort)}
+            onChooseCase={onChooseCase}
+          />
+          <ShareCase cases={cases} />
+        </>
       )}
-      <CaseDrawer
-        id="case"
-        heading="Full cases"
-        about="A working week each, with people to meet and files to ask for."
-        tiles={drawer.filter((t) => !t.caseDef.isShort)}
-        onChooseCase={onChooseCase}
-      />
-      <ShareCase cases={cases} />
-      <SecretShelf />
-      <OfficeCat />
+      {/* Later it lies behind the pass, which comes with the first report. */}
+      {!record && <SecretShelf />}
+      {isNew && <OfficeCat />}
     </main>
   );
 };
@@ -478,14 +513,43 @@ export const FreshVersionButton: React.FC<{
   </button>
 );
 
-const DeskCases: React.FC<{ heading: string; about?: string; children: React.ReactNode }> = ({ heading, about, children }) => (
+const DeskCases: React.FC<{
+  heading: string;
+  about?: string;
+  /** How many folders lie under the last one */
+  under: number;
+  children: React.ReactNode;
+}> = ({ heading, about, under, children }) => (
   <section aria-labelledby="on-desk-heading">
     <h2 id="on-desk-heading" className="section-title">
       {heading}
     </h2>
     {about && <p className="section-subtitle">{about}</p>}
-    <ul className="case-drawer case-drawer--desk">{children}</ul>
+    <ul className="case-drawer case-drawer--desk" style={{ '--deep': under } as React.CSSProperties}>{children}</ul>
   </section>
+);
+
+/** The edges of the folders that wait below the one on top */
+const Underneath: React.FC<{ pile: CaseTile[]; inHand: boolean }> = ({ pile, inHand }) => (
+  <span className="folder-pile" aria-hidden="true">
+    {!inHand && pile.map((tile, i) => (
+      <i
+        key={tile.caseDef.id}
+        className={`color-tile--${tile.folder}`}
+        style={{ '--down': i + 1, '--slip': `${(stableHash(tile.caseDef.id) % 15) - 6}px`, rotate: `${((stableHash(tile.caseDef.id) >> 4) % 17) / 10 - 0.8}deg` } as React.CSSProperties}
+      />
+    ))}
+  </span>
+);
+
+const Folders: React.FC<{ tiles: CaseTile[]; onChooseCase: (caseDef: CaseSummary) => void }> = ({ tiles, onChooseCase }) => (
+  <ul className="case-drawer">
+    {tiles.map((tile) => (
+      <li key={tile.caseDef.id} data-lean="13">
+        <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+      </li>
+    ))}
+  </ul>
 );
 
 const CaseDrawer: React.FC<{
@@ -505,20 +569,13 @@ const CaseDrawer: React.FC<{
       <p className="section-subtitle">
         {about} {id === 'quick' && <a href="#drawer-case">Go to the full cases</a>}
       </p>
-      <ul className="case-drawer">
-        {tiles.map((tile) => (
-          <li key={tile.caseDef.id} data-lean="13">
-            <CaseFolder tile={tile} onChooseCase={onChooseCase} />
-            {tile.fresh && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
-          </li>
-        ))}
-      </ul>
+      <Folders tiles={tiles} onChooseCase={onChooseCase} />
     </section>
   );
 };
 
 /** The player's own mark on a case that is done: the score of the first run in a ring, or a tick on old saves without one */
-const PenMark: React.FC<{ score?: number }> = ({ score }) => (
+export const PenMark: React.FC<{ score?: number }> = ({ score }) => (
   <span className={score === undefined ? 'pen-mark pen-mark--tick' : 'pen-mark'}>
     <span className="visually-hidden">{score === undefined ? 'Completed' : 'First run: '}</span>
     {score}

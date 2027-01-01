@@ -3,7 +3,7 @@ import { CASE_POOL } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { SHORT_06 } from '../../case/short06';
 import { INVITATIONS } from '../../src/story/invitations';
-import { chooseVerdict, fileReport, hearCommittee, startWork } from './play';
+import { chooseVerdict, fileReport, hearCommittee, startWork, findCase } from './play';
 
 const HEAR = 'Hear what the committee says';
 
@@ -30,7 +30,7 @@ for (const [width, height] of [[320, 568], [390, 664], [1280, 800]]) {
         await page.goto('/');
         await page.evaluate((ids) => localStorage.setItem('papermint:completed-case-ids:v1', ids), JSON.stringify(done));
         await page.reload();
-        await page.locator(`[data-case-id="${short.id}"]`).first().click();
+        await (await findCase(page, short.id)).click();
         await fileFirstReport(page);
         const [scene, yourPart] = INVITATIONS[n - 1];
         await expect(page.getByText(scene)).toBeVisible();
@@ -45,7 +45,7 @@ for (const [width, height] of [[320, 568], [390, 664], [1280, 800]]) {
     test.describe('the first report', () => {
       test.beforeEach(async ({ page }) => {
         await page.goto('/');
-        await page.locator(`[data-case-id="${SHORT_06.id}"]`).first().click();
+        await (await findCase(page, SHORT_06.id)).click();
         await fileFirstReport(page);
       });
 

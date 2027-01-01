@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
-import { startWork } from './play';
+import { startWork, findCase } from './play';
 
 /** Counts how often a paper starts to lift or fall while the mouse goes along just inside its edges. */
 async function countJumps(page: Page, selector: string) {
@@ -39,7 +39,7 @@ test('a file lifts once and does not jump when the mouse is near its edge', asyn
   await page.goto('/');
   const id = CASE_POOL[0].id;
   expect(await countJumps(page, `[data-case-id="${id}"]`)).toEqual([1, 1, 1, 1]);
-  await page.locator(`[data-case-id="${id}"]`).click();
+  await (await findCase(page, id)).click();
   await page.keyboard.press('Escape');
   await startWork(page);
   expect(await countJumps(page, '[data-doc-id]')).toEqual([1, 1, 1, 1]);

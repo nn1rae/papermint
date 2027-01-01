@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CASE_POOL } from '../../case/all';
-import { chooseVerdict, deskHeading as desk, fileReport as sendReport, hearCommittee, startWork } from './play';
+import { chooseVerdict, deskHeading as desk, fileReport as sendReport, hearCommittee, startWork, findCase } from './play';
 
 // Playwright turns off the memory of whole pages that browsers use for the Back button.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] } });
@@ -16,7 +16,7 @@ const saved = (page: Page) =>
 
 async function start(page: Page) {
   await page.goto('/');
-  await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+  await (await findCase(page, caseDef.id)).click();
   await page.keyboard.press('Escape');
   await startWork(page);
 }
@@ -130,7 +130,7 @@ test('a score that could not be stored warns the player, and is stored once ther
   await expect(debrief(page)).toBeVisible();
   await expect(page.locator('.save-warning')).toHaveCount(0);
   await page.getByRole('button', { name: 'All cases' }).click();
-  await expect(page.locator(`[data-case-id="${caseDef.id}"]`)).toContainText(`First run: ${score}`);
+  await expect(await findCase(page, caseDef.id)).toContainText(`First run: ${score}`);
 });
 
 for (const width of [360, 1280]) {
@@ -153,7 +153,7 @@ for (const width of [360, 1280]) {
     expect(readFileSync(await (await download).path(), 'utf8')).toBe(damaged);
 
     await page.getByRole('button', { name: 'All cases' }).click();
-    await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+    await (await findCase(page, caseDef.id)).click();
     await page.keyboard.press('Escape');
     const again = page.getByRole('button', { name: 'Start again', exact: true });
     await again.click();

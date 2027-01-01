@@ -8,7 +8,7 @@ import { readAftermath } from '../../src/engine/aftermath';
 import { CASE_RESULTS_STORAGE_KEY, type CaseResult } from '../../src/engine/caseSelector';
 import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { pickUp, chooseVerdict, fileReport, leaveCase, openLetterBook, readScore, startWork } from './play';
+import { pickUp, chooseVerdict, fileReport, leaveCase, openLetterBook, readScore, startWork, findCase } from './play';
 
 // The newest row only. Unit tests file every answer on every route for the whole pool.
 const ROW = [SHORT_13, CASE_11, SHORT_02, SHORT_03];
@@ -92,7 +92,7 @@ for (const phone of [true, false]) {
         }, CASE_POOL.filter((c) => c !== source).map((c) => c.id));
         await page.reload();
         await pickUp(page, 'archive');
-        await page.locator(`[data-case-id="${source.id}"]`).click();
+        await (await findCase(page, source.id)).click();
         await startWork(page);
         await chooseVerdict(page, phone ? 2 : 0);
         await fileReport(page);

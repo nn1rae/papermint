@@ -46,20 +46,18 @@ export const ShelfFrame: React.FC<ShelfFrameProps> = ({
 
     {children}
 
-    <p role="status" className="souvenir-shelf__status">
-      {line ||
-        (canMeet
-          ? 'Two of your souvenirs would like to meet.'
-          : owned > shown
-            ? `Open the cabinet to browse all ${owned} keepsakes or swap your shelf.`
-            : 'Click one to open it, or drag it along the shelf.')}
-    </p>
-    <p id="souvenir-help" className="souvenir-shelf__help">
-      Click to open, drag or nudge with arrow keys.{' '}
-      <strong>
-        Friends found: {met}.
-      </strong>
-    </p>
+    <div className="souvenir-shelf__foot">
+      <p role="status" className="souvenir-shelf__status">
+        {line ||
+          (canMeet
+            ? 'Two of your souvenirs would like to meet.'
+            : owned > shown
+              ? 'The rest are in the cabinet.'
+              : 'Click one to open it, or drag it along the shelf.')}
+      </p>
+      <strong>Friends found: {met}.</strong>
+    </div>
+    <p id="souvenir-help" className="visually-hidden">Click to open, drag or nudge with arrow keys.</p>
   </section>
 );
 

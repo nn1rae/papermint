@@ -3,7 +3,7 @@ import { CASE_POOL } from '../../case/all';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { getMidweekSlot } from '../../src/engine/midweek';
-import { leaveCase, openLetterBook, refuseNextResultWrite, requestFile, startWork } from './play';
+import { leaveCase, openLetterBook, refuseNextResultWrite, requestFile, startWork, findCase } from './play';
 
 const source = CASE_POOL.find((c) => decodeCaseSolution(c.encodedSolution).aftermath)!;
 const subject = decodeCaseSolution(source.encodedSolution).aftermath!.approve.subject;
@@ -28,7 +28,7 @@ async function queueLetter(page: Page) {
 }
 
 async function investigate(page: Page, id: string) {
-  await page.locator(`[data-case-id="${id}"]`).click();
+  await (await findCase(page, id)).click();
   await startWork(page);
 }
 

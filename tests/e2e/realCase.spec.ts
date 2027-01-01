@@ -37,6 +37,7 @@ import {
   showPaper,
   startWork,
   turnOutDrawer,
+  findCase,
 } from './play';
 
 const mainCases = CASE_POOL.slice(0, MAIN_GAME.length);
@@ -410,7 +411,7 @@ for (const width of [360, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     for (const caseDef of mainCases) {
-      await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+      await (await findCase(page, caseDef.id)).click();
       await expect(page.locator('.case-opening')).toBeVisible();
       await pauseAnimations(page);
       await page.keyboard.press('Escape');
@@ -429,6 +430,8 @@ for (const width of [360, 1280]) {
     await expect(deskHeading(page)).toBeVisible();
     await leaveCase(page);
     await expect(tile).toContainText('In progress');
+    // The rest wait underneath it.
+    await expect(page.getByRole('button', { name: `Go through the pile (${MAIN_GAME.length - 1})` })).toBeVisible();
     await page.reload();
     await expect(tile).toContainText('In progress');
   });
@@ -888,7 +891,7 @@ test('a finished case comes back by email during a later one, once', async ({ pa
 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
-  await page.locator(`[data-case-id="${first.id}"]`).click();
+  await (await findCase(page, first.id)).click();
   await startWork(page);
   await chooseVerdict(page);
   await fileReport(page);
@@ -896,7 +899,7 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await expect(page.getByText('What happened after your first report')).toHaveCount(0);
   await page.getByRole('button', { name: 'All cases' }).click();
 
-  await page.locator(`[data-case-id="${later[0].id}"]`).click();
+  await (await findCase(page, later[0].id)).click();
   await spendSlots();
   await expect(bar).toContainText(approve.subject);
   await page.reload();
@@ -911,12 +914,12 @@ test('a finished case comes back by email during a later one, once', async ({ pa
   await expect(bar).toHaveCount(0);
 
   await leaveCase(page);
-  await page.locator(`[data-case-id="${later[1].id}"]`).click();
+  await (await findCase(page, later[1].id)).click();
   await spendSlots();
   await expect(bar).toHaveCount(0);
 
   await leaveCase(page);
-  await page.locator(`[data-case-id="${first.id}"]`).click();
+  await (await findCase(page, first.id)).click();
   await expect(page.getByText('What happened after your first report')).toBeVisible();
   await expect(page.getByText(approve.body[0])).toBeVisible();
 });
@@ -941,11 +944,11 @@ for (const width of [360, 1280]) {
       c.documentRequests.slice(0, 3).reduce((sum, r) => sum + r.slotCost, 0) < getMidweekSlot(c.schedule)
     );
     const { approve } = decodeCaseSolution(replay.encodedSolution).aftermath!;
-    const tile = (id: string) => page.locator(`[data-case-id="${id}"]`);
+    const tile = (id: string) => findCase(page, id);
     const bar = page.locator('.aftermath-bar');
     const mail = page.locator('.inbox-list button');
     const spend = async (id: string) => {
-      await tile(id).click();
+      await (await tile(id)).click();
       await startWork(page);
       for (let i = 0; i < 3; i++) await requestFile(page);
     };
@@ -967,17 +970,17 @@ for (const width of [360, 1280]) {
     await spend(replay.id);
     await expect(bar).toHaveCount(0);
     await leaveCase(page);
-    await expect(tile(next.id)).toBeVisible();
+    await expect(await tile(next.id)).toBeVisible();
     await expect(page.locator('#desk-post')).toHaveCount(0);
 
     // Leave as soon as the delivery-triggering request completes.
     await spend(next.id);
     await leaveCase(page);
-    await tile(replay.id).click();
+    await (await tile(replay.id)).click();
     await expect(deskHeading(page)).toBeVisible();
     await expect(bar).toHaveCount(0);
     await leaveCase(page);
-    await tile(next.id).click();
+    await (await tile(next.id)).click();
     await expect(bar).toContainText(approve.subject);
     await bar.getByRole('button', { name: 'Later' }).click();
     await leaveCase(page);
@@ -1007,7 +1010,7 @@ for (const width of [360, 1280]) {
 
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+    await (await findCase(page, caseDef.id)).click();
     await startWork(page);
     await page.evaluate(([first, second]) => {
       const tally = { heldUp: 0, total: 0 };
@@ -1765,7 +1768,7 @@ for (const width of [360, 1280]) {
     const inbox = page.getByRole('region', { name: 'The post' });
     const souvenirs = page.getByRole('list', { name: 'Souvenirs from your clients' });
     const finish = async (caseId: string) => {
-      await page.locator(`[data-case-id="${caseId}"]`).click();
+      await (await findCase(page, caseId)).click();
       await startWork(page);
       await chooseVerdict(page);
       await fileReport(page);
@@ -1787,8 +1790,8 @@ for (const width of [360, 1280]) {
     await expect(page.locator('#desk-post')).toHaveCount(0);
     await expect(page.locator('.office-desk')).toContainText('It is not a shelf.');
 
-    const drawerColour = await page
-      .locator(`[data-case-id="${second.id}"] .case-folder__body`)
+    const drawerColour = await (await findCase(page, second.id))
+      .locator('.case-folder__body')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await finish(second.id)).toBe(drawerColour);
     await expect(page.getByTestId('debrief-career')).toContainText('Promoted to Junior Analyst');
@@ -1811,8 +1814,9 @@ for (const width of [360, 1280]) {
     await page.reload();
     await openLetterBook(page);
     await expect(inbox.locator('.inbox-list button')).toContainText('Opened');
-    await page.getByRole('link', { name: 'Go to the full cases' }).click();
-    await expect(page.getByRole('heading', { name: 'Full cases' })).toBeInViewport();
+    await pickUp(page, 'folders');
+    await expect(page.getByRole('heading', { name: 'The pile' })).toBeInViewport();
+    await expect(page.locator('.in-hand [data-case-id]')).toHaveCount(MAIN_GAME.length - 3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -1960,7 +1964,7 @@ for (const width of [360, 1280]) {
       await finishCases(page, short.slice(0, done).map((c) => c.id));
       await page.goto('/');
       for (const caseDef of cases) {
-        await page.locator(`[data-case-id="${caseDef.id}"]`).click();
+        await (await findCase(page, caseDef.id)).click();
         await startWork(page);
         const [firstId, secondId] = caseDef.initialDocumentIds;
         const select = page.getByLabel('Open another file beside this one');
@@ -2308,7 +2312,7 @@ test('hidden things can be found, stay found, and show above an open dialog', as
 
   // Finds that take several clicks on the way into a case.
   const pile = CASE_POOL.find((c) => c.initialDocumentIds.length > 3)!;
-  await page.locator(`[data-case-id="${pile.id}"]`).click();
+  await (await findCase(page, pile.id)).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'underneath' }).click();
   await expect(note).toContainText('5 of 10');
@@ -2458,7 +2462,9 @@ test('the case list needs no case files, and opening a case downloads only that 
   await page.goto('/');
   await pickUp(page, 'archive');
   // And the last case, which the main game has earned
-  await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length + 1);
+  await expect(page.locator('[data-case-id]')).toHaveCount(CASE_POOL.length - MAIN_GAME.length + 1);
+  await pickUp(page, 'week');
+  await expect(page.locator('.office-week [data-case-id]')).toHaveCount(MAIN_GAME.length);
   await pickUp(page, 'pass');
   await expect(page.locator('.pass')).toContainText('Managing Partner');
   await expect(page.getByTestId('weak-spots')).toContainText(`You missed ${told.length} of ${told.length}`);
@@ -2486,14 +2492,14 @@ test('the case list needs no case files, and opening a case downloads only that 
 
   // The papers brought in by the letter can still be opened without a connection.
   await page.context().setOffline(true);
-  await page.locator(`[data-case-id="${ghost.id}"]`).press('Enter');
+  await (await findCase(page, ghost.id)).press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.locator('.brief__words')).toBeVisible();
   await leaveCase(page);
   await page.context().setOffline(false);
 
   await pickUp(page, 'archive');
-  await page.locator(`[data-case-id="${CASE_04_ID}"]`).click();
+  await (await findCase(page, CASE_04_ID)).click();
   await expect(page.locator('.brief__words')).toBeVisible();
   expect(files).toEqual(['case15', 'case04']);
 });

@@ -10,7 +10,7 @@ import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { getMidweekSlot } from '../../src/engine/midweek';
 import { readAftermath } from '../../src/engine/aftermath';
-import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, requestFile, startWork } from './play';
+import { chooseVerdict, fileReport, leaveCase, openLetterBook, readPass, readScore, requestFile, startWork, findCase } from './play';
 
 const THREADS = [CASE_13, SHORT_18, CASE_04, CASE_12, SHORT_06];
 const [laterCase, secondLaterCase] = CASE_POOL.filter((c) =>
@@ -101,9 +101,9 @@ for (const phone of [true, false]) {
       await page.reload();
 
       // Open laterCase in tab 1 and secondLaterCase in tab 2.
-      await page.locator(`[data-case-id="${laterCase.id}"]`).click();
+      await (await findCase(page, laterCase.id)).click();
       await startWork(page);
-      await secondTab.locator(`[data-case-id="${secondLaterCase.id}"]`).click();
+      await (await findCase(secondTab, secondLaterCase.id)).click();
       await startWork(secondTab);
 
       for (let i = 0; i < 3; i++) await requestFile(page);
@@ -138,7 +138,7 @@ for (const phone of [true, false]) {
       const backup = await (await download).path();
       await page.keyboard.press('Escape');
 
-      await page.locator(`[data-case-id="${source.id}"]`).click();
+      await (await findCase(page, source.id)).click();
       await startWork(page);
       await chooseVerdict(page, 2);
       await fileReport(page);

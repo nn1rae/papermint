@@ -29,6 +29,37 @@
   grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
 }
 
+/* The unread cases lie under the one on top. Each that is done makes the pile lower. */
+.office-desk__case .case-drawer--desk > li {
+  position: relative;
+  isolation: isolate;
+}
+
+.office-desk__case .case-drawer--desk {
+  --step: 4px;
+  padding-bottom: calc(var(--step) * var(--deep, 0));
+}
+
+.folder-pile > i {
+  position: absolute;
+  inset: 6px 4px;
+  z-index: calc(-1 * var(--down));
+  background-image: var(--paper-light);
+  box-shadow: 0 2px 3px rgba(5, 8, 25, 0.55);
+  translate: var(--slip) calc(var(--step) * var(--down) + 4px);
+}
+
+/* It looks over the top of the week. */
+.office-desk__case:has(.office-cat) {
+  align-self: end;
+}
+
+.office-desk__case .office-cat {
+  align-self: end;
+  margin: 0 8% 0 auto;
+  translate: 0 20px;
+}
+
 .office-desk__case .case-drawer--desk .case-folder__title {
   font-size: 1.6rem;
 }
@@ -359,6 +390,10 @@
   scroll-margin-top: 14px;
 }
 
+.in-hand .secret-shelf {
+  margin-top: 22px;
+}
+
 .in-hand__back {
   justify-self: end;
 }
@@ -565,6 +600,10 @@
 
   .office-desk__side {
     padding: 24px 8px 4px;
+  }
+
+  .office-desk__case .office-cat {
+    translate: none;
   }
 
   .office-desk__case .case-drawer--desk .case-folder__title {

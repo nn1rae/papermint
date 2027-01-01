@@ -12,7 +12,7 @@ export const FridayFolder: React.FC<{ tile: CaseTile; onChooseCase: (caseDef: Ca
       Friday
     </h2>
     <p className="section-subtitle">
-      {tile.done ? 'It is read, stamped and back on the hall table.' : 'Noor has left one more folder on your chair. It did not come out of the cabinet.'}
+      Noor has left one more folder on your chair. It did not come out of the cabinet.
     </p>
     <div className="next-case__pair">
       <ul className="case-drawer case-drawer--desk">

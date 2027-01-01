@@ -33,9 +33,20 @@ export const openTab = (page: Page, name: 'Desk' | 'Board' | 'Interviews' | 'Rep
 export const deskHeading = (page: Page) => page.getByRole('heading', { name: 'On your desk', exact: true });
 
 /** Takes a thing from the desk on the case list, unless the player already has it. */
-export async function pickUp(page: Page, thing: 'post' | 'pass' | 'week' | 'archive') {
+export async function pickUp(page: Page, thing: 'folders' | 'post' | 'pass' | 'week' | 'archive') {
   const onDesk = page.locator(`#desk-${thing}`);
   if ((await onDesk.getAttribute('aria-expanded')) === 'false') await onDesk.click();
+}
+
+/** A case on the list, wherever it lies now: on the desk, in the pile, or filed under its day. */
+export async function findCase(page: Page, slot: string) {
+  const folder = page.locator(`[data-case-id="${slot}"]`);
+  await expect(page.locator('main.home')).toBeVisible();
+  for (const place of ['folders', 'week'] as const) {
+    if (await folder.count()) break;
+    if (await page.locator(`#desk-${place}`).count()) await pickUp(page, place);
+  }
+  return folder;
 }
 
 /** Every letter in one list, behind the divider that is asked for. */

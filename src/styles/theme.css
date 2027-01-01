@@ -13228,18 +13228,25 @@ html.low-graphics {
   pointer-events: none;
 }
 
+.souvenir-shelf__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.souvenir-shelf__foot strong {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
 .souvenir-shelf__status {
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--text-primary);
   font-size: 0.94rem;
   line-height: 1.42;
-}
-
-.souvenir-shelf .souvenir-shelf__help {
-  margin: 4px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.86rem;
-  line-height: 1.4;
 }
 
 /* The slide-open Curio Cabinet dialog */
@@ -13603,6 +13610,9 @@ html.low-graphics {
   .souvenir-shelf {
     padding: 12px 14px;
   }
+  .masthead__top .home__actions {
+    column-gap: 11px;
+  }
   .curio-dialog {
     width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
@@ -13781,6 +13791,57 @@ html.low-graphics {
 /* A title and the tea that followed it. Both must be readable, so nothing is cut off here. */
 .office-week .planner__entries li {
   display: block;
+  overflow: visible;
+}
+
+.filed-case {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 9px 9px 10px;
+  border: 0;
+  background-image: var(--paper-light);
+  box-shadow: 0 1px 4px rgba(5, 8, 25, 0.55);
+  color: var(--print);
+  font: 600 1.06rem/1.12 var(--font-serif);
+  text-align: left;
+  cursor: pointer;
+  transition: translate 160ms ease-out;
+}
+
+.filed-case > .cover-picture {
+  flex: 1 1 88px;
+  max-width: 132px;
+}
+
+.filed-case__title {
+  flex: 1 1 104px;
+}
+
+.office-week .fresh-version {
+  margin-top: 7px;
+  white-space: normal;
+}
+
+.filed-case .pen-mark {
+  margin: 4px 0 2px auto;
+}
+
+@media (hover: hover) {
+  .filed-case:hover {
+    translate: 0 -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filed-case {
+    transition: none;
+  }
 }
 
 .office-week__tea {

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { CASE_RESULTS_STORAGE_KEY } from '../../src/engine/caseSelector';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
-import { leaveCase, openLetterBook, pickUp, startWork } from './play';
+import { leaveCase, openLetterBook, pickUp, startWork, findCase } from './play';
 
 const [draft, fresh] = CASE_POOL.filter(c => {
   const review = decodeCaseSolution(c.encodedSolution).aftermath?.review;
@@ -39,7 +39,7 @@ for (const width of [320, 1280]) {
         });
       }
       await page.goto('/');
-      await page.locator(`[data-case-id="${active.id}"]`).click();
+      await (await findCase(page, active.id)).click();
       await startWork(page);
       await leaveCase(page);
       await page.evaluate(({ key, ids, draft, other, clause }) => {

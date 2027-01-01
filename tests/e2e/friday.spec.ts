@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { OWN_STAMP_KEY } from '../../src/engine/ownStamp';
-import { chooseVerdict, fileReport, hearCommittee, pickUp, startWork } from './play';
+import { chooseVerdict, fileReport, hearCommittee, pickUp, startWork, findCase } from './play';
 
 /** Noor's notes from the teas */
 const TEA_NOTES = 'doc-08';
@@ -99,7 +99,7 @@ for (const width of [320, 1280]) {
       await expect(dialog.getByText(putsRight ? 'I will get it down.' : 'That is what Selwyn says.')).toBeFocused();
       await page.keyboard.press('Escape');
 
-      await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
+      await (await findCase(page, FRIDAY.id)).click();
       await startWork(page);
       const notes = page.locator('.white-sheet');
       await page.getByRole('button', { name: /Told to You over Tea/ }).click();
@@ -126,7 +126,7 @@ for (const width of [320, 1280]) {
       await page.evaluate((key) => localStorage.setItem(key, '{"letters":"JT","after":1,"answered":true,"counted":true}'), OWN_STAMP_KEY);
       const letterOnMonday = page.locator('.last-friday__monday .welcome-letter');
 
-      await page.locator(`[data-case-id="${FRIDAY.id}"]`).click();
+      await (await findCase(page, FRIDAY.id)).click();
       await startWork(page);
       // Nobody in this career has had a tea, and the notes say so.
       await page.getByRole('button', { name: /Told to You over Tea/ }).click();
