@@ -107,7 +107,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       await openTab(page, 'Report');
       await clipPins(page);
       await page.locator('#gap-evidence').click();
-      const word = page.locator('.reference--words .word').first();
+      const word = page.locator('.clip .word').first();
       await word.click();
       await page.evaluate(() => window.scrollTo(0, 165));
       await settle(page);
@@ -121,7 +121,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       await expect(word).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => pageTop(page)).toBe(165);
 
-      const line = page.locator('.whole-line button').last();
+      const line = page.getByRole('button', { name: /^Ask with the whole line/ }).last();
       await line.click();
       await page.reload();
       await expect(line).toHaveAttribute('aria-pressed', 'true');

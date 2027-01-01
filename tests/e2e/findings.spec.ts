@@ -51,19 +51,24 @@ test.describe('Writing from the board', () => {
     await shoot(page, 'list');
     await write(page).click();
 
-    const quotes = page.locator('#proof-quotes blockquote');
+    const quotes = page.locator('.clips .clip');
     const finish = async (index: number) => {
       for (const gap of ['evidence', 'claim', 'impact']) {
         await expect(page.locator(`#gap-${gap}`)).toHaveAttribute('aria-expanded', 'true');
         if (gap === 'evidence') await turnOutDrawer(page);
         await expect(quotes).toHaveCount(2);
         await expect(quotes.first()).toBeVisible();
+        await expect(page.locator('.tray .clipping')).toHaveCount(0);
         await page.locator('.tray .strip').nth(index).click();
       }
       await rateFinding(page);
       await saveFinding(page);
     };
-    await expect(page.locator('.reference--words blockquote').first()).toContainText(pins[4].text);
+    await expect(quotes.first()).toContainText(pins[4].text);
+    await expect(page.locator('.tray .clipping')).toHaveCount(0);
+    const words = quotes.first().locator('.word');
+    await words.first().press('ArrowRight');
+    await expect(words.nth(1)).toBeFocused();
     await expect(page.locator('.tray .strip')).toHaveCount(0);
     await shoot(page, 'proof');
     await finish(0);
@@ -246,12 +251,18 @@ test.describe('Phone report', () => {
     await expect(write(page)).toBeInViewport({ ratio: 1 });
     await shoot(page, 'phone-list');
     await write(page).tap();
-    const proof = page.getByRole('button', { name: /Proof for this finding/ });
-    const words = page.locator('.reference--words');
-    await expect(words.locator('blockquote')).toHaveCount(2);
-    await words.locator('.word').first().tap();
-    await expect(words.locator('.word').first()).toHaveAttribute('aria-pressed', 'true');
+    const cards = page.locator('.clips .clip');
+    await expect(cards).toHaveCount(2);
+    await expect(page.locator('.tray .clipping')).toHaveCount(0);
+    const word = cards.first().locator('.word').first();
+    await word.tap();
+    await expect(word).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.tray .strip').first()).toBeInViewport();
     await shoot(page, 'phone-proof');
+    await page.getByRole('button', { name: 'Back to proof' }).tap();
+    await expect(word).toBeFocused();
+    await expect(word).toBeInViewport({ ratio: 1 });
+    await shoot(page, 'phone-cards');
     await openTab(page, 'Board');
     await page.getByRole('button', { name: /^Unpin/ }).first().tap();
     await expect(page.getByRole('dialog')).toContainText('unfinished finding');
@@ -263,10 +274,9 @@ test.describe('Phone report', () => {
     const { pins, draftFinding } = await saved();
     expect(draftFinding?.pinIds).toEqual([pins[1].pinId, pins.at(-1)!.pinId]);
     await page.locator('.tray').getByRole('button', { name: 'Turn out the whole drawer' }).tap();
-    await expect(proof).toHaveAttribute('aria-expanded', 'false');
-    await proof.tap();
     for (let i = 0; i < 3; i++) {
-      await expect(page.locator('#proof-quotes')).toBeVisible();
+      await expect(cards).toHaveCount(2);
+      await expect(page.locator('.tray .clipping')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
       await page.locator('.tray .strip').first().tap();
     }

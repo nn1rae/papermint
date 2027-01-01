@@ -27,8 +27,6 @@ export interface TrayPlace {
 export interface FindingPlace {
   gap?: string;
   trays: Record<string, TrayPlace>;
-  expanded?: boolean;
-  quoteTop?: number;
   /** The pages that the player turned out the whole evidence drawer for */
   turnedOut?: string[];
 }
@@ -90,7 +88,7 @@ const trayFields = { filter: text, top: num, newestFirst: flag, inPile: flag, wo
 const tray = shape({}, trayFields);
 const finding = shape(
   { trays: shape({ 'gap-pins': tray, 'gap-evidence': tray, 'gap-claim': tray, 'gap-impact': tray }) },
-  { gap: oneOf(...Object.keys(freshPage().trays)), expanded: flag, quoteTop: num, turnedOut: list(text) }
+  { gap: oneOf(...Object.keys(freshPage().trays)), turnedOut: list(text) }
 );
 export const isPlaces = shape(
   {

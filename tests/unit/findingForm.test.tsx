@@ -127,24 +127,46 @@ describe('Finding page', () => {
     expect(strips()).toEqual(['a', 'b', 'c']);
   });
 
-  it('can reread the full proof across gaps without taking it off the page', () => {
-    const long = 'The page was left blank by a committee of twelve. '.repeat(12);
+  it('keeps one copy of the full proof on the page across wording drawers', () => {
+    const long = 'The page was left blank by a committee of twelve. '.repeat(12).trim();
     open({ pins: [{ ...pin('a'), text: long }, pin('b')], draftFinding: { pinIds: ['a'], evidencePartId: 'e-02' } });
-    click(page.querySelector('#gap-claim'));
-    click(page.querySelector('.reference button'));
     click(page.querySelector('#gap-evidence'));
-    // While the drawer is shut, the proof is always open, because its words open the drawer.
-    expect(page.querySelector('.reference--words blockquote')!.textContent).toContain(long);
+    const card = page.querySelector('.clip')!;
+    expect(card.querySelector('.clip__search')!.textContent).toBe(long);
+    expect(page.querySelector('.tray')!.textContent).not.toContain(long);
     turnOut();
     for (const gap of ['claim', 'evidence', 'impact']) {
       click(page.querySelector(`#gap-${gap}`));
-      expect(page.querySelector('#proof-quotes')!.hasAttribute('hidden')).toBe(false);
-      expect(page.querySelector('#proof-quotes blockquote')!.textContent).toContain(long);
-      expect(page.querySelectorAll('.clip')).toHaveLength(1);
+      expect(page.querySelector('.clip')).toBe(card);
+      expect(card.querySelector('.clip__text')!.textContent).toBe(long);
+      expect(page.querySelector('.tray')!.textContent).not.toContain(long);
     }
-    click(page.querySelector('.clip__remove'));
-    expect(page.querySelector('.reference')).toBeNull();
+    click(card.querySelector('.clip__remove'));
+    expect(page.querySelector('.clip')).toBeNull();
     expect(document.activeElement?.id).toBe('gap-pins');
+  });
+
+  it('asks directly from a clipped pin and keeps the quoted passage separate from the search', () => {
+    const words = { ...pin('a'), text: 'The replication ran at night.' };
+    open({ pins: [words, pin('b')], draftFinding: { pinIds: ['a'] } });
+    expect(openGap()).toBe('gap-pins');
+    const card = page.querySelector('.clip')!;
+    click(card.querySelector('.clip__tools button'));
+    const quote = card.querySelectorAll('.clip__word');
+    click(quote[3]);
+    click(quote[4]);
+    click(card.querySelector('.clip__tools button'));
+    const word = card.querySelector('.word')!;
+    click(word);
+    expect(openGap()).toBe('gap-evidence');
+    expect(word.getAttribute('aria-pressed')).toBe('true');
+    expect(strips().length).toBeGreaterThan(0);
+    type('different');
+    expect(word.getAttribute('aria-pressed')).toBe('false');
+    click(word);
+    expect(search().value).toBe('');
+    click(page.querySelector('.tray .strip'));
+    expect(card.querySelector('u')!.textContent).toBe('at night.');
   });
 
   it('starts blank, cannot be saved, and names every missing part', () => {
@@ -226,7 +248,7 @@ describe('Finding page', () => {
   it('shows why all four strips came out, leaving the choice to the player', () => {
     const proof = { ...pin('a'), text: 'The records show replication.' };
     open({ pins: [proof, pin('b')], draftFinding: { pinIds: ['a', 'b'] } });
-    click(page.querySelector('.whole-line button'));
+    click(page.querySelector('.clip button[aria-label^="Ask with the whole line"]'));
     const marks = () => [...page.querySelectorAll('.tray .strip__text')].map((strip) =>
       [...strip.querySelectorAll('mark')].map((mark) => mark.textContent)
     );
@@ -251,7 +273,7 @@ describe('Finding page', () => {
     const words = { ...pin('a'), text: 'Marmalade stopped the replication.' };
     open({ pins: [words, pin('b')], draftFinding: { page: 'A', pinIds: ['a', 'b'] } });
     const word = (text: string) => [...page.querySelectorAll<HTMLElement>('.word')].find((el) => el.textContent === text)!;
-    const line = () => page.querySelector<HTMLElement>('.whole-line button')!;
+    const line = () => page.querySelector<HTMLElement>('.clip button[aria-label^="Ask with the whole line"]')!;
     click(word('Marmalade'));
     expect(strips()).toEqual([]);
     click(button('Ask with its whole line'));

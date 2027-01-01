@@ -8632,6 +8632,33 @@ body:has(dialog[open]) .uv-lamp {
   line-height: 1.25;
 }
 
+.gap-row__back {
+  display: none;
+}
+
+@container (width < 1060px) {
+  .gap-row__lead:has(.gap-row__back) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    column-gap: 6px;
+  }
+
+  .gap-row__back {
+    display: block;
+    margin: -6px 0;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--violet-ink);
+    font: 600 0.94rem var(--font-sans);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+}
+
 .gap {
   position: relative;
   display: block;
@@ -8853,6 +8880,56 @@ body:has(dialog[open]) .uv-lamp {
   cursor: pointer;
 }
 
+/* Search the original cutting. Leave room for the remove button beside the source only. */
+.clip:has(.clip__search) {
+  padding-right: 14px;
+}
+
+.clip:has(.clip__search) .strip__source {
+  min-height: 27px;
+  padding-right: 28px;
+}
+
+.clip__search {
+  max-height: 6em;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+/* Every searchable word looks the same, so none gives a hint. */
+.clip__search .word {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted 1px var(--violet-ink);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.clip__search .word:focus-visible {
+  outline-offset: -1px;
+}
+
+.clip__search .word:hover {
+  text-decoration-style: solid;
+}
+
+.clip__search .word[aria-pressed='true'],
+.clip__tools button[aria-pressed='true'] {
+  background: var(--sheet-pin-bg);
+  text-decoration: underline solid 3px var(--violet-ink);
+}
+
+.clip.is-asked {
+  outline: 3px solid var(--violet-ink);
+  outline-offset: -3px;
+}
+
 @media (forced-colors: active) {
   .pen {
     background: none;
@@ -8907,118 +8984,6 @@ body:has(dialog[open]) .uv-lamp {
 .tray__sort .source-jump {
   flex: 1;
   min-width: 0;
-}
-
-/* The cuttings can be read in full without taking them off the report. */
-.reference {
-  flex: none;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #7f8dca;
-}
-
-.reference button {
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.reference button::before {
-  content: '▸';
-  display: inline-block;
-  margin-right: 8px;
-}
-
-.reference button[aria-expanded='true']::before {
-  transform: rotate(90deg);
-}
-
-.reference [role='region'] {
-  max-height: 23vh;
-  overflow-y: auto;
-  padding: 0 3px;
-}
-
-.reference blockquote {
-  margin: 0 0 8px;
-  padding: 9px 12px;
-  font: 500 1rem/1.32 var(--font-serif);
-  overflow-wrap: anywhere;
-}
-
-/* A word in the proof that the drawer can be asked for. All of them look the same, so that none is a hint. */
-.reference .word {
-  display: inline;
-  width: auto;
-  min-height: 0;
-  padding: 2px 0;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline dotted 1px rgba(44, 31, 136, 0.45);
-  text-underline-offset: 4px;
-}
-
-.reference .word::before {
-  content: none;
-}
-
-.reference .word:hover {
-  text-decoration: underline solid 2px var(--violet);
-}
-
-.reference .word[aria-pressed='true'] {
-  text-decoration: underline solid 3px var(--violet);
-}
-
-.reference .word:focus-visible {
-  --focus: #2c1f88;
-}
-
-.reference--words [role='region'] {
-  padding-top: 3px;
-}
-
-/* The whole cutting can be asked too. */
-.whole-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  margin: -9px 0 -5px;
-}
-
-.whole-line .strip__source {
-  margin: 9px 0 5px;
-}
-
-.reference .whole-line button {
-  --focus: #2c1f88;
-  flex: none;
-  width: auto;
-  color: #2c1f88;
-  font: 600 0.94rem var(--font-sans);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.reference .whole-line button::before {
-  content: none;
-}
-
-.reference .whole-line button[aria-pressed='true'] {
-  text-decoration-thickness: 3px;
-}
-
-.reference .is-asked {
-  outline: 3px solid var(--violet);
-  outline-offset: -3px;
 }
 
 .tray__offers {

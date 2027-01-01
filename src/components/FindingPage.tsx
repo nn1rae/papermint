@@ -26,7 +26,7 @@ import { Clip } from './Clip';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
 import { PencilName } from './PageRow';
-import { Tray, usePinStrips, type Strip } from './Tray';
+import { Tray, usePinStrips, useTraySearch, type ProofPick } from './Tray';
 
 /** The three gaps in the sentence. `id` marks the gap on the page. */
 export const GAPS = [
@@ -115,52 +115,6 @@ const alphabetical = (options: StatementOption[]) =>
 
 const besidePage = () => window.matchMedia?.('(min-width: 1108px)').matches ?? false;
 
-const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = ({
-  clipped,
-  bookmark,
-}) => {
-  const [expanded, setExpanded] = useState(() => bookmark.expanded ?? besidePage());
-  const quotes = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!expanded) return;
-    const box = quotes.current!;
-    box.scrollTop = bookmark.quoteTop ?? 0;
-  }, [bookmark, expanded]);
-
-  return (
-    <div className="reference">
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls="proof-quotes"
-        onClick={() => {
-          soundEngine.playCardSlide(!expanded);
-          bookmark.expanded = !expanded;
-          setExpanded(!expanded);
-        }}
-      >
-        Proof for this finding ({clipped.length})
-      </button>
-      <div
-        ref={quotes}
-        onScroll={(e) => { bookmark.quoteTop = e.currentTarget.scrollTop; }}
-        id="proof-quotes"
-        role="region"
-        aria-label="Clipped evidence"
-        tabIndex={0}
-        hidden={!expanded}
-      >
-        {clipped.map((pin) => (
-          <blockquote key={pin.id} className={`clipping ${pin.paper}`}>
-            <span className="strip__source">{pin.source}</span>
-            {pin.text}
-          </blockquote>
-        ))}
-      </div>
-    </div>
-  );
-};
-
 /** A finding while it is being written: a page with gaps, and the strips that could fill them. */
 export const FindingForm: React.FC<{
   caseDef: CaseDefinition;
@@ -214,6 +168,9 @@ export const FindingForm: React.FC<{
   // The player may come from a page that has more gaps.
   const openGap = chosenGap === 'gap-pins' || gaps.some((gap) => gap.id === chosenGap) ? chosenGap : 'gap-evidence';
   const formRef = useRef<HTMLFormElement>(null);
+  const evidenceSearch = useTraySearch(bookmark.trays['gap-evidence']);
+  const asks = !turnedOut.includes(pageId);
+  const canAsk = asks && (openGap === 'gap-evidence' || !draft.evidencePartId);
 
   // The next gap opens by itself. On a computer the cursor waits in its filter.
   const moved = useRef(false);
@@ -294,6 +251,27 @@ export const FindingForm: React.FC<{
     goToGap(id);
   };
 
+  const askFromCard = (pick: ProofPick) => {
+    evidenceSearch.ask(pick);
+    if (openGap !== 'gap-evidence') {
+      openGapByUser('gap-evidence');
+    } else if (!besidePage() && (pick.word || pick.line)) {
+      const gap = formRef.current?.querySelector<HTMLElement>('#gap-evidence');
+      gap?.focus({ preventScroll: true });
+      gap?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    }
+  };
+
+  const backToProof = () => {
+    const cards = formRef.current?.querySelector('.clips');
+    const target = cards?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+      cards?.querySelector<HTMLElement>('.clip button[tabindex="0"], .clip__tools button, .clip__remove');
+    target?.focus({ preventScroll: true });
+    target?.closest('.clip')?.scrollIntoView({
+      block: 'start', behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+    });
+  };
+
   const usedIn = (editing: string | undefined, uses: (f: FindingDraft) => boolean) => {
     const numbers = findings.flatMap((f, i) => (f.id !== editing && uses(f) ? [i + 1] : []));
     const filed = numbers.length === 0
@@ -305,9 +283,9 @@ export const FindingForm: React.FC<{
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
     if (!parts[gap.list].some((part) => part.id === partId)) return;
     const wasEmpty = !draft[gap.key];
-    const { word, filter } = bookmark.trays['gap-evidence'];
+    const { word, filter } = evidenceSearch;
     const isAsked =
-      gap.list === 'evidence' && word && !filter?.trim() && !turnedOut.includes(pageId) &&
+      gap.list === 'evidence' && word && !filter.trim() && asks &&
       clipped.some((pin) => inPieces(pin.text).includes(word));
     const next = { ...draft, [gap.key]: partId, ...(isAsked && { askedWord: word }) };
     // A pending confirmation (replaceDraft) keeps the current strip and gap intact if cancelled.
@@ -436,7 +414,14 @@ export const FindingForm: React.FC<{
         </span>
         <div className="clips">
           {clipped.map((pin) => (
-            <Clip key={pin.id} pin={pin} finding={draft} onUnderline={(id, line) => onChange(underlinePin(draft, id, line))}>
+            <Clip
+              key={pin.id}
+              pin={pin}
+              finding={draft}
+              onUnderline={(id, line) => onChange(underlinePin(draft, id, line))}
+              onAsk={canAsk ? askFromCard : undefined}
+              pick={openGap === 'gap-evidence' && !evidenceSearch.filter.trim() ? evidenceSearch : undefined}
+            >
               <button
                 type="button"
                 className="clip__remove"
@@ -500,11 +485,15 @@ export const FindingForm: React.FC<{
         const isOpen = openGap === gap.id;
         const isEvidence = gap.list === 'evidence';
         const isShut = !isEvidence && !part && !draft.evidencePartId;
-        const asks = isEvidence && !turnedOut.includes(pageId);
         return (
           <div key={gap.id} className={`gap-row gap-row--${gap.id}`}>
-            <span className="gap-row__lead" id={`${gap.id}-lead`}>
-              {gap.lead}
+            <span className="gap-row__lead">
+              <span id={`${gap.id}-lead`}>{gap.lead}</span>
+              {isOpen && clipped.length > 0 && (
+                <button type="button" className="gap-row__back" onClick={backToProof}>
+                  Back to proof
+                </button>
+              )}
             </span>
             <button
               id={gap.id}
@@ -543,11 +532,11 @@ export const FindingForm: React.FC<{
                 onChoose={(id, strip) => place(gap, id, strip)}
                 faceDown={faceDown}
                 onTurn={onTurn}
-                proof={asks ? clipped : undefined}
+                proof={isEvidence && asks ? clipped : undefined}
+                evidenceSearch={isEvidence ? evidenceSearch : undefined}
                 onTurnOut={turnOut}
               >
                 {pages}
-                {clipped.length > 0 && !asks && <ProofReference clipped={clipped} bookmark={bookmark} />}
               </Tray>
             )}
           </div>
