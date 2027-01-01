@@ -1835,6 +1835,7 @@ html:has(.home)::after {
 }
 
 .welcome-letter .signature,
+.noor-slip .signature,
 .colleague-quote .signature {
   color: var(--violet-ink);
   font-family: var(--font-serif);
@@ -1942,6 +1943,10 @@ html:has(.home)::after {
   align-content: center;
   gap: 12px 20px;
   padding-top: 0;
+}
+
+.colleague-quote--noor,
+.noor-slip.paper-surface {
   background:
     repeating-linear-gradient(90deg, #a4777a 0 7px, #c79f9c 7px 9px) 0 0 / 100% 5px no-repeat,
     var(--paper-light),
@@ -9620,6 +9625,66 @@ body:has(dialog[open]) .uv-lamp {
 .filing--skipped,
 .filing--skipped * {
   animation: none !important;
+}
+
+/* Noor stamps straight, and spills nothing. */
+.filing--by-noor .filing__mark span {
+  transform: rotate(-0.6deg);
+}
+
+.filing--by-noor .filing__ink {
+  display: none;
+}
+
+.review--by-noor .review__stamp {
+  transform: rotate(-0.8deg);
+}
+
+.review--by-noor :is(.review__stamp, .review__void, .review__void > .claim) {
+  animation: none;
+}
+
+/* A page of her telephone pad */
+.noor-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  max-width: 440px;
+}
+
+.noor-slip.paper-surface {
+  padding: 18px 20px 14px;
+  box-shadow: var(--paper-shadow);
+}
+
+.noor-slip p {
+  flex: 0 0 100%;
+  color: inherit;
+  font: 1.12rem/1.36 var(--font-serif);
+}
+
+.noor-slip--quiet p {
+  display: none;
+}
+
+.noor-slip__plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.noor-slip__plain svg {
+  width: 32px;
 }
 
 .filing__stamp svg {

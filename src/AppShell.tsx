@@ -374,6 +374,8 @@ export const App: React.FC = () => {
         onAskFirst={setConfirmRequest}
         onDayLight={showDayLight}
         onSaveFailed={setSaveFailed}
+        noorStamps={settings.noorStamps}
+        onNoorStamps={(noorStamps) => handleChangeSettings({ noorStamps })}
         onShowSettings={() => setShowSettings(true)}
         onShowCases={handleShowCases}
         onOpenArchive={handleOpenArchive}

@@ -21,6 +21,7 @@ import { InterviewRoom } from './components/InterviewRoom';
 import { InvestigationDesk } from './components/InvestigationDesk';
 import { MidweekEmail } from './components/MidweekEmail';
 import { BriefDialog, OpeningCurtain } from './components/OpeningCurtain';
+import { NoorSlip } from './components/NoorSlip';
 import { ReportFiled } from './components/ReportFiled';
 import { focusVisibleInMain, useScreenFocus } from './components/useScreenFocus';
 import { VisitorsBook } from './components/VisitorsBook';
@@ -119,6 +120,9 @@ function recordReport(
   return recorded && (!isFirst || !submission.answer || raiseFirstResult(caseDef.id, evaluation));
 }
 
+/** By the third report the player has seen the stamp come down twice. */
+const NOOR_OFFERS_AT = 3;
+
 interface CaseRoomProps {
   caseDef: CaseDefinition;
   /** Only in the last case: its own scenes. */
@@ -126,6 +130,8 @@ interface CaseRoomProps {
   onAskFirst: (request: ConfirmRequest) => void;
   onDayLight: (day: Light) => void;
   onSaveFailed: (failed: boolean) => void;
+  noorStamps?: boolean;
+  onNoorStamps: (stamps: boolean) => void;
   onShowSettings: () => void;
   onShowCases: () => void;
   onOpenArchive: () => void;
@@ -141,6 +147,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   onAskFirst,
   onDayLight,
   onSaveFailed,
+  noorStamps,
+  onNoorStamps,
   onShowSettings,
   onShowCases,
   onOpenArchive,
@@ -199,6 +207,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [readingEmail, setReadingEmail] = useState<'midweek' | 'aftermath' | null>(null);
   const [showSealTheatre, setShowSealTheatre] = useState<boolean>(false);
   const [tea, setTea] = useState(0);
+  /** Whether Noor stamped this folder, and whether the player took the stamp back for this report. */
+  const [noorStamped, setNoorStamped] = useState<boolean>(false);
+  const [byHand, setByHand] = useState<boolean>(false);
   const [reviewing, setReviewing] = useState<boolean>(false);
   const [sitting, setSitting] = useState<boolean>(false);
   useScreenFocus(
@@ -207,7 +218,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         ? activeTab
         : 'brief'
       : showSealTheatre
-        ? 'filed'
+        ? byHand ? 'filed by hand' : 'filed'
         : sitting
           ? 'sitting'
           : reviewing
@@ -803,6 +814,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     recordReport(caseDef, state, submission);
     // A past client writes after each report, unless one already did during this case.
     if (!friday && !caseDef.replayVersion && !state.aftermathCaseId) claimAftermath(PLAYABLE_CASES, caseDef.id);
+    setNoorStamped(Boolean(noorStamps) && !friday);
+    setByHand(false);
     setShowSealTheatre(true);
     const ts = formatSlotTimestamp(caseDef.schedule, state.slotsSpent);
     setState((prev) => ({
@@ -872,6 +885,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       <>
         {dialogs}
         <ReportFiled
+          key={String(byHand)}
           colour={folderColour(PLAYABLE_CASES, caseDef)}
           verdict={state.submission.verdict}
           supplier={caseDef.supplierName}
@@ -887,11 +901,30 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             ...(state.submission.submittedAtSlot < totalSlots || prefersReducedMotion() ? [DEADLINE_NEWS] : []),
           ]}
           tea={tea}
-          onReveal={() => {
-            soundEngine.playControlTap();
+          byNoor={noorStamped}
+          slip={
+            (noorStamps !== undefined || Object.keys(loadCaseResults()).length >= NOOR_OFFERS_AT) && (
+              <NoorSlip
+                stamps={noorStamps}
+                isLast={Boolean(friday)}
+                hasStamped={noorStamped}
+                byHand={byHand}
+                onChange={onNoorStamps}
+                onStampMyself={() => {
+                  setNoorStamped(false);
+                  setByHand(true);
+                }}
+              />
+            )
+          }
+          onReveal={(sawSlip) => {
+            // Passed over, her offer is only a plain button from now on.
+            if (sawSlip && noorStamps === undefined && !friday) onNoorStamps(false);
+            else soundEngine.playControlTap();
             setShowSealTheatre(false);
             setSitting(Boolean(friday));
             setReviewing(state.findings.length > 0);
+            window.scrollTo({ top: 0 });
           }}
         />
       </>
@@ -922,6 +955,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           caseDef={caseDef}
           state={state}
           submission={state.submission}
+          byNoor={Boolean(noorStamps) && !friday && !byHand}
           onAnswer={(answer) =>
             setState((prev) => (prev.submission ? { ...prev, submission: { ...prev.submission, answer } } : prev))
           }

@@ -78,7 +78,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
   };
 
   const toggle = (
-    key: 'soundOn' | 'ambience' | 'interviewVoices' | 'reduceMotion' | 'largeText' | 'lowGraphics',
+    key: 'soundOn' | 'ambience' | 'interviewVoices' | 'reduceMotion' | 'largeText' | 'lowGraphics' | 'noorStamps',
     label: string,
     hint: React.ReactNode,
     disabled = false
@@ -93,7 +93,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
         type="checkbox"
         aria-describedby={`setting-${key}-hint`}
         disabled={disabled}
-        checked={key === 'interviewVoices' ? (settings.interviewVoices ?? true) : settings[key]}
+        checked={key === 'interviewVoices' ? (settings.interviewVoices ?? true) : (settings[key] ?? false)}
         onChange={(e) => onChange({ [key]: e.target.checked })}
       />
     </div>
@@ -162,6 +162,11 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({
           'reduceMotion',
           'Reduce motion',
           'Turns off the animations. They are always off if your device asks for less motion.'
+        )}
+        {toggle(
+          'noorStamps',
+          'Noor stamps your reports',
+          'Filed reports come back stamped, without the wait. You can still stamp one yourself.'
         )}
         {toggle(
           'lowGraphics',

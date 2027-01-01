@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import type { GameState } from '../../src/engine/types';
-import { chooseVerdict, clipPins, fileReport, fillGap, hearCommittee, openTab, rateFinding, saveFinding, sayHowSure, showBoardAsList, startWork, turnOutDrawer } from './play';
+import { chooseVerdict, clipPins, fileReport, fillGap, hearCommittee, skipToScore, openTab, rateFinding, saveFinding, sayHowSure, showBoardAsList, startWork, turnOutDrawer } from './play';
 
 const caseDef = CASE_POOL.find((c) => !c.isShort)!;
 const { claims, evidence, impacts } = caseDef.statementParts;
@@ -111,7 +111,7 @@ for (const [width, height] of [[1280, 800], [871, 967], [390, 844]]) {
       await chooseVerdict(page, 1);
       await fileReport(page);
       await hearCommittee(page);
-      await page.getByRole('button', { name: 'Skip to the score' }).click();
+      await skipToScore(page);
       const line = page.getByText('You had this one in your hand, and turned it face down.');
       await expect(line).toHaveCount(1);
       await line.scrollIntoViewIfNeeded();

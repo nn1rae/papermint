@@ -35,7 +35,11 @@ interface ReportFiledProps {
   gossip?: readonly string[];
   /** The tea that this case has earned. Whoever makes it does not know the score either. */
   tea?: number;
-  onReveal: () => void;
+  /** Noor stamped it, straight, before the player got here. */
+  byNoor?: boolean;
+  /** Her slip about who does the stamping. It waits while there is a tea. */
+  slip?: React.ReactNode;
+  onReveal: (sawSlip: boolean) => void;
 }
 
 /** The player's verdict is stamped on the case folder. It never hints whether the verdict was right. */
@@ -48,11 +52,13 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
   summary,
   gossip = [],
   tea = 0,
+  byNoor = false,
+  slip,
   onReveal,
 }) => {
-  const [skipped, setSkipped] = useState(prefersReducedMotion);
+  const [skipped, setSkipped] = useState(() => byNoor || prefersReducedMotion());
   const { offer, wayOn } = useTeaOffer(tea, true);
-  const skippedRef = useRef(prefersReducedMotion());
+  const skippedRef = useRef(skipped);
   const pendingRef = useRef<ScheduledCue[]>([]);
   const stampRef = useRef<ScheduledCue | null>(null);
 
@@ -75,9 +81,10 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (prefersReducedMotion()) soundEngine.playVerdictStamp();
+    if (byNoor) soundEngine.playFilingPaper();
+    else if (prefersReducedMotion()) soundEngine.playVerdictStamp();
     return () => { cancelPending(); };
-  }, [cancelPending]);
+  }, [cancelPending, byNoor]);
 
   useEffect(() => {
     if (skipped) return;
@@ -119,7 +126,7 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
 
   return (
     <main
-      className={`filing${skipped ? ' filing--skipped' : ''}`}
+      className={`filing${skipped ? ' filing--skipped' : ''}${byNoor ? ' filing--by-noor' : ''}`}
       aria-labelledby="filed-title"
       onClick={skipSequence}
     >
@@ -175,11 +182,12 @@ export const ReportFiled: React.FC<ReportFiledProps> = ({
             onClick={(e) => {
               e.stopPropagation();
               cancelPending();
-              onReveal();
+              onReveal(Boolean(slip && !offer));
             }}
           >
             Hear what the committee says
           </button>
+          {!offer && slip}
         </div>
       </div>
     </main>

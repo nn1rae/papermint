@@ -169,6 +169,8 @@ export interface Settings {
   lowGraphics: boolean;
   /** 'follow' goes with the working day of the open case. */
   light: 'follow' | 'morning' | 'evening';
+  /** Noor stamps the reports, so nothing waits for a stamp. Left out until the player has seen her offer. */
+  noorStamps?: boolean;
 }
 
 export function loadSettings(): Settings {

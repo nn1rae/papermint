@@ -168,6 +168,12 @@ export async function fileReport(page: Page) {
 export const hearCommittee = (page: Page) =>
   page.getByRole('button', { name: 'Hear what the committee says' }).click();
 
+/** A skip stops once if the committee has a question, and the second one leaves it unanswered. */
+export async function skipToScore(page: Page) {
+  const skip = page.getByRole('button', { name: 'Skip to the score' });
+  for (let i = 0; i < 2 && (await skip.isVisible()); i++) await skip.click();
+}
+
 /** Goes from the filed report to the debrief, and gives its score. */
 export async function readScore(page: Page): Promise<number> {
   await expect(page.getByRole('heading', { name: 'Report filed' })).toBeVisible();
@@ -180,7 +186,7 @@ export async function readScore(page: Page): Promise<number> {
     await handOver.click();
     await expect(skip.or(page.getByTestId('debrief-screen'))).toBeVisible();
   }
-  if (await skip.isVisible()) await skip.click();
+  await skipToScore(page);
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
   const text = (await page.getByTestId('debrief-score').textContent()) ?? '';
   const match = /Score: (\d+) \/ 100/.exec(text);

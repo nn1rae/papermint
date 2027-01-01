@@ -328,6 +328,55 @@ describe('The committee asks about a rating', () => {
     vi.useRealTimers();
   });
 
+  it('stops a skip once at the question, because an answer can be worth points', () => {
+    const { caseDef, finding, pins } = highKevin();
+    const plain = { ...finding, id: 'pf-plain', claimPartId: caseDef.statementParts.claims.find((c) => c.id !== finding.claimPartId)!.id };
+    const onDone = vi.fn();
+    const page = document.createElement('div');
+    const root = createRoot(page);
+    const findings = [plain, finding];
+    const state = { ...createInitialGameState(caseDef), findings, pins };
+    const show = (patch: Partial<PlayerSubmission> = {}) => act(() => root.render(
+      <CommitteeReview caseDef={caseDef} state={state} submission={mark(caseDef, findings, patch).submission} onAnswer={() => {}} onDone={onDone} />
+    ));
+    const skip = () => act(() => [...page.querySelectorAll('button')].find((b) => b.textContent === 'Skip to the score')!.click());
+    show();
+    expect(page.querySelector('.review__ask')).toBeNull();
+    skip();
+    expect(page.querySelector('.review__ask')).not.toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+    skip();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    act(() => root.unmount());
+
+    // Once answered, there is nothing left to stop for.
+    const again = createRoot(page);
+    act(() => again.render(
+      <CommitteeReview caseDef={caseDef} state={state} submission={mark(caseDef, findings, { answer: { findingId: finding.id } }).submission}
+        onAnswer={() => {}} onDone={onDone} />
+    ));
+    skip();
+    expect(onDone).toHaveBeenCalledTimes(2);
+    act(() => again.unmount());
+  });
+
+  it('has the stamps down already when Noor did them, and still asks first', () => {
+    const { caseDef, finding, pins } = highKevin();
+    const page = document.createElement('div');
+    const root = createRoot(page);
+    const show = (patch: Partial<PlayerSubmission> = {}) => act(() => root.render(
+      <CommitteeReview byNoor caseDef={caseDef} state={{ ...createInitialGameState(caseDef), findings: [finding], pins }}
+        submission={mark(caseDef, [finding], patch).submission} onAnswer={() => {}} onDone={() => {}} />
+    ));
+    show();
+    expect(page.querySelector('.review__ask')).not.toBeNull();
+    expect(page.querySelector('.review__stamp')).toBeNull();
+    show({ answer: { findingId: finding.id } });
+    expect(page.querySelector('.review__stamp')!.textContent).toBe('Held up');
+    expect(page.querySelector('.review__next')!.textContent).toBe('See your score');
+    act(() => root.unmount());
+  });
+
   it('raises the first score, and shows a line that was missed', () => {
     const { caseDef, finding, pins } = highKevin();
     const answer = { findingId: finding.id, pinId: 'd03-e06' };

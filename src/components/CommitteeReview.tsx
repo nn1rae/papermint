@@ -26,6 +26,8 @@ interface CommitteeReviewProps {
   caseDef: CaseDefinition;
   state: GameState;
   submission: PlayerSubmission;
+  /** Noor stamped the pages already, so none of them waits. */
+  byNoor?: boolean;
   onAnswer: (answer: CommitteeAnswer) => void;
   onDone: () => void;
 }
@@ -35,11 +37,13 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   caseDef,
   state,
   submission,
+  byNoor = false,
   onAnswer,
   onDone,
 }) => {
+  const isStill = () => byNoor || prefersReducedMotion();
   const [idx, setIdx] = useState(0);
-  const [stamped, setStamped] = useState(prefersReducedMotion);
+  const [stamped, setStamped] = useState(isStill);
 
   // The report is sealed by now, so the solution may be decoded.
   const { outcomes, question, changedId } = useMemo(() => {
@@ -99,7 +103,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
 
   useEffect(() => {
     if (!isStamped) return;
-    if (prefersReducedMotion()) {
+    if (!byNoor && prefersReducedMotion()) {
       playOutcomeStamp(kind, true);
     }
     if (kind === 'caught') {
@@ -109,7 +113,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       stampHandleRef.current?.cancel();
       stampHandleRef.current = null;
     };
-  }, [idx, isStamped, kind]);
+  }, [idx, isStamped, kind, byNoor]);
 
   const answer = ({ pinId, word }: Omit<CommitteeAnswer, 'findingId'> = {}) => {
     if (pinId) soundEngine.playPin(true);
@@ -123,16 +127,24 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
     if (isLast) return onDone();
     soundEngine.playPageTurn();
     setIdx(idx + 1);
-    setStamped(prefersReducedMotion());
+    setStamped(isStill());
+  };
+
+  // An answer can only raise the score, so a skip stops once at the question.
+  const skip = () => {
+    if (!question || isAsking) return onDone();
+    soundEngine.playPageTurn();
+    setIdx(state.findings.findIndex((f) => f.id === question.findingId));
+    setStamped(isStill());
   };
 
   return (
-    <main className="review" aria-labelledby="review-title">
+    <main className={`review${byNoor ? ' review--by-noor' : ''}`} aria-labelledby="review-title">
       <header className="review__top">
         <h1 id="review-title" className="section-title">
           The committee reads your report
         </h1>
-        <button type="button" className="btn-slate" onClick={onDone}>
+        <button type="button" className="btn-slate" onClick={skip}>
           Skip to the score
         </button>
       </header>
