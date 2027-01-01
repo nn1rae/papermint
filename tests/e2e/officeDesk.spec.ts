@@ -113,23 +113,45 @@ for (const [width, height] of [[320, 568], [871, 967]]) {
   });
 }
 
-test('the next case in the pile shows through the hole, and the desk does when nothing lies under it', async ({ page }) => {
+test('the next case lies separately beneath the top card, and the brief stamp stays transparent over its letter', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await finish(page, main.slice(0, 3).map((c) => c.id));
-  const top = page.locator('.office-desk__case .cover-picture');
-  const below = top.locator('.cover-picture__below');
-  await expect(below.first().locator('> canvas')).toHaveClass(/is-printed/);
+  const top = page.locator('.office-desk__case .desk-case__top');
+  const nextUnder = page.locator('.office-desk__case .folder-pile__next');
+  await expect(nextUnder.locator('.cover-picture > canvas')).toHaveClass(/is-printed/);
+
+  // Lifting the top card off the desk leaves the next card resting in place underneath.
+  const beforeUnder = (await nextUnder.boundingBox())!;
+  const box = (await top.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6 + 90, box.y + box.height * 0.5 - 40, { steps: 8 });
+  await expect.poll(async () => (await top.boundingBox())!.x - box.x).toBeGreaterThan(50);
+  const duringUnder = (await nextUnder.boundingBox())!;
+  expect(Math.abs(duringUnder.x - beforeUnder.x)).toBeLessThan(2);
+  expect(Math.abs(duringUnder.y - beforeUnder.y)).toBeLessThan(2);
+  await page.mouse.up();
+
   await pickUp(page, 'folders');
-  await expect(below).toHaveCount(0);
-  await expect(page.locator('.in-hand .cover-picture__below')).toHaveCount(0);
+  await expect(nextUnder).toHaveCount(0);
   // The cut goes through the picture and its paper, so that the room shows behind it.
   const stamp = page.locator('.in-hand .case-folder__body').first();
   await expect(stamp).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(stamp.locator('.cover-picture__hole')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(stamp.locator('.engraving')).toHaveCSS('clip-path', /^polygon\(evenodd/);
 
+  // Opening a case shows a transparent cutout on the brief letter instead of cutting through to the dark desk.
+  await page.locator('.office-desk [data-case-id]').click();
+  await expect(page.locator('.brief__stamp')).toBeVisible();
+  const briefBody = page.locator('.brief__stamp .case-folder__body');
+  await expect(briefBody).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(briefBody.locator('.cover-picture__hole')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(briefBody.locator('.engraving')).toHaveCSS('clip-path', /^polygon\(evenodd/);
+
+  await leaveCase(page);
   await finish(page, main.slice(0, -1).map((c) => c.id));
   await expect(top.locator('.cover-picture__hole')).toHaveCount(1);
-  await expect(below).toHaveCount(0);
+  await expect(nextUnder).toHaveCount(0);
 });
 
 test('a pick from the pile opens from its own stamp', async ({ page }) => {

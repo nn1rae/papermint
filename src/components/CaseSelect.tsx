@@ -187,8 +187,6 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             lastScore,
             inProgressIds: tiles.filter((t) => t.inProgress).map((t) => t.caseDef.id),
           });
-          // The opening starts from the stamp itself, so the pile has to be out.
-          if (!isNew && pile.some((t) => t.caseDef === picked)) flushSync(() => setInHand('folders'));
           onChooseCase(picked);
         }}
       >
@@ -363,8 +361,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           {onDesk.length > 0 && (
             <DeskCases heading="On your desk" about="Carry on where you stopped." under={onDesk.at(-1)!.fresh ? 0 : pile.length}>
               {onDesk.map((tile, i) => (
-                <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13" data-loose="case">
-                  <CaseFolder tile={tile} onChooseCase={onChooseCase} under={i === onDesk.length - 1 && !tile.fresh ? under : undefined} />
+                <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
+                  <div className="desk-case__top" data-loose="case">
+                    <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+                  </div>
                   {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={under} />}
                   {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
                 </li>
@@ -373,8 +373,10 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           )}
           {next && (
             <DeskCases heading="Next on your desk" under={pile.length}>
-              <li data-lean="13" data-loose="case">
-                <CaseFolder tile={next} onChooseCase={onChooseCase} under={under} />
+              <li data-lean="13">
+                <div className="desk-case__top" data-loose="case">
+                  <CaseFolder tile={next} onChooseCase={onChooseCase} />
+                </div>
                 <Underneath pile={under} />
               </li>
             </DeskCases>
@@ -558,16 +560,24 @@ const DeskCases: React.FC<{
 /** More perforated edges than this, one under the other, look like lace. */
 const MOST_EDGES = 3;
 
-/** The edges of the folders that wait below the one on top */
+/** The real next case and the edges of the folders that wait below the one on top */
 const Underneath: React.FC<{ pile: CaseTile[] }> = ({ pile }) => (
   <span className="folder-pile" aria-hidden="true">
-    {pile.slice(0, MOST_EDGES).map((tile, i) => (
-      <i
-        key={tile.caseDef.id}
-        className={`color-tile--${tile.folder}`}
-        style={{ '--down': i + 1, '--slip': `${(stableHash(tile.caseDef.id) % 9) - 4}px`, rotate: `${(i % 2 ? -1 : 1) * (0.3 + ((stableHash(tile.caseDef.id) >> 4) % 6) / 10)}deg` } as React.CSSProperties}
-      />
-    ))}
+    {pile.slice(0, MOST_EDGES).map((tile, i) => {
+      const hash = stableHash(tile.caseDef.id);
+      const tilt = (i % 2 ? -1 : 1) * (0.9 + ((hash >> 4) % 5) / 10);
+      const slip = (i % 2 ? -1 : 1) * (3 + (hash % 4));
+      return (
+        <i
+          key={tile.caseDef.id}
+          className={`${i === 0 ? 'folder-pile__next ' : ''}color-tile--${tile.folder}`}
+          data-pile-case={i === 0 ? tile.caseDef.id : undefined}
+          style={{ '--down': i + 1, '--slip': `${slip}px`, rotate: `${tilt}deg` } as React.CSSProperties}
+        >
+          {i === 0 && <StampFace tile={tile} />}
+        </i>
+      );
+    })}
   </span>
 );
 
@@ -611,39 +621,40 @@ export const PenMark: React.FC<{ score?: number }> = ({ score }) => (
   </span>
 );
 
+/** The printed face of a stamp, shared between the top card and the real card waiting underneath it. */
+const StampFace: React.FC<{ tile: CaseTile }> = ({
+  tile: { caseDef, number, done, inProgress, progress, result, folder, fresh },
+}) => (
+  <span className={`case-folder__body color-tile--${folder}`}>
+    <span className="case-folder__value">
+      <span>
+        {number ? `${caseDef.isShort ? 'Quick' : 'Case'} ${String(number).padStart(2, '0')}` : 'Friday'}
+      </span>
+      {done ? <PenMark score={result?.score} /> : <span>{caseDef.isShort ? '5 min' : '5 days'}</span>}
+    </span>
+    <CoverPicture caseId={caseDef.id} solved={done} />
+    <span className="case-folder__words">
+      <span className="case-folder__title">{caseDef.title}</span>
+      <span className="case-folder__client">{caseDef.clientOrganisation}</span>
+      {caseDef.replayVersion && <span className={`ink ${pressFor(caseDef.id)}`}>Fresh version</span>}
+      {fresh && <span className="case-folder__progress">Original version</span>}
+      {inProgress && <span className={`ink ${pressFor(caseDef.id)}`}>In progress</span>}
+      {progress && <span className="case-folder__progress">{progress}</span>}
+    </span>
+  </span>
+);
+
 /** A case is a large stamp, engraved in the ink of its paper. A piece is missing until it is solved. */
 export const CaseFolder: React.FC<{
   tile: CaseTile;
   onChooseCase: (caseDef: CaseSummary) => void;
-  /** The cases that lie under it */
-  under?: CaseTile[];
-}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder, fresh }, onChooseCase, under }) => (
+}> = ({ tile, onChooseCase }) => (
   <button
     type="button"
     className="case-folder"
-    data-case-id={caseSlot(caseDef.id, caseDef.replayVersion)}
-    onClick={() => onChooseCase(caseDef)}
+    data-case-id={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)}
+    onClick={() => onChooseCase(tile.caseDef)}
   >
-    <span className={`case-folder__body color-tile--${folder}`}>
-      <span className="case-folder__value">
-        <span>
-          {number ? `${caseDef.isShort ? 'Quick' : 'Case'} ${String(number).padStart(2, '0')}` : 'Friday'}
-        </span>
-        {done ? <PenMark score={result?.score} /> : <span>{caseDef.isShort ? '5 min' : '5 days'}</span>}
-      </span>
-      <CoverPicture
-        caseId={caseDef.id}
-        solved={done}
-        below={under?.map((t) => ({ caseId: t.caseDef.id, paper: `color-tile--${t.folder}` }))}
-      />
-      <span className="case-folder__words">
-        <span className="case-folder__title">{caseDef.title}</span>
-        <span className="case-folder__client">{caseDef.clientOrganisation}</span>
-        {caseDef.replayVersion && <span className={`ink ${pressFor(caseDef.id)}`}>Fresh version</span>}
-        {fresh && <span className="case-folder__progress">Original version</span>}
-        {inProgress && <span className={`ink ${pressFor(caseDef.id)}`}>In progress</span>}
-        {progress && <span className="case-folder__progress">{progress}</span>}
-      </span>
-    </span>
+    <StampFace tile={tile} />
   </button>
 );

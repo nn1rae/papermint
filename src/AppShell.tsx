@@ -201,7 +201,7 @@ export const App: React.FC = () => {
   };
 
   const handleChooseCase = (next: CaseSummary, outCard?: HTMLElement) => {
-    const folder = prefersReducedMotion() ? null : liftBox(next, outCard) ?? liftFolder(next);
+    const folder = prefersReducedMotion() ? null : liftBox(next, outCard) ?? liftFolder(next, PLAYABLE_CASES);
     if (!folder) return openCase(next);
     // The download starts now. If it fails, the case page asks again and says so.
     loadRoom(next.id, next.replayVersion).catch(() => undefined);

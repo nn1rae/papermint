@@ -18,9 +18,11 @@ interface OpeningCurtainProps {
   onStartInvestigation: () => void;
 }
 
-/** The stamp from the case list. The piece is out again on every run, because the hunt starts again. */
+/** The stamp from the case list, mounted with two glassine hinges. The piece is out again on every run. */
 const CaseStamp: React.FC<{ caseId: string; folder: FolderColour }> = ({ caseId, folder }) => (
   <figure className="brief__stamp">
+    <span className="brief__hinge brief__hinge--tl" aria-hidden="true" />
+    <span className="brief__hinge brief__hinge--tr" aria-hidden="true" />
     <span className="case-folder" aria-hidden="true">
       <span className={`case-folder__body color-tile--${folder}`}>
         <CoverPicture caseId={caseId} solved={false} />

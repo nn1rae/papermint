@@ -822,45 +822,14 @@ h3 {
   box-shadow: var(--hole-shadow), 0 0 0 1px rgba(20, 20, 50, 0.4);
 }
 
-/* The next case in the pile, as far as the hole shows it */
-.cover-picture__hole:has(> .cover-picture__below) {
-  overflow: hidden;
-}
-
-.cover-picture__below {
-  position: absolute;
-  max-width: none;
-  background-image: var(--paper-light);
-  color: var(--print);
-  translate: 3px 5px;
-  filter: brightness(0.86);
-}
-
-.cover-picture__below > .engraving {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* The edge of the hole throws its shadow on the case below. */
-.cover-picture__hole:has(> .cover-picture__below)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 4px 5px rgba(5, 8, 25, 0.73), inset 2px 0 3px rgba(5, 8, 25, 0.47);
-}
-
-/* On the desk, the hole goes through the paper to what really lies behind it. A mask cannot follow the
-   picture, so the hole itself paints the paper around it, as far as the card reaches. */
-.case-drawer .case-folder__body:has(> .cover-picture--cut),
-.case-drawer .cover-picture__below {
+/* On the desk and on the brief, the hole goes through the stamp paper to whatever lies behind it.
+   A mask cannot follow the picture, so the hole itself paints the paper around it. */
+:is(.case-drawer, .brief__stamp) .case-folder__body:has(> .cover-picture--cut) {
   background: none;
 }
 
 /* The light on that paper lies over the paint, and under the print. */
-.case-drawer .case-folder__body:has(> .cover-picture--cut)::after,
-.case-drawer .cover-picture__below::after {
+:is(.case-drawer, .brief__stamp) .case-folder__body:has(> .cover-picture--cut)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -868,14 +837,30 @@ h3 {
   background-image: var(--paper-light);
 }
 
-.case-drawer .cover-picture--cut .engraving {
+:is(.case-drawer, .brief__stamp) .cover-picture--cut .engraving {
   clip-path: var(--cut);
 }
 
 .case-drawer .cover-picture--cut .cover-picture__hole {
   z-index: -1;
   background: none;
-  box-shadow: inset 0 3px 4px rgba(5, 8, 25, 0.6), inset 2px 0 3px rgba(5, 8, 25, 0.4), 0 0 0 2000px var(--paper);
+  box-shadow:
+    inset 0 3px 4px rgba(5, 8, 25, 0.68),
+    inset 2px 0 3px rgba(5, 8, 25, 0.44),
+    inset 0 -1.5px 0 rgba(255, 255, 255, 0.48),
+    inset -1.5px 0 0 rgba(255, 255, 255, 0.32),
+    0 0 0 2000px var(--paper);
+}
+
+/* On the cream brief letter, only the thin cotton card casts a shadow onto the sheet beneath it. */
+.brief__stamp .cover-picture--cut .cover-picture__hole {
+  z-index: -1;
+  background: none;
+  box-shadow:
+    inset 0 2px 3px rgba(27, 32, 64, 0.34),
+    inset 1px 0 2px rgba(27, 32, 64, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 2000px var(--paper);
 }
 
 .cover-picture__piece {
@@ -3982,8 +3967,10 @@ button.out-gap {
   line-height: 1.02;
 }
 
-/* The case picture is stuck on the letter, and the words run around it. */
+/* The case picture is hinged onto the letter, and the words run around it. */
 .brief__stamp {
+  position: relative;
+  z-index: 2;
   float: right;
   width: 264px;
   margin: 2px -4px 16px 30px;
@@ -3992,10 +3979,41 @@ button.out-gap {
   pointer-events: none;
 }
 
+.brief__hinge {
+  position: absolute;
+  top: -2px;
+  z-index: 3;
+  width: 34px;
+  height: 12px;
+  border: 1px solid rgba(27, 32, 64, 0.14);
+  background: linear-gradient(135deg, rgba(255, 252, 240, 0.72), rgba(235, 226, 200, 0.46));
+  box-shadow: 0 1px 2px rgba(27, 32, 64, 0.16);
+  backdrop-filter: blur(1px);
+  pointer-events: none;
+}
+
+.low-graphics .brief__hinge {
+  backdrop-filter: none;
+}
+
+.brief__hinge--tl {
+  left: -9px;
+  rotate: -34deg;
+}
+
+.brief__hinge--tr {
+  right: -9px;
+  rotate: 34deg;
+}
+
 .brief__stamp .case-folder {
   --perforation: 12px;
   width: round(100%, var(--perforation));
   height: auto;
+}
+
+.brief__stamp .case-folder::before {
+  box-shadow: 0 1px 2px rgba(27, 32, 64, 0.34), 0 5px 10px rgba(27, 32, 64, 0.22);
 }
 
 .brief__stamp .case-folder__body {
@@ -4004,6 +4022,7 @@ button.out-gap {
 
 .brief__stamp figcaption {
   position: relative;
+  z-index: 3;
   width: fit-content;
   margin: -12px auto 0;
   padding: 5px 11px 3px;
@@ -4018,8 +4037,13 @@ button.out-gap {
   rotate: -3deg;
 }
 
+/* The letterhead hairline runs full-width under the floated stamp, so it reappears cleanly inside the cut. */
 .brief__from {
   margin: 0;
+  padding-bottom: 10px;
+  background:
+    repeating-linear-gradient(90deg, rgba(27, 32, 64, 0.22) 0 4px, transparent 4px 7px) 0 calc(100% - 4px) / 100% 1px no-repeat,
+    linear-gradient(rgba(27, 32, 64, 0.13) 0 0) 0 100% / 100% 1px no-repeat;
   font-family: var(--font-mono);
   font-size: 0.95rem;
   line-height: 1.35;
@@ -4236,6 +4260,16 @@ button.out-gap {
   .brief__stamp {
     width: 42%;
     margin: 0 -6px 10px 14px;
+  }
+  .brief__hinge {
+    width: 24px;
+    height: 9px;
+  }
+  .brief__hinge--tl {
+    left: -6px;
+  }
+  .brief__hinge--tr {
+    right: -6px;
   }
   .brief__stamp .case-folder {
     --perforation: 9px;
@@ -10150,7 +10184,7 @@ body:has(dialog[open]) .uv-lamp {
   }
 }
 
-/* ---------- Opening a case: one camera glides through the missing piece of the stamp to the brief ---------- */
+/* ---------- Opening a case: the stamp centres its cut-out hole, reveals the brief inside it, and glides past ---------- */
 .case-opening {
   position: fixed;
   inset: 0;
@@ -10158,50 +10192,57 @@ body:has(dialog[open]) .uv-lamp {
   display: grid;
   place-items: center;
   overflow: clip;
-  perspective: 1000px;
 }
 
 .case-opening__dark {
   position: absolute;
   inset: 0;
-  background: #080c22;
-  animation: case-opening-dark 230ms ease-out both;
+  background: #0b1029;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  animation: case-opening-dark 380ms ease-out both;
 }
 
 .case-opening__folder {
   width: var(--width);
+  will-change: transform;
+  animation: case-opening-lift 380ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+.case-opening--emerging .case-opening__folder {
   animation:
-    case-opening-lift 750ms cubic-bezier(0.22, 0.9, 0.3, 1) both,
-    case-opening-sway 880ms ease-in-out;
+    case-opening-lift 380ms cubic-bezier(0.22, 0.9, 0.3, 1) both,
+    case-opening-emerge 140ms ease-out both;
 }
 
 .case-opening__cover {
-  --perforation: 20px;
+  --perforation: 18px;
   width: round(100%, var(--perforation));
   height: round(100%, var(--perforation));
   cursor: inherit;
   /* One picture that only grows: to print it sharp at every size would drop frames. */
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
-/* CaseOpening.tsx moves the stamp and the brief, and this lasts as long. */
+/* CaseOpening.tsx moves the stamp, the aperture veil and the brief, and this lasts as long. */
 .case-opening.is-ready {
-  animation: case-opening-camera 1500ms linear forwards;
+  animation: case-opening-camera 740ms linear forwards;
 }
 
-.case-opening.is-ready ~ .brief {
+.case-opening.is-ready ~ .brief,
+.case-opening.is-ready ~ main {
   transform-origin: 50% 50vh;
 }
 
 .case-opening.is-ready .case-opening__dark {
-  animation: case-opening-brighten 570ms ease-in-out 210ms both;
+  animation: none;
 }
 
 .case-opening__cover .case-folder__body {
-  padding: 28px 26px 30px;
+  padding: 24px 22px 26px;
 }
 
-/* The light runs over it once. */
+/* The light runs over it once as it lifts. */
 .case-opening__cover .case-folder__body::after {
   content: '';
   position: absolute;
@@ -10209,29 +10250,49 @@ body:has(dialog[open]) .uv-lamp {
   background: linear-gradient(
     112deg,
     transparent 36%,
-    rgba(106, 79, 216, 0.22) 42%,
-    rgba(47, 182, 196, 0.34) 46%,
-    rgba(255, 255, 255, 0.6) 50%,
-    rgba(220, 210, 124, 0.34) 54%,
-    rgba(201, 95, 134, 0.22) 58%,
+    rgba(106, 79, 216, 0.2) 42%,
+    rgba(47, 182, 196, 0.3) 46%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(220, 210, 124, 0.3) 54%,
+    rgba(201, 95, 134, 0.2) 58%,
     transparent 64%
   );
   mix-blend-mode: hard-light;
-  animation: case-opening-light 700ms ease-in-out 160ms both;
+  animation: case-opening-light 440ms ease-in-out 70ms both;
 }
 
 .case-opening__cover .case-folder__value {
-  padding-bottom: 13px;
-  font-size: 1.12rem;
+  padding-bottom: 11px;
+  font-size: 1.05rem;
 }
 
 .case-opening__cover .case-folder__title {
-  margin-top: 18px;
-  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  margin-top: 15px;
+  font-size: clamp(1.55rem, 4.4vw, 2.1rem);
 }
 
 .case-opening__cover .case-folder__client {
-  font-size: 1.12rem;
+  font-size: 1.05rem;
+}
+
+.case-opening__cover--desk .case-folder__body {
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  gap: 0 22px;
+  padding: 20px 22px 22px 20px;
+}
+
+.case-opening__cover--desk .case-folder__value {
+  grid-column: 1 / -1;
+}
+
+.case-opening__cover--desk .cover-picture {
+  align-self: start;
+}
+
+.case-opening__cover--desk .case-folder__title {
+  margin-top: 0;
+  font-size: clamp(1.5rem, 3.6vw, 2.05rem);
 }
 
 /* The stamp is on the move at once, so its picture does not fade in. */
@@ -10243,15 +10304,15 @@ body:has(dialog[open]) .uv-lamp {
    and a click there is for the button. */
 .case-opening.is-ready ~ .brief .file-stack__sheet {
   pointer-events: none;
-  animation: case-file-out 520ms cubic-bezier(0.2, 0.9, 0.3, 1) 720ms backwards;
+  animation: case-file-out 440ms cubic-bezier(0.2, 0.9, 0.3, 1) 280ms backwards;
 }
 
 .case-opening.is-ready ~ .brief .file-stack__sheet:nth-child(2) {
-  animation-delay: 790ms;
+  animation-delay: 350ms;
 }
 
 .case-opening.is-ready ~ .brief .file-stack__sheet:nth-child(3) {
-  animation-delay: 860ms;
+  animation-delay: 420ms;
 }
 
 /* From the archive: the box leaves, a card stays, and the camera goes through the gap. ArchiveOpening.tsx moves them. */
@@ -10335,17 +10396,14 @@ body:has(dialog[open]) .uv-lamp {
   from {
     opacity: 0;
   }
-}
-
-@keyframes case-opening-brighten {
   to {
-    opacity: 0;
+    opacity: 0.86;
   }
 }
 
 /* The brief can be used as soon as it is in sight. */
 @keyframes case-opening-camera {
-  65%,
+  55%,
   100% {
     pointer-events: none;
   }
@@ -10353,13 +10411,16 @@ body:has(dialog[open]) .uv-lamp {
 
 @keyframes case-opening-lift {
   from {
-    transform: translate(var(--from-x), var(--from-y)) scale(var(--from-scale));
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rotate, 0deg)) scale(var(--from-scale));
+  }
+  to {
+    transform: translate(var(--to-x, 0px), var(--to-y, 0px)) rotate(0deg) scale(1);
   }
 }
 
-@keyframes case-opening-sway {
-  40% {
-    rotate: 0.35 1 0.12 -16deg;
+@keyframes case-opening-emerge {
+  from {
+    opacity: 0;
   }
 }
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { caseNumber, folderColour } from '../engine/caseSelector';
 import { caseSlot } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
@@ -12,65 +13,171 @@ export interface OpeningFolder {
   value: string[];
   /** The class with the paper of the case */
   paper: string;
-  /** Where the clicked stamp was on the screen. */
-  rect: { left: number; top: number; width: number; height: number };
+  /** Whether the clicked card was laid out wide on the desk */
+  isWide: boolean;
+  /** Visual centre, unrotated width, and tilt of the clicked stamp */
+  from: { cx: number; cy: number; width: number; rotate: number };
+  /** Already-painted canvas copy so frame 0 never flashes blank */
+  snapshot?: HTMLCanvasElement;
+  /** Restores the hidden source stamp and hand if the opening ends or cancels */
+  restore: () => void;
 }
 
-/** Takes a stamp off the page: copies it, and leaves its place empty. */
-export function liftFolder(next: CaseSummary): OpeningFolder | null {
+/** Copies an already-printed engraving canvas synchronously so the lifting stamp never flashes blank. */
+function copyCanvas(source: HTMLCanvasElement | null): HTMLCanvasElement | undefined {
+  if (!source || !source.width || !source.height) return undefined;
+  const copy = document.createElement('canvas');
+  copy.width = source.width;
+  copy.height = source.height;
+  copy.getContext('2d')?.drawImage(source, 0, 0);
+  return copy;
+}
+
+/** Takes a stamp off the page: copies it, tucks any open hand, and leaves its place empty. */
+export function liftFolder(next: CaseSummary, cases: readonly CaseSummary[] = []): OpeningFolder | null {
   const stamp = document.querySelector<HTMLElement>(`[data-case-id="${caseSlot(next.id, next.replayVersion)}"]`);
-  const body = stamp?.querySelector('.case-folder__body');
-  if (!stamp || !body) return null;
-  const { left, top, width, height } = body.getBoundingClientRect();
-  // Not hidden, because it still has the focus.
-  stamp.style.opacity = '0';
+  const body = stamp?.querySelector<HTMLElement>('.case-folder__body');
+  if (stamp && body) {
+    const rect = body.getBoundingClientRect();
+    const item = stamp.closest<HTMLElement>('li, [data-loose]');
+    const style = item ? getComputedStyle(item) : undefined;
+    const rotate = style ? parseFloat(style.rotate) || 0 : 0;
+    const scale = style ? parseFloat(style.scale) || 1 : 1;
+    const unrotatedWidth = body.offsetWidth ? body.offsetWidth * scale : rect.width;
+    const isWide = body.offsetWidth > body.offsetHeight * 1.15;
+    const snapshot = copyCanvas(body.querySelector<HTMLCanvasElement>('.cover-picture > canvas'));
+    const hand = stamp.closest<HTMLElement>('.case-hand');
+    // Not hidden, because it still has the focus.
+    stamp.style.opacity = '0';
+    hand?.classList.add('is-opening');
+    return {
+      next,
+      client: next.clientOrganisation,
+      value: [...body.querySelectorAll('.case-folder__value > span')].map((part) => part.textContent ?? ''),
+      paper: body.className,
+      isWide,
+      from: {
+        cx: rect.left + rect.width / 2,
+        cy: rect.top + rect.height / 2,
+        width: unrotatedWidth,
+        rotate,
+      },
+      snapshot,
+      restore: () => {
+        stamp.style.opacity = '';
+        hand?.classList.remove('is-opening');
+      },
+    };
+  }
+
+  // "Pick one for me" can choose a case still resting inside the pile on the desk: pull it cleanly out from beneath.
+  const deskCard = document.querySelector<HTMLElement>('.office-desk__case .case-drawer--desk .case-folder__body');
+  if (!deskCard) return null;
+  const rect = deskCard.getBoundingClientRect();
+  const num = caseNumber(cases, next) + 1;
+  const label = num ? `${next.isShort ? 'Quick' : 'Case'} ${String(num).padStart(2, '0')}` : 'Friday';
+  const paper = `case-folder__body color-tile--${folderColour(cases, next)}`;
+  const pileNext = document.querySelector<HTMLElement>(`.folder-pile__next[data-pile-case="${next.id}"]`);
+  const snapshot = copyCanvas(pileNext?.querySelector<HTMLCanvasElement>('.cover-picture > canvas') ?? null);
   return {
     next,
     client: next.clientOrganisation,
-    value: [...body.querySelectorAll('.case-folder__value > span')].map((part) => part.textContent ?? ''),
-    paper: body.className,
-    rect: { left, top, width, height },
+    value: [label, next.isShort ? '5 min' : '5 days'],
+    paper,
+    isWide: false,
+    from: {
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2 + 12,
+      width: Math.min(rect.width * 0.52, 240),
+      rotate: 2.2,
+    },
+    snapshot,
+    restore: () => undefined,
   };
 }
 
 /**
- * One camera moves past the stamp to the brief behind it. Both only grow, and what is near grows
- * faster, because Safari does not keep to a 3D camera here. The stamp stands 1 away, the brief 2.7.
+ * Phase 2 (after the stamp has landed level with its hole dead-centre on the viewport):
+ * the aperture glides open and the stamp dissolves cleanly before any canvas pixelation shows.
  */
-const CAMERA = { duration: 1450, delay: 50, fill: 'both' } as const;
-const STEPS = Array.from({ length: 61 }, (_, i) => {
-  // It starts gently, and takes longer to come to rest.
-  const time = 1 - (1 - i / 60) ** 1.35;
-  return 1.7 * time * time * (3 - 2 * time);
+const DIVE_MS = 740;
+const DIVE = { duration: DIVE_MS, fill: 'both' } as const;
+const STEPS = Array.from({ length: 41 }, (_, i) => {
+  const t = i / 40;
+  // Gentle start out of rest, brisk glide through the cut-out.
+  return t * t * (2.6 - 1.6 * t);
 });
-const PAST_STAMP = STEPS.map((camera) => {
-  const isBehind = camera > 0.98;
-  return { transform: `scale(${isBehind ? 50 : 1 / (1 - camera)})`, opacity: isBehind ? 0 : 1 };
+const APERTURE_CARD = STEPS.map((p, i) => {
+  const t = i / 40;
+  const scale = 1 + 9.2 * p * p;
+  const opacity = t < 0.64 ? 1 : Math.max(0, 1 - (t - 0.64) / 0.26);
+  return { transform: `scale(${scale.toFixed(4)})`, opacity: Number(opacity.toFixed(3)) };
 });
-const TO_BRIEF = STEPS.map((camera) => ({ transform: `scale(${1 / (2.7 - camera)})` }));
+const APERTURE_VEIL = STEPS.map((p, i) => {
+  const t = i / 40;
+  const scale = 1 + 9.2 * p * p;
+  const opacity = t < 0.16 ? 0.86 : Math.max(0, 0.86 * (1 - (t - 0.16) / 0.66));
+  return { transform: `scale(${scale.toFixed(4)})`, opacity: Number(opacity.toFixed(3)) };
+});
+const TO_BRIEF = [
+  { transform: 'scale(0.84)' },
+  { transform: 'scale(1)' },
+];
 
-/** Cuts the missing piece out of the stamp for real, and aims the camera at the middle of it. */
-function aimAtHole(room: HTMLElement) {
+/**
+ * Cuts the missing piece out of the stamp, aims the lift so the hole lands dead-centre on the
+ * viewport, and returns the matching viewport-space cutout polygon for the dimmed room veil.
+ */
+function prepareAperture(room: HTMLElement, folder: OpeningFolder): string {
   const body = room.querySelector<HTMLElement>('.case-folder__body')!;
   const hole = room.querySelector<HTMLElement>('.cover-picture__hole')!;
   const { offsetWidth: width, offsetHeight: height } = hole;
-  // Offsets, because the stamp is already in flight. They count from inside the border of the picture.
   const picture = hole.offsetParent as HTMLElement;
   const x = picture.offsetLeft + picture.clientLeft + hole.offsetLeft + width / 2;
   const y = picture.offsetTop + picture.clientTop + hole.offsetTop + height / 2;
   const angle = (parseFloat(hole.style.rotate) * Math.PI) / 180;
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([across, down]) => {
-    const [dx, dy] = [(across * width) / 2, (down * height) / 2];
-    return `${x + dx * Math.cos(angle) - dy * Math.sin(angle)}px ${y + dx * Math.sin(angle) + dy * Math.cos(angle)}px`;
-  });
-  body.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${corners.join(', ')})`;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+
+  const cornersAt = (cx: number, cy: number) =>
+    [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([across, down]) => {
+      const [dx, dy] = [(across * width) / 2, (down * height) / 2];
+      return `${(cx + dx * cos - dy * sin).toFixed(2)}px ${(cy + dx * sin + dy * cos).toFixed(2)}px`;
+    });
+
+  body.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${cornersAt(x, y).join(', ')})`;
   (body.parentElement as HTMLElement).style.transformOrigin = `${x}px ${y}px`;
+
+  // Shift the resting card so the hole itself lands at viewport (50vw, 50vh).
+  const shiftX = body.offsetWidth / 2 - x;
+  const shiftY = body.offsetHeight / 2 - y;
+  const fromScale = body.offsetWidth ? folder.from.width / body.offsetWidth : 1;
+  room.style.setProperty('--from-x', `${folder.from.cx - window.innerWidth / 2}px`);
+  room.style.setProperty('--from-y', `${folder.from.cy - window.innerHeight / 2}px`);
+  room.style.setProperty('--from-scale', String(fromScale));
+  room.style.setProperty('--from-rotate', `${folder.from.rotate}deg`);
+  room.style.setProperty('--to-x', `${shiftX}px`);
+  room.style.setProperty('--to-y', `${shiftY}px`);
+
+  // Paint the live snapshot immediately onto the new engraving canvas so frame 0 is never blank.
+  if (folder.snapshot) {
+    const canvas = body.querySelector<HTMLCanvasElement>('.cover-picture > canvas');
+    if (canvas) {
+      canvas.width = folder.snapshot.width;
+      canvas.height = folder.snapshot.height;
+      canvas.getContext('2d')?.drawImage(folder.snapshot, 0, 0);
+      canvas.classList.add('is-printed');
+    }
+  }
+
+  const vw = window.innerWidth / 2;
+  const vh = window.innerHeight / 2;
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${cornersAt(vw, vh).join(', ')})`;
 }
 
 export interface OpeningProps {
-  /** The case is on the page, behind the dark. */
+  /** The case is on the page, behind the dimmed room. */
   isReady: boolean;
-  /** It is dark, so the page can change unseen. */
+  /** The stamp has centred and dimmed the room, so the page can change unseen. */
   onDark: () => void;
   onDone: () => void;
 }
@@ -90,12 +197,14 @@ export function useSkip(onSkip: () => void) {
 }
 
 /**
- * The chosen stamp lifts off the page while the room goes dark. Then the camera glides through its
- * missing piece, and comes to rest at the brief behind it. Any click or key skips it.
+ * The chosen stamp lifts off the desk or hand, centres its missing piece dead-on the screen while the
+ * room softens behind it, reveals the live brief strictly inside the cutout, and glides cleanly past.
+ * Any click or key skips it.
  */
 export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = ({ folder, isReady, onDark, onDone }) => {
   const liftHandleRef = useRef<ScheduledCue | null>(null);
   const folderHandleRef = useRef<ScheduledCue | null>(null);
+  const veilCutRef = useRef<string>('');
   const doneRef = useRef(false);
 
   const cancelAudio = useCallback(() => {
@@ -115,28 +224,36 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
 
   // Loading the brief changes onDone while the same stamp is still in flight.
   useEffect(() => cancelAudio, [cancelAudio]);
+  useEffect(() => () => folder.restore(), [folder]);
   useSkip(skipOpening);
 
   const room = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (room.current) aimAtHole(room.current);
-  }, []);
+    if (room.current) veilCutRef.current = prepareAperture(room.current, folder);
+  }, [folder]);
 
   useLayoutEffect(() => {
-    if (!isReady) return;
+    if (!isReady || !room.current) return;
+    const dark = room.current.querySelector<HTMLElement>('.case-opening__dark');
+    const cover = room.current.querySelector<HTMLElement>('.case-opening__cover');
+    const target = document.querySelector<HTMLElement>('.brief, main');
+    if (dark && veilCutRef.current) dark.style.clipPath = veilCutRef.current;
     const moves = [
-      room.current?.querySelector('.case-opening__cover')?.animate(PAST_STAMP, CAMERA),
-      document.querySelector('.brief')?.animate(TO_BRIEF, CAMERA),
+      cover?.animate(APERTURE_CARD, DIVE),
+      dark?.animate(APERTURE_VEIL, DIVE),
+      target?.animate(TO_BRIEF, { duration: 660, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)', fill: 'both' }),
     ];
     return () => moves.forEach((move) => move?.cancel());
   }, [isReady]);
 
-  const width = Math.min(440, window.innerWidth * 0.8, window.innerHeight * 0.58);
+  const width = folder.isWide
+    ? Math.min(620, window.innerWidth * 0.88, window.innerHeight * 0.92)
+    : Math.min(420, window.innerWidth * 0.78, window.innerHeight * 0.54);
 
   return (
     <div
       ref={room}
-      className={`case-opening ${isReady ? 'is-ready' : ''}`}
+      className={`case-opening ${isReady ? 'is-ready' : ''}${folder.snapshot ? '' : ' case-opening--emerging'}`}
       aria-hidden="true"
       onClick={skipOpening}
       onAnimationStart={(e) => {
@@ -161,18 +278,11 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
           onDone();
         }
       }}
-      style={
-        {
-          '--from-x': `${folder.rect.left + folder.rect.width / 2 - window.innerWidth / 2}px`,
-          '--from-y': `${folder.rect.top + folder.rect.height / 2 - window.innerHeight / 2}px`,
-          '--from-scale': Math.min(folder.rect.width / width, folder.rect.height / (width * 1.1)),
-          '--width': `${width}px`,
-        } as React.CSSProperties
-      }
+      style={{ '--width': `${width}px` } as React.CSSProperties}
     >
       <div className="case-opening__dark" />
       <div className="case-opening__folder">
-        <div className="case-opening__cover case-folder">
+        <div className={`case-opening__cover case-folder${folder.isWide ? ' case-opening__cover--desk' : ''}`}>
           <span className={folder.paper}>
             <span className="case-folder__value">
               {folder.value.map((part) => (
@@ -181,8 +291,10 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
             </span>
             {/* Also a solved case has its hole again, because the hunt starts again. */}
             <CoverPicture caseId={folder.next.id} solved={false} />
-            <span className="case-folder__title">{folder.next.title}</span>
-            <span className="case-folder__client">{folder.client}</span>
+            <span className="case-folder__words">
+              <span className="case-folder__title">{folder.next.title}</span>
+              <span className="case-folder__client">{folder.client}</span>
+            </span>
           </span>
         </div>
       </div>
