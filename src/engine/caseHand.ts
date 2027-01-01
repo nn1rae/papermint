@@ -68,7 +68,7 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   const raise = (i: number) => {
     if (i === up) return;
     up = i;
-    if (i >= 0) soundEngine.playStripTakeoff();
+    if (i >= 0) soundEngine.playHandRiffle(last > 0 ? ((i / last) * 2 - 1) * 0.5 : 0);
     lay();
   };
   const pilePlace = () => {
@@ -166,6 +166,7 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
 
   return {
     gather: () => {
+      soundEngine.playHandGather(isStill);
       const place = pilePlace();
       loose.forEach((it, i) => {
         it.wait = i * 0.014;

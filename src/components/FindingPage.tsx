@@ -20,7 +20,7 @@ import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import type { FindingPlace } from '../engine/places';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
 import { FULL_PAGES, inBrief, isBlank, onPages, underlinePin } from '../engine/loosePages';
-import { inPieces } from '../engine/drawerWords';
+import { inPieces, searchDrawer } from '../engine/drawerWords';
 import { Claim } from './Claim';
 import { Clip } from './Clip';
 import { Fold } from './Fold';
@@ -252,9 +252,12 @@ export const FindingForm: React.FC<{
   };
 
   const askFromCard = (pick: ProofPick) => {
-    evidenceSearch.ask(pick);
+    const line = pick.line ? clipped.find((pin) => pin.id === pick.line) : undefined;
+    const asked = line?.text || pick.word;
+    const hasMatches = Boolean(asked && searchDrawer(parts.evidence, asked, Boolean(line)).length > 0);
+    evidenceSearch.ask(pick, hasMatches);
     if (openGap !== 'gap-evidence') {
-      openGapByUser('gap-evidence');
+      goToGap('gap-evidence');
     } else if (!besidePage() && (pick.word || pick.line)) {
       const gap = formRef.current?.querySelector<HTMLElement>('#gap-evidence');
       gap?.focus({ preventScroll: true });

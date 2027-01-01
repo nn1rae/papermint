@@ -1178,6 +1178,141 @@ const CUES: CueDef[] = [
     0.36
   ),
   sectionCue(
+    'pencil-settle-new',
+    'playPencilSettle(0)',
+    3,
+    'Hexagonal cedar pencil (new, Monday) laid back on desk — crisp two-bounce cedar settle',
+    0.35,
+    (e) => e.playPencilSettle(0),
+    0.22
+  ),
+  sectionCue(
+    'pencil-settle-stub',
+    'playPencilSettle(8)',
+    3,
+    'Hexagonal cedar pencil (Friday stub) laid back on desk — lighter, higher, quicker bounce',
+    0.35,
+    (e) => e.playPencilSettle(8),
+    0.22
+  ),
+  sectionCue(
+    'hand-gather',
+    'playHandGather',
+    3,
+    'Case hand put back — outer-to-center 280 gsm cotton card cascade settling onto pile',
+    0.45,
+    (e) => e.playHandGather(false),
+    0.32
+  ),
+  sectionCue(
+    'underline-start',
+    'playUnderlineStart',
+    3,
+    'Proof quote underline — soft graphite tip touchdown on the first word',
+    0.35,
+    (e) => e.playUnderlineStart(),
+    0.2
+  ),
+  sectionCue(
+    'underline-stroke-1',
+    'playUnderlineStroke(1)',
+    3,
+    'Proof quote underline (Hunch) — light velvety L→R graphite stroke across cotton paper',
+    0.4,
+    (e) => e.playUnderlineStroke(1),
+    0.26
+  ),
+  sectionCue(
+    'underline-stroke-2',
+    'playUnderlineStroke(2)',
+    3,
+    'Proof quote underline (Likely) — steady L→R graphite stroke across cotton paper',
+    0.45,
+    (e) => e.playUnderlineStroke(2),
+    0.3
+  ),
+  sectionCue(
+    'underline-stroke-3',
+    'playUnderlineStroke(3)',
+    3,
+    'Proof quote underline (Certain) — firm, darker L→R graphite stroke across cotton paper',
+    0.48,
+    (e) => e.playUnderlineStroke(3),
+    0.34
+  ),
+  sectionCue(
+    'eraser-rub',
+    'playEraserRub',
+    3,
+    'Proof quote "Rub it out" — two dry back-and-forth rubber-on-cotton eraser rubs',
+    0.48,
+    (e) => e.playEraserRub(),
+    0.34
+  ),
+  sectionCue(
+    'drawer-ask-match',
+    'playDrawerAsk(true)',
+    3,
+    'Evidence drawer ask (matches found) — quiet cotton card-index slip flicking into view',
+    0.38,
+    (e) => e.playDrawerAsk(true),
+    0.22
+  ),
+  sectionCue(
+    'drawer-ask-empty',
+    'playDrawerAsk(false)',
+    3,
+    'Evidence drawer ask (nothing found) — neutral dry card/wood stop, never mocking',
+    0.35,
+    (e) => e.playDrawerAsk(false),
+    0.22
+  ),
+  sectionCue(
+    'drawer-turnout',
+    'playDrawerTurnOut',
+    3,
+    'Turn out the whole evidence drawer — dry wooden drawer glide + sheaf of cotton strips settling',
+    0.5,
+    (e) => e.playDrawerTurnOut(),
+    0.36
+  ),
+  sectionCue(
+    'pencil-roll-new',
+    'playPencilRoll(0)',
+    4,
+    'Hexagonal cedar pencil (new) rolling across one facet on the desk — light ~1.06 kHz cedar clack',
+    0.3,
+    (e) => e.playPencilRoll(0),
+    0.14
+  ),
+  sectionCue(
+    'pencil-roll-stub',
+    'playPencilRoll(8)',
+    4,
+    'Hexagonal cedar pencil (Friday stub) rolling across one facet — higher, lighter cedar clack',
+    0.3,
+    (e) => e.playPencilRoll(8),
+    0.14
+  ),
+  sectionCue(
+    'pencil-lift',
+    'playPencilLift(0)',
+    4,
+    'Hexagonal cedar pencil lifted off the staff pass or desk',
+    0.3,
+    (e) => e.playPencilLift(0),
+    0.18
+  ),
+  sectionCue(
+    'hand-riffle',
+    'playHandRiffle',
+    4,
+    'Case hand sweep — debounced stereo 280 gsm cotton card edge brush across the fanned stamps',
+    0.35,
+    (e) => e.playHandRiffle(0),
+    0.16
+  ),
+  sectionCue(
     'desk-barometer-tick',
     'playBarometerTick',
     4,

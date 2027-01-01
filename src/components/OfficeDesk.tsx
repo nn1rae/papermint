@@ -95,7 +95,12 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
               <span className="desk-pass__filed">{filed} filed</span>
             </button>
             {/* It lies on the pass, so a click on it is for the pass. */}
-            <span className="desk-pencil" data-loose="pencil" onClick={() => onPickUp('pass')}>
+            <span
+              className="desk-pencil"
+              data-loose="pencil"
+              data-sharpened={fridayDone ? STUB : career.sharpened}
+              onClick={() => onPickUp('pass')}
+            >
               <Pencil sharpened={fridayDone ? STUB : career.sharpened} blunt={career.blunt} />
             </span>
           </div>

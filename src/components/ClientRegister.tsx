@@ -67,8 +67,8 @@ export function ClientRegister({ cases, inbox, setInbox }: Props) {
           className="client-register__open"
           aria-expanded={bookOpen}
           onClick={() => {
-            if (bookOpen) soundEngine.playSheetClose();
-            else soundEngine.playPageTurn();
+            if (bookOpen) soundEngine.playBookClose();
+            else soundEngine.playBookOpen();
             setBookOpen(!bookOpen);
           }}
         >

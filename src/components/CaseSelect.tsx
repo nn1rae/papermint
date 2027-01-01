@@ -274,16 +274,24 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     </section>
   );
 
-  const putBack = () => {
-    soundEngine.playSheetClose();
+  const putBack = (silent = false) => {
+    if (!silent) {
+      if (inHand === 'archive') soundEngine.playControlTap();
+      else soundEngine.playSheetClose();
+    }
     document.getElementById(`desk-${inHand}`)?.focus();
     setInHand(null);
     setIsEntering(false);
   };
 
   const pickUp = (thing: DeskThing) => {
-    if (thing === inHand) return putBack();
-    soundEngine.playPageTurn();
+    if (thing === inHand) {
+      if (thing === 'archive') soundEngine.playSignRattle();
+      return putBack(thing === 'archive');
+    }
+    if (thing === 'archive') soundEngine.playSignRattle();
+    else if (thing === 'pass') soundEngine.playVisitorSelect();
+    else if (thing !== 'folders') soundEngine.playPageTurn();
     setIsEntering(false);
     // It lies below the desk, so the page follows it there.
     flushSync(() => setInHand(thing));
@@ -400,7 +408,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       {!isNew && inHand && inHand !== 'folders' && (
         <div className="in-hand" ref={table}>
-          <button type="button" className="btn-slate in-hand__back" onClick={putBack}>
+          <button type="button" className="btn-slate in-hand__back" onClick={() => putBack()}>
             Put it back
           </button>
           {inHand === 'post' && <ClientRegister cases={cases} inbox={inbox} setInbox={setInbox} />}

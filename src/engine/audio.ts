@@ -71,8 +71,13 @@ import {
   playDeskObjectPickup as playSecDeskObjectPickup,
   playDeskObjectPutDown as playSecDeskObjectPutDown,
   playDoorKnock as playSecDoorKnock,
+  playDrawerAsk as playSecDrawerAsk,
+  playDrawerTurnOut as playSecDrawerTurnOut,
+  playEraserRub as playSecEraserRub,
   playFolderHandover as playSecFolderHandover,
   playGlassEyePlace as playSecGlassEyePlace,
+  playHandGather as playSecHandGather,
+  playHandRiffle as playSecHandRiffle,
   playLampSwitch as playSecLampSwitch,
   playMugLift as playSecMugLift,
   playMugReturn as playSecMugReturn,
@@ -81,6 +86,9 @@ import {
   playOutCardDrop as playSecOutCardDrop,
   playOwnStampStrike as playSecOwnStampStrike,
   playPenSignature as playSecPenSignature,
+  playPencilLift as playSecPencilLift,
+  playPencilRoll as playSecPencilRoll,
+  playPencilSettle as playSecPencilSettle,
   playReviewFiled as playSecReviewFiled,
   playSignRattle as playSecSignRattle,
   playSignSwingDown as playSecSignSwingDown,
@@ -89,6 +97,8 @@ import {
   playTeaBreakSip as playSecTeaBreakSip,
   playThickEnvelopeOpen as playSecThickEnvelopeOpen,
   playTinPull as playSecTinPull,
+  playUnderlineStart as playSecUnderlineStart,
+  playUnderlineStroke as playSecUnderlineStroke,
   playWaltzStep as playSecWaltzStep,
   type DeskObjectArt,
   type DeskObjectSurface,
@@ -709,6 +719,9 @@ class ProceduralSoundEngine {
   private lastVolumeCheckAt = -Infinity;
   private lastVoiceCheckAt = -Infinity;
   private lastBarometerTickAt = -Infinity;
+  private lastPencilRollAt = -Infinity;
+  private lastHandRiffleAt = -Infinity;
+  private lastSignRattleAt = -Infinity;
   private ambience = false;
   private urgency = 0;
   private light: RoomLight = 'noon';
@@ -2724,6 +2737,11 @@ class ProceduralSoundEngine {
   // --- New Section Cues (Archive, Desk Objects, Cup, Tea Break, Last Friday, Curio Cabinet, Remediation) ---
 
   public playSignRattle(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs >= this.lastSignRattleAt && nowMs - this.lastSignRattleAt < 120) return;
+      this.lastSignRattleAt = nowMs;
+    }
     playSecSignRattle(this);
   }
   public playSignSwingDown(): void {
@@ -2829,6 +2847,46 @@ class ProceduralSoundEngine {
   }
   public playBookStrikeThrough(): void {
     playSecBookStrikeThrough(this);
+  }
+  public playPencilRoll(sharpened = 0): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs >= this.lastPencilRollAt && nowMs - this.lastPencilRollAt < 40) return;
+      this.lastPencilRollAt = nowMs;
+    }
+    playSecPencilRoll(this, sharpened);
+  }
+  public playPencilLift(sharpened = 0): void {
+    playSecPencilLift(this, sharpened);
+  }
+  public playPencilSettle(sharpened = 0): void {
+    playSecPencilSettle(this, sharpened);
+  }
+  public playHandRiffle(pan = 0): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs >= this.lastHandRiffleAt && nowMs - this.lastHandRiffleAt < 50) return;
+      this.lastHandRiffleAt = nowMs;
+    }
+    playSecHandRiffle(this, pan);
+  }
+  public playHandGather(reducedMotion = false): void {
+    playSecHandGather(this, reducedMotion);
+  }
+  public playUnderlineStart(): void {
+    playSecUnderlineStart(this);
+  }
+  public playUnderlineStroke(weight = 2): void {
+    playSecUnderlineStroke(this, weight);
+  }
+  public playEraserRub(): void {
+    playSecEraserRub(this);
+  }
+  public playDrawerAsk(hasMatches: boolean): void {
+    playSecDrawerAsk(this, hasMatches);
+  }
+  public playDrawerTurnOut(): void {
+    playSecDrawerTurnOut(this);
   }
 }
 

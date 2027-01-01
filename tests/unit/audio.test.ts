@@ -1178,3 +1178,162 @@ describe('Office acoustics settings (channel balance, outside sounds, and softer
     }
   });
 });
+
+describe('Desk pencil, case hand, proof underlining, and evidence drawer cues', () => {
+  it('routes every new tactile cue to its expected tier and room space, with debounce on rapid sweeps and brass rattle', () => {
+    vi.useFakeTimers();
+    const playSpy = vi.spyOn(soundEngine, 'playCue').mockImplementation(() => {});
+    try {
+      vi.advanceTimersByTime(500);
+      soundEngine.playPencilRoll(0);
+      soundEngine.playPencilRoll(0); // debounced (< 40 ms)
+      vi.advanceTimersByTime(50);
+      soundEngine.playPencilRoll(8);
+
+      soundEngine.playPencilLift(2);
+      soundEngine.playPencilSettle(4);
+
+      soundEngine.playHandRiffle(-0.4);
+      soundEngine.playHandRiffle(0.4); // debounced (< 50 ms)
+      vi.advanceTimersByTime(60);
+      soundEngine.playHandRiffle(0.4);
+
+      soundEngine.playHandGather(false);
+      soundEngine.playUnderlineStart();
+      soundEngine.playUnderlineStroke(1);
+      soundEngine.playUnderlineStroke(2);
+      soundEngine.playUnderlineStroke(3);
+      soundEngine.playEraserRub();
+      soundEngine.playDrawerAsk(true);
+      soundEngine.playDrawerAsk(false);
+      soundEngine.playDrawerTurnOut();
+
+      soundEngine.playSignRattle();
+      soundEngine.playSignRattle(); // debounced (< 120 ms)
+      vi.advanceTimersByTime(130);
+      soundEngine.playSignRattle();
+
+      const calls = playSpy.mock.calls.map(([id, opts]) => [id, opts.tier, opts.space]);
+      expect(calls).toEqual([
+        ['pencil-roll', 4, 'room'],
+        ['pencil-roll', 4, 'room'],
+        ['pencil-lift', 4, 'room'],
+        ['pencil-settle', 3, 'room'],
+        ['hand-riffle', 4, 'room'],
+        ['hand-riffle', 4, 'room'],
+        ['hand-gather', 3, 'room'],
+        ['underline-start', 3, 'room'],
+        ['underline-stroke-1', 3, 'room'],
+        ['underline-stroke-2', 3, 'room'],
+        ['underline-stroke-3', 3, 'room'],
+        ['eraser-rub', 3, 'room'],
+        ['drawer-ask-match', 3, 'room'],
+        ['drawer-ask-empty', 3, 'room'],
+        ['drawer-turnout', 3, 'room'],
+        ['archive-sign-rattle', 3, 'room'],
+        ['archive-sign-rattle', 3, 'room'],
+      ]);
+    } finally {
+      playSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('builds finite, non-silent buffers and raises cedar pencil pitch as the pencil shortens', () => {
+    const rates: number[] = [];
+    const makeParam = () => ({
+      value: 1,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+      setTargetAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn(),
+    });
+    const buffers: Float32Array[] = [];
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      pan: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      playbackRate: {
+        ...makeParam(),
+        setValueAtTime: vi.fn((v: number) => rates.push(v)),
+      },
+      type: 'lowpass',
+      buffer: null as unknown,
+      onended: null as null | (() => void),
+      start: vi.fn(),
+      stop: vi.fn(),
+    });
+    const mockCtx = {
+      currentTime: 0,
+      sampleRate: 48000,
+      destination: makeNode(),
+      createGain: () => makeNode(),
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+      createBufferSource: () => makeNode(),
+      createStereoPanner: () => makeNode(),
+      createBuffer: (_ch: number, len: number) => {
+        const data = new Float32Array(len);
+        buffers.push(data);
+        return {
+          duration: len / 48000,
+          numberOfChannels: _ch,
+          length: len,
+          sampleRate: 48000,
+          getChannelData: () => data,
+        };
+      },
+    } as unknown as BaseAudioContext;
+
+    const bus = soundEngine.createBus(mockCtx, mockCtx.destination);
+    soundEngine.at(mockCtx, bus, 0, () => {
+      soundEngine.playPencilRoll(0);
+    });
+    const freshRate = rates[0];
+    rates.length = 0;
+    soundEngine.at(mockCtx, bus, 0.2, () => {
+      soundEngine.playPencilRoll(8);
+    });
+    const stubRate = rates[0];
+    expect(stubRate).toBeGreaterThan(freshRate * 1.15);
+
+    soundEngine.at(mockCtx, bus, 0.5, () => {
+      soundEngine.playPencilLift(3);
+      soundEngine.playPencilSettle(6);
+      soundEngine.playHandRiffle(-0.3);
+      soundEngine.playHandGather(false);
+      soundEngine.playHandGather(true);
+      soundEngine.playUnderlineStart();
+      soundEngine.playUnderlineStroke(1);
+      soundEngine.playUnderlineStroke(2);
+      soundEngine.playUnderlineStroke(3);
+      soundEngine.playEraserRub();
+      soundEngine.playDrawerAsk(true);
+      soundEngine.playDrawerAsk(false);
+      soundEngine.playDrawerTurnOut();
+    });
+
+    expect(buffers.length).toBeGreaterThan(10);
+    for (const buf of buffers) {
+      let peak = 0;
+      for (let i = 0; i < buf.length; i++) {
+        expect(Number.isFinite(buf[i])).toBe(true);
+        const a = Math.abs(buf[i]);
+        if (a > peak) peak = a;
+      }
+      expect(peak).toBeGreaterThan(0.05);
+      expect(peak).toBeLessThanOrEqual(1);
+    }
+  });
+});

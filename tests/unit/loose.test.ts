@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { soundEngine } from '../../src/engine/audio';
 import { cardAt, spread } from '../../src/engine/caseHand';
-import { makeLoose, moveOn } from '../../src/engine/loose';
+import { makeLoose, moveOn, takeHold } from '../../src/engine/loose';
 import { letteringAt, pencilSides, rollPencil } from '../../src/engine/pencilRoll';
 
 it('brings a paper to its aim, and lets it swing only while it is held', () => {
@@ -56,4 +57,25 @@ it('rolls the pencil from side to side, and shows the lettering on one of them',
   const round = 2 * Math.PI * 9;
   const pencil = document.createElement('div');
   expect([0, round / 6, round].map((across) => Math.abs(rollPencil(pencil, across)))).toEqual([0, 1, 6]);
+});
+
+it('uses cedar pencil lift with its sharpened length instead of paper pickup', () => {
+  const pencil = document.createElement('span');
+  pencil.dataset.loose = 'pencil';
+  pencil.dataset.sharpened = '6';
+  const paper = document.createElement('div');
+  paper.dataset.loose = 'post';
+  const liftSpy = vi.spyOn(soundEngine, 'playPencilLift').mockImplementation(() => {});
+  const cardSpy = vi.spyOn(soundEngine, 'playCardPickup').mockImplementation(() => {});
+  try {
+    takeHold(makeLoose(pencil), 10, 10);
+    expect(liftSpy).toHaveBeenCalledWith(6);
+    expect(cardSpy).not.toHaveBeenCalled();
+
+    takeHold(makeLoose(paper), 10, 10);
+    expect(cardSpy).toHaveBeenCalledOnce();
+  } finally {
+    liftSpy.mockRestore();
+    cardSpy.mockRestore();
+  }
 });

@@ -111,12 +111,15 @@ export function send(loose: Loose, aim: Partial<Pose> = {}) {
   frame = requestAnimationFrame(step);
 }
 
+const sharpenedOf = (el: HTMLElement): number => Number(el.dataset.sharpened) || 0;
+
 export function takeHold(loose: Loose, clientX: number, clientY: number) {
   const box = loose.el.getBoundingClientRect();
   loose.grip = { x: clientX - box.left - box.width / 2, y: clientY - box.top - box.height / 2 };
   loose.wait = 0;
   loose.el.classList.add('is-held');
-  soundEngine.playCardPickup();
+  if (loose.el.dataset.loose === 'pencil') soundEngine.playPencilLift(sharpenedOf(loose.el));
+  else soundEngine.playCardPickup();
 }
 
 export function letGo(loose: Loose) {
@@ -192,7 +195,8 @@ export function deskInHand(desk: HTMLElement): () => void {
       if (!loose.grip) return;
       letGo(loose);
       swallowClick();
-      soundEngine.playCardDrop();
+      if (kind === 'pencil') soundEngine.playPencilSettle(sharpenedOf(loose.el));
+      else soundEngine.playCardDrop();
       send(loose, HOME);
       const rider = kind === 'pass' ? pencil() : undefined;
       if (rider) send(rider, HOME);
@@ -229,13 +233,19 @@ export function deskInHand(desk: HTMLElement): () => void {
   };
 }
 
-/** A pencil has six sides, so it rolls from one to the next, and knocks on each. */
+/** A pencil has six sides, so it rolls from one to the next on the desk, and clicks softly on each. */
 function pencilRoller(el: HTMLElement, loose: Loose) {
   let side = 0;
+  let held = false;
   return ({ x, y }: Pose) => {
+    if (loose.grip) {
+      held = true;
+      return;
+    }
     const lies = (loose.lies * Math.PI) / 180;
     const now = rollPencil(el, y * Math.cos(lies) - x * Math.sin(lies));
-    if (now !== side) soundEngine.playKnock(0.15);
+    if (!held && now !== side) soundEngine.playPencilRoll(sharpenedOf(el));
+    held = false;
     side = now;
   };
 }

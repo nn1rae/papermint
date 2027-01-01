@@ -85,7 +85,8 @@ export const Clip: React.FC<{
   const canOpen = isCut || (onUnderline ? words.length > 3 : pin.text.length > 90);
 
   const mark = (i: number) => {
-    soundEngine.playPencil(PRESS.indexOf(confidence) + 1);
+    if (start === undefined) soundEngine.playUnderlineStart();
+    else soundEngine.playUnderlineStroke(PRESS.indexOf(confidence) + 1);
     setStart(start === undefined ? i : undefined);
     onUnderline!(pin.id, underlineFrom(pin.text, start ?? i, i));
   };
@@ -179,7 +180,7 @@ export const Clip: React.FC<{
             <button
               type="button"
               onClick={(e) => {
-                soundEngine.playPencil(1);
+                soundEngine.playEraserRub();
                 // This button goes away.
                 e.currentTarget.parentElement!.querySelector('button')!.focus({ preventScroll: true });
                 setStart(undefined);

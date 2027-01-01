@@ -220,7 +220,10 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
               className="btn-mint"
               autoFocus
               aria-describedby="intake-score"
-              onClick={() => setPending(null)}
+              onClick={() => {
+                soundEngine.playSheetOpen('sheet');
+                setPending(null);
+              }}
             >
               Resume shift
             </button>

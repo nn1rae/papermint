@@ -1337,3 +1337,318 @@ export function playTeaBreakReply(runner: CueRunner): void {
     r.l(fc(0.32), 0.48, 0.008, 0.4, 0.95);
   });
 }
+
+// =========================================================================
+// J. Analyst Desk Pencil, Case Hand, Proof Underlining & Evidence Drawer
+// =========================================================================
+
+const clampSharpened = (sharpened: number): number =>
+  Math.max(0, Math.min(8, Number.isFinite(sharpened) ? sharpened : 0));
+
+const pencilLengthRate = (sharpened: number): number => 1 + (clampSharpened(sharpened) / 8) * 0.26;
+
+/** Light hexagonal cedar pencil facet clack (~5-6 g dowel tipping onto its next flat face). */
+function cedarFacetSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:cedar-facet-v1',
+    variants: 5,
+    build: (sr, _v, rng) => {
+      const dur = 0.026;
+      const len = Math.round(dur * sr);
+      const out = new Float32Array(len);
+      const attN = Math.max(1, Math.round(0.00025 * sr));
+
+      const impLen = Math.min(len, Math.round(0.0028 * sr));
+      const imp = new Float32Array(impLen);
+      for (let i = 0; i < impLen; i++) {
+        imp[i] = (rng() * 2 - 1) * (i < attN ? (i + 1) / attN : 1) * Math.exp(-(i / sr) / 0.0008);
+      }
+      filterBiquad(imp, sr, 'bandpass', 2950 * (0.93 + rng() * 0.14), 1.05);
+      normalizePeak(imp, 0.78);
+      for (let i = 0; i < impLen; i++) out[i] += imp[i];
+
+      const modes: readonly [hz: number, tau: number, amp: number][] = [
+        [1040, 0.0052, 0.72],
+        [1780, 0.0038, 0.52],
+        [2920, 0.0024, 0.34],
+      ];
+      for (const [f0, tau, amp] of modes) {
+        const w = (TWO_PI * f0 * (0.96 + rng() * 0.08)) / sr;
+        const ph = rng() * TWO_PI * 0.2;
+        for (let i = 0; i < len; i++) {
+          const e = Math.exp(-(i / sr) / tau);
+          if (e < 1e-4) break;
+          out[i] += Math.sin(w * i + ph) * amp * e * (i < attN ? (i + 1) / attN : 1);
+        }
+      }
+      filterBiquad(out, sr, 'highpass', 480, S2);
+      filterBiquad(out, sr, 'lowpass', 4600, 0.72);
+      fadeEnd(out, sr, 4);
+      return normalizePeak(out, 0.88);
+    },
+  };
+}
+
+/** Velvety graphite underline stroke across heavy cotton paper, weighted by hunch / likely / certain. */
+function graphiteStrokeSpec(weight: 1 | 2 | 3): LayerBufferSpec {
+  const durS = weight === 1 ? 0.125 : weight === 2 ? 0.17 : 0.215;
+  const gritHz = weight === 1 ? 2250 : weight === 2 ? 1950 : 1720;
+  return {
+    key: `sec:graphite-underline-v1:${weight}`,
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const len = Math.max(64, Math.round(durS * sr));
+      const body = new Float32Array(len);
+      const grit = new Float32Array(len);
+      let rough = 0.7;
+      let lp = 0;
+      const aRough = 1 - Math.exp((-TWO_PI * 65) / sr);
+      const aLp = 1 - Math.exp((-TWO_PI * 980) / sr);
+
+      const profile = (u: number): [speed: number, press: number] => {
+        const att = Math.min(1, u / 0.1);
+        const rel = u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1;
+        const arch = 0.7 + 0.3 * Math.sin(u * Math.PI);
+        return [0.55 + 0.65 * arch * rel, att * rel * (0.72 + 0.28 * arch)];
+      };
+
+      for (let i = 0; i < len; i++) {
+        const [spd, press] = profile(i / len);
+        rough += aRough * (0.5 + 0.9 * rng() - rough);
+        lp += aLp * (rng() * 2 - 1 - lp);
+        body[i] = lp * rough * press * (0.5 + 0.5 * spd);
+      }
+
+      let t = 0.002;
+      const rateBase = weight === 1 ? 115 : weight === 2 ? 132 : 148;
+      while (t < durS - 0.004) {
+        const [spd, press] = profile(t / durS);
+        t += Math.max(0.0018, -Math.log(Math.max(1e-4, 1 - rng())) / Math.max(30, rateBase * (0.5 + 0.75 * spd)));
+        if (t >= durS - 0.004 || press < 0.08) continue;
+        const gMs = 1.8 + rng() * 2.4;
+        const gLen = Math.max(8, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.28 + 0.72 * Math.pow(rng(), 1.5)) * press;
+        const tau = (gMs / 1000) * 0.45;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          grit[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+
+      filterBiquad(body, sr, 'bandpass', weight === 3 ? 520 : 620, 0.85);
+      filterBiquad(body, sr, 'highpass', 210, S2);
+      filterBiquad(grit, sr, 'bandpass', gritHz, 0.95);
+      filterBiquad(grit, sr, 'highpass', 900, S2);
+      filterBiquad(grit, sr, 'lowpass', 3400, 0.72);
+
+      const out = new Float32Array(len);
+      const bMix = weight === 1 ? 0.42 : weight === 2 ? 0.58 : 0.74;
+      for (let i = 0; i < len; i++) out[i] = body[i] * bMix + grit[i] * 0.86;
+      filterBiquad(out, sr, 'lowpass', 3500, 0.72);
+      fadeEnd(out, sr, 9);
+      return normalizePeak(out, 0.9);
+    },
+  };
+}
+
+/** Soft vinyl/gum eraser rubbing graphite off cotton paper (two quick back-and-forth passes). */
+function eraserRubSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:eraser-rub-v1',
+    variants: 4,
+    build: (sr, _v, rng) => {
+      const dur = 0.225;
+      const len = Math.round(dur * sr);
+      const rub = new Float32Array(len);
+      const stick = new Float32Array(len);
+      const envAt = (u: number): number => {
+        if (u < 0.44) return Math.sin((u / 0.44) * Math.PI);
+        if (u > 0.52 && u < 0.96) return 0.88 * Math.sin(((u - 0.52) / 0.44) * Math.PI);
+        return 0;
+      };
+
+      let lp = 0;
+      const aLp = 1 - Math.exp((-TWO_PI * 1150) / sr);
+      for (let i = 0; i < len; i++) {
+        const e = envAt(i / len);
+        lp += aLp * (rng() * 2 - 1 - lp);
+        rub[i] = lp * e;
+      }
+
+      let t = 0.005;
+      while (t < dur - 0.008) {
+        const e = envAt(t / dur);
+        if (e < 0.1) {
+          t += 0.008;
+          continue;
+        }
+        t += Math.max(0.0025, -Math.log(Math.max(1e-4, 1 - rng())) / (82 + 65 * e));
+        if (t >= dur - 0.008) break;
+        const gMs = 3.2 + rng() * 4.0;
+        const gLen = Math.max(12, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.25 + 0.75 * Math.pow(rng(), 1.6)) * e;
+        const tau = (gMs / 1000) * 0.48;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          stick[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+
+      filterBiquad(rub, sr, 'bandpass', 640, 0.78);
+      filterBiquad(rub, sr, 'highpass', 200, S2);
+      filterBiquad(stick, sr, 'bandpass', 1180, 0.9);
+      filterBiquad(stick, sr, 'lowpass', 2350, 0.72);
+
+      const out = new Float32Array(len);
+      for (let i = 0; i < len; i++) out[i] = rub[i] * 0.65 + stick[i] * 0.82;
+      filterBiquad(out, sr, 'lowpass', 2400, 0.72);
+      fadeEnd(out, sr, 10);
+      return normalizePeak(out, 0.88);
+    },
+  };
+}
+
+/** Dry wooden card-index drawer glide for turning out the whole evidence drawer. */
+function drawerSlideSpec(): LayerBufferSpec {
+  return {
+    key: 'sec:drawer-slide-v1',
+    variants: 3,
+    build: (sr, _v, rng) => {
+      const dur = 0.165;
+      const len = Math.round(dur * sr);
+      const wood = new Float32Array(len);
+      let t = 0.003;
+      while (t < dur - 0.006) {
+        const u = t / dur;
+        const spd = Math.sin(Math.pow(u, 0.7) * Math.PI);
+        t += Math.max(0.0022, -Math.log(Math.max(1e-4, 1 - rng())) / (65 + 75 * spd));
+        if (t >= dur - 0.006) break;
+        const gMs = 2.6 + rng() * 3.4;
+        const gLen = Math.max(10, Math.round((gMs / 1000) * sr));
+        const idx = Math.floor(t * sr);
+        const amp = (0.2 + 0.8 * Math.pow(rng(), 1.7)) * (0.3 + 0.7 * spd);
+        const tau = (gMs / 1000) * 0.44;
+        for (let i = 0; i < gLen && idx + i < len; i++) {
+          wood[idx + i] += (rng() * 2 - 1) * amp * Math.exp(-(i / sr) / tau);
+        }
+      }
+      filterBiquad(wood, sr, 'bandpass', 560, 0.82);
+      filterBiquad(wood, sr, 'highpass', 170, S2);
+      filterBiquad(wood, sr, 'lowpass', 1900, 0.72);
+      fadeEnd(wood, sr, 10);
+      return normalizePeak(wood, 0.88);
+    },
+  };
+}
+
+/** Hexagonal cedar pencil rolling across one facet on the desk; lighter & higher as the pencil shortens. */
+export function playPencilRoll(runner: CueRunner, sharpened = 0): void {
+  const rate = pencilLengthRate(sharpened);
+  runner.playCue('pencil-roll', { tier: 4, space: 'room' }, (r) => {
+    r.l(cedarFacetSpec(), 1.38, 0, 0.5, 1.1, rate);
+    r.l(wc(0.28, 2500), 0.58, 0.001, 0.55, 1.2, rate);
+  });
+}
+
+/** Lifting the hexagonal cedar pencil off the staff pass or desk. */
+export function playPencilLift(runner: CueRunner, sharpened = 0): void {
+  const rate = pencilLengthRate(sharpened);
+  runner.playCue('pencil-lift', { tier: 4, space: 'room' }, (r) => {
+    r.l(fc(0.28), 0.76, 0, 0.5, 1.1, rate);
+    r.l(cedarFacetSpec(), 0.72, 0.004, 0.5, 1.1, rate * 1.05);
+  });
+}
+
+/** Setting the hexagonal cedar pencil back down: crisp two-bounce cedar settle that quickens as the stub shortens. */
+export function playPencilSettle(runner: CueRunner, sharpened = 0): void {
+  const s = clampSharpened(sharpened);
+  const rate = pencilLengthRate(s);
+  const bounceGap = 0.022 - (s / 8) * 0.007;
+  runner.playCue('pencil-settle', { tier: 3, space: 'room' }, (r) => {
+    r.l(cedarFacetSpec(), 0.92, 0, 0.4, 0.9, rate * 0.96);
+    r.l(wc(0.42, 2350), 0.52, 0.001, 0.4, 0.9, rate);
+    r.l(cedarFacetSpec(), 0.58, bounceGap, 0.4, 0.9, rate * 1.06);
+  });
+}
+
+/** Sweeping across 280 gsm engraved stamp cards held in the hand (stereo panned across the fan). */
+export function playHandRiffle(runner: CueRunner, pan = 0): void {
+  const p = Math.max(-0.55, Math.min(0.55, Number.isFinite(pan) ? pan : 0));
+  runner.playCue('hand-riffle', { tier: 4, space: 'room' }, (r) => {
+    r.l(pc('card', 0.44), 1.08, 0, 0.55, 1.2, 1, p);
+    r.l(pb('card', 0.06, 'fast-start', 1750, 105), 0.92, 0.002, 0.55, 1.2, 1, p);
+  });
+}
+
+/** Gathering the fanned hand of stamp cards back onto the pile under the lamp. */
+export function playHandGather(runner: CueRunner, reducedMotion = false): void {
+  runner.playCue('hand-gather', { tier: 3, space: 'room' }, (r) => {
+    if (reducedMotion) {
+      r.l(pc('card', 0.76), 1.04, 0, 0.4, 0.95, 0.88);
+      r.l(cardFlexSpec(), 0.52, 0.003, 0.4, 0.95, 0.88);
+      return;
+    }
+    for (const [at, pan, rt, g] of [
+      [0, -0.34, 1.04, 0.78],
+      [0.042, 0.3, 0.98, 0.84],
+      [0.084, -0.1, 0.94, 0.92],
+    ] as const) {
+      r.l(pb('card', 0.072, 'swell', 1750, 105), g, at, 0.4, 0.95, rt, pan);
+      r.l(pc('card', 0.54), g * 0.88, at + 0.018, 0.4, 0.95, rt, pan);
+    }
+    r.l(pc('card', 0.76), 1.04, 0.145, 0.4, 0.95, 0.88);
+    r.l(cardFlexSpec(), 0.52, 0.148, 0.4, 0.95, 0.88);
+  });
+}
+
+/** Soft graphite tip touching down on the first word of a quote underline. */
+export function playUnderlineStart(runner: CueRunner): void {
+  runner.playCue('underline-start', { tier: 3, space: 'room' }, (r) => {
+    r.l(pc('sheet', 0.42), 0.72, 0, 0.45, 1.0, 0.92, -0.12);
+    r.l(wc(0.32, 1450), 0.54, 0.002, 0.45, 1.0, 0.95, -0.12);
+  });
+}
+
+/** Continuous L→R graphite underline stroke across a proof quote (1 = hunch, 2 = likely, 3 = certain). */
+export function playUnderlineStroke(runner: CueRunner, weight = 2): void {
+  const n = Math.max(1, Math.min(3, Math.round(weight))) as 1 | 2 | 3;
+  const dur = n === 1 ? 0.12 : n === 2 ? 0.16 : 0.21;
+  const span = n === 1 ? 0.18 : n === 2 ? 0.22 : 0.25;
+  const gain = n === 1 ? 0.68 : n === 2 ? 0.74 : 0.8;
+  runner.playCue(`underline-stroke-${n}`, { tier: 3, space: 'room' }, (r) => {
+    const p = r.pan(-span, span, dur, 0);
+    r.l(graphiteStrokeSpec(n), gain, 0, 0.35, 0.85, 1, undefined, p);
+  });
+}
+
+/** Soft rubber eraser rubbing out an underlined quote on cotton paper. */
+export function playEraserRub(runner: CueRunner): void {
+  runner.playCue('eraser-rub', { tier: 3, space: 'room' }, (r) => {
+    const p = r.pan(-0.12, 0.12, 0.22, 0);
+    r.l(eraserRubSpec(), 0.82, 0, 0.35, 0.85, 1, undefined, p);
+    r.l(fc(0.36), 0.42, 0.006, 0.4, 0.9, 0.95, -0.08);
+  });
+}
+
+/** Asking the proof-first evidence drawer with a word: cotton index slip on matches, dry neutral stop when empty. */
+export function playDrawerAsk(runner: CueRunner, hasMatches: boolean): void {
+  runner.playCue(hasMatches ? 'drawer-ask-match' : 'drawer-ask-empty', { tier: 3, space: 'room' }, (r) => {
+    if (hasMatches) {
+      r.l(pc('card', 0.52), 0.88, 0, 0.5, 1.0, 1.04, 0.08);
+      r.l(pb('sheet', 0.068, 'fast-start', 2250, 105), 0.84, 0.003, 0.5, 1.0, 1.02, 0.08);
+    } else {
+      r.l(fc(0.45), 0.72, 0, 0.4, 0.9, 0.88);
+      r.l(wc(0.34, 1180), 0.62, 0.003, 0.4, 0.9, 0.92);
+    }
+  });
+}
+
+/** Turning out the whole shut evidence drawer: wooden drawer pull + sheaf of cotton strips settling. */
+export function playDrawerTurnOut(runner: CueRunner): void {
+  runner.playCue('drawer-turnout', { tier: 3, space: 'room' }, (r) => {
+    const p = r.pan(-0.16, 0.16, 0.16, 0);
+    r.l(drawerSlideSpec(), 0.78, 0, 0.35, 0.85, 1, undefined, p);
+    r.l(pb('stack', 0.15, 'swell', 1850, 76), 0.94, 0.045, 0.4, 0.9);
+    r.l(pc('card', 0.64), 0.82, 0.15, 0.4, 0.9, 0.92, 0.12);
+  });
+}

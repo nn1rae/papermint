@@ -77,8 +77,8 @@ export function useTraySearch(place?: TrayPlace) {
     setQuery(next);
   };
   const search = (filter: string) => change({ ...query, filter });
-  const ask = ({ word, line }: ProofPick) => {
-    soundEngine.playPencil(1);
+  const ask = ({ word, line }: ProofPick, hasMatches = true) => {
+    soundEngine.playDrawerAsk(hasMatches);
     change({ word, line, filter: '' });
   };
   return { ...query, list, search, ask };
@@ -262,7 +262,7 @@ export const Tray: React.FC<{
                 key={next}
                 type="button"
                 onClick={() => {
-                  soundEngine.playPencil(1);
+                  soundEngine.playDrawerAsk(true);
                   search(next);
                   input.current!.focus({ preventScroll: true });
                 }}
@@ -274,7 +274,7 @@ export const Tray: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  ask({ line: ownLine.id });
+                  ask({ line: ownLine.id }, searchDrawer(strips, ownLine.text, true).length > 0);
                   input.current!.focus({ preventScroll: true });
                 }}
               >
@@ -308,7 +308,7 @@ export const Tray: React.FC<{
             type="button"
             className="tray__all"
             onClick={() => {
-              soundEngine.playCardSlide(true);
+              soundEngine.playDrawerTurnOut();
               search('');
               // This button goes away, and the search stays.
               list.current!.parentElement!.querySelector('input')!.focus({ preventScroll: true });
