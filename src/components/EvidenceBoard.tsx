@@ -4,6 +4,7 @@ import { soundEngine } from '../engine/audio';
 import { CARD, MAX_PATCHES, tidyPlaces, type Place } from '../engine/board';
 import { STRINGS_READ } from '../engine/evaluator';
 import { pinPlace } from '../engine/pinRegistry';
+import type { BoardPlace } from '../engine/places';
 import type {
   BoardConnection,
   BoardGroup,
@@ -18,13 +19,6 @@ import { Fold } from './Fold';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
 import { hasWords, SourceJump, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
-
-export interface BoardPlace {
-  mode?: 'canvas' | 'list';
-  zoom?: number;
-  top?: number;
-  canvas?: { top: number; left: number };
-}
 
 interface EvidenceBoardProps {
   place: BoardPlace;
@@ -164,11 +158,19 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
     const mat = view.current;
     if (!mat) return;
     if (place.canvas) mat.scrollTo(place.canvas);
-    return () => {
-      place.canvas = { top: mat.scrollTop, left: mat.scrollLeft };
-    };
   }, [place, viewMode]);
   useEffect(() => { place.zoom = zoom; }, [place, zoom]);
+
+  // The card stands out until the player does something else here.
+  const [cameFrom, setCameFrom] = useState(place.cameFrom);
+  const leaveCard = (pinId?: string) => {
+    place.cameFrom = pinId;
+    setCameFrom(pinId);
+  };
+  const jumpToSource = (pin: BoardPin) => {
+    leaveCard(pin.pinId);
+    onJumpToSource(pin);
+  };
 
   const drag = useRef<
     | { kind: 'pin'; pinId: string; startX: number; startY: number; lastX: number; from: Point }
@@ -409,7 +411,12 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const pulledFrom = linkFrom && stringEnd ? pinMap.get(linkFrom) : undefined;
 
   return (
-    <section aria-labelledby="board-heading" className="board">
+    <section
+      aria-labelledby="board-heading"
+      className="board"
+      onPointerDownCapture={() => leaveCard()}
+      onKeyDownCapture={() => leaveCard()}
+    >
       <div aria-live="polite" className="visually-hidden">
         {announcement}
       </div>
@@ -539,6 +546,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             <div
               ref={view}
               className="board__view"
+              onScroll={(e) => {
+                const { scrollTop: top, scrollLeft: left } = e.currentTarget;
+                place.canvas = { top, left };
+              }}
               role="group"
               aria-label="Board"
               aria-describedby="board-keys"
@@ -644,6 +655,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       className={[
                         `note clipping ${papers.get(pin.pinId)}`,
                         isSelected && 'note--selected',
+                        cameFrom === pin.pinId && 'note--came-from',
                         linkFrom === pin.pinId && 'note--linking',
                         isDragging && 'note--dragging',
                         isSearching && !matches.has(pin.pinId) && 'note--faint',
@@ -719,7 +731,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                             Tie
                           </button>
                         )}
-                        <button type="button" className="note__tool" onClick={() => onJumpToSource(pin)}>
+                        <button type="button" className="note__tool" onClick={() => jumpToSource(pin)}>
                           Source
                         </button>
                         {!isReadOnly && (
@@ -896,7 +908,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
               <li
                 key={id}
                 tabIndex={-1}
-                className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}`}
+                className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}${cameFrom === id ? ' note--came-from' : ''}`}
               >
                 <span className="strip__source">{source}</span>
                 {groupTitle && <span className="note__group-tag">{groupTitle}</span>}
@@ -919,7 +931,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                       {isSelected ? 'Selected' : 'Select'}
                     </button>
                   )}
-                  <button type="button" className="note__tool" onClick={() => onJumpToSource(pin)}>
+                  <button type="button" className="note__tool" onClick={() => jumpToSource(pin)}>
                     Source
                   </button>
                   {!isReadOnly && (

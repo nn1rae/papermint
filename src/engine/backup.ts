@@ -7,6 +7,7 @@ import { downloadFile } from './download';
 import { CSF_FUNCTION_NAMES } from './frameworks';
 import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY } from './intake';
+import { PLACES_PREFIX } from './places';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
 import { isOwnStamp, OWN_STAMP_KEY } from './ownStamp';
@@ -152,6 +153,19 @@ const gameState = shape(
   }
 );
 
+const spot = shape({ top: num }, { line: text, offset: num });
+const places = shape(
+  {
+    sources: mapOf(shape({}, { spot, touched: text })),
+    board: shape(
+      {},
+      { mode: oneOf('canvas', 'list'), zoom: num, top: num, canvas: shape({ top: num, left: num }), cameFrom: text }
+    ),
+    report: shape({ tops: mapOf(num) }, { page: text }),
+  },
+  { desk: spot, interviews: spot, personId: text }
+);
+
 const tally = shape({ heldUp: num, total: num });
 const reviewChoices = { citation: oneOf(...REVIEW_CITATIONS), decision: oneOf(...REVIEW_DECISIONS) };
 const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
@@ -208,7 +222,7 @@ const json =
   };
 const wholeNumber = (raw: string) => /^\d+$/.test(raw);
 
-/** Every key that the game saves, apart from the cases in progress, which have one key each. */
+/** Every key that the game saves, apart from the cases in progress, which have two keys each. */
 const KEYS = new Map<string, (raw: string) => boolean>([
   [CASE_RESULTS_STORAGE_KEY, json(mapOf(caseResult))],
   [COMPLETED_CASES_STORAGE_KEY, json(list(text))],
@@ -245,9 +259,11 @@ const KEYS = new Map<string, (raw: string) => boolean>([
 
 const isCaseKey = (key: string) =>
   key.startsWith(STORAGE_PREFIX) && key.length > STORAGE_PREFIX.length;
-export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key);
+const isPlacesKey = (key: string) => key.startsWith(PLACES_PREFIX) && key.length > PLACES_PREFIX.length;
+export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key) || isPlacesKey(key);
 
 function isReadable(key: string, raw: string): boolean {
+  if (isPlacesKey(key)) return parseCaseSlot(key.slice(PLACES_PREFIX.length)) !== null && json(places)(raw);
   if (!isCaseKey(key)) return KEYS.get(key)!(raw);
   const slot = parseCaseSlot(key.slice(STORAGE_PREFIX.length));
   return slot !== null && json((v) => isObject(v) && v.caseId === slot.caseId &&

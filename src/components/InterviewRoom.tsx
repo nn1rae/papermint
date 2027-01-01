@@ -7,10 +7,12 @@ import { sipsLeft, TEA_SIPS } from '../engine/interview';
 import { getDeparture } from '../engine/midweek';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { buildPinRegistry } from '../engine/pinRegistry';
+import { findLine, goToSpot, type Places } from '../engine/places';
 import { stationery } from '../engine/stationery';
 import { getDayIndex, getTotalSlots } from '../engine/storage';
 import { readable } from '../engine/workday';
 import { Hologram } from './Hologram';
+import { LineCard } from './LineCard';
 import { Pinnable } from './Pinnable';
 import { Portrait, Sitter } from './Portrait';
 import { Tray, usePinStrips, type TrayPlace } from './Tray';
@@ -66,11 +68,16 @@ const Napkin: React.FC<{ papers: number }> = ({ papers }) => {
   );
 };
 
+/** On a phone the whole page scrolls instead. */
+const scrollsItself = (pages: Element) => ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY);
+
 interface InterviewRoomProps {
   caseDef: CaseDefinition;
   state: GameState;
   activePersonId: string | null;
   highlightPinId?: string | null;
+  /** Where the player was in the record of this person */
+  place?: Places['sources'][string];
   onSelectPerson: (personId: string) => void;
   onBookInterview: (personId: string) => void;
   onAskQuestion: (personId: string, questionId: string) => void;
@@ -86,6 +93,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   state,
   activePersonId,
   highlightPinId,
+  place,
   onSelectPerson,
   onBookInterview,
   onAskQuestion,
@@ -139,6 +147,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const recordPagesRef = useRef<HTMLDivElement>(null);
   const trayPlace = useRef<TrayPlace>({});
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  useLayoutEffect(() => {
+    const pages = recordPagesRef.current;
+    if (pages && scrollsItself(pages)) goToSpot(placeRef.current?.spot, pages, pages);
+  }, [person.id]);
   // Wait a frame, so that the newly opened room has rendered.
   const jumpToRoom = () => {
     requestAnimationFrame(() => {
@@ -150,6 +164,9 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
       const covered = Math.max(0, headerBottom) - room.getBoundingClientRect().top;
       if (covered > 0) window.scrollBy(0, -covered);
+      // On a phone the record lies far below the photos.
+      const pages = recordPagesRef.current;
+      if (pages && !scrollsItself(pages)) findLine(pages, placeRef.current?.touched)?.scrollIntoView({ block: 'center' });
     });
   };
 
@@ -181,9 +198,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
       const entry = lastEntryRef.current;
       if (!entry) return;
       const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-      const sideBySide =
-        pages && ['auto', 'scroll'].includes(getComputedStyle(pages).overflowY);
-      if (sideBySide) {
+      if (pages && scrollsItself(pages)) {
         entry.scrollIntoView({ block: 'nearest', behavior });
         return;
       }
@@ -649,6 +664,7 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                   );
                 })}
               </div>
+              <LineCard key={`card-${person.id}`} pinId={highlightPinId ? undefined : place?.touched} page={recordPagesRef} />
             </div>
             {transcript.some((entry) => entry.responsePinId) && pinToPage}
           </div>

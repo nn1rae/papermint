@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   BriefFinding,
   CaseDefinition,
@@ -11,6 +11,7 @@ import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONTROL_SOURCES, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
 import { copyOf, FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, swapPages, takePage, underlineInReport } from '../engine/loosePages';
+import { goToSpot, type ReportPlace } from '../engine/places';
 import { getTotalSlots } from '../engine/storage';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { BriefSheet, FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
@@ -27,6 +28,8 @@ interface FindingsAndVerdictProps {
   caseDef: CaseDefinition;
   state: GameState;
   bookmark?: React.RefObject<FindingPlace>;
+  /** The page that lay open, and how far down each page was */
+  reportPlace?: ReportPlace;
   onAskFirst: (request: ConfirmRequest) => void;
   onSaveFinding: (finding: PlayerFinding) => void;
   onDeleteFinding: (findingId: string) => void;
@@ -64,6 +67,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   caseDef,
   state,
   bookmark,
+  reportPlace,
   onAskFirst,
   onSaveFinding,
   onDeleteFinding,
@@ -77,9 +81,24 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   const { findings, draftFinding: draft, submission } = state;
   const isFiled = Boolean(submission);
   /** The id of a finding, the sheet with those in brief, or one of the two other pages. */
-  const [page, setPage] = useState<string>(() => (isFiled ? 'verdict' : (draft?.id ?? 'new')));
+  const [page, setPage] = useState<string>(() => {
+    if (isFiled) return 'verdict';
+    const last = reportPlace?.page;
+    const isThere =
+      last === 'verdict' || last === 'new' || findings.some((f) => (last === 'brief' ? f.brief : f.id === last));
+    return last && isThere ? last : (draft?.id ?? 'new');
+  });
+  /** A page that the player turns to opens where they left it. One that the game opens starts at the top. */
+  const isTurned = useRef(Boolean(reportPlace));
+  useLayoutEffect(() => {
+    if (!reportPlace) return;
+    reportPlace.page = page;
+    if (isTurned.current) goToSpot({ top: reportPlace.tops[page] ?? 0 }, null);
+    isTurned.current = false;
+  }, [page, reportPlace]);
   const turnTo = (next: string) => {
     soundEngine.playPageTurn();
+    isTurned.current = next !== page;
     setPage(next);
     window.scrollTo({ top: 0 });
   };

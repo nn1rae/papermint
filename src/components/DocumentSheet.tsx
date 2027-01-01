@@ -17,9 +17,11 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { prefersReducedMotion } from '../engine/motion';
 import { countPinned } from '../engine/pinRegistry';
+import { findLine, goToSpot, type Places } from '../engine/places';
 import { stationery, stickerPlace } from '../engine/stationery';
 import { Autograph, Crest, kindLabel, Sticker } from './Artwork';
 import { Glossed } from './Glossary';
+import { LineCard } from './LineCard';
 import { Pinnable, pinProps } from './Pinnable';
 import { captureOpener, restoreOpener } from './useCardDialog';
 
@@ -28,6 +30,8 @@ interface DocumentSheetProps {
   document: EvidenceDocument;
   pinnedIds: Set<string>;
   highlightPinId?: string | null;
+  /** Where the player was in this file */
+  place?: Places['sources'][string];
   /** Other opened files to read beside this one. Missing in a five-minute case until the player earns the tool. */
   compareWith?: readonly EvidenceDocument[];
   /** The next file on the desk that nobody has opened yet. */
@@ -57,6 +61,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   document,
   pinnedIds,
   highlightPinId,
+  place,
   compareWith = [],
   nextUnread,
   onOpenNext,
@@ -76,6 +81,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   const readingLine = useRef<Element | null>(null);
   const [besideId, setBesideId] = useState('');
   const beside = compareWith.find((d) => d.id === besideId);
+  const besideRef = useRef(beside);
+  besideRef.current = beside;
 
   // When the paper changes width, a line is a better bookmark than a pixel offset.
   const compare = (next: string) => {
@@ -131,9 +138,14 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   );
 
   // Focus on the part that scrolls, so that the arrow keys move the document.
-  useEffect(() => {
-    backdropRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-    backdropRef.current?.focus({ preventScroll: true });
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    goToSpot(placeRef.current?.spot, besideRef.current ? sheet : backdropRef.current, sheet);
+    // With the keyboard, the player goes on from the line itself.
+    const line = window.document.documentElement.dataset.input !== 'pointer' && findLine(sheet, placeRef.current?.touched);
+    (line || backdropRef.current)?.focus({ preventScroll: true });
   }, [document.id]);
 
   useEffect(() => {
@@ -210,6 +222,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
           </PinContext>
           {underneath?.(document.id)}
         </div>
+        <LineCard pinId={highlightPinId ? undefined : place?.touched} page={sheetRef} />
       </div>
       <div className="sheet-end">
         {nextUnread && onOpenNext && (

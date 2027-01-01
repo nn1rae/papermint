@@ -125,7 +125,10 @@ test.describe('Writing from the board', () => {
     expect((await saved()).findings).toEqual([
       { ...first, pinIds: [pins.at(-1)!.pinId, pins[5].pinId] }, second,
     ]);
-    await expect(page.locator('.clip')).toHaveCount(0);
+    // The report opens at the page that the player had open, with nothing left to save on it.
+    await expect(page.locator('.report__tab').first()).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.report__tab').first()).not.toContainText('not saved');
+    await expect(page.locator('.clip')).toHaveCount(2);
   });
 });
 

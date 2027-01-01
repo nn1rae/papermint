@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { sealedBy, SURE_PRESS } from './engine/inkPad';
 import { PLAYABLE_CASES } from './activeCase';
 import { AftermathEmail, DeskPost, EmailBar, EmailDialog } from './components/AftermathEmail';
@@ -12,7 +12,7 @@ import { DeskLines } from './components/DeskLines';
 import { OutsideLight, RainLight } from './components/WindowLight';
 import { DocumentSheet } from './components/DocumentSheet';
 import { PageRow, PinToPage } from './components/PageRow';
-import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
+import { EvidenceBoard } from './components/EvidenceBoard';
 import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { GlossaryDialog } from './components/Glossary';
@@ -49,6 +49,7 @@ import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek'
 import { prefersReducedMotion } from './engine/motion';
 import { clipTo, hasLoosePages, namePage, openPages, pageKey, saveToReport, takeOff, takePage, withoutFinding } from './engine/loosePages';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
+import { goToSpot, openPlaces, readSpot, savePlaces } from './engine/places';
 import { findSecret } from './engine/secrets';
 import { weatherAt } from './engine/weather';
 import { liftMug, standMug } from './engine/mug';
@@ -160,7 +161,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const totalSlots = getTotalSlots(caseDef.schedule);
 
   const [state, setState] = useState<GameState>(() => loadGameState(caseDef));
-  const boardPlace = useRef<BoardPlace>({});
+  const isOpen = state.hasCompletedIntro && !state.submission;
+  const [places] = useState(() => openPlaces(caseDef.id, caseDef.replayVersion, isOpen));
   const [selection, setSelection] = useState<string[]>([]);
   /** The line that was pinned last, until the player goes somewhere else */
   const [lastPinId, setLastPinId] = useState<string>();
@@ -171,7 +173,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   /** The object is in the player's hand, turned to this reading if there is one. */
   const [heldObject, setHeldObject] = useState<{ pinId?: string } | null>(null);
   const [activePersonId, setActivePersonId] = useState<string | null>(
-    caseDef.people[0]?.id ?? null
+    () => (caseDef.people.find((p) => p.id === places.personId) ?? caseDef.people[0])?.id ?? null
   );
   const [showTerms, setShowTerms] = useState<boolean>(false);
   const [showBrief, setShowBrief] = useState<boolean>(false);
@@ -397,7 +399,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const mugLabel = mugInHand ? 'Put your cup back' : 'Pick up your cup';
 
   const goToTab = (tab: WorkspaceTab) => {
-    if (activeTab === 'board') boardPlace.current.top = window.scrollY;
     soundEngine.playSection(tab);
     setMugInHand(false);
     setLastPinId(undefined);
@@ -408,7 +409,6 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     if (tab !== activeTab) {
       setHighlightPinId(null);
       goToTab(tab);
-      if (tab !== 'board') window.scrollTo({ top: 0 });
     } else if (tab === 'desk' && notice) {
       // What waits lies at the top of the desk.
       window.scrollTo({ top: 0 });
@@ -435,10 +435,17 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     />
   );
 
+  /** The report opens at the draft, whichever page lay open before. */
+  const openDraft = () => {
+    delete places.report.page;
+    delete places.report.tops.new;
+  };
+
   const draftFromBoard = (pinIds: string[]) => {
     if (hasLoosePages(caseDef)) {
       setSelection([]);
       findingPlace.current = freshPage();
+      openDraft();
       setState((prev) => ({ ...prev, ...clipTo({ ...prev, ...takePage(prev) }, undefined, pinIds) }));
       switchTab('findings');
       return;
@@ -447,6 +454,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     const start = (keep: boolean) => {
       setSelection([]);
       if (!keep) findingPlace.current = freshPage();
+      openDraft();
       setState((prev) => {
         const base = keep ? prev.draftFinding : undefined;
         const available = new Set(prev.pins.map((pin) => pin.pinId));
@@ -471,6 +479,57 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     });
   };
 
+  const touchLine = (pinId: string) => {
+    const sourceId = pinRegistry.get(pinId)?.sourceId;
+    if (sourceId) places.sources[sourceId] = { ...places.sources[sourceId], touched: pinId };
+  };
+
+  // The places follow the scrolling, because a screen that is left has already lost its own.
+  useEffect(() => {
+    if (!isOpen) return;
+    const keep = (sourceId: string, box: Element, page: Element | null) => {
+      places.sources[sourceId] = { ...places.sources[sourceId], spot: readSpot(box, page) };
+    };
+    const onScroll = ({ target }: Event) => {
+      if (target === document) {
+        if (activeTab === 'board') places.board.top = window.scrollY;
+        else if (activeTab !== 'findings') places[activeTab] = readSpot(null);
+        else if (places.report.page) places.report.tops[places.report.page] = window.scrollY;
+      } else if (target instanceof Element) {
+        if (openDocumentId && target.matches('.sheet-backdrop')) keep(openDocumentId, target, target.querySelector('.white-sheet'));
+        else if (openDocumentId && target.matches('.sheet-backdrop > .white-sheet')) keep(openDocumentId, target, target);
+        else if (activePersonId && target.matches('.record__pages')) keep(`interview:${activePersonId}`, target, target);
+      }
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, [isOpen, places, activeTab, openDocumentId, activePersonId]);
+
+  useEffect(() => {
+    places.personId = activePersonId ?? undefined;
+  }, [places, activePersonId]);
+
+  useEffect(() => {
+    const save = () => savePlaces(isOpen ? places : null, caseDef.id, caseDef.replayVersion);
+    // A phone may close a page in the background without another word.
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      save();
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', save);
+    };
+  }, [isOpen, places, caseDef]);
+
+  // The board and the report find their own place. What waits lies at the top of the desk.
+  const hasNotice = useRef(false);
+  useLayoutEffect(() => {
+    if (!isOpen || activeTab === 'board' || activeTab === 'findings' || highlightPinId) return;
+    goToSpot(activeTab === 'desk' && hasNotice.current ? undefined : places[activeTab], null);
+    // Only when the player comes to another screen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activeTab]);
+
   const handleExportMarkdown = useCallback(() => {
     const md = exportInvestigationMarkdown(caseDef, state);
     downloadFile(`${caseSlot(caseDef.id, caseDef.replayVersion)}-assessment-notes.md`, md, 'text/markdown');
@@ -487,6 +546,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     setLastPinId(undefined);
     setOpenDocumentId(doc.id);
     setHighlightPinId(targetPinId ?? null);
+    // A new file starts at the top, even if an older save had it open.
+    if (!state.openedDocumentIds.includes(doc.id)) delete places.sources[doc.id];
+    if (targetPinId) touchLine(targetPinId);
     setState((prev) => {
       const isNew = !prev.openedDocumentIds.includes(doc.id);
       const isTidied = hasCatSlept(caseDef, prev.slotsSpent) && !prev.tidied?.includes(doc.id);
@@ -781,6 +843,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       const pid = pin.sourceId.replace('interview:', '');
       setActivePersonId(pid);
       setHighlightPinId(pin.pinId);
+      touchLine(pin.pinId);
       setOpenDocumentId(null);
       goToTab('interviews');
       return;
@@ -1024,6 +1087,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           ? 'aftermath'
           : null;
 
+  hasNotice.current = Boolean(notice);
+
   /** Room for the caller all Thursday, from the work that starts it. */
   const isCallerExpected = !notice && !readingEmail && day === CALLER_DAY && !state.caller;
 
@@ -1247,7 +1312,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'board' && (
           <EvidenceBoard
-            place={boardPlace.current}
+            place={places.board}
             selection={selection}
             onSelect={setSelection}
             caseDef={caseDef}
@@ -1413,6 +1478,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             state={state}
             activePersonId={activePersonId}
             highlightPinId={highlightPinId}
+            place={places.sources[`interview:${activePersonId}`]}
             pinToPage={pinToPage}
             onSelectPerson={(pid) => {
               setHighlightPinId(null);
@@ -1423,13 +1489,17 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onAskQuestion={handleAskQuestion}
             onPresentPin={handlePresentPin}
             onShowObject={handleShowObject}
-            onTogglePin={handleTogglePin}
+            onTogglePin={(pinId) => {
+              touchLine(pinId);
+              handleTogglePin(pinId);
+            }}
           />
         )}
 
         {activeTab === 'findings' && (
           <FindingsAndVerdict
             bookmark={findingPlace}
+            reportPlace={places.report}
             caseDef={caseDef}
             state={state}
             onAskFirst={onAskFirst}
@@ -1545,7 +1615,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
               state.unlockedDocumentIds.includes(d.id) && !state.openedDocumentIds.includes(d.id)
           )}
           onOpenNext={(doc) => handleOpenDocument(doc)}
-          onTogglePin={handleTogglePin}
+          place={places.sources[openDocument.id]}
+          onTogglePin={(pinId) => {
+            touchLine(pinId);
+            handleTogglePin(pinId);
+          }}
           onClose={() => {
             soundEngine.playSheetClose();
             setOpenDocumentId(null);

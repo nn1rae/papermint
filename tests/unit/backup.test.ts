@@ -28,6 +28,7 @@ const FULL: Record<string, string> = {
   [stateKey(second.id)]: JSON.stringify(createInitialGameState(second)),
   'papermint:case-results:v1': JSON.stringify({ [first.id]: result }),
   'papermint:completed-case-ids:v1': JSON.stringify([first.id]),
+  [`papermint:places:v1:${first.id}`]: JSON.stringify({ desk: { top: 40 }, sources: { a: { spot: { top: 9, line: 'a', offset: -2 }, touched: 'a' } }, board: { zoom: 1, canvas: { top: 1, left: 2 } }, report: { page: 'new', tops: { new: 5 } } }),
   'papermint:active-case-id:v1': second.id,
   'papermint:friends:v1': '["light"]',
   'papermint:shelf-display:v1': JSON.stringify([first.id]),
