@@ -644,8 +644,9 @@ export const FindingForm: React.FC<{
             >
               <b>{capital(value)}</b>
               <small>
-                {odds}. Right +{CONFIDENCE_STAKES[value].right}, wrong −
-                {CONFIDENCE_STAKES[value].wrong}
+                {odds}
+                {value === 'certain' && caseDef.asksForLine && ', and a line says so'}. Right +
+                {CONFIDENCE_STAKES[value].right}, wrong −{CONFIDENCE_STAKES[value].wrong}
               </small>
             </button>
           ))}

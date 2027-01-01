@@ -525,6 +525,14 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
           fErrors.push('EMPTY_PROOF_ROUTE');
         }
         const lines = parts.flatMap((part) => part.routes.flat(2));
+        for (const { outright } of parts) {
+          if (!outright) continue;
+          if (!filled(outright.otherwise)) fErrors.push('MISSING_PROOF_TEXT');
+          if (!outright.routes.length || outright.routes.some((r) => !r.length || r.some((line) => !line.length))) {
+            fErrors.push('EMPTY_PROOF_ROUTE');
+          }
+          if (missing(outright.routes.flat(2))) fErrors.push('MISSING_PROOF_PIN');
+        }
         if (missing(lines)) fErrors.push('MISSING_PROOF_PIN');
         // The report asks for two sources, so no source may be able to show every part.
         const sources = new Set(lines.map((id) => pinRegistry.get(id)?.sourceId));

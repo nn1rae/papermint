@@ -18,6 +18,7 @@ import {
   findProof,
   followStrings,
   lineForRating,
+  lineThatStates,
   readDoubts,
   CONTROL_SOURCES,
   ESSENTIAL_STAKE,
@@ -56,6 +57,7 @@ import { drawObject } from './deskObjectArt';
 import { FridayFolder } from './FridayFolder';
 import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
+import { SaidWord } from './SaidWord';
 import { Initialled, OldPage, PaperClip, pencilled, Ringed, useOldPage } from './OldPage';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
@@ -290,6 +292,15 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </h4>
         {clipping(pinRegistry.get(line.pinId)!)}
         <p>{line.why}</p>
+      </div>
+    );
+  };
+  const outrightLine = (finding: SolutionFinding, playerFinding: PlayerFinding) => {
+    const line = lineThatStates(caseDef, pinRegistry, finding, playerFinding, version, state.pins.map((p) => p.pinId));
+    return line && (
+      <div className="line-read" data-testid="debrief-outright-line">
+        <h4>{line.isPinned ? 'You had a line that says it' : 'A line that says it'}</h4>
+        {clipping(pinRegistry.get(line.pinId)!)}
       </div>
     );
   };
@@ -675,7 +686,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           Your report, marked
         </h2>
         <ul className="marks">
-          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes, deductions }) => {
+          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes, deductions, isInference }) => {
             const id = markId.caught(playerFinding.id);
             return (
               <Marked
@@ -687,11 +698,13 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 mark="held"
                 points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
                 said={playerFinding.confidence}
+                was={state.findings.find((f) => f.id === playerFinding.id && f.confidence !== playerFinding.confidence)?.confidence}
                 title={solutionFinding.title}
                 exhibits={ownWords(playerFinding, true)}
                 notes={notes}
               >
                 {deductions.ratingPoints > 0 && lostLine(solutionFinding, playerFinding)}
+                {isInference && deductions.confidence > 0 && outrightLine(solutionFinding, playerFinding)}
                 {pinsSorted(solutionFinding, playerFinding)}
                 <Explained
                   finding={solutionFinding}
@@ -1240,13 +1253,15 @@ const Marked: React.FC<{
   mark: keyof typeof MARKS;
   points: string;
   said?: Confidence;
+  /** The word that they took back when the committee asked */
+  was?: Confidence;
   title: string;
   exhibits?: React.ReactNode;
   notes?: readonly string[];
   /** Written beside an old page that is clipped to this one */
   pencil?: string;
   children?: React.ReactNode;
-}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, title, exhibits, notes = [], pencil, children }) => (
+}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, was, title, exhibits, notes = [], pencil, children }) => (
   <li
     id={id}
     ref={itemRef}
@@ -1277,7 +1292,11 @@ const Marked: React.FC<{
       </span>
     </header>
     {exhibits}
-    {said && <p className="marked__said">You said: {pencil ? <Ringed>{said}</Ringed> : said}</p>}
+    {said && (
+      <p className="marked__said">
+        You said: {pencil ? <Ringed>{said}</Ringed> : <SaidWord was={was}>{said}</SaidWord>}
+      </p>
+    )}
     {pencil && <PaperClip />}
     {pencil && <Initialled>{pencil}</Initialled>}
     {notes.map((note) => (

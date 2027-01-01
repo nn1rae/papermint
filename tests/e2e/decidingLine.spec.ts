@@ -46,7 +46,7 @@ for (const [width, height] of [
     await fillGap(page, 'claim', words('claims', finding.claimPartId));
     await fillGap(page, 'impact', words('impacts', finding.impactPartId));
     await clipPins(page, 4);
-    await rateFinding(page, finding.likelihood, 'high', finding.csfFunction, 'certain');
+    await rateFinding(page, finding.likelihood, 'high', finding.csfFunction, 'likely');
     await saveFinding(page);
 
     await chooseVerdict(page, 2);
@@ -79,7 +79,7 @@ for (const [width, height] of [
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.getByRole('button', { name: 'Not yet' }).click();
     await fileReport(page);
-    expect(await readScore(page)).toBe(100);
+    expect(await readScore(page)).toBe(94);
     const verdict = page.locator('#mark-verdict');
     await expect(verdict.locator('.marked__stamp')).toContainText('It stands');
     await expect(verdict.locator('.in-pencil')).toHaveText('Not what I’d have put. Leave it in.');

@@ -33,6 +33,8 @@ export interface CaseResult {
   verdictStands?: boolean;
   /** Unused or weak contract clauses when conditional approval was scored. */
   clauseGaps?: number;
+  /** Findings called likely where no line stated the fact, so that likely was the right word. */
+  rightlyLikely?: number;
   /** Partly right findings backed by fewer than two independent sources. */
   incompleteProof?: number;
   /** True when the misaligned verdict cap lowered the score. */
@@ -143,6 +145,30 @@ export function recordFirstResult(
       ? Math.max(0, MAX_CLAUSES - evaluation.scoring.strongClausesPicked)
       : undefined;
   const trimmedRationale = submission.rationale?.trim() || undefined;
+  const result: CaseResult = {
+    ...marksOf(evaluation),
+    verdict: submission.verdict,
+    verdictAlignment: evaluation.verdictAlignment,
+    ...(evaluation.verdictStands && { verdictStands: true }),
+    ...(clauseGaps !== undefined && { clauseGaps }),
+    incompleteProof,
+    ...(evaluation.isUntested && { untested: true }),
+    ...(deliverNow && { aftermathTold: true }),
+    clauseIds: submission.clauseIds,
+    conditionNote: submission.verdict === 'approve_with_conditions'
+      ? submission.conditions?.trim() || undefined
+      : undefined,
+    ...(trimmedRationale && { rationale: trimmedRationale }),
+    strings,
+    linkedIssueMissed,
+  };
+  const results = { ...loadCaseResults(), [caseId]: result };
+  if (cases) result.rank = readRank(cases, results, completed);
+  return saveCaseResults(results);
+}
+
+/** What an answer to the committee can change in a stored result. */
+function marksOf(evaluation: DebriefEvaluation) {
   const firstFindings: FirstFindingSummary[] = [
     ...evaluation.caught.map((c) => ({
       claimPartId: c.playerFinding.claimPartId,
@@ -168,51 +194,30 @@ export function recordFirstResult(
       ...(w.playerFinding.confidence && { confidence: w.playerFinding.confidence }),
     })),
   ];
-
-  const result: CaseResult = {
+  const rightlyLikely = evaluation.caught.filter((c) => c.isInference && c.playerFinding.confidence === 'likely').length;
+  return {
     score: evaluation.normalizedScore,
     caught: evaluation.caught.length,
     totalFindings:
       evaluation.caught.length + evaluation.misjudged.length + evaluation.missed.length,
     wronglyAccused: evaluation.wronglyAccused.length,
     confidence: tallyConfidence(evaluation),
-    verdict: submission.verdict,
-    verdictAlignment: evaluation.verdictAlignment,
-    ...(evaluation.verdictStands && { verdictStands: true }),
-    ...(clauseGaps !== undefined && { clauseGaps }),
-    incompleteProof,
+    ...(rightlyLikely > 0 && { rightlyLikely }),
     ...(evaluation.cappedFrom !== undefined && { capped: true }),
-    ...(evaluation.isUntested && { untested: true }),
-    ...(deliverNow && { aftermathTold: true }),
-    clauseIds: submission.clauseIds,
-    conditionNote: submission.verdict === 'approve_with_conditions'
-      ? submission.conditions?.trim() || undefined
-      : undefined,
-    ...(trimmedRationale && { rationale: trimmedRationale }),
     firstFindings,
     raised: [...evaluation.caught, ...evaluation.misjudged].map((f) => ({
       findingId: f.solutionFinding.id,
       confidence: f.playerFinding.confidence,
     })),
     judgements: listJudgements(evaluation),
-    strings,
-    linkedIssueMissed,
   };
-  const results = { ...loadCaseResults(), [caseId]: result };
-  if (cases) result.rank = readRank(cases, results, completed);
-  return saveCaseResults(results);
 }
 
 /** An answer to the committee comes after the first result is stored, and can only raise its score. */
 export function raiseFirstResult(caseId: string, evaluation: DebriefEvaluation): boolean {
   const result = loadCaseResults()[caseId];
-  if (!result || result.score >= evaluation.normalizedScore) return true;
-  return saveCaseResult(caseId, {
-    ...result,
-    score: evaluation.normalizedScore,
-    ...(evaluation.cappedFrom !== undefined && { capped: true }),
-    judgements: listJudgements(evaluation),
-  });
+  if (!result || result.score > evaluation.normalizedScore) return true;
+  return saveCaseResult(caseId, { ...result, ...marksOf(evaluation) });
 }
 
 /** Notes the job on the last report, for saves from before jobs were kept and for a main game that got shorter. */

@@ -795,7 +795,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       submittedAtSlot: state.slotsSpent,
       decidingPinId,
       boardPinIds: state.pins.map((p) => p.pinId),
-      scoringVersion: 15,
+      scoringVersion: 16,
     };
     // Only a first report earns a tea, so this counts before the report is recorded.
     setTea(caseDef.replayVersion ? 0 : nextTea(PLAYABLE_CASES, caseDef.id));
@@ -922,12 +922,8 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           caseDef={caseDef}
           state={state}
           submission={state.submission}
-          onAnswer={(findingId, pinId) =>
-            setState((prev) =>
-              prev.submission
-                ? { ...prev, submission: { ...prev.submission, answer: { findingId, ...(pinId && { pinId }) } } }
-                : prev
-            )
+          onAnswer={(answer) =>
+            setState((prev) => (prev.submission ? { ...prev, submission: { ...prev.submission, answer } } : prev))
           }
           onDone={() => {
             soundEngine.playControlTap();

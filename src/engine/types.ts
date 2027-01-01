@@ -491,6 +491,11 @@ export interface ProofPart {
   routes: string[][][];
   /** More ways, found after the case went live. They count only in reports filed under that scoring version or later. */
   added?: { from: number; routes: string[][][] };
+  /**
+   * Set where some of the routes above only point at the fact. These are the ways to state it, and `otherwise` is
+   * what else could explain the rest, in one sentence that is true of each of them. Without it, every route states it.
+   */
+  outright?: { routes: string[][][]; otherwise: string };
   /** Earns credit for a right sentence even when the rest of it is not shown. */
   discovery?: true;
   /** Not in the sentence, so never needed. */
@@ -770,6 +775,14 @@ export interface TimelineLogEntry {
   accent?: TileAccent;
 }
 
+export interface CommitteeAnswer {
+  findingId: string;
+  /** The line that they showed. About a rating, no pin means that they gave way. */
+  pinId?: string;
+  /** Set when the question was about the word “certain”: the word that they left in the report. */
+  word?: 'likely' | 'certain';
+}
+
 export interface PlayerSubmission {
   verdict: VerdictChoice;
   conditions: string;
@@ -781,8 +794,8 @@ export interface PlayerSubmission {
   /** What was on the board when the report was filed. Missing before scoring version 14. */
   boardPinIds?: string[];
   submittedAtSlot: number;
-  /** What the player said when the committee asked about a rating. No pin means that they gave way. */
-  answer?: { findingId: string; pinId?: string };
+  /** What the player said when the committee asked its one question. */
+  answer?: CommitteeAnswer;
   /**
    * 2 forgives duplicates and lets confidence lower partial credit. 3 counts a pinned register row
    * as all of its cells. 4 caps the score of a wrong verdict and charges for each step
@@ -798,9 +811,10 @@ export interface PlayerSubmission {
    * 13 lets High stand for a test that hides from the client that it is failing at its main job.
    * 14 pays for the blank page only as far as the board shows that the controls work.
    * 15 takes more lines as proof in cases that turned away one which states the fact on its own.
+   * 16 pays for “certain” in full only where a line states the fact, in the cases that ask for a line.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 }
 
 export interface GameState {

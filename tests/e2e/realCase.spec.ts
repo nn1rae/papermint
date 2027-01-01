@@ -4,7 +4,7 @@ import { MAIN_GAME } from '../../case/index';
 import { createBackup } from '../../src/engine/backup';
 import { pickNextCase } from '../../src/engine/caseSelector';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { MAX_CLAUSES } from '../../src/engine/evaluator';
+import { lineThatStates, MAX_CLAUSES } from '../../src/engine/evaluator';
 import { INTAKE_RULES } from '../../src/engine/intake';
 import { NOTHING_TO_ADD, TEA_SIPS } from '../../src/engine/interview';
 import { FULL_PAGES } from '../../src/engine/loosePages';
@@ -1503,8 +1503,11 @@ test('the strips lie in the order of the alphabet, so position never links match
           .first()
           .click();
       }
-      if (inBrief) await sayHowSure(carefulPage, 'certain');
-      else await rateFinding(carefulPage, f.likelihood, f.impact, f.csfFunction, 'certain');
+      // A careful player says “certain” only with a line that states the fact.
+      const sf = decodeCaseSolution(caseDef.encodedSolution).findings.find((s) => s.evidencePartId === f.evidencePartId)!;
+      const word = lineThatStates(caseDef, pinRegistry, sf, f, 16, []) ? 'likely' : 'certain';
+      if (inBrief) await sayHowSure(carefulPage, word);
+      else await rateFinding(carefulPage, f.likelihood, f.impact, f.csfFunction, word);
       await saveFinding(carefulPage);
     }
 

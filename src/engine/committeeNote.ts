@@ -690,15 +690,23 @@ function collectReasons({
     ];
     let summary: string;
     let lesson: string;
-    if (caughtConfidence.length > 0 && misjudgedConfidence.length === 0) {
-      if (caughtConfidence.length === 1) {
-        const [only] = caughtConfidence;
+    // No line said these outright, so more confidence would not have been the answer.
+    const inferred = caughtConfidence.filter((c) => c.isInference);
+    const hedged = caughtConfidence.filter((c) => !c.isInference);
+    if (inferred.length > 0 && hedged.length + misjudgedConfidence.length === 0) {
+      summary = inferred.length === 1
+        ? `no line in your proof of “${inferred[0].solutionFinding.title}” says it outright, so it paid less than full marks`
+        : `${inferred.length} sound findings rested on an inference, so they paid less than full marks`;
+      lesson = 'Before you write “certain”, ask which line says so. If none does, the word is “likely”.';
+    } else if (hedged.length > 0 && misjudgedConfidence.length === 0) {
+      if (hedged.length === 1) {
+        const [only] = hedged;
         summary = `you marked “${only.solutionFinding.title}” as “${only.playerFinding.confidence}” instead of “certain”, so it paid less than full marks`;
       } else {
-        summary = `you rated confidence below “certain” on ${caughtConfidence.length} sound findings, leaving marks on the table`;
+        summary = `you rated confidence below “certain” on ${hedged.length} sound findings, leaving marks on the table`;
       }
-      lesson = 'When two independent sources prove a finding cleanly, mark it “certain” to collect full credit.';
-    } else if (misjudgedConfidence.length > 0 && caughtConfidence.length === 0) {
+      lesson = 'When your pins say a thing outright, mark it “certain” to collect full credit.';
+    } else if (misjudgedConfidence.length > 0 && hedged.length === 0) {
       if (misjudgedConfidence.length === 1) {
         const [only] = misjudgedConfidence;
         summary = `marking “${only.solutionFinding.title}” as “${only.playerFinding.confidence}” cut its partial credit`;

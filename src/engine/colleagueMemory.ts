@@ -155,7 +155,7 @@ const HABIT_SPECS: readonly HabitSpec[] = [
       const { hunch, likely, certain } = r.confidence;
       const heldUp = hunch.heldUp + likely.heldUp + certain.heldUp;
       if (heldUp === 0) return { opportunities: 0, slips: 0 };
-      const heldBack = certain.heldUp === 0 ? hunch.heldUp + likely.heldUp : hunch.heldUp;
+      const heldBack = certain.heldUp === 0 ? hunch.heldUp + likely.heldUp - (r.rightlyLikely ?? 0) : hunch.heldUp;
       return { opportunities: heldUp, slips: heldBack };
     },
   },

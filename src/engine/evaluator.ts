@@ -1,3 +1,4 @@
+import { stableHash } from './caseSelector';
 import { CSF_FUNCTION_NAMES } from './frameworks';
 import { buildPinRegistry, pinLabel, pinPlace } from './pinRegistry';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS } from './treatment';
@@ -49,6 +50,8 @@ export interface CaughtFindingResult {
   pointsAwarded: number;
   notes: string[];
   deductions: CaughtDeductions;
+  /** The pins prove it, and no line among them states it. */
+  isInference?: boolean;
 }
 
 export interface MisjudgedBreakdown {
@@ -92,7 +95,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -315,25 +318,151 @@ export function lineForRating(
   return { part, pinId: own ?? pinIds[0], isPinned: own !== undefined, why };
 }
 
+/** The facts that these pins only point at, in the cases that ask for a line. */
+function inferredParts(
+  caseDef: CaseDefinition,
+  sf: SolutionFinding,
+  pf: Pick<PlayerFinding, 'pinIds' | 'evidencePartId'>,
+  cells: readonly string[],
+  version: number
+): ProofPart[] {
+  if (version < 16 || !caseDef.asksForLine) return [];
+  const states = (route: string[][]) => route.every((line) => line.some((id) => cells.includes(id)));
+  return (partsOf(sf, version, pf.evidencePartId) ?? []).filter(
+    (part) => !part.optional && part.outright && !part.outright.routes.some(states)
+  );
+}
+
+/** The line that would have let “certain” stand. One from the board comes first. */
+export function lineThatStates(
+  caseDef: CaseDefinition,
+  pinRegistry: PinRegistry,
+  sf: SolutionFinding,
+  pf: Pick<PlayerFinding, 'pinIds' | 'evidencePartId'>,
+  version: number,
+  pinned: readonly string[]
+): { pinId: string; isPinned: boolean } | undefined {
+  const own = pf.pinIds.flatMap((id) => cellsOf(pinRegistry, id));
+  const board = pinned.flatMap((id) => cellsOf(pinRegistry, id));
+  const [part] = inferredParts(caseDef, sf, pf, own, version);
+  if (!part) return undefined;
+  const missing = part.outright!.routes
+    .map((route) => route.filter((line) => !line.some((id) => own.includes(id))))
+    .map((lines) => ({ lines, isPinned: lines.every((line) => line.some((id) => board.includes(id))) }))
+    .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || a.lines.length - b.lines.length)[0];
+  const [line] = missing.lines;
+  return { pinId: line.find((id) => board.includes(id)) ?? line[0], isPinned: missing.isPinned };
+}
+
+const notCertain = (word: Confidence) =>
+  `−${MAX_FINDING_POINTS - CONFIDENCE_STAKES[word].right}: you said ${word}. Only “certain” pays in full.`;
+
 /**
- * The one rating that the committee asks about before it stamps. It asks whether or not the rating can be
- * defended, so the question is no hint. Of several, it takes one that the player has the line for.
+ * Weighs each word against its proof. “Certain” needs a line that states the fact. Without one, the finding still
+ * holds up and pays as “likely”. The one that the committee asks about pays as a hunch if the word stays.
+ */
+function weighWords(
+  caseDef: CaseDefinition,
+  pinRegistry: PinRegistry,
+  caught: readonly CaughtFindingResult[],
+  inOrder: readonly PlayerFinding[],
+  answer: PlayerSubmission['answer'],
+  version: number
+): CaughtFindingResult[] {
+  if (version < 16 || !caseDef.asksForLine) return [...caught];
+  const cells = (ids: readonly string[]) => ids.flatMap((id) => cellsOf(pinRegistry, id));
+  const openIn = ({ solutionFinding, playerFinding }: CaughtFindingResult, shown: readonly string[] = []) =>
+    inferredParts(caseDef, solutionFinding, playerFinding, cells([...playerFinding.pinIds, ...shown]), version);
+  const askedId = answer?.word
+    ? answer.findingId
+    : inOrder.find((pf) => caught.some((c) => c.playerFinding === pf && pf.confidence === 'certain' && openIn(c).length > 0))?.id;
+
+  return caught.map((result) => {
+    const { playerFinding: pf, notes, deductions } = result;
+    const said = pf.id === askedId ? answer : undefined;
+    const open = openIn(result);
+    const isInference = open.length > 0;
+    const why = open.map((part) => part.outright!.otherwise).join(' ');
+    const pay = (word: Confidence, note: string, patch: Partial<CaughtFindingResult> = {}): CaughtFindingResult => {
+      const cost = MAX_FINDING_POINTS - CONFIDENCE_STAKES[word].right;
+      return {
+        ...result,
+        isInference,
+        pointsAwarded: result.pointsAwarded - cost,
+        notes: [`−${cost}: ${note}`, ...notes],
+        deductions: { ...deductions, confidence: cost },
+        ...patch,
+      };
+    };
+
+    if (pf.confidence === 'likely' && isInference) {
+      const note = `−${deductions.confidence}: you said likely, and that is the right word for these pins. ${why} Only a line that says it outright pays in full.`;
+      return { ...result, isInference, notes: notes.map((n) => (n === notCertain('likely') ? note : n)) };
+    }
+    if (pf.confidence !== 'certain') return { ...result, isInference };
+    if (!isInference) {
+      if (!said?.word) return result;
+      // An answer never lowers a score.
+      const note = said.word === 'likely'
+        ? 'You changed certain to likely. Your pins do say it outright, so we put certain back.'
+        : 'Certain stands. Your pins say it outright.';
+      return { ...result, notes: [note, ...notes] };
+    }
+    if (said?.word === 'likely') {
+      return pay('likely', `you changed certain to likely. That is the right word for these pins. ${why}`, {
+        playerFinding: { ...pf, confidence: 'likely' },
+      });
+    }
+    const shown = said?.pinId ? pinRegistry.get(said.pinId) : undefined;
+    if (shown && openIn(result, [shown.pinId]).length === 0) {
+      return { ...result, notes: [`Certain stands because of ${pinLabel(shown)}.`, ...notes] };
+    }
+    if (pf.id !== askedId) return pay('likely', `we read your certain as likely, because none of your pins says it outright. ${why}`);
+    const tried = shown ? `You showed the committee ${pinLabel(shown)}. It does not say so outright. ` : '';
+    return pay('hunch', `you left it at certain, and none of your pins says it outright. ${tried}${why} Likely would have cost 2.`);
+  });
+}
+
+/** The committee's one question: about a rating that is off, or about the word “certain”. */
+export type CommitteeQuestion = { findingId: string; pinIds: string[] } & (
+  | { part: 'likelihood' | 'impact'; yours: RiskLevel; ours: RiskLevel }
+  | { part: 'word' }
+);
+
+/**
+ * The one thing that the committee asks about before it stamps. “Certain” without a line that says so comes first.
+ * Then a rating, whether or not it can be defended, and of several it takes one that the player has the line for.
+ * In about half of the reports with neither, it asks about a “certain” that is sound, so the question is no hint.
  */
 export function findQuestion(
   caseDef: CaseDefinition,
   { caught, scoring: { version } }: DebriefEvaluation,
   submission: PlayerSubmission,
   pins: readonly BoardPin[]
-): { findingId: string; part: 'likelihood' | 'impact'; yours: RiskLevel; ours: RiskLevel; pinIds: string[] } | undefined {
+): CommitteeQuestion | undefined {
   if (version < 11 || !caseDef.asksForLine || submission.answer) return undefined;
   const pinRegistry = buildPinRegistry(caseDef);
-  const open = caught
-    .filter((c) => c.deductions.ratingPoints > 0)
-    .map((c) => ({ ...c, spare: pins.map((p) => p.pinId).filter((id) => !c.playerFinding.pinIds.includes(id)) }))
-    .filter((c) => c.spare.length > 0);
+  const withSpare = caught.map((c) => ({
+    ...c,
+    spare: pins.map((p) => p.pinId).filter((id) => !c.playerFinding.pinIds.includes(id)),
+  }));
+  const aboutWord = (c: (typeof withSpare)[number]) => ({ findingId: c.playerFinding.id, part: 'word' as const, pinIds: c.spare });
+  // Left unanswered, only the one that it asks about pays as a hunch.
+  const unbacked = withSpare.find(
+    (c) =>
+      c.isInference &&
+      c.playerFinding.confidence === 'certain' &&
+      c.deductions.confidence === MAX_FINDING_POINTS - CONFIDENCE_STAKES.hunch.right
+  );
+  if (unbacked) return aboutWord(unbacked);
+  const open = withSpare.filter((c) => c.deductions.ratingPoints > 0 && c.spare.length > 0);
   const asked =
     open.find((c) => lineForRating(pinRegistry, c.solutionFinding, c.playerFinding, version, c.spare)?.isPinned) ?? open[0];
-  if (!asked) return undefined;
+  if (!asked) {
+    const sound = withSpare.find((c) => c.playerFinding.confidence === 'certain');
+    const isAsking = version >= 16 && sound && (stableHash(`${caseDef.id} ${sound.playerFinding.pinIds}`) >>> 8) % 2 === 0;
+    return isAsking ? aboutWord(sound) : undefined;
+  }
   const { solutionFinding: sf, playerFinding: pf, spare } = asked;
   const { part } = ratingInDoubt(sf, pf, version);
   const yours = pf[part];
@@ -504,7 +633,7 @@ export function evaluateCaseSubmission(
   const matchedSolutionIds = new Set<string>();
   const usedPlayerIds = new Set<string>();
 
-  const caught: CaughtFindingResult[] = [];
+  let caught: CaughtFindingResult[] = [];
   const misjudged: MisjudgedFindingResult[] = [];
   const wronglyAccused: WrongAccusationResult[] = [];
   const duplicates: DuplicateFindingResult[] = [];
@@ -606,7 +735,8 @@ export function evaluateCaseSubmission(
       }
     }
 
-    const answer = version >= 11 && submission.answer?.findingId === pf.id ? submission.answer : undefined;
+    const answer =
+      version >= 11 && !submission.answer?.word && submission.answer?.findingId === pf.id ? submission.answer : undefined;
     const shownPins = answer?.pinId ? cellsOf(pinRegistry, answer.pinId) : [];
     const second = !pf.brief && carriesRating(sf, pf, [...pinIdsOf(pf), ...shownPins]) ? secondRating(sf, version) : undefined;
     const lStands = second !== undefined && pf.likelihood === second.likelihood;
@@ -659,7 +789,7 @@ export function evaluateCaseSubmission(
       const notes: string[] = [];
       if (standing) notes.push(standing);
       if (pts < MAX_FINDING_POINTS) {
-        notes.push(`−${MAX_FINDING_POINTS - pts}: you said ${pf.confidence}. Only “certain” pays in full.`);
+        notes.push(notCertain(pf.confidence!));
       }
       if (!cand.impactPartMatch) {
         pts -= 2;
@@ -748,6 +878,8 @@ export function evaluateCaseSubmission(
       });
     }
   }
+
+  caught = weighWords(caseDef, pinRegistry, caught, playerFindings, submission.answer, version);
 
   const missed = solution.findings.filter((sf) => !matchedSolutionIds.has(sf.id));
 
@@ -880,7 +1012,7 @@ export function evaluateCaseSubmission(
       (f) => caught.some((c) => c.solutionFinding.id === f.id) && !dealtWith.includes(f.id)
     );
     if (version >= 10 && solution.clauses?.some((c) => c.without)) {
-      const answeredId = version >= 11 ? submission.answer?.findingId : undefined;
+      const answeredId = version >= 11 && !submission.answer?.word ? submission.answer?.findingId : undefined;
       // A rating that stood is the player's to act on. Any other is the committee's.
       const worst = new Set(
         caught
@@ -1201,7 +1333,9 @@ export function exportInvestigationMarkdown(
         lines.push(`- **NIST CSF 2.0 Function:** ${f.csfFunction}`);
         lines.push(`- **Likelihood / Impact:** ${f.likelihood.toUpperCase()} / ${f.impact.toUpperCase()}`);
       }
-      if (f.confidence) lines.push(`- **Confidence:** ${f.confidence.toUpperCase()}`);
+      const { findingId, word } = state.submission?.answer ?? {};
+      const change = findingId === f.id && word === 'likely' ? ', changed to LIKELY when the committee asked' : '';
+      if (f.confidence) lines.push(`- **Confidence:** ${f.confidence.toUpperCase()}${change}`);
       if (f.treatment) lines.push(`- **Treatment:** ${TREATMENTS[f.treatment]}`);
       if (f.owner) lines.push(`- **Risk Owner:** ${RISK_OWNERS[f.owner]}`);
       if (f.due) lines.push(`- **Due:** ${DUE_DATES[f.due]}`);

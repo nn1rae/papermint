@@ -5,9 +5,10 @@ import { decodeCaseSolution } from '../engine/codec';
 import { evaluateCaseSubmission, findQuestion, MAX_FINDING_POINTS } from '../engine/evaluator';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { tipLight } from '../engine/shine';
-import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
+import type { CaseDefinition, CommitteeAnswer, GameState, PlayerSubmission } from '../engine/types';
 import { Claim } from './Claim';
 import { Filling, GAPS } from './FindingPage';
+import { SaidWord } from './SaidWord';
 import { Tray, usePinStrips } from './Tray';
 
 const PAUSE_MS = 1200;
@@ -25,8 +26,7 @@ interface CommitteeReviewProps {
   caseDef: CaseDefinition;
   state: GameState;
   submission: PlayerSubmission;
-  /** Without a pin, the player gives way. */
-  onAnswer: (findingId: string, pinId?: string) => void;
+  onAnswer: (answer: CommitteeAnswer) => void;
   onDone: () => void;
 }
 
@@ -42,7 +42,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   const [stamped, setStamped] = useState(prefersReducedMotion);
 
   // The report is sealed by now, so the solution may be decoded.
-  const { outcomes, question } = useMemo(() => {
+  const { outcomes, question, changedId } = useMemo(() => {
     const ev = evaluateCaseSubmission(
       caseDef,
       decodeCaseSolution(caseDef.encodedSolution),
@@ -55,7 +55,11 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [f.reason] }] as const),
       ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0, notes: [] }] as const),
     ]);
-    return { outcomes, question: findQuestion(caseDef, ev, submission, state.pins) };
+    // The report keeps the word as it was filed, so the one that counts comes from the marking.
+    const changedId = ev.caught.find(({ playerFinding: { id, confidence } }) =>
+      state.findings.some((f) => f.id === id && f.confidence !== confidence)
+    )?.playerFinding.id;
+    return { outcomes, changedId, question: findQuestion(caseDef, ev, submission, state.pins) };
   }, [caseDef, state.findings, state.pins, submission]);
 
   const finding = state.findings[idx];
@@ -107,10 +111,11 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
     };
   }, [idx, isStamped, kind]);
 
-  const answer = (pinId?: string) => {
+  const answer = ({ pinId, word }: Omit<CommitteeAnswer, 'findingId'> = {}) => {
     if (pinId) soundEngine.playPin(true);
+    else if (word === 'likely') soundEngine.playPencil(2);
     else soundEngine.playControlTap();
-    onAnswer(finding.id, pinId);
+    onAnswer({ findingId: finding.id, ...(pinId && { pinId }), ...(word && { word }) });
   };
 
   const next = () => {
@@ -165,19 +170,49 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
         {finding.confidence && (
           <p className="gap-row review__bet">
             <span className="gap-row__lead">You were</span>
-            <span>{SURE[finding.confidence]}</span>
+            <SaidWord was={changedId === finding.id ? SURE[finding.confidence] : undefined}>
+              {SURE[changedId === finding.id ? 'likely' : finding.confidence]}
+            </SaidWord>
           </p>
         )}
         {asked && (
           <section className="review__ask" aria-labelledby="review-question">
             <h3 id="review-question" ref={questionRef} tabIndex={-1} className="in-pencil">
-              You have the {asked.part} at {asked.yours}. We had {asked.ours}. What else did you see?
+              {asked.part === 'word'
+                ? 'You wrote certain. Which line says so?'
+                : `You have the ${asked.part} at ${asked.yours}. We had ${asked.ours}. What else did you see?`}
             </h3>
-            <p>We have read the pins in this finding. Show us one of your others, if it is the reason.</p>
-            <button type="button" className="btn-slate" onClick={() => answer()}>
-              {asked.ours[0].toUpperCase() + asked.ours.slice(1)} is fair
-            </button>
-            <Tray title="Your other pins" strips={otherPins} usedIn={() => false} onChoose={(id) => answer(id)} />
+            {asked.part === 'word' ? (
+              <>
+                <p>
+                  Your pins all point the same way. If one of them says it outright, leave the word in. If not,
+                  {otherPins.length > 0 && ' show us one that does, or'} change the word.
+                </p>
+                <div className="review__answers">
+                  <button type="button" className="btn-slate" onClick={() => answer({ word: 'likely' })}>
+                    Make it likely
+                  </button>
+                  <button type="button" className="btn-slate" onClick={() => answer({ word: 'certain' })}>
+                    It is in the finding
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>We have read the pins in this finding. Show us one of your others, if it is the reason.</p>
+                <button type="button" className="btn-slate" onClick={() => answer()}>
+                  {asked.ours[0].toUpperCase() + asked.ours.slice(1)} is fair
+                </button>
+              </>
+            )}
+            {otherPins.length > 0 && (
+              <Tray
+                title="Your other pins"
+                strips={otherPins}
+                usedIn={() => false}
+                onChoose={(pinId) => answer({ pinId, ...(asked.part === 'word' && { word: 'certain' }) })}
+              />
+            )}
           </section>
         )}
         <div className="review__verdict" role="status" hidden={isAsking}>

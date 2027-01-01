@@ -192,9 +192,21 @@ export async function readScore(page: Page): Promise<number> {
 export function linesToPin(caseDef: CaseDefinition, sf: SolutionFinding): { sourceId: string; rawPinId: string }[] {
   const registry = buildPinRegistry(caseDef);
   const isFree = (id: string) => caseDef.initialDocumentIds.includes(registry.get(id)!.sourceId);
+  /** Where some lines only point at the fact, the way that states it and takes the fewest meetings. */
+  const statedBy = ({ routes, outright }: NonNullable<SolutionFinding['proof']>[number]): string[] | undefined => {
+    if (!outright) return undefined;
+    const states = outright.routes.flat(2);
+    const isSaid = (id: string) => Boolean(registry.get(id)!.isInterview);
+    const meetings = (ids: string[]) => ids.filter(isSaid).length;
+    return routes
+      .map((route) => route.map((line) => line.find((id) => states.includes(id) && !isSaid(id)) ?? line.find(isFree) ?? line[0]))
+      .filter((ids) => outright.routes.some((route) => route.every((line) => line.some((id) => ids.includes(id)))))
+      .sort((a, b) => meetings(a) - meetings(b))[0];
+  };
   const ids = sf.proof
-    ? sf.proof.filter((part) => !part.optional).flatMap(({ routes }) =>
-        (routes.find((route) => route.every((line) => line.some(isFree))) ?? routes[0]).map(
+    ? sf.proof.filter((part) => !part.optional).flatMap((part) =>
+        statedBy(part) ??
+        (part.routes.find((route) => route.every((line) => line.some(isFree))) ?? part.routes[0]).map(
           (line) => line.find(isFree) ?? line[0]
         )
       )

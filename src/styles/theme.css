@@ -12188,6 +12188,25 @@ html.low-graphics {
   font-weight: 700;
 }
 
+/* They struck it out themselves, and wrote the new word by hand. */
+:is(.review__bet, .marked__said) del {
+  text-decoration-thickness: 2px;
+}
+
+:is(.review__bet, .marked__said) ins {
+  margin-left: 6px;
+  color: #54586f;
+  font: italic 500 1.35rem/1 var(--font-serif);
+  text-decoration: none;
+}
+
+.review__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
 .review:has(> .review__next[hidden])::after,
 .review__next[hidden],
 .review__verdict[hidden] {

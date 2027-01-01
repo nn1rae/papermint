@@ -63,6 +63,152 @@ const highKevin = () => {
   return { caseDef, finding, pins: boardOf(caseDef, [...finding.pinIds, 'd02-m01-p01', 'd03-e06']) };
 };
 
+/** Every proof that rests on an inference, with and without the lines that state the fact. */
+const inferences = () =>
+  main.flatMap((caseDef) => {
+    const registry = buildPinRegistry(caseDef);
+    return solve(caseDef).findings.flatMap((sf) => {
+      const stated = (sf.proof ?? []).filter((p) => p.outright);
+      if (!stated.length) return [];
+      // To state nothing, a proof must lack one line of each route.
+      const without = stated.flatMap((p) => p.outright!.routes)
+        .reduce<string[][]>((all, route) => all.flatMap((left) => route.map((line) => [...left, ...line])), [[]]);
+      const lines = [...sf.evidenceGroups.flatMap((g) => g.pinIds), ...sf.proof!.flatMap((p) => p.routes.flat(2))];
+      const pinIds = without.map((left) => findProof(registry, sf, lines.filter((id) => !left.includes(id)), 16)).find(Boolean);
+      return [{ caseDef, sf, stated, pinIds, label: `${caseDef.title} ${sf.id}` }];
+    });
+  });
+
+describe('The committee asks which line says so', () => {
+  const v16 = { scoringVersion: 16 } as const;
+
+  it('pays for certain in full only with a line that states the fact', () => {
+    const all = inferences();
+    expect(all).toHaveLength(13);
+    for (const { caseDef, sf, stated, pinIds, label } of all) {
+      expect(pinIds, label).toBeDefined();
+      const finding = proved(caseDef, sf, { pinIds });
+      const marked = (patch: Partial<FullFinding> = {}, answer?: PlayerSubmission['answer'], version: 15 | 16 = 16) =>
+        mark(caseDef, [{ ...finding, ...patch }], { scoringVersion: version, answer }).evaluation.caught[0];
+      const findingId = finding.id;
+      expect(marked().pointsAwarded, label).toBe(14);
+      expect(marked({}, undefined, 15).pointsAwarded, label).toBe(20);
+      expect(marked({ confidence: 'likely' }), label).toMatchObject({ pointsAwarded: 18, isInference: true });
+      expect(marked({ confidence: 'likely' }).notes[0], label).toContain('the right word');
+      expect(marked({ confidence: 'hunch' }).pointsAwarded, label).toBe(14);
+      expect(marked({}, { findingId, word: 'certain' }).pointsAwarded, label).toBe(14);
+      expect(marked({}, { findingId, word: 'likely' }), label).toMatchObject({
+        pointsAwarded: 18, playerFinding: { confidence: 'likely' },
+      });
+      // Every way to state it counts, and one line is enough to show where the others are in the finding.
+      for (const route of stated.flatMap((p) => p.outright!.routes)) {
+        for (const pinId of route[0]) {
+          const rest = [
+            ...route.slice(1).map((line) => line[0]),
+            ...stated.filter((p) => !p.outright!.routes.includes(route)).flatMap((p) => p.outright!.routes[0].map((l) => l[0])),
+          ];
+          const added = [...new Set([...pinIds!, ...rest])];
+          expect(marked({ pinIds: [...added, pinId] }).pointsAwarded, `${label} ${pinId}`).toBe(20);
+          const shown = marked({ pinIds: added }, { findingId, word: 'certain', pinId });
+          expect(shown.pointsAwarded, `${label} ${pinId}`).toBe(20);
+        }
+      }
+    }
+  });
+
+  it('never marks more than one certain as a hunch, and reads the others as likely', () => {
+    for (const caseDef of main) {
+      const all = inferences().filter((i) => i.caseDef === caseDef);
+      if (!all.length) continue;
+      const findings = all.map(({ sf, pinIds }) => proved(caseDef, sf, { pinIds }));
+      const { evaluation, submission } = mark(caseDef, findings, v16);
+      expect(evaluation.caught.map((c) => c.pointsAwarded).sort()).toEqual([14, ...findings.slice(1).map(() => 18)]);
+      expect(findQuestion(caseDef, evaluation, submission, [])).toMatchObject({ findingId: findings[0].id, part: 'word', pinIds: [] });
+    }
+  });
+
+  it('asks about a sound certain too, in some reports, and no answer costs anything there', () => {
+    let asked = 0;
+    let reports = 0;
+    for (const caseDef of main) {
+      for (const sf of solve(caseDef).findings) {
+        const outright = (sf.proof ?? []).flatMap((p) => p.outright?.routes.flatMap((r) => r.map((line) => line[0])) ?? []);
+        const plain = proved(caseDef, sf);
+        const finding = { ...plain, pinIds: [...new Set([...plain.pinIds, ...outright])] };
+        const { evaluation, submission } = mark(caseDef, [finding], v16);
+        expect(evaluation.caught[0].pointsAwarded, `${caseDef.title} ${sf.id}`).toBe(20);
+        reports += 1;
+        const question = findQuestion(caseDef, evaluation, submission, []);
+        expect(findQuestion(caseDef, { ...evaluation, scoring: { ...evaluation.scoring, version: 15 } }, submission, [])).toBeUndefined();
+        if (!question) continue;
+        asked += 1;
+        expect(question.part).toBe('word');
+        for (const word of ['likely', 'certain'] as const) {
+          const after = mark(caseDef, [finding], { ...v16, answer: { findingId: finding.id, word } }).evaluation;
+          expect(after.normalizedScore).toBe(evaluation.normalizedScore);
+          expect(after.caught[0]).toMatchObject({ pointsAwarded: 20, playerFinding: { confidence: 'certain' } });
+        }
+      }
+    }
+    expect(asked / reports).toBeGreaterThan(0.25);
+    expect(asked / reports).toBeLessThan(0.75);
+  });
+
+  it('strikes the word out on the page and in the debrief, and keeps the better score', () => {
+    vi.useFakeTimers();
+    const caseDef = kevin();
+    const sf = solve(caseDef).findings[0];
+    const finding = proved(caseDef, sf, { pinIds: ['d01-b04', 'd03-e04', 'd03-e06'] });
+    const pins = boardOf(caseDef, [...finding.pinIds, 'd02-m01-p01']);
+    const filed = mark(caseDef, [finding], v16);
+    expect(filed.evaluation.normalizedScore).toBe(83);
+    const onAnswer = vi.fn();
+    const page = document.createElement('div');
+    let root = createRoot(page);
+    const state = { ...createInitialGameState(caseDef), findings: [finding], pins };
+    const show = (submission: PlayerSubmission) => act(() => root.render(
+      <CommitteeReview caseDef={caseDef} state={state} submission={submission} onAnswer={onAnswer} onDone={() => {}} />
+    ));
+    show(filed.submission);
+    expect(page.querySelector('.review__ask h3')!.textContent).toBe('You wrote certain. Which line says so?');
+    const press = (text: string) =>
+      act(() => [...page.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
+    press('It is in the finding');
+    expect(onAnswer).toHaveBeenLastCalledWith({ findingId: finding.id, word: 'certain' });
+    act(() => page.querySelector<HTMLButtonElement>('.tray__strips button')!.click());
+    expect(onAnswer).toHaveBeenLastCalledWith({ findingId: finding.id, word: 'certain', pinId: 'd02-m01-p01' });
+    press('Make it likely');
+    const answer = { findingId: finding.id, word: 'likely' } as const;
+    expect(onAnswer).toHaveBeenLastCalledWith(answer);
+
+    const changed = mark(caseDef, [finding], { ...v16, answer });
+    show(changed.submission);
+    expect(page.querySelector('.review__ask')).toBeNull();
+    expect(page.querySelector('.review__bet del')!.textContent).toBe('certain');
+    expect(page.querySelector('.review__bet ins')!.textContent).toBe('fairly sure');
+    act(() => root.unmount());
+    vi.useRealTimers();
+
+    recordFirstResult(caseDef.id, filed.evaluation, filed.submission);
+    expect(loadCaseResults()[caseDef.id].score).toBe(83);
+    raiseFirstResult(caseDef.id, changed.evaluation);
+    expect(loadCaseResults()[caseDef.id]).toMatchObject({
+      score: 94, rightlyLikely: 1, confidence: { likely: { heldUp: 1 }, certain: { total: 0 } },
+    });
+
+    root = createRoot(page);
+    const none = () => {};
+    act(() => root.render(
+      <DebriefScreen cases={[caseDef]} caseDef={caseDef} onExportMarkdown={none} onShowTerms={none} onRestartCase={none}
+        state={{ ...state, submission: changed.submission }}
+        onShowCases={none} onOpenArchive={none} onChooseCase={none} onOpenIntake={none} />
+    ));
+    expect(page.querySelector('.marked__said del')!.textContent).toBe('certain');
+    expect(page.querySelector('[data-testid="debrief-outright-line"] h4')!.textContent).toBe('A line that says it');
+    act(() => root.unmount());
+  });
+});
+
 describe('The committee asks about a rating', () => {
   it('lets every line of a second rating carry it, and keeps older reports as they were', () => {
     for (const caseDef of main) {
@@ -171,7 +317,7 @@ describe('The committee asks about a rating', () => {
       expect(page.querySelector<HTMLButtonElement>('.review__next')!.hidden).toBe(true);
       const fair = [...page.querySelectorAll('button')].find((b) => b.textContent === 'Medium is fair')!;
       act(() => (pinId ? strips.find((s) => s.textContent!.includes('Party list'))! : fair).click());
-      expect(onAnswer).toHaveBeenCalledWith(finding.id, pinId);
+      expect(onAnswer).toHaveBeenCalledWith({ findingId: finding.id, ...(pinId && { pinId }) });
 
       show({ answer: { findingId: finding.id, ...(pinId && { pinId }) } });
       expect(page.querySelector('.review__ask')).toBeNull();
