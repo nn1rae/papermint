@@ -208,7 +208,7 @@ describe('Finding page', () => {
     expect([...strips()].sort()).toEqual([...some].sort());
     type('the');
     expect(strips()).toEqual([]);
-    expect(page.querySelector('.tray__none')!.textContent).toBe('Nothing here has that word.');
+    expect(page.querySelector('.tray__none')!.textContent).toBe('Nothing here has that word, or one like it.');
     type('');
     expect(strips()).toHaveLength(some.length);
     turnOut();
@@ -219,6 +219,35 @@ describe('Finding page', () => {
     click(page.querySelector('#gap-evidence'));
     click(button('New page'));
     click(page.querySelector('#gap-evidence'));
+    expect(strips()).toEqual([]);
+  });
+
+  it('gives a whole line of proof when a word in it finds nothing', () => {
+    const words = { ...pin('a'), text: 'Marmalade stopped the replication.' };
+    open({ pins: [words, pin('b')], draftFinding: { page: 'A', pinIds: ['a', 'b'] } });
+    const word = (text: string) => [...page.querySelectorAll<HTMLElement>('.word')].find((el) => el.textContent === text)!;
+    const line = () => page.querySelector<HTMLElement>('.whole-line button')!;
+    click(word('Marmalade'));
+    expect(strips()).toEqual([]);
+    click(button('Ask with its whole line'));
+    const some = strips();
+    expect(some.length).toBeGreaterThan(0);
+    expect(some.length).toBeLessThan(evidence.length);
+    expect(line().getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(search());
+    // A word takes over from the line, and the line from the word.
+    click(word('Marmalade'));
+    expect(line().getAttribute('aria-pressed')).toBe('false');
+    expect(strips()).toEqual([]);
+    click(line());
+    expect(word('Marmalade').getAttribute('aria-pressed')).toBe('false');
+    expect(strips()).toEqual(some);
+    // A typed word comes first, and the line is still there after it.
+    type('marmalade');
+    expect(strips()).toEqual([]);
+    type('');
+    expect(strips()).toEqual(some);
+    click(line());
     expect(strips()).toEqual([]);
   });
 

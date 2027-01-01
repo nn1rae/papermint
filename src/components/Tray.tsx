@@ -3,7 +3,7 @@ import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { soundEngine } from '../engine/audio';
 import { stationery } from '../engine/stationery';
-import { answers, canAsk, inPieces } from '../engine/drawerWords';
+import { answers, answersLine, canAsk, inPieces, nearWords } from '../engine/drawerWords';
 
 /** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -68,14 +68,18 @@ export interface TrayPlace {
   newestFirst?: boolean;
   /** The word that the player underlined in their proof */
   word?: string;
+  /** The cutting that the player asked with as a whole. It stands in for the word. */
+  line?: string;
 }
 
-/** The player's own proof, in full. They underline a word in it to ask the drawer for it. */
+/** The player's own proof, in full. They underline a word in it, or take a whole cutting, to ask the drawer for it. */
 const ProofWords: React.FC<{
   proof: readonly Strip[];
   word?: string;
   onWord: (word?: string) => void;
-}> = ({ proof, word, onWord }) => (
+  line?: string;
+  onLine: (id?: string) => void;
+}> = ({ proof, word, onWord, line, onLine }) => (
   <div className="reference reference--words">
     <div role="region" aria-label="Your proof. Underline a word" tabIndex={0}>
       {proof.map((pin) => {
@@ -87,16 +91,27 @@ const ProofWords: React.FC<{
         return (
           <blockquote
             key={pin.id}
-            className={`clipping ${pin.paper}`}
+            className={`clipping ${pin.paper}${pin.id === line ? ' is-asked' : ''}`}
             onKeyDown={(e) => {
               const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
               if (!step) return;
+              const words = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('.word')];
+              if (!words.includes(e.target as HTMLButtonElement)) return;
               e.preventDefault();
-              const words = [...e.currentTarget.querySelectorAll('button')];
               words[words.indexOf(e.target as HTMLButtonElement) + step]?.focus();
             }}
           >
-            <span className="strip__source">{pin.source}</span>
+            <span className="whole-line">
+              <span className="strip__source">{pin.source}</span>
+              <button
+                type="button"
+                aria-pressed={pin.id === line}
+                aria-label={`Ask with the whole line: ${pin.source}`}
+                onClick={() => onLine(pin.id === line ? undefined : pin.id)}
+              >
+                Ask with the whole line
+              </button>
+            </span>
             {pieces.map((piece, i) =>
               isWord(i) ? (
                 <button
@@ -141,6 +156,7 @@ export const Tray: React.FC<{
 }> = ({ title, strips, chosen, usedIn, onChoose, place, children, faceDown = [], onTurn, proof, onTurnOut }) => {
   const [filter, setFilter] = useState(place?.filter ?? '');
   const list = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const el = list.current!;
     el.scrollTop = place?.top ?? 0;
@@ -156,8 +172,12 @@ export const Tray: React.FC<{
   const [underlined, setUnderlined] = useState(place?.word);
   // Another page has other proof, and a word is only good while it stands there.
   const word = proof?.some((pin) => inPieces(pin.text).includes(underlined ?? '')) ? underlined : undefined;
-  const asked = filter.trim() || word;
-  const found = strips.filter((strip) => (proof ? Boolean(asked) && answers(strip.text, asked!) : hasWords(strip, filter)));
+  const [lineId, setLineId] = useState(place?.line);
+  const line = filter.trim() ? undefined : proof?.find((pin) => pin.id === lineId);
+  const asked = filter.trim() || line?.text || word;
+  const found = strips.filter((strip) =>
+    proof ? Boolean(asked) && (line ? answersLine : answers)(strip.text, asked!) : hasWords(strip, filter)
+  );
   const shown = [
     ...found.filter((strip) => !isDown(strip.id)),
     ...(asked ? found : inPile ? strips : []).filter((strip) => isDown(strip.id)),
@@ -181,13 +201,28 @@ export const Tray: React.FC<{
     list.current!.scrollTop = 0;
     setFilter(words);
   };
+  /** A word or a whole line, never both. Neither clears them. */
+  const ask = (next: Pick<TrayPlace, 'word' | 'line'>) => {
+    soundEngine.playPencil(1);
+    if (place) Object.assign(place, { word: undefined, line: undefined }, next);
+    setUnderlined(next.word);
+    setLineId(next.line);
+    search('');
+  };
+  const isDead = Boolean(proof && asked && !line && found.length === 0);
+  const near = isDead ? nearWords(strips.map((strip) => strip.text), asked!) : [];
+  const ownLine = isDead && !filter.trim() ? proof!.find((pin) => inPieces(pin.text).includes(word!)) : undefined;
   const nothing = !asked
     ? proof
       ? proof.length > 0
-        ? 'Underline a word in your proof, and every strip that has it comes out. Or type a word.'
+        ? 'Underline a word in your proof, and every strip that has it, or a word like it, comes out. You can also ask with a whole line, or type a word.'
         : 'Clip your proof first, and you can underline a word in it. Or type a word.'
       : 'Every strip here is face down.'
-    : 'Nothing here has that word.';
+    : line
+      ? 'Nothing here has a word from that line.'
+      : proof
+        ? 'Nothing here has that word, or one like it.'
+        : 'Nothing here has that word.';
 
   return (
     <div className="tray" role="group" aria-label={title}>
@@ -196,18 +231,16 @@ export const Tray: React.FC<{
         {proof && proof.length > 0 && (
           <ProofWords
             proof={proof}
-            word={filter.trim() ? undefined : word}
-            onWord={(next) => {
-              soundEngine.playPencil(1);
-              if (place) place.word = next;
-              setUnderlined(next);
-              search('');
-            }}
+            word={filter.trim() || line ? undefined : word}
+            onWord={(next) => ask({ word: next })}
+            line={line?.id}
+            onLine={(next) => ask({ line: next })}
           />
         )}
         <div className="tray__head">
           <strong>{title}</strong>
           <input
+            ref={input}
             type="search"
             className="dd-input"
             aria-label={`Filter by word: ${title}`}
@@ -287,9 +320,38 @@ export const Tray: React.FC<{
           ))}
         </ul>
         {shown.length === 0 && <p role="status" className="tray__none">{nothing}</p>}
+        {(near.length > 0 || ownLine) && (
+          <div className="tray__offers">
+            {near.length > 0 && <span>Words near it:</span>}
+            {near.map((next) => (
+              <button
+                key={next}
+                type="button"
+                onClick={() => {
+                  soundEngine.playPencil(1);
+                  search(next);
+                  input.current!.focus({ preventScroll: true });
+                }}
+              >
+                {next}
+              </button>
+            ))}
+            {ownLine && (
+              <button
+                type="button"
+                onClick={() => {
+                  ask({ line: ownLine.id });
+                  input.current!.focus({ preventScroll: true });
+                }}
+              >
+                Ask with its whole line
+              </button>
+            )}
+          </div>
+        )}
         {proof && asked && shown.length > 0 && (
           <p role="status" className="visually-hidden">
-            {shown.length} {shown.length === 1 ? 'strip has' : 'strips have'} that word.
+            {shown.length} {shown.length === 1 ? 'strip has' : 'strips have'} {line ? 'a word from that line' : 'that word, or one like it'}.
           </p>
         )}
         {pile > 0 && (

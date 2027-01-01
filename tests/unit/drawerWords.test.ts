@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { answers, canAsk, inPieces } from '../../src/engine/drawerWords';
+import { answers, answersLine, canAsk, inPieces, nearWords } from '../../src/engine/drawerWords';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 
 describe('Words that the drawer answers to', () => {
@@ -24,6 +24,30 @@ describe('Words that the drawer answers to', () => {
     for (const word of ['the', 'The', 'supplier', 'says', 'a', '', '  ', '?']) {
       expect(answers('The supplier says that a box is open.', word), word).toBe(false);
     }
+  });
+
+  it('knows irregular forms, numbers, dates and everyday synonyms', () => {
+    expect(answers('Kevin wrote it down.', 'write')).toBe(true);
+    expect(answers('It failed three times.', '3')).toBe(true);
+    expect(answers('Nobody came in March.', 'Mar')).toBe(true);
+    expect(answers('The staff were not told.', 'employees')).toBe(true);
+    expect(answers('The lorry was late.', 'trucks')).toBe(true);
+    // One shared word does not join two groups.
+    expect(answers('It will finish soon.', 'stop')).toBe(false);
+  });
+
+  it('answers to a whole line by any of its words, and to no line of small words', () => {
+    expect(answersLine('The box was closed.', 'On Friday Moira closes up.')).toBe(true);
+    expect(answersLine('The box was closed.', 'On Friday Moira went home.')).toBe(false);
+    expect(answersLine('The box was closed.', 'It was the supplier.')).toBe(false);
+  });
+
+  it('offers only words that find something, and never more than three', () => {
+    const strips = ['The gate was open.', 'The key was lost.', 'A dog barked.'];
+    expect(nearWords(strips, 'doors')).toEqual(['gate', 'key']);
+    expect(nearWords(strips, 'cake')).toEqual([]);
+    expect(nearWords(['gate lock key'], 'door')).toHaveLength(3);
+    expect(nearWords(['gate lock key door'], 'the')).toEqual([]);
   });
 
   it('can take a text apart without losing a letter', () => {

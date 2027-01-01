@@ -30,14 +30,87 @@ const plain = (word: string): string => {
 
 const wordsOf = (text: string): string[] => inPieces(text).filter((piece, i) => i % 2 === 1 && canAsk(piece));
 
-/** Whether a strip has every word that was asked for. From four letters on, the start of a word is enough. */
+/**
+ * Words that stand for each other, so a strip with one of them answers to any other in its group. The list is
+ * everyday English and the same for every case. Never add a word because one case needs it: that would be a hint.
+ */
+const FAMILIES =
+  // Forms that the endings above cannot reach
+  'went goes gone going|came come coming|take took taken taking|see saw seen|write wrote written|know knew known|tell told|send sent|' +
+  'keep kept|hold held|pay paid payment|sell sold sale|buy bought purchase|leave left|lose lost loss|find found|make made|' +
+  'give gave given|break broke broken|drive drove driven driver|wear wore worn|speak spoke spoken|run ran running|begin began begun|' +
+  'stand stood|think thought|build built|choose chose chosen choice|teach taught|steal stole stolen theft|fall fell fallen|' +
+  'hear heard|meet met meeting|bring brought|catch caught|feel felt|grow grew grown|ring rang rung|show shown|' +
+  'sleep slept|spend spent|use used using|die died dying death|wake woke woken|win won|get got|eat ate eaten|throw threw thrown|' +
+  'cancel cancelled cancelling cancellation|travel travelled travelling|child children|man men|woman women|person people|foot feet|' +
+  'approve approval|arrive arrival|deliver delivery|inspect inspection inspector|maintain maintenance|renew renewal|remove removal|' +
+  'expire expiry|encrypt encryption|sign signature|weigh weight|fail failure|agree agreement|insure insurance|' +
+  'permit permission|replace replacement|install installation|connect connection|inform information|protect protection|' +
+  'authorise authorisation|restore restoration|retain retention|dispose disposal|delete deletion|collect collection|' +
+  // Numbers and dates
+  'two 2 twice|three 3|four 4|five 5|six 6|seven 7|eight 8|nine 9|ten 10|eleven 11|twelve 12|thirteen 13|fourteen 14|fifteen 15|' +
+  'sixteen 16|seventeen 17|eighteen 18|nineteen 19|twenty 20|thirty 30|forty 40|fifty 50|sixty 60|seventy 70|eighty 80|ninety 90|' +
+  'january jan|february feb|march mar|april apr|june jun|july jul|august aug|september sep sept|october oct|november nov|' +
+  'december dec|monday mon|tuesday tue|wednesday wed|thursday thu|friday fri|saturday sat|sunday sun|' +
+  // Different words for the same thing
+  'staff employee worker|customer client|password passcode|photo photograph picture|lorry truck|car vehicle|phone telephone|' +
+  'start begin|stop cease|finish end|close shut|fix repair mend|buy purchase|bill invoice|error mistake|firm company|' +
+  'delete erase wipe|check inspect|copy duplicate|evening night|minute min|email mail|boss manager|empty blank|same identical|' +
+  'allow permit|yearly annual|monthly month|weekly week|daily day';
+
+/** Near enough to be worth a try, and too far apart to count as the same word. The drawer only offers these. */
+const NEIGHBOURS =
+  'password login account access|door gate lock key|sign approve authorise agree|stop end expire lapse cancel|' +
+  'check test review audit verify|broken fault fail error|record log register note book|change edit replace update|' +
+  'time hour clock minute date|photo camera image video|phone call ring message|email letter message send|pay cost price bill money|' +
+  'staff manager owner person team|customer guest visitor member|document paper file form sheet|copy backup restore|' +
+  'device machine equipment unit|temperature reading sensor gauge|fire smoke alarm|water flood leak damp|delete keep store retain|' +
+  'site building house address|lose miss missing steal|old former previous|new recent latest|number count total figure|' +
+  'name person signature|weight heavy load|supplier vendor contractor|encrypt key secure|drive car van route|' +
+  'day week month year|morning evening hour|train teach course|insure policy cover|sick ill health doctor';
+
+const listed = (list: string): string[][] => list.split('|').map((group) => group.split(' '));
+
+const groupsByWord = (groups: string[][]): Map<string, string[][]> => {
+  const byWord = new Map<string, string[][]>();
+  for (const group of groups) {
+    for (const key of new Set(group.map(plain))) byWord.set(key, [...(byWord.get(key) ?? []), group]);
+  }
+  return byWord;
+};
+
+const families = groupsByWord(listed(FAMILIES));
+const neighbours = groupsByWord(listed(NEIGHBOURS));
+
+/** Every plain form that stands for this word, with its own */
+const formsOf = (word: string): Set<string> =>
+  new Set([plain(word), ...(families.get(plain(word)) ?? []).flat().map(plain)]);
+
+/** From four letters on, the start of a word is enough. */
+const finds = (word: string, held: string[]): boolean => {
+  const forms = formsOf(word);
+  return held.some(
+    (other) => forms.has(plain(other)) || (word.length > 3 && other.toLowerCase().startsWith(word.toLowerCase()))
+  );
+};
+
+/** Whether a strip has every word that was asked for, or one that stands for it. */
 export const answers = (strip: string, asked: string): boolean => {
   const wanted = wordsOf(asked);
   const held = wordsOf(strip);
-  return (
-    wanted.length > 0 &&
-    wanted.every((word) =>
-      held.some((other) => plain(other) === plain(word) || (word.length > 3 && other.toLowerCase().startsWith(word.toLowerCase())))
-    )
+  return wanted.length > 0 && wanted.every((word) => finds(word, held));
+};
+
+/** Whether a strip has any word of a whole line, by the same rule. */
+export const answersLine = (strip: string, line: string): boolean => {
+  const held = wordsOf(strip);
+  return wordsOf(line).some((word) => finds(word, held));
+};
+
+/** Up to three words near one that found nothing. Each of them does find a strip. */
+export const nearWords = (strips: readonly string[], asked: string): string[] => {
+  const near = wordsOf(asked).flatMap((word) =>
+    [...formsOf(word)].flatMap((form) => neighbours.get(form) ?? []).flat()
   );
+  return [...new Set(near)].filter((word) => strips.some((strip) => answers(strip, word))).slice(0, 3);
 };

@@ -8652,6 +8652,62 @@ body:has(dialog[open]) .uv-lamp {
   padding-top: 3px;
 }
 
+/* The whole cutting can be asked too. */
+.whole-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin: -9px 0 -5px;
+}
+
+.whole-line .strip__source {
+  margin: 9px 0 5px;
+}
+
+.reference .whole-line button {
+  --focus: #2c1f88;
+  flex: none;
+  width: auto;
+  color: #2c1f88;
+  font: 600 0.94rem var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.reference .whole-line button::before {
+  content: none;
+}
+
+.reference .whole-line button[aria-pressed='true'] {
+  text-decoration-thickness: 3px;
+}
+
+.reference .is-asked {
+  outline: 3px solid var(--violet);
+  outline-offset: -3px;
+}
+
+.tray__offers {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 14px;
+}
+
+.tray__offers button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1.5px solid #7f8dca;
+  background: none;
+  color: #f1ead8;
+  font: 600 1rem var(--font-sans);
+  cursor: pointer;
+}
+
 .tray__head {
   display: flex;
   align-items: center;
