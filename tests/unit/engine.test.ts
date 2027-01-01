@@ -713,7 +713,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
         replyToPin(
           person,
           pin,
-          { askedQuestionIds: asked, triggeredReactionKeys: used },
+          { askedQuestionIds: asked, triggeredReactionKeys: used, transcripts: {} },
           pin.cellIds
         );
 
@@ -770,7 +770,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
           const cells = pin.cellIds ?? [pin.pinId];
           if (cells.some((id) => triggers.has(id))) continue;
           const isOwn = own.includes(pin.sourceId) || cells.some((id) => own.includes(id));
-          const reply = replyToPin(person, pin, { askedQuestionIds: [], triggeredReactionKeys: [] }, cells)!;
+          const reply = replyToPin(person, pin, { askedQuestionIds: [], triggeredReactionKeys: [], transcripts: {} }, cells)!;
           expect(reply.response).toBe(isOwn ? person.ownWork!.reaction : person.defaultPinReaction);
           expect(reply.responsePinId).toBeUndefined();
           if (isOwn) checked++;
@@ -781,7 +781,7 @@ describe('Case codec, validator, evaluator, and exporter', () => {
   });
 
   it('gives the same reply for every cell of a register row', () => {
-    const fresh = { askedQuestionIds: [], triggeredReactionKeys: [] };
+    const fresh = { askedQuestionIds: [], triggeredReactionKeys: [], transcripts: {} };
     const caseDef = CASE_POOL.find((c) => c.id === 'dapplemere-beckon-2028')!;
     const registry = buildPinRegistry(caseDef);
     const show = (reactionId: string, pinId: string) => {
@@ -831,8 +831,8 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(doubles.map((d) => d.pin.pinId).sort()).toEqual(['d02-w07-c1', 'd07-p26']);
     for (const { person, pin, cells, matches } of doubles) {
       const askedQuestionIds = person.questions.map((q) => q.id);
-      const first = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [] }, cells)!;
-      const second = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [first.key] }, cells)!;
+      const first = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [], transcripts: {} }, cells)!;
+      const second = replyToPin(person, pin, { askedQuestionIds, triggeredReactionKeys: [first.key], transcripts: {} }, cells)!;
       expect([first.response, second.response]).toEqual(matches.map((r) => r.reaction));
     }
   });

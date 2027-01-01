@@ -601,7 +601,12 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
 
               {/* A log reads out each reply. The key keeps it quiet when the person changes. */}
               <div key={person.id} role="log" aria-label={`Interview with ${person.name}`}>
-                {transcript.map((entry) => {
+                {transcript.map((entry, index) => {
+                  // A later dodge is in other words than the pin, so only the first can be pinned.
+                  const pinId =
+                    transcript.findIndex((e) => e.responsePinId === entry.responsePinId) === index
+                      ? entry.responsePinId
+                      : undefined;
                   const words = (
                     <>
                       <strong>{firstName}</strong> “
@@ -627,11 +632,11 @@ export const InterviewRoom: React.FC<InterviewRoomProps> = ({
                           {entry.presentedPinExcerpt}
                         </p>
                       )}
-                      {entry.responsePinId ? (
+                      {pinId ? (
                         <Pinnable
-                          pinId={entry.responsePinId}
-                          isPinned={pinned.has(entry.responsePinId)}
-                          isJumpTarget={highlightPinId === entry.responsePinId}
+                          pinId={pinId}
+                          isPinned={pinned.has(pinId)}
+                          isJumpTarget={highlightPinId === pinId}
                           onTogglePin={onTogglePin}
                           className="said"
                         >

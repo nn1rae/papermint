@@ -1,3 +1,4 @@
+import { nextLine } from './followUps';
 import { getDayIndex } from './storage';
 import type { BoardPin, CasePerson, CaseSchedule, GameState } from './types';
 
@@ -20,7 +21,7 @@ export const NOTHING_TO_ADD = 'I have nothing to add to that.';
 export function replyToPin(
   person: CasePerson,
   pin: Pick<BoardPin, 'pinId' | 'sourceId'>,
-  state: Pick<GameState, 'askedQuestionIds' | 'triggeredReactionKeys'>,
+  state: Pick<GameState, 'askedQuestionIds' | 'triggeredReactionKeys' | 'transcripts'>,
   /** Every cell of the row, when the pin is a register row. */
   cellIds: readonly string[] = [pin.pinId]
 ): PinReply | null {
@@ -38,7 +39,8 @@ export function replyToPin(
     const isOwn = person.ownWork?.sourceOrPinIds.some(
       (id) => id === pin.sourceId || cellIds.includes(id)
     );
-    return { key, response: isOwn ? person.ownWork!.reaction : person.defaultPinReaction };
+    const line = isOwn ? person.ownWork!.reaction : person.defaultPinReaction;
+    return { key, response: nextLine(person, line, 'deadEnd', state) };
   }
 
   const key = reactionKey(person.id, match.id);
@@ -49,7 +51,7 @@ export function replyToPin(
   const reply = isEarly ? match.early! : match;
   return {
     key: isEarly ? spentKey : key,
-    response: reply.reaction,
+    response: isEarly ? nextLine(person, reply.reaction, 'dodge', state) : reply.reaction,
     responsePinId: reply.reactionPinId,
     responseContextLabel: reply.reactionContextLabel,
   };

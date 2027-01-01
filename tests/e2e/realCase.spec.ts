@@ -1270,6 +1270,18 @@ test('evidence shown after the question gets the full reply, and the debrief has
   await expect(page.getByTestId('debrief-early-evidence')).toHaveCount(0);
 });
 
+test('a second paper shown too early gets new words, and only the first dodge can be pinned', async ({ page }) => {
+  const { early, firstPin, secondPin, room, show } = await openTimedInterview(page);
+  await show(firstPin);
+  await show(secondPin);
+  const replies = room.locator('.interview-entry');
+  await expect(replies).toHaveCount(2);
+  await expect(replies.first()).toContainText(early.reaction);
+  await expect(replies.last()).not.toContainText(early.reaction);
+  await expect(room.locator(`[data-pin-id="${early.reactionPinId}"]`)).toHaveCount(1);
+  await expect(replies.last().locator('[data-pin-id]')).toHaveCount(0);
+});
+
 test('evidence shown too early gets a different reply, and another document recovers it', async ({
   page,
 }) => {

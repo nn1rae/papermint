@@ -1,3 +1,4 @@
+import { nextLine } from './followUps';
 import type { CaseDefinition, GameState, TranscriptEntry } from './types';
 
 type Shown = Pick<GameState, 'transcripts'>;
@@ -37,7 +38,7 @@ export function showObject(
     id: entryId(object.id),
     personId,
     speakerPrompt: `Put the ${object.name} on the table.`,
-    response: object.replies[personId] ?? person.defaultPinReaction,
+    response: object.replies[personId] ?? nextLine(person, person.defaultPinReaction, 'deadEnd', state),
     slotIndex: state.slotsSpent,
   };
 }
