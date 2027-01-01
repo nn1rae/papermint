@@ -11,7 +11,7 @@ import {
 } from '../../src/engine/caseSelector';
 import type { CaseSummary } from '../../src/engine/caseSummary';
 import { listDates, searchFiles } from '../../src/engine/deskTools';
-import { explainMistake, INTAKE_RULES, makeFile, rulesAfter } from '../../src/engine/intake';
+import { explainMistake, INTAKE_RULES, intakeForm, makeFile, rulesAfter } from '../../src/engine/intake';
 import type { EvidenceDocument } from '../../src/engine/types';
 
 const none = { heldUp: 0, total: 0 };
@@ -212,6 +212,25 @@ describe('Intake tray', () => {
     expect(broken.size).toBe(INTAKE_RULES.length);
     // 20,000 forms take longer than the usual five seconds on a slow machine.
   }, 30_000);
+
+  it('sees all twelve suppliers before one returns, still in the same business', () => {
+    for (const seed of [0, 7, 42, 0xffffffff]) {
+      const files = Array.from({ length: 24 }, (_, done) => intakeForm(seed, done).file);
+      const who = files.map((f) => `${f.supplier}: ${f.service}`);
+      expect(new Set(files.slice(0, 12).map((f) => f.supplier)).size).toBe(12);
+      expect(new Set(files.slice(0, 12).map((f) => f.service)).size).toBe(12);
+      expect(who.slice(12)).toEqual(who.slice(0, 12));
+    }
+    expect(intakeForm(7, 0).file.supplier).not.toBe(intakeForm(42, 0).file.supplier);
+  });
+
+  it('keeps the answers of shifts saved before suppliers took turns', () => {
+    const answers = Array.from({ length: 14 }, (_, done) => intakeForm(7, done).file.brokenRuleId);
+    expect(answers).toEqual([
+      null, null, null, 'holder', 'holder', 'certificate', 'holder', 'holder', 'location', 'pentest',
+      null, 'holder', 'pentest', 'holder',
+    ]);
+  });
 
   it('adds one rule every four files until all are in force', () => {
     expect(rulesAfter(0)).toHaveLength(2);

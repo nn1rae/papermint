@@ -169,6 +169,7 @@ const SUPPLIERS = [
   ['Larkrigg', 'Larkrig'],
 ] as const;
 
+/** As many as there are suppliers, so that each supplier keeps its service when it comes round again. */
 const SERVICES = [
   'Payroll for a chain of garden centres',
   'Ticket sales for a miniature railway',
@@ -180,7 +181,18 @@ const SERVICES = [
   'Meter readings for a caravan park',
   'Visitor sign-in for a biscuit factory',
   'Parcel tracking for a model shop',
+  'Boat hire for a park lake',
+  'Alarm calls for a country hotel',
 ];
+
+const shuffled = <T>(rng: Rng, list: readonly T[]): T[] => {
+  const pile = [...list];
+  for (let i = pile.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pile[i], pile[j]] = [pile[j], pile[i]];
+  }
+  return pile;
+};
 
 /** The whole rule as one sentence. */
 export const ruleSentence = ({ law, text }: Pick<IntakeRule, 'law' | 'text'>) =>
@@ -193,14 +205,24 @@ export const rulesAfter = (done: number) =>
 export const pickToday = (rng: Rng = Math.random) =>
   new Date(Date.UTC(2027, 0, 1 + Math.floor(rng() * 365)));
 
-export function makeFile(done: number, today: Date, rng: Rng = Math.random): IntakeFile {
+/** Suppliers come in the order given, and nobody returns until all of them have been. */
+export function makeFile(
+  done: number,
+  today: Date,
+  rng: Rng = Math.random,
+  suppliers: readonly (typeof SUPPLIERS)[number][] = SUPPLIERS,
+  services: readonly string[] = SERVICES
+): IntakeFile {
   const rules = rulesAfter(done);
-  const [supplier, lookalike] = pick(rng, SUPPLIERS);
+  const [supplier, lookalike] = suppliers[done % suppliers.length];
+  // The supplier and the service were drawn here once. Skipping a draw would change the answers in saved shifts.
+  rng();
   const draw = { rng, today, supplier, lookalike, difficulty: Math.min(1, done / HARDEST_AT) };
   const broken = rng() < 0.6 ? pick(rng, rules) : null;
+  rng();
   return {
     supplier: `${supplier} Ltd`,
-    service: pick(rng, SERVICES),
+    service: services[done % services.length],
     lines: rules.map((rule) => ({
       ruleId: rule.id,
       label: rule.label,
@@ -230,8 +252,11 @@ export interface IntakeShift {
 }
 
 export function intakeForm(seed: number, done: number) {
-  const today = pickToday(seededRandom(seed));
-  return { today, file: makeFile(done, today, seededRandom(seed + done + 1)) };
+  const shift = seededRandom(seed);
+  const today = pickToday(shift);
+  const suppliers = shuffled(shift, SUPPLIERS);
+  const services = shuffled(shift, SERVICES);
+  return { today, file: makeFile(done, today, seededRandom(seed + done + 1), suppliers, services) };
 }
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
