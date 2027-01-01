@@ -1804,9 +1804,11 @@ for (const width of [360, 1280]) {
     await expect(page.locator('#desk-post')).toHaveCount(0);
     await expect(page.locator('.office-desk')).toContainText('It is not a shelf.');
 
+    // On an unsolved stamp, the hole paints the paper around itself so the cut stays see-through.
     const drawerColour = await (await findCase(page, second.id))
-      .locator('.case-folder__body')
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
+      .locator('.cover-picture > .cover-picture__hole')
+      .evaluate((el) => getComputedStyle(el).boxShadow.match(/rgb\([^)]+\)(?= 0px 0px 0px \d+px)/)?.[0]);
+    expect(drawerColour).toBeTruthy();
     expect(await finish(second.id)).toBe(drawerColour);
     await expect(page.getByTestId('debrief-career')).toContainText('Promoted to Junior Analyst');
     await page.getByRole('button', { name: 'All cases' }).click();
