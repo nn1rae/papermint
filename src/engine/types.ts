@@ -720,7 +720,22 @@ export interface TranscriptEntry {
   slotIndex: number;
 }
 
-export interface FullFinding {
+/** Words in a pin with the player's pen under them */
+export interface Underline {
+  /** Which word it starts at, because the same words can stand in a pin twice */
+  from: number;
+  words: string;
+}
+
+/** What the player marked in the proof of a finding. It is never scored. */
+export interface Underlining {
+  /** By pin */
+  underlined?: Record<string, Underline>;
+  /** The word in the proof that the evidence drawer was asked for */
+  askedWord?: string;
+}
+
+export interface FullFinding extends Underlining {
   id: string;
   brief?: undefined;
   /** What the player calls it, in pencil. Nobody else reads it. */
@@ -741,13 +756,15 @@ export interface FullFinding {
   residual?: RiskLevel;
 }
 
+type InBrief = 'id' | 'brief' | 'name' | 'pinIds' | 'evidencePartId' | 'confidence' | keyof Underlining;
+
 /** What goes in after the full pages of a full case: the sentence of proof, the pins and how sure the player is. */
-export interface BriefFinding extends Partial<Record<Exclude<keyof FullFinding, 'id' | 'brief' | 'name' | 'pinIds' | 'evidencePartId' | 'confidence'>, undefined>> {
+export interface BriefFinding extends Underlining, Partial<Record<Exclude<keyof FullFinding, InBrief>, undefined>> {
   id: string;
   brief: true;
   name?: string;
   /** What it said while it had a full page, in case it gets one again. The committee never sees it. */
-  kept?: Partial<Omit<FullFinding, 'id' | 'brief' | 'name' | 'pinIds' | 'evidencePartId' | 'confidence'>>;
+  kept?: Partial<Omit<FullFinding, InBrief>>;
   pinIds: string[];
   evidencePartId: string;
   confidence: Confidence;

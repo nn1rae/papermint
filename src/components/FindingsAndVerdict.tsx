@@ -10,7 +10,7 @@ import type {
 import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONTROL_SOURCES, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
-import { copyOf, FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, swapPages, takePage } from '../engine/loosePages';
+import { copyOf, FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, swapPages, takePage, underlineInReport } from '../engine/loosePages';
 import { getTotalSlots } from '../engine/storage';
 import type { ConfirmRequest } from './ConfirmDialog';
 import { BriefSheet, FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
@@ -294,6 +294,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           number={findings.indexOf(shown) + 1}
           finding={shown}
           pins={state.pins}
+          onUnderline={isFiled ? undefined : (pinId, line) => onUpdateDraft(underlineInReport(state, shown.id, pinId, line))}
           notice={
             saved?.id === shown.id && (
               <p ref={savedRef} tabIndex={-1} role="status" className="finding__saved">

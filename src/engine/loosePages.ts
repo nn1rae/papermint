@@ -1,4 +1,4 @@
-import type { BriefFinding, CaseDefinition, Confidence, FindingDraft, FullFinding, GameState, PlayerFinding } from './types';
+import type { BriefFinding, CaseDefinition, Confidence, FindingDraft, FullFinding, GameState, PlayerFinding, Underline } from './types';
 
 /** The page in hand is `draftFinding`. The other open pages lie beside it. */
 export type OpenPages = Pick<GameState, 'draftFinding' | 'loosePages'> & Partial<Pick<GameState, 'findings'>>;
@@ -9,10 +9,13 @@ export const FULL_PAGES = 3;
 /** A quick case has one problem at most, so its report keeps to one page at a time. */
 export const hasLoosePages = (caseDef: Pick<CaseDefinition, 'isShort'>): boolean => !caseDef.isShort;
 
+/** These do not fill a page. An underline belongs to a pin, and says nothing once the pin is off. */
+const NOT_WORDS = ['page', 'brief', 'underlined', 'askedWord'];
+
 /** A change to a finding always counts as something, even when nothing on it is left. */
 export const isBlank = (page: FindingDraft = {}): boolean =>
   !page.id &&
-  Object.entries(page).every(([key, value]) => key === 'page' || key === 'brief' || !value || (Array.isArray(value) && !value.length));
+  Object.entries(page).every(([key, value]) => NOT_WORDS.includes(key) || !value || (Array.isArray(value) && !value.length));
 
 /** What a page is known by: the finding that it changes, or its letter. */
 export const pageKey = (page: FindingDraft): string => page.id ?? page.page ?? '';
@@ -147,7 +150,7 @@ type Report = OpenPages & Pick<GameState, 'findings'>;
 
 /** A finding in brief. What it said on a full page stays with it, out of the committee's sight. */
 export function inBrief(page: FindingDraft & Pick<BriefFinding, 'id' | 'pinIds' | 'evidencePartId' | 'confidence'>): BriefFinding {
-  const { id, pinIds, evidencePartId, confidence, name } = page;
+  const { id, pinIds, evidencePartId, confidence, name, underlined, askedWord } = page;
   const { claimPartId, impactPartId, likelihood, impact, csfFunction, treatment, owner, due, residual } = page;
   const kept = Object.fromEntries(
     Object.entries({ claimPartId, impactPartId, likelihood, impact, csfFunction, treatment, owner, due, residual }).filter(
@@ -161,6 +164,8 @@ export function inBrief(page: FindingDraft & Pick<BriefFinding, 'id' | 'pinIds' 
     pinIds,
     evidencePartId,
     confidence,
+    ...(underlined && { underlined }),
+    ...(askedWord && { askedWord }),
     ...(Object.keys(kept).length > 0 && { kept }),
   };
 }
@@ -219,3 +224,21 @@ export const saySure = (state: Report, id: string, confidence: Confidence): Repo
   findings: state.findings.map((f) => (f.id === id ? { ...f, confidence } : f)),
   ...changeOpen(state, id, { confidence }),
 });
+
+/** Draws the player's line under some words of a pin, or rubs it out. */
+export const underlinePin = <T extends FindingDraft | PlayerFinding>(page: T, pinId: string, line?: Underline): T => {
+  const underlined = { ...page.underlined };
+  delete underlined[pinId];
+  if (line) underlined[pinId] = line;
+  return { ...page, underlined: Object.keys(underlined).length ? underlined : undefined };
+};
+
+/** The same in a finding that is in the report, and on a page where that finding is being changed. */
+export const underlineInReport = (state: Report, id: string, pinId: string, line?: Underline): Report => {
+  const mark = <T extends FindingDraft | PlayerFinding>(page: T): T => (page.id === id ? underlinePin(page, pinId, line) : page);
+  return {
+    findings: state.findings.map(mark),
+    draftFinding: state.draftFinding && mark(state.draftFinding),
+    ...(state.loosePages && { loosePages: state.loosePages.map(mark) }),
+  };
+};

@@ -4,6 +4,7 @@ import { soundEngine } from '../engine/audio';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { canGiveWay, FULL_PAGES, fullPages, openPages, pageKey, pageWords, saySure } from '../engine/loosePages';
 import { riskLevel } from '../engine/treatment';
+import { Clip } from './Clip';
 import { CONFIDENCE_LEVELS } from './FindingPage';
 import { usePinStrips } from './Tray';
 
@@ -71,10 +72,7 @@ export const FrontSheet: React.FC<{
           <div className="verdict__open">
             <div className="clips">
               {strips.filter((pin) => finding.pinIds.includes(pin.id)).map((pin) => (
-                <div key={pin.id} className={`clip clipping ${pin.paper}`}>
-                  <span className="strip__source">{pin.source}</span>
-                  <span className="clip__text">{pin.text}</span>
-                </div>
+                <Clip key={pin.id} pin={pin} finding={finding} />
               ))}
             </div>
             {isFiled ? (

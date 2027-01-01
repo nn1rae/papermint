@@ -11,14 +11,17 @@ import type {
   PlayerFinding,
   RiskLevel,
   StatementOption,
+  Underline,
 } from '../engine/types';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
-import { FULL_PAGES, inBrief, isBlank, onPages } from '../engine/loosePages';
+import { FULL_PAGES, inBrief, isBlank, onPages, underlinePin } from '../engine/loosePages';
+import { inPieces } from '../engine/drawerWords';
 import { Claim } from './Claim';
+import { Clip } from './Clip';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
 import { PencilName } from './PageRow';
@@ -314,7 +317,11 @@ export const FindingForm: React.FC<{
   const place = (gap: Gap, partId: string, strip?: HTMLElement) => {
     if (!parts[gap.list].some((part) => part.id === partId)) return;
     const wasEmpty = !draft[gap.key];
-    const next = { ...draft, [gap.key]: partId };
+    const { word, filter } = bookmark.trays['gap-evidence'];
+    const isAsked =
+      gap.list === 'evidence' && word && !filter?.trim() && !turnedOut.includes(pageId) &&
+      clipped.some((pin) => inPieces(pin.text).includes(word));
+    const next = { ...draft, [gap.key]: partId, ...(isAsked && { askedWord: word }) };
     // A pending confirmation (replaceDraft) keeps the current strip and gap intact if cancelled.
     if (onChange(next) === false) return;
     // A strip that is in the report is not ruled out.
@@ -387,6 +394,8 @@ export const FindingForm: React.FC<{
       impact,
       csfFunction,
       confidence,
+      ...(draft.underlined && { underlined: draft.underlined }),
+      ...(draft.askedWord && { askedWord: draft.askedWord }),
       treatment: draft.treatment,
       owner: draft.owner,
       due: draft.due,
@@ -436,21 +445,19 @@ export const FindingForm: React.FC<{
         </span>
         <div className="clips">
           {clipped.map((pin) => (
-            <div key={pin.id} className={`clip clipping ${pin.paper}`} data-clip={pin.id}>
-              <span className="strip__source">{pin.source}</span>
-              <span className="clip__text">{pin.text}</span>
+            <Clip key={pin.id} pin={pin} finding={draft} onUnderline={(id, line) => onChange(underlinePin(draft, id, line))}>
               <button
                 type="button"
                 className="clip__remove"
                 aria-label={`Take off ${pin.source}`}
                 onClick={(e) => {
                   const next = e.currentTarget.parentElement?.nextElementSibling;
-                  (next?.querySelector('button') ?? formRef.current?.querySelector<HTMLElement>('#gap-pins'))
+                  (next?.querySelector<HTMLElement>('.clip__remove') ?? formRef.current?.querySelector<HTMLElement>('#gap-pins'))
                     ?.focus({ preventScroll: true });
                   togglePin(pin.id);
                 }}
               >×</button>
-            </div>
+            </Clip>
           ))}
           <button
             id="gap-pins"
@@ -739,8 +746,10 @@ export const FindingSheet: React.FC<{
   finding: FullFinding;
   pins: BoardPin[];
   notice?: React.ReactNode;
+  /** Missing once the report is filed */
+  onUnderline?: (pinId: string, line?: Underline) => void;
   children?: React.ReactNode;
-}> = ({ caseDef, number, finding, pins, notice, children }) => {
+}> = ({ caseDef, number, finding, pins, notice, onUnderline, children }) => {
   const strips = usePinStrips(caseDef, pins).filter((pin) => finding.pinIds.includes(pin.id));
   const { likelihood, impact, confidence, treatment } = finding;
   return (
@@ -765,10 +774,7 @@ export const FindingSheet: React.FC<{
         <span className="gap-row__lead">The proof</span>
         <div className="clips">
           {strips.map((pin) => (
-            <div key={pin.id} className={`clip clipping ${pin.paper}`}>
-              <span className="strip__source">{pin.source}</span>
-              <span className="clip__text">{pin.text}</span>
-            </div>
+            <Clip key={pin.id} pin={pin} finding={finding} onUnderline={onUnderline} />
           ))}
         </div>
       </div>

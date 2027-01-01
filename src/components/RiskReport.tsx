@@ -4,7 +4,8 @@ import { VERDICT_LABELS } from '../engine/evaluator';
 import { CSF_FUNCTION_NAMES } from '../engine/frameworks';
 import { buildPinRegistry, pinLabel } from '../engine/pinRegistry';
 import { DUE_DATES, riskLevel, RISK_OWNERS, TREATMENTS } from '../engine/treatment';
-import type { CaseDefinition, GameState, PlayerSubmission } from '../engine/types';
+import { runOf, wordsIn } from '../engine/underline';
+import type { CaseDefinition, GameState, PlayerFinding, PlayerSubmission } from '../engine/types';
 
 interface RiskReportProps {
   caseDef: CaseDefinition;
@@ -28,6 +29,21 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
   const briefs = state.findings.filter((f) => f.brief);
   const sources = (pinIds: readonly string[]) =>
     [...new Set(pinIds.map((id) => pinRegistry.get(id)?.sourceTitle ?? id))].join('; ');
+  const quotes = ({ pinIds, underlined }: PlayerFinding) =>
+    pinIds.flatMap((id) => {
+      const pin = pinRegistry.get(id);
+      const run = pin && runOf(pin.text, underlined?.[id]);
+      if (!run) return [];
+      const words = wordsIn(pin.text);
+      return (
+        <small key={id}>
+          “{run[0] > 0 && '… '}
+          <u>{words.slice(run[0], run[1] + 1).join(' ')}</u>
+          {run[1] < words.length - 1 && ' …'}” {pinLabel(pin)}
+        </small>
+      );
+    });
+  const hasQuotes = state.findings.some((f) => quotes(f).length > 0);
   const count = (level: keyof typeof LEVELS) => risks.filter((r) => r.level === level).length;
   const clauses = (caseDef.clauses ?? []).filter((c) => submission.clauseIds?.includes(c.id));
   const line = pinRegistry.get(submission.decidingPinId ?? '');
@@ -98,6 +114,7 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
                   <td>R{i + 1}</td>
                   <td>
                     {evidence.get(r.evidencePartId)} {impacts.get(r.impactPartId)}
+                    {quotes(r)}
                     <small>
                       Sources: {sources(r.pinIds)}
                     </small>
@@ -126,12 +143,15 @@ export const RiskReport: React.FC<RiskReportProps> = ({ caseDef, state, submissi
           <ul>
             {briefs.map((f) => (
               <li key={f.id}>
-                {evidence.get(f.evidencePartId)} <small>Sources: {sources(f.pinIds)}</small>
+                {evidence.get(f.evidencePartId)} {quotes(f)}
+                <small>Sources: {sources(f.pinIds)}</small>
               </li>
             ))}
           </ul>
         </>
       )}
+
+      {hasQuotes && <p>Underlining ours. “…” marks words left out.</p>}
     </article>,
     document.body
   );

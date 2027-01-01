@@ -8528,6 +8528,100 @@ body:has(dialog[open]) .uv-lamp {
   -webkit-line-clamp: 4;
 }
 
+/* The player's pen, under the words that matter to them. They press as hard as they are sure. */
+.clip {
+  --pen-hunch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C38 2.6 70 5.4 112 3.6S170 4.9 199 3' fill='none' stroke='%234a3ac0' stroke-linecap='round' stroke-width='1.2' stroke-dasharray='31 3 17 2.5' opacity='.75'/%3E%3C/svg%3E");
+  --pen-likely: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C38 2.6 70 5.4 112 3.6S170 4.9 199 3' fill='none' stroke='%234a3ac0' stroke-linecap='round' stroke-width='2.1'/%3E%3C/svg%3E");
+  --pen-certain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M1 3.6C38 1.8 70 4.4 112 2.8S170 4 199 2.2M197 6.4C150 8.6 96 5.6 52 7.4S18 6.6 5 8' fill='none' stroke='%234a3ac0' stroke-linecap='round' stroke-width='1.9'/%3E%3C/svg%3E");
+}
+
+.clip.kind--diagram {
+  --pen-hunch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C38 2.6 70 5.4 112 3.6S170 4.9 199 3' fill='none' stroke='%23d9d3ff' stroke-linecap='round' stroke-width='1.2' stroke-dasharray='31 3 17 2.5' opacity='.75'/%3E%3C/svg%3E");
+  --pen-likely: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.6C38 2.6 70 5.4 112 3.6S170 4.9 199 3' fill='none' stroke='%23d9d3ff' stroke-linecap='round' stroke-width='2.1'/%3E%3C/svg%3E");
+  --pen-certain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M1 3.6C38 1.8 70 4.4 112 2.8S170 4 199 2.2M197 6.4C150 8.6 96 5.6 52 7.4S18 6.6 5 8' fill='none' stroke='%23d9d3ff' stroke-linecap='round' stroke-width='1.9'/%3E%3C/svg%3E");
+}
+
+.pen {
+  padding-bottom: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--pen-likely) 0 100% / 100% 7px no-repeat;
+  text-decoration: none;
+}
+
+.pen--hunch {
+  background-image: var(--pen-hunch);
+}
+
+.pen--certain {
+  padding-bottom: 5px;
+  background-image: var(--pen-certain);
+  background-size: 100% 10px;
+}
+
+.clip--open {
+  grid-column: 1 / -1;
+}
+
+.clip__words {
+  line-height: 1.65;
+}
+
+.clip__word {
+  display: inline;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+
+.clip__word:not(.pen) {
+  padding: 0 0 3px;
+  background: none;
+}
+
+.clip__word.pen {
+  padding-inline: 0;
+  background-color: transparent;
+}
+
+.clip__word:hover {
+  color: var(--violet-ink);
+}
+
+.clip__how {
+  margin-top: 6px;
+  font: 0.95rem/1.3 var(--font-sans);
+}
+
+.clip__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: auto 0 -10px;
+}
+
+.clip__tools button {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--violet-ink);
+  font: 600 0.95rem var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .pen {
+    background: none;
+    text-decoration: underline 2px;
+  }
+}
+
 /* The one line under a verdict. It is read in full, there and in the debrief. */
 .clips--line {
   grid-template-columns: minmax(0, 1fr);
