@@ -772,7 +772,7 @@ export interface BriefFinding extends Underlining, Partial<Record<Exclude<keyof 
 
 export type PlayerFinding = FullFinding | BriefFinding;
 
-/** The finding in the builder that is not saved yet. `id` is set while editing a saved one. */
+/** The finding in the builder that is not in the report yet. It is stored with the case. `id` is set while changing one that is in the report. */
 export type FindingDraft = Partial<Omit<FullFinding, 'brief'>> & {
   /** It asks only for what a finding in brief needs. What was filled in before stays, in case it gets a page again. */
   brief?: boolean;

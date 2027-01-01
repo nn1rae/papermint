@@ -812,7 +812,7 @@ test('unsaved findings survive, and losing work needs a yes', async ({ page }) =
   await expect(clips).toHaveCount(2);
   await chooseVerdict(page);
   await page.getByRole('button', { name: 'File the report' }).click();
-  await expect(page.getByText('The finding that you have not saved stays out.')).toBeVisible();
+  await expect(page.getByText('Your draft is not in the report, and stays out.')).toBeVisible();
   await page.getByRole('button', { name: 'Not yet' }).click();
   await page.locator('.report__tab', { hasText: 'Page A' }).click();
 

@@ -127,7 +127,7 @@ test.describe('Writing from the board', () => {
     ]);
     // The report opens at the page that the player had open, with nothing left to save on it.
     await expect(page.locator('.report__tab').first()).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('.report__tab').first()).not.toContainText('not saved');
+    await expect(page.locator('.report__tab').first()).not.toContainText('draft');
     await expect(page.locator('.clip')).toHaveCount(2);
   });
 });

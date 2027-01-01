@@ -22,7 +22,7 @@ let page: HTMLDivElement;
 const onSave = vi.fn();
 const onAskFirst = vi.fn();
 
-const Form = ({ start, isShort }: { start: Partial<GameState>; isShort?: boolean }) => {
+const Form = ({ start, isShort, saveFailed }: { start: Partial<GameState>; isShort?: boolean; saveFailed?: boolean }) => {
   const [state, setState] = useState<GameState>({
     ...createInitialGameState(DEMO_CASE), pins: [pin('a'), pin('b')], ...start,
   });
@@ -30,6 +30,7 @@ const Form = ({ start, isShort }: { start: Partial<GameState>; isShort?: boolean
     <FindingsAndVerdict
       caseDef={isShort ? QUICK_CASE : DEMO_CASE}
       state={state}
+      saveFailed={saveFailed}
       onAskFirst={onAskFirst}
       onSaveFinding={onSave}
       onDeleteFinding={() => {}}
@@ -39,8 +40,8 @@ const Form = ({ start, isShort }: { start: Partial<GameState>; isShort?: boolean
     />
   );
 };
-const open = (start: Partial<GameState> = {}, isShort?: boolean) =>
-  act(() => root.render(<Form start={start} isShort={isShort} />));
+const open = (start: Partial<GameState> = {}, isShort?: boolean, saveFailed?: boolean) =>
+  act(() => root.render(<Form start={start} isShort={isShort} saveFailed={saveFailed} />));
 const click = (el: Element | null | undefined) =>
   act(() => (el as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true })));
 const button = (text: string) =>
@@ -274,6 +275,25 @@ describe('Finding page', () => {
     click(page.querySelector('.tray .strip'));
     expect(onAskFirst).toHaveBeenCalledTimes(1);
     expect(gaps()).toEqual(['', '', '']);
+  });
+
+  it('tells a saved draft from a finding that is in the report', () => {
+    const status = () => page.querySelector('.finding__head .mono-timestamp')?.textContent;
+    const tab = () => page.querySelector('.report__tab[aria-current]')!.textContent;
+    open({}, true);
+    expect([tab(), status()]).toEqual(['New finding', 'Not in the report yet']);
+    act(() => root.render(null));
+    open({ draftFinding: { pinIds: ['a'] } }, true);
+    expect([tab(), status()]).toEqual(['New finding (draft saved)', 'Draft saved. Not in the report yet']);
+    // The same page, once the browser has no room left
+    open({}, true, true);
+    expect([tab(), status()]).toEqual(['New finding (draft not saved)', 'Draft not saved. Not in the report yet']);
+    act(() => root.render(null));
+    open({ findings: [finding] }, true);
+    click(button('Finding 1'));
+    expect(page.querySelector('.finding__stamp')!.textContent).toBe('Added to report');
+    click(button('Change'));
+    expect([tab(), status()]).toEqual(['Finding 1 (draft saved)', 'Draft saved. The report keeps the last version']);
   });
 
   it('goes through one drawer for several pages, and files one without touching the others', () => {

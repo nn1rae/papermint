@@ -130,6 +130,7 @@ interface CaseRoomProps {
   friday?: typeof import('./components/LastFriday');
   onAskFirst: (request: ConfirmRequest) => void;
   onDayLight: (day: Light) => void;
+  saveFailed: boolean;
   onSaveFailed: (failed: boolean) => void;
   noorStamps?: boolean;
   onNoorStamps: (stamps: boolean) => void;
@@ -147,6 +148,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   friday,
   onAskFirst,
   onDayLight,
+  saveFailed,
   onSaveFailed,
   noorStamps,
   onNoorStamps,
@@ -1502,10 +1504,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             reportPlace={places.report}
             caseDef={caseDef}
             state={state}
+            saveFailed={saveFailed}
             onAskFirst={onAskFirst}
             onSaveFinding={(finding: PlayerFinding) => {
               soundEngine.playFindingSaved();
-              emitFloatingChip(window.innerWidth * 0.5, 130, 'In the report', 'mint', finding.confidence && SURE_PRESS[finding.confidence]);
+              emitFloatingChip(window.innerWidth * 0.5, 130, 'Added to report', 'mint', finding.confidence && SURE_PRESS[finding.confidence]);
               emitMintBurst(window.innerWidth * 0.5, 140, 'spark');
               setState((prev) => ({ ...prev, ...saveToReport(prev, finding) }));
             }}

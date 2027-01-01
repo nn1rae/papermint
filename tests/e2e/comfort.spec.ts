@@ -389,7 +389,7 @@ test('board groups, interview jumps, finding edits, inline glossary, and pointer
   await page.locator('.report__tab', { hasText: 'New page' }).click();
   await page.locator('.tray .strip').first().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.report__tab')).toHaveText(['Finding 1 (not saved)', 'Page A', 'New page', 'Verdict']);
+  await expect(page.locator('.report__tab')).toHaveText(['Finding 1 (draft saved)', 'Page A', 'New page', 'Verdict']);
 });
 
 test.describe('touch ergonomics', () => {

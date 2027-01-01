@@ -33,6 +33,8 @@ interface FindingsAndVerdictProps {
   onAskFirst: (request: ConfirmRequest) => void;
   onSaveFinding: (finding: PlayerFinding) => void;
   onDeleteFinding: (findingId: string) => void;
+  /** The browser could not store the case, so no draft may be called saved. */
+  saveFailed?: boolean;
   onUpdateDraft: (patch: {
     draftFinding?: FindingDraft;
     loosePages?: FindingDraft[];
@@ -68,6 +70,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
   state,
   bookmark,
   reportPlace,
+  saveFailed = false,
   onAskFirst,
   onSaveFinding,
   onDeleteFinding,
@@ -132,7 +135,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     window.scrollTo({ top: 0 });
   };
 
-  // A quick case has room for one unsaved page at a time. Returns false when asking for confirmation first.
+  // A quick case has room for one draft at a time. Returns false when asking for confirmation first.
   const replaceDraft = (next?: FindingDraft): boolean => {
     const replace = () => {
       place.current = freshPage();
@@ -146,7 +149,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
     }
     onAskFirst({
       title: 'Replace your unfinished finding?',
-      detail: 'You have a finding or a change that you have not saved. It will be lost.',
+      detail: 'You have a draft that is not in the report. It will be lost.',
       action: 'Replace it',
       onConfirm: replace,
     });
@@ -193,7 +196,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
       : [
           hasPages
             ? { id: 'new', label: 'New page', isOpen: false }
-            : { id: 'new', label: 'New finding', isOpen: Boolean(draft && !draft.id) },
+            : { id: 'new', label: 'New finding', isOpen: !draft?.id && !isBlank(draft) },
         ]),
     { id: 'verdict', label: 'Verdict', isOpen: false },
   ];
@@ -263,7 +266,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
             onClick={() => openTab(tab.id)}
           >
             {tab.label}
-            {tab.isOpen && <span className="report__unsaved"> (not saved)</span>}
+            {tab.isOpen && <span className="report__unsaved"> ({saveFailed ? 'draft not saved' : 'draft saved'})</span>}
           </button>
         ))}
       </nav>
@@ -334,6 +337,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
           // In a full case the drawer stays open while the player turns from page to page.
           key={hasPages ? revision : `${page}-${revision}`}
           place={!isBeingChanged && draft?.id ? local.current : place.current}
+          saveFailed={saveFailed}
           caseDef={caseDef}
           number={shown ? findings.indexOf(shown) + 1 : findings.length + 1}
           pins={state.pins}
@@ -693,7 +697,7 @@ const Verdict: React.FC<{
               <p id="confirm-submit-label">
                 <strong>File it now? You cannot change it afterwards.</strong>
                 {slotsLeft > 0 && ` You still have ${slotsLeft} slot${slotsLeft === 1 ? '' : 's'}.`}
-                {unfiled === 1 && ' The finding that you have not saved stays out.'}
+                {unfiled === 1 && ' Your draft is not in the report, and stays out.'}
                 {unfiled > 1 && ` The ${unfiled} pages that are not in the report yet stay out.`}
                 {draftVerdict === 'approve_with_conditions' &&
                   clauses.length > 0 &&

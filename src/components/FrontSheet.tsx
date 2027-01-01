@@ -48,7 +48,7 @@ export const FrontSheet: React.FC<{
       finding.brief ? 'In brief' : `Likelihood ${finding.likelihood}, impact ${finding.impact}`,
       `${finding.pinIds.length} pin${finding.pinIds.length === 1 ? '' : 's'}`,
       confidence,
-      open.some((page) => page.id === id) && 'a change is not saved',
+      open.some((page) => page.id === id) && 'a change is still a draft',
     ].filter(Boolean);
     return (
       <li key={id} value={numberOf(id)}>
@@ -151,7 +151,7 @@ export const FrontSheet: React.FC<{
       <p role="status" className={told ? 'finding__hint' : 'visually-hidden'}>{told}</p>
       {open.some((page) => !page.id) && (
         <>
-          <h4 className="verdict__kind">Not in the report yet</h4>
+          <h4 className="verdict__kind">Drafts, not in the report yet</h4>
           <ul className="verdict__findings verdict__findings--open">
             {open.filter((page) => !page.id).map((page) => (
               <li key={pageKey(page)}>

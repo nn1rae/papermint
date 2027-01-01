@@ -187,6 +187,7 @@ export const FindingForm: React.FC<{
   onNeedPins: () => void;
   /** The letter of a page that lies among others */
   letter?: string;
+  saveFailed?: boolean;
   /** The other open pages */
   others?: readonly FindingDraft[];
   /** The open pages, for the top of each drawer */
@@ -199,7 +200,7 @@ export const FindingForm: React.FC<{
   hasName?: boolean;
   faceDown?: readonly string[];
   onTurn: (partId: string) => void;
-}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, letter, others = [], pageRow, brief = false, canSwitch = false, hasName = false, faceDown = [], onTurn }) => {
+}> = ({ caseDef, number, pins, findings, draft = {}, place: bookmark, onChange, onSave, onNeedPins, saveFailed = false, letter, others = [], pageRow, brief = false, canSwitch = false, hasName = false, faceDown = [], onTurn }) => {
   const { id: editingId, pinIds = [], likelihood, impact, csfFunction, confidence } = draft;
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
@@ -413,7 +414,10 @@ export const FindingForm: React.FC<{
           {letter ? `Page ${letter}` : `Finding ${number}`}
           {brief && ', in brief'}
         </h2>
-        <span className="mono-timestamp">{editingId ? 'Being changed' : 'Not in the report yet'}</span>
+        <span className="mono-timestamp">
+          {!isBlank(draft) && (saveFailed ? 'Draft not saved. ' : 'Draft saved. ')}
+          {editingId ? 'The report keeps the last version' : 'Not in the report yet'}
+        </span>
       </header>
 
       {hasName && (
@@ -757,7 +761,7 @@ export const FindingSheet: React.FC<{
       <header className="finding__head">
         <h2>Finding {number}</h2>
         <span className={`ink finding__stamp ${confidence ? `press--${SURE_PRESS[confidence]}` : pressFor(finding.id)}`} aria-hidden="true">
-          In the report
+          Added to report
         </span>
       </header>
       {finding.name && <p className="pencilled">{finding.name}</p>}
