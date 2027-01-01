@@ -822,6 +822,35 @@ h3 {
   box-shadow: var(--hole-shadow), 0 0 0 1px rgba(20, 20, 50, 0.4);
 }
 
+/* The next case in the pile, as far as the hole shows it */
+.cover-picture__hole:has(> .cover-picture__below) {
+  overflow: hidden;
+}
+
+.cover-picture__below {
+  position: absolute;
+  max-width: none;
+  background-image: var(--paper-light);
+  color: var(--print);
+  translate: 3px 5px;
+  filter: brightness(0.86);
+}
+
+.cover-picture__below > .engraving {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The edge of the hole throws its shadow on the case below. */
+.cover-picture__hole:has(> .cover-picture__below)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 4px 5px rgba(5, 8, 25, 0.73), inset 2px 0 3px rgba(5, 8, 25, 0.47);
+}
+
 .cover-picture__piece {
   background: #f1ebda;
   color: #3a2aa6;

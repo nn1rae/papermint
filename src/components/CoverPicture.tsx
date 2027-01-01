@@ -25,11 +25,62 @@ function turnBack(grains: Cover['grains'], [x, y, width, height, tilt]: Cover['p
   return grains?.map((grain) => grain && ([turned(grain[0]), ...(grain[1] ? [turned(grain[1])] : [])] as [Run, Run?]));
 }
 
+/** A case that lies under the picture, in the pile */
+export interface CaseBelow {
+  caseId: string;
+  /** The class with the paper of that case */
+  paper: string;
+}
+
+/** Whether a part of the one hole lies over the other. They are turned too little to matter. */
+const overlap = ([x, y, width, height]: Cover['piece'], [x2, y2, width2, height2]: Cover['piece']) =>
+  x < x2 + width2 && x2 < x + width && y < y2 + height2 && y2 < y + height;
+
+/**
+ * What shows through the hole: the picture of the next case, in the place where it lies. Where its own
+ * hole is under this one, the case after that shows, and so on down the pile to the desk.
+ */
+function LooksThrough({ hole, below: [next, ...rest] }: { hole: Cover['piece']; below: readonly CaseBelow[] }) {
+  const { art, piece, turn, grains } = COVERS[next.caseId] ?? ENVELOPE;
+  const [x, y, width, height, tilt] = hole;
+  const place = {
+    left: `${(-x / width) * 100}%`,
+    top: `${(-y / height) * 100}%`,
+    width: `${30000 / width}%`,
+    height: `${22600 / height}%`,
+    transformOrigin: `${(x + width / 2) / 3}% ${(y + height / 2) / 2.26}%`,
+    // Turned back by as much as the hole is turned. Nobody lays a pile quite straight.
+    rotate: `${0.7 - tilt}deg`,
+  };
+  return (
+    <span className={`cover-picture__below ${next.paper}`} style={place}>
+      <Engraving art={art} viewBox="0 0 300 226" turn={turn} grains={grains} />
+      <Hole piece={piece} below={overlap(hole, piece) ? rest : []} />
+    </span>
+  );
+}
+
+const placeOf = ([x, y, width, height]: Cover['piece']) =>
+  ({ left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` });
+
+const Hole: React.FC<{ piece: Cover['piece']; below: readonly CaseBelow[] }> = ({ piece, below }) => (
+  <span className="cover-picture__hole" style={{ ...placeOf(piece), rotate: `${piece[4]}deg` }}>
+    {below.length > 0 && <LooksThrough hole={piece} below={below} />}
+  </span>
+);
+
+const DESK: readonly CaseBelow[] = [];
+
 /**
  * The picture on a case. A piece is missing from it until the player finishes the case. Then the
  * piece comes back, printed in the player's own violet ink.
  */
-export const CoverPicture = React.memo(function CoverPicture({ caseId, solved }: { caseId: string; solved: boolean }) {
+export const CoverPicture = React.memo(function CoverPicture({ caseId, solved, below = DESK }: {
+  caseId: string;
+  solved: boolean;
+  /** The cases under it, from the top of the pile. Without them, the hole shows the desk. */
+  below?: readonly CaseBelow[];
+}) {
   const cover = COVERS[caseId] ?? ENVELOPE;
   const { art, piece, turn, grains } = cover;
   const pieceGrains = useMemo(() => solved ? turnBack(grains, piece) : undefined, [solved, grains, piece]);
@@ -38,14 +89,13 @@ export const CoverPicture = React.memo(function CoverPicture({ caseId, solved }:
     () => `<g transform="rotate(${-tilt} ${x + width / 2} ${y + height / 2})">${readDrawing(art)}</g>`,
     [art, tilt, x, y, width, height]
   );
-  const place = { left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` };
   return (
     <span className="cover-picture">
       <Engraving art={art} viewBox="0 0 300 226" turn={turn} grains={grains} />
-      <span className="cover-picture__hole" style={{ ...place, rotate: `${tilt}deg` }} />
+      <Hole piece={piece} below={solved ? DESK : below} />
       {solved && (
         // Turned back by as much as its strip is turned, so that it meets the lines around it, or nearly.
-        <span className="cover-picture__piece" style={{ ...place, rotate: `${tilt + 1.2}deg` }}>
+        <span className="cover-picture__piece" style={{ ...placeOf(piece), rotate: `${tilt + 1.2}deg` }}>
           <Engraving
             art={pieceArt}
             viewBox={`${x} ${y} ${width} ${height}`}

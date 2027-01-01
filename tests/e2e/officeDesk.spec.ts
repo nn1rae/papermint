@@ -112,6 +112,20 @@ for (const [width, height] of [[320, 568], [871, 967]]) {
   });
 }
 
+test('the next case in the pile shows through the hole, and the desk does when nothing lies under it', async ({ page }) => {
+  await finish(page, main.slice(0, 3).map((c) => c.id));
+  const top = page.locator('.office-desk__case .cover-picture');
+  const below = top.locator('.cover-picture__below');
+  await expect(below.first().locator('> canvas')).toHaveClass(/is-printed/);
+  await pickUp(page, 'folders');
+  await expect(below).toHaveCount(0);
+  await expect(page.locator('.in-hand .cover-picture__below')).toHaveCount(0);
+
+  await finish(page, main.slice(0, -1).map((c) => c.id));
+  await expect(top.locator('.cover-picture__hole')).toHaveCount(1);
+  await expect(below).toHaveCount(0);
+});
+
 test('a pick from the pile opens from its own stamp', async ({ page }) => {
   await finish(page, main.slice(0, 2).map((c) => c.id));
   await page.getByRole('button', { name: 'Pick one for me' }).click();

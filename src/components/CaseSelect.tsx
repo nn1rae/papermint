@@ -149,6 +149,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   // Noor lays the next folder out. In the archive the player takes the boxes down themselves.
   const next = onDesk.length === 0 ? unread[0] : undefined;
   const pile = unread.filter((t) => t !== next);
+  // What lies under the case on the desk. With the pile in the hand, that is only the desk.
+  const under = inHand === 'folders' ? [] : pile;
   // A link lends one case from the archive, and that one stays with the player.
   const archiveOpen = career.archiveOpen || hasKey;
   // A box on the desk leaves a card in its place.
@@ -349,8 +351,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             <DeskCases heading="On your desk" about="Carry on where you stopped." under={onDesk.at(-1)!.fresh ? 0 : pile.length}>
               {onDesk.map((tile, i) => (
                 <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
-                  {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={pile} inHand={inHand === 'folders'} />}
-                  <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+                  {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={under} />}
+                  <CaseFolder tile={tile} onChooseCase={onChooseCase} under={i === onDesk.length - 1 && !tile.fresh ? under : undefined} />
                   {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
                 </li>
               ))}
@@ -359,8 +361,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           {next && (
             <DeskCases heading="Next on your desk" under={pile.length}>
               <li data-lean="13">
-                <Underneath pile={pile} inHand={inHand === 'folders'} />
-                <CaseFolder tile={next} onChooseCase={onChooseCase} />
+                <Underneath pile={under} />
+                <CaseFolder tile={next} onChooseCase={onChooseCase} under={under} />
               </li>
             </DeskCases>
           )}
@@ -532,9 +534,9 @@ const DeskCases: React.FC<{
 );
 
 /** The edges of the folders that wait below the one on top */
-const Underneath: React.FC<{ pile: CaseTile[]; inHand: boolean }> = ({ pile, inHand }) => (
+const Underneath: React.FC<{ pile: CaseTile[] }> = ({ pile }) => (
   <span className="folder-pile" aria-hidden="true">
-    {!inHand && pile.map((tile, i) => (
+    {pile.map((tile, i) => (
       <i
         key={tile.caseDef.id}
         className={`color-tile--${tile.folder}`}
@@ -588,7 +590,9 @@ export const PenMark: React.FC<{ score?: number }> = ({ score }) => (
 export const CaseFolder: React.FC<{
   tile: CaseTile;
   onChooseCase: (caseDef: CaseSummary) => void;
-}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder, fresh }, onChooseCase }) => (
+  /** The cases that lie under it */
+  under?: CaseTile[];
+}> = ({ tile: { caseDef, number, done, inProgress, progress, result, folder, fresh }, onChooseCase, under }) => (
   <button
     type="button"
     className="case-folder"
@@ -602,7 +606,11 @@ export const CaseFolder: React.FC<{
         </span>
         {done ? <PenMark score={result?.score} /> : <span>{caseDef.isShort ? '5 min' : '5 days'}</span>}
       </span>
-      <CoverPicture caseId={caseDef.id} solved={done} />
+      <CoverPicture
+        caseId={caseDef.id}
+        solved={done}
+        below={under?.map((t) => ({ caseId: t.caseDef.id, paper: `color-tile--${t.folder}` }))}
+      />
       <span className="case-folder__words">
         <span className="case-folder__title">{caseDef.title}</span>
         <span className="case-folder__client">{caseDef.clientOrganisation}</span>
