@@ -1,6 +1,6 @@
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from './frameworks';
 import { decodeCaseSolution } from './codec';
-import { CONTROL_SOURCES, countSources, MAX_CLAUSES } from './evaluator';
+import { CONTROL_SOURCES, countSources, MAX_CLAUSES, withAddedRoutes } from './evaluator';
 import { getDepartureSlot, getMidweekSlot } from './midweek';
 import { buildPinRegistry, extractDocumentPins } from './pinRegistry';
 import { REVIEW_CITATIONS, REVIEW_DECISIONS, type AftermathEnding, type CaseDefinition, type CaseSolution, type ClientEnquiry, type EvidenceQuestion, type FollowUpLetters, type RemediationReview, type RiskLevel } from './types';
@@ -283,7 +283,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         }
         if (
           solution.findings.some((f) =>
-            [...f.evidenceGroups.map((g) => g.pinIds), ...[f.proof ?? [], ...Object.values(f.altProof ?? {})].flat().flatMap((part) => part.routes.flat())]
+            [...f.evidenceGroups.map((g) => g.pinIds), ...[f.proof ?? [], ...Object.values(f.altProof ?? {})].flat().flatMap((part) => [...part.routes, ...(part.added?.routes ?? [])].flat())]
               .some((ids) => ids.includes(r.early!.reactionPinId))
           )
         ) {
@@ -516,7 +516,8 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
       if (Object.keys(f.altProof ?? {}).some((id) => !f.acceptableAltEvidencePartIds?.includes(id))) {
         fErrors.push('ALT_PROOF_WITHOUT_SENTENCE');
       }
-      for (const parts of [f.proof, ...Object.values(f.altProof ?? {})]) {
+      for (const listed of [f.proof, ...Object.values(f.altProof ?? {})]) {
+        const parts = withAddedRoutes(listed, Infinity);
         const needed = parts.filter((part) => !part.optional);
         if (needed.length === 0) fErrors.push('NO_PROOF_PART');
         if (parts.some((part) => !filled(part.shows))) fErrors.push('MISSING_PROOF_TEXT');
@@ -535,7 +536,7 @@ export function validateCase(caseDef: CaseDefinition): CaseValidationResult {
         }
       }
       findingCombos = combine(
-        f.proof.filter((part) => !part.optional).map((part) =>
+        withAddedRoutes(f.proof, Infinity).filter((part) => !part.optional).map((part) =>
           part.routes.flatMap((route) => combine(route.map((line) => line.flatMap((id) => actionsForPin(id)))))
         )
       );

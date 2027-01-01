@@ -92,7 +92,7 @@ export interface DuplicateFindingResult {
 }
 
 export interface EvaluationScoring {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
   isClean: boolean;
   rawPoints: number;
   flooredAtZero: boolean;
@@ -354,9 +354,15 @@ interface ProofJudgement {
   open: ProofPart[];
 }
 
+/** The facts to prove, each with every way to show it that this version knows. */
+export const withAddedRoutes = (parts: ProofPart[], version: number): ProofPart[] =>
+  parts.map((part) =>
+    part.added && version >= part.added.from ? { ...part, routes: [...part.routes, ...part.added.routes] } : part
+  );
+
 /** The rule that marks a problem, if it lists the facts in the sentence that was chosen. */
 const partsOf = (sf: SolutionFinding, version: number, sentenceId = sf.evidencePartId) =>
-  version >= 7 && sf.proof ? sf.altProof?.[sentenceId] ?? sf.proof : undefined;
+  version >= 7 && sf.proof ? withAddedRoutes(sf.altProof?.[sentenceId] ?? sf.proof, version) : undefined;
 
 /** Whether an evidence sentence is right for a problem. */
 const fitsEvidence = (sf: SolutionFinding, sentenceId: string, version: number) =>
@@ -978,7 +984,7 @@ function stringTests(caseDef: CaseDefinition, version: number) {
       const ends = [fromPinId, toPinId];
       const [from, to] = ends.map((id) => pinRegistry.get(id)?.sourceId);
       return from !== to && [problem.proof!, ...Object.values(problem.altProof ?? {})].some((parts) => {
-        const lines = parts.flatMap((part) => part.routes.flat(2));
+        const lines = withAddedRoutes(parts, version).flatMap((part) => part.routes.flat(2));
         return (
           ends.some((id) => touches(id, lines)) &&
           ends.every((id) => touches(id, [...lines, ...(problem.promises ?? [])]))

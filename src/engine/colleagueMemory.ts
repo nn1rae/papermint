@@ -1,5 +1,6 @@
 import type { CaseResult } from './caseSelector';
 import type { Colleague, ColleagueNote } from './career';
+import { findOldPage } from './oldPage';
 
 export type HabitId =
   | 'false_alarms'
@@ -520,7 +521,11 @@ export function selectMemoryNote(
   const copy = buildHabitCopy(cast);
   const excluded = options?.excludeHabitTopics;
 
-  const signals = detectHabits(finished);
+  // An old page already says this, in the player's own words.
+  const isSaid = findOldPage(finished) !== undefined;
+  const signals = detectHabits(finished).filter(
+    (s) => !isSaid || (s.habitId !== 'false_alarms' && s.habitId !== 'overconfidence')
+  );
 
   // 1. Verified improvement always speaks first when earned by sufficient subsequent evidence.
   const improved = signals.find((s) => s.status === 'improved');

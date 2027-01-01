@@ -31,7 +31,7 @@ import { SHORT_35 } from '../../case/short35';
 import { SHORT_36 } from '../../case/short36';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
-import { evaluateCaseSubmission, findProof, followStrings, sortPins } from '../../src/engine/evaluator';
+import { evaluateCaseSubmission, findProof, followStrings, sortPins, withAddedRoutes } from '../../src/engine/evaluator';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 import type { CaseDefinition, Confidence, PlayerFinding, SolutionFinding } from '../../src/engine/types';
 import { validateCase } from '../../src/engine/validator';
@@ -53,14 +53,14 @@ const desk = (caseDef: CaseDefinition) => {
   const solution = decodeCaseSolution(caseDef.encodedSolution);
   const registry = buildPinRegistry(caseDef);
   const problem = (id: string) => solution.findings.find((f) => f.id === id)!;
-  const file = (findings: PlayerFinding[], scoringVersion: 6 | 7 = 7) => {
+  const file = (findings: PlayerFinding[], scoringVersion: 6 | 7 | 14 | 15 = 7) => {
     const submission = {
       verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
     };
     const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
     return { evaluation, note: buildCommitteeNote({ solution, findings, submission, evaluation }) };
   };
-  const points = (id: string, pins: string, scoringVersion: 6 | 7 = 7, confidence: Confidence = 'certain') => {
+  const points = (id: string, pins: string, scoringVersion: 6 | 7 | 14 | 15 = 7, confidence: Confidence = 'certain') => {
     const { evaluation } = file([keyed(problem(id), pins.split(' '), confidence)], scoringVersion);
     expect(evaluation.wronglyAccused).toEqual([]);
     return [...evaluation.caught, ...evaluation.misjudged].find((f) => f.solutionFinding.id === id)!.pointsAwarded;
@@ -1757,11 +1757,11 @@ describe('Proof in every case', () => {
       for (const sf of solution.findings) {
         const lines = [...new Set([
           ...sf.evidenceGroups.flatMap((g) => g.pinIds),
-          ...(sf.proof ?? []).flatMap((part) => part.routes.flat(2)),
+          ...withAddedRoutes(sf.proof ?? [], 15).flatMap((part) => part.routes.flat(2)),
         ].map((id) => registry.get(id)!.pinId))];
         for (let i = 0; i < (sf.proof ? 300 : 10); i++) {
           const pins = lines.filter(() => random() < 0.3);
-          for (const version of [6, 7] as const) {
+          for (const version of [6, 7, 15] as const) {
             const { evaluation } = file([keyed(sf, pins)], version);
             const proof = findProof(registry, sf, pins, version);
             const won = evaluation.caught.some((c) => c.solutionFinding.id === sf.id);
@@ -1777,6 +1777,49 @@ describe('Proof in every case', () => {
       }
     });
   }
+
+  it('takes every line that version 15 added, and still refuses it in an older report', () => {
+    /** Every way to take one line from each place. */
+    const ways = function* (places: string[][]): Generator<string[]> {
+      if (places.length === 0) return yield [];
+      for (const id of places[0]) for (const rest of ways(places.slice(1))) yield [id, ...rest];
+    };
+    const withOthers = function* (parts: SolutionFinding['proof'] & object, pins: string[]): Generator<string[]> {
+      if (parts.length === 0) return yield pins;
+      for (const route of parts[0].routes) {
+        for (const way of ways(route)) yield* withOthers(parts.slice(1), [...pins, ...way]);
+      }
+    };
+    let count = 0;
+    for (const caseDef of [...CASE_POOL, FRIDAY]) {
+      const { solution, registry, file } = desk(caseDef);
+      for (const sf of solution.findings) {
+        for (const part of sf.proof ?? []) {
+          const others = sf.proof!.filter((p) => p !== part && !p.optional);
+          for (const route of part.added?.from === 15 ? part.added.routes : []) {
+            count += 1;
+            // An optional fact never decides whether a problem is proved.
+            if (part.optional) continue;
+            let won: string[] | undefined;
+            for (const way of ways(route)) {
+              for (const ids of withOthers(others, way)) {
+                const pins = [...new Set(ids.map((id) => registry.get(id)!.pinId))];
+                if (findProof(registry, sf, pins, 15) && !findProof(registry, sf, pins, 14)) won = pins;
+                if (won) break;
+              }
+              if (won) break;
+            }
+            const name = `${caseDef.id} ${sf.id} ${JSON.stringify(route)}`;
+            expect(won, name).toBeDefined();
+            const caught = (version: 14 | 15) =>
+              file([keyed(sf, won!)], version).evaluation.caught.map((c) => c.pointsAwarded);
+            expect([caught(14), caught(15)], name).toEqual([[], [20]]);
+          }
+        }
+      }
+    }
+    expect(count).toBe(85);
+  });
 
   it('can be found in full, with four slots to spare, or one of the two in a quick case', () => {
     for (const caseDef of [...CASE_POOL, FRIDAY]) {

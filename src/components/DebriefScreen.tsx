@@ -35,6 +35,7 @@ import {
 import { CSF_FUNCTION_NAMES, CSF_GUIDE } from '../engine/frameworks';
 import { listEarlyShowings } from '../engine/interview';
 import { noteFromHome } from '../engine/deskObject';
+import { findOldPage } from '../engine/oldPage';
 import { doubtedFiles } from '../engine/mug';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace, type RegisteredPinMeta } from '../engine/pinRegistry';
@@ -55,6 +56,7 @@ import { drawObject } from './deskObjectArt';
 import { FridayFolder } from './FridayFolder';
 import { Glossed, Term } from './Glossary';
 import { MintLogo } from './MintIcons';
+import { Initialled, OldPage, PaperClip, pencilled, Ringed, useOldPage } from './OldPage';
 import { Portrait } from './Portrait';
 import { RiskReport } from './RiskReport';
 import { SouvenirDisplay } from './SouvenirDisplay';
@@ -434,6 +436,17 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
 
   // The job and the pay are as they stood after the first report, whatever this replay scored.
   const isReplay = Boolean(committeeNote.replayNote);
+  // Results are stored in the order in which the cases were finished.
+  const finishedIds = Object.keys(results);
+  const kept =
+    step && !isReplay
+      ? findOldPage(Object.values(results).slice(0, finishedIds.indexOf(caseDef.id) + 1))
+      : undefined;
+  const oldPage = useOldPage(kept && finishedIds[kept.from], kept);
+  const sameMistake =
+    oldPage && !oldPage.returned
+      ? wronglyAccused.find((w) => w.playerFinding.confidence === oldPage.word)?.playerFinding
+      : undefined;
   const asOf = isReplay && (
     <p id="career-as-of" className="career-as-of">From your first report</p>
   );
@@ -803,9 +816,15 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           )}
           {wronglyAccused.map(({ playerFinding, penaltyPoints, reason }) => {
             const id = markId.wrong(playerFinding.id);
+            const isSame = playerFinding === sameMistake;
             return (
+              <React.Fragment key={playerFinding.id}>
+              {isSame && (
+                <li className="old-page old-page--clipped">
+                  <OldPage page={oldPage!} />
+                </li>
+              )}
               <Marked
-                key={playerFinding.id}
                 id={id}
                 itemRef={registerMarked(id)}
                 isJumpTarget={openedJump?.targetId === id}
@@ -815,6 +834,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 said={playerFinding.confidence}
                 title={`Your finding ${state.findings.indexOf(playerFinding) + 1}`}
                 exhibits={ownWords(playerFinding)}
+                pencil={isSame ? pencilled(oldPage!) : undefined}
               >
                 <p>{reason}</p>
                 <p className="marked__pins">
@@ -822,6 +842,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                   {places(playerFinding.pinIds)}
                 </p>
               </Marked>
+              </React.Fragment>
             );
           })}
           {duplicates.map(({ solutionFinding, playerFinding }) => {
@@ -974,6 +995,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </p>
           </li>
         </ul>
+        {oldPage?.returned && (
+          <div className="old-page">
+            <OldPage page={oldPage} />
+            <Initialled>{pencilled(oldPage)}</Initialled>
+          </div>
+        )}
       </section>
 
       {doubts.length > 0 && (
@@ -1216,13 +1243,15 @@ const Marked: React.FC<{
   title: string;
   exhibits?: React.ReactNode;
   notes?: readonly string[];
+  /** Written beside an old page that is clipped to this one */
+  pencil?: string;
   children?: React.ReactNode;
-}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, title, exhibits, notes = [], children }) => (
+}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, title, exhibits, notes = [], pencil, children }) => (
   <li
     id={id}
     ref={itemRef}
     tabIndex={isJumpTarget ? -1 : undefined}
-    className={`marked paper-surface${isJumpTarget ? ' is-jump-target' : ''}`}
+    className={`marked paper-surface${isJumpTarget ? ' is-jump-target' : ''}${pencil ? ' marked--clipped' : ''}`}
     onKeyDown={
       isJumpTarget && onReturn
         ? (e) => {
@@ -1248,7 +1277,9 @@ const Marked: React.FC<{
       </span>
     </header>
     {exhibits}
-    {said && <p className="marked__said">You said: {said}</p>}
+    {said && <p className="marked__said">You said: {pencil ? <Ringed>{said}</Ringed> : said}</p>}
+    {pencil && <PaperClip />}
+    {pencil && <Initialled>{pencil}</Initialled>}
     {notes.map((note) => (
       <p key={note} className="marked__note">
         {note}

@@ -489,6 +489,8 @@ export interface ProofPart {
   shows: string;
   /** Ways to show it. Each way is a list of lines to have, and any id in a line's list will do. */
   routes: string[][][];
+  /** More ways, found after the case went live. They count only in reports filed under that scoring version or later. */
+  added?: { from: number; routes: string[][][] };
   /** Earns credit for a right sentence even when the rest of it is not shown. */
   discovery?: true;
   /** Not in the sentence, so never needed. */
@@ -795,9 +797,10 @@ export interface PlayerSubmission {
    * as a case with one problem.
    * 13 lets High stand for a test that hides from the client that it is failing at its main job.
    * 14 pays for the blank page only as far as the board shows that the controls work.
+   * 15 takes more lines as proof in cases that turned away one which states the fact on its own.
    * Each version keeps the rules before it. Missing on the earliest reports. Every report keeps the scoring it had.
    */
-  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+  scoringVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 }
 
 export interface GameState {
