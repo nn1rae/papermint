@@ -5,13 +5,15 @@ import { soundEngine, type ScheduledCue } from '../engine/audio';
 import {
   explainMistake,
   formatDay,
+  intakeForm,
+  type IntakeShift,
   loadIntakeBest,
-  makeFile,
+  loadIntakeShift,
   MAX_MISTAKES,
-  pickToday,
   ruleSentence,
   rulesAfter,
   saveIntakeBest,
+  saveIntakeShift,
 } from '../engine/intake';
 import {
   EMAIL_DROP_CONTACT_MS,
@@ -31,16 +33,24 @@ import { HiddenButton } from './Secrets';
 const NEXT_FILE_MS = 720;
 const INTAKE_GONE_DELAY_MS = 430;
 
-function startShift() {
-  const today = pickToday();
-  return {
-    today,
-    done: 0,
+function startShift(best: number, saved: IntakeShift | null = null) {
+  const { seed, bestBefore, score, mistakes, wrongChoice } = saved ?? {
+    seed: Math.floor(Math.random() * 0x100000000),
+    bestBefore: best,
     score: 0,
     mistakes: 0,
-    file: makeFile(0, today),
-    /** What the player chose for this file, once they have. */
-    answer: null as null | { choice: string | null; mistake: string | null },
+  };
+  const done = score + mistakes - (wrongChoice === undefined ? 0 : 1);
+  const { today, file } = intakeForm(seed, done);
+  return {
+    seed,
+    bestBefore,
+    today,
+    done,
+    score,
+    mistakes,
+    file,
+    answer: wrongChoice === undefined ? null : { choice: wrongChoice, mistake: explainMistake(file, wrongChoice) },
     over: false,
   };
 }
@@ -52,17 +62,19 @@ interface IntakeTrayProps {
 
 /** An endless pile of one-page forms. A new rule arrives every few files. */
 export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave }) => {
-  const [shift, setShift] = useState(startShift);
   const [best, setBest] = useState(loadIntakeBest);
-  const [bestBefore, setBestBefore] = useState(best);
+  const [pending, setPending] = useState(loadIntakeShift);
+  const [shift, setShift] = useState(() => startShift(best, pending));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const oldPunches = useRef(shift.mistakes);
   const supplierRef = useRef<HTMLHeadingElement>(null);
-  const focusedFile = useRef(shift.file);
+  const focusedFile = useRef(pending ? null : shift.file);
   const pendingRef = useRef<ScheduledCue[]>([]);
   const cancelPending = () => {
     for (const h of pendingRef.current) h.cancel();
     pendingRef.current = [];
   };
-  const { today, done, score, mistakes, file, answer, over } = shift;
+  const { seed, bestBefore, today, done, score, mistakes, file, answer, over } = shift;
   const rules = rulesAfter(done);
   const newRule = done > 0 && rules.length > rulesAfter(done - 1).length ? rules.at(-1) : undefined;
 
@@ -74,26 +86,25 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
 
   const nextFile = () => {
     cancelPending();
-    setShift((prev) => {
-      const nextDone = prev.done + 1;
-      if (prev.mistakes === MAX_MISTAKES) return { ...prev, done: nextDone, over: true };
-      return { ...prev, done: nextDone, file: makeFile(nextDone, prev.today), answer: null };
-    });
-    if (
-      prefersReducedMotion() &&
-      mistakes < MAX_MISTAKES &&
-      rulesAfter(done + 1).length > rules.length
-    ) {
+    if (mistakes === MAX_MISTAKES) {
+      setShift({ ...shift, over: true });
+      return;
+    }
+    if (answer?.mistake) {
+      setSaveFailed(!saveIntakeShift({ seed, bestBefore, score, mistakes }));
+    }
+    setShift({ ...shift, done: done + 1, ...intakeForm(seed, done + 1), answer: null });
+    if (prefersReducedMotion() && rulesAfter(done + 1).length > rules.length) {
       soundEngine.playIntakeRule();
     }
   };
 
   // The heading, not a button: a second Enter must not answer a file that nobody has read.
   useEffect(() => {
-    if (focusedFile.current === file) return;
+    if (pending || focusedFile.current === file) return;
     focusedFile.current = file;
-    supplierRef.current?.focus({ preventScroll: true });
-  }, [file]);
+    if (!answer) supplierRef.current?.focus({ preventScroll: true });
+  }, [file, pending, answer]);
 
   const answeredRight = Boolean(answer && !answer.mistake);
   useEffect(() => {
@@ -107,12 +118,16 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   const choose = (choice: string | null, target: HTMLElement) => {
     if (answer) return;
     const mistake = explainMistake(file, choice);
-    setShift((prev) => ({
-      ...prev,
-      answer: { choice, mistake },
-      score: prev.score + (mistake ? 0 : 1),
-      mistakes: prev.mistakes + (mistake ? 1 : 0),
-    }));
+    // A correct decision counts even if the player leaves before the stamp lands.
+    const progress = {
+      seed,
+      bestBefore,
+      score: score + (mistake ? 0 : 1),
+      mistakes: mistakes + (mistake ? 1 : 0),
+    };
+    setShift({ ...shift, ...progress, answer: { choice, mistake } });
+    const saved = mistake ? { ...progress, wrongChoice: choice } : progress;
+    setSaveFailed(!saveIntakeShift(progress.mistakes === MAX_MISTAKES ? null : saved));
     if (mistake) {
       if (prefersReducedMotion()) soundEngine.playIntakePunch();
       return;
@@ -129,8 +144,10 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   const startAgain = () => {
     cancelPending();
     soundEngine.playSheetOpen('stack');
-    setBestBefore(best);
-    setShift(startShift());
+    setSaveFailed(!saveIntakeShift(null));
+    oldPunches.current = 0;
+    setPending(null);
+    setShift(startShift(best));
     window.scrollTo(0, 0);
   };
 
@@ -164,7 +181,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
         </h1>
         {!over && (
           <div className="intake__ticket paper-surface">
-            <p>
+            <p id="intake-score">
               Sorted <strong>{score}</strong>, best {best}. Mistakes: {mistakes} of {MAX_MISTAKES}.
             </p>
             {/* A mistake punches a hole in the ticket. */}
@@ -173,6 +190,7 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 <i
                   key={i}
                   className={i < mistakes ? 'intake__punched' : undefined}
+                  style={i < oldPunches.current ? { animation: 'none' } : undefined}
                   onAnimationStart={(e) => {
                     if (e.animationName !== 'intake-punch' || prefersReducedMotion()) return;
                     pendingRef.current.push(
@@ -191,7 +209,27 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
         )}
       </div>
 
-      {over ? (
+      {saveFailed && <p role="alert">This browser couldn’t save your shift. Keep the tray open to finish it.</p>}
+      {pending ? (
+        <section className="intake__end paper-surface" aria-labelledby="intake-resume">
+          <h2 id="intake-resume">Unfinished shift</h2>
+          <p>File {done + 1} is still on the tray. Starting fresh clears this shift and keeps your best score.</p>
+          <div className="intake__actions">
+            <button
+              type="button"
+              className="btn-mint"
+              autoFocus
+              aria-describedby="intake-score"
+              onClick={() => setPending(null)}
+            >
+              Resume shift
+            </button>
+            <button type="button" className="btn-slate" onClick={startAgain}>
+              Start fresh
+            </button>
+          </div>
+        </section>
+      ) : over ? (
         <section className="intake__end paper-surface" role="status">
           <ColleagueStamp by={WILBUR} on={`shift ${score} ${file.supplier}`} />
           <h2>Shift over</h2>

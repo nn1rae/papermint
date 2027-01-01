@@ -38,6 +38,7 @@ const FULL: Record<string, string> = {
   'papermint:said:v1': '{"mishap":"peg","sugar":"bad"}',
   'papermint:stamp:v1': '{"letters":"JT","after":1,"answered":true,"counted":true}',
   'papermint:intake-best:v1': '12',
+  'papermint:intake-shift:v1': '{"seed":42,"score":6,"mistakes":0,"bestBefore":12}',
   'papermint:last-seen:v1': '1766500000000',
   'papermint:settings:v1':
     '{"soundOn":false,"volume":0.4,"deskVolume":0.7,"ambienceVolume":0.5,"outsideSounds":"no-thunder","voiceVolume":0.8,"softerPeaks":true,"lowGraphics":true,"noorStamps":true}',
@@ -126,6 +127,7 @@ describe('Backup', () => {
     ];
     const badValues: Record<string, unknown> = {
       'papermint:intake-best:v1': 12,
+      'papermint:intake-shift:v1': '{"seed":42,"score":6,"mistakes":3,"bestBefore":12}',
       'papermint:settings:v1': '{"volume":"loud"}',
       'papermint:completed-case-ids:v1': '{',
       'papermint:case-results:v1': JSON.stringify({ [first.id]: null }),

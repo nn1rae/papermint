@@ -1,9 +1,12 @@
+import { seededRandom } from './audio/variation';
+
 export const MAX_MISTAKES = 3;
 const STARTING_RULES = 2;
 const FILES_PER_RULE = 4;
 /** By this many files, faults are as hard to see as they get. */
 const HARDEST_AT = 40;
 export const INTAKE_BEST_KEY = 'papermint:intake-best:v1';
+export const INTAKE_SHIFT_KEY = 'papermint:intake-shift:v1';
 
 type Rng = () => number;
 
@@ -215,6 +218,54 @@ export function explainMistake(file: IntakeFile, choice: string | null): string 
   const start = choice ? 'That line is fine.' : 'This file should not have passed.';
   const note = broken.note ? ` ${broken.note}` : '';
   return `${start} Look at “${broken.label}”. ${ruleSentence(broken)}${note}`;
+}
+
+/** Save the draw, not the form or its solution. A pass under review is an explicit null. */
+export interface IntakeShift {
+  seed: number;
+  bestBefore: number;
+  score: number;
+  mistakes: number;
+  wrongChoice?: string | null;
+}
+
+export function intakeForm(seed: number, done: number) {
+  const today = pickToday(seededRandom(seed));
+  return { today, file: makeFile(done, today, seededRandom(seed + done + 1)) };
+}
+
+const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+
+export function isIntakeShift(value: unknown): value is IntakeShift {
+  const { seed, score, mistakes, bestBefore, wrongChoice } = (value ?? {}) as Partial<IntakeShift>;
+  if (!count(seed) || seed > 0xffffffff || !count(bestBefore) || !count(score) ||
+      !count(mistakes) || mistakes >= MAX_MISTAKES || !count(score + mistakes) || score + mistakes === 0) {
+    return false;
+  }
+  if (wrongChoice === undefined) return true;
+  if (!mistakes) return false;
+  const { file } = intakeForm(seed, score + mistakes - 1);
+  return (wrongChoice === null || file.lines.some((line) => line.ruleId === wrongChoice)) &&
+    wrongChoice !== file.brokenRuleId;
+}
+
+export function loadIntakeShift(): IntakeShift | null {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(INTAKE_SHIFT_KEY) ?? 'null');
+    return isIntakeShift(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveIntakeShift(shift: IntakeShift | null): boolean {
+  try {
+    if (shift) window.localStorage.setItem(INTAKE_SHIFT_KEY, JSON.stringify(shift));
+    else window.localStorage.removeItem(INTAKE_SHIFT_KEY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function loadIntakeBest(): number {

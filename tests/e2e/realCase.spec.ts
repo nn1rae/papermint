@@ -2036,6 +2036,17 @@ for (const width of [360, 1280]) {
     }
     await expect(page.locator('.intake__rules li')).toHaveCount(3);
     await expect(page.locator('.intake__rule--new')).toContainText(INTAKE_RULES[2].text);
+    const paper = form.locator('.intake__paper');
+    const before = await paper.innerText();
+    await page.getByRole('button', { name: 'All cases' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Open the tray' }).click();
+    await expect(page.getByRole('button', { name: 'Start fresh' })).toBeVisible();
+    await fits(page);
+    await page.getByRole('button', { name: 'Resume shift' }).click();
+    await expect(status).toContainText('Sorted 4, best 4. Mistakes: 0 of 3');
+    await expect(page.locator('.intake__rules li')).toHaveCount(3);
+    expect(await paper.innerText()).toBe(before);
     await fits(page);
 
     for (let mistakes = 0; mistakes < 3; ) {
@@ -2056,6 +2067,7 @@ for (const width of [360, 1280]) {
     const score = await page.locator('.intake__end .display-hero').textContent();
     await page.getByRole('button', { name: 'All cases' }).click();
     await expect(page.getByText(`Your best: ${score}`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start a shift' })).toBeVisible();
   });
 }
 

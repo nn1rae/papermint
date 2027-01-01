@@ -21,6 +21,7 @@ interface OfficeDeskProps {
   /** Missing while there is no archive to stand in front of. */
   archive?: 'open' | 'locked';
   intakeBest: number;
+  shiftInProgress: boolean;
   inHand: DeskThing | null;
   onPickUp: (thing: DeskThing) => void;
   onOpenIntake: () => void;
@@ -40,6 +41,7 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
   fridayDone,
   archive,
   intakeBest,
+  shiftInProgress,
   inHand,
   onPickUp,
   onOpenIntake,
@@ -115,8 +117,8 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
 
       <button type="button" className="desk-intake paper-surface" onClick={onOpenIntake}>
         <strong>The intake tray</strong>
-        <span>{intakeBest > 0 ? `Your best: ${intakeBest}` : 'A pile of forms that never ends'}</span>
-        <span className="visually-hidden">. Start a shift</span>
+        <span>{shiftInProgress ? 'Unfinished shift' : intakeBest > 0 ? `Your best: ${intakeBest}` : 'A pile of forms that never ends'}</span>
+        <span className="visually-hidden">{shiftInProgress ? '. Open the tray' : '. Start a shift'}</span>
       </button>
 
       {archive && (

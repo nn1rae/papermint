@@ -13480,6 +13480,13 @@ html.low-graphics {
   font-size: 1.75rem;
 }
 
+.intake__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
 .intake__end .display-hero {
   color: var(--violet-ink);
   font-size: 6.4rem;

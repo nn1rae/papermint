@@ -17,7 +17,7 @@ import {
   type FolderColour,
 } from '../engine/caseSelector';
 import type { ConfidenceTally } from '../engine/evaluator';
-import { loadIntakeBest } from '../engine/intake';
+import { loadIntakeBest, loadIntakeShift } from '../engine/intake';
 import { hasOtherKey, keepOtherKey } from '../engine/secrets';
 import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
@@ -75,6 +75,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 }) => {
   const [showAbout, setShowAbout] = useState(false);
   const [intakeBest] = useState(loadIntakeBest);
+  const [intakeShift] = useState(loadIntakeShift);
   const [hasKey, setHasKey] = useState(hasOtherKey);
   const [stamp, setStamp] = useState(loadOwnStamp);
   const [inbox, setInbox] = useState(() => readInbox(cases));
@@ -342,6 +343,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           fridayDone={friday.done}
           archive={archiveOpen ? 'open' : cases.some((c) => c.archived) ? 'locked' : undefined}
           intakeBest={intakeBest}
+          shiftInProgress={Boolean(intakeShift)}
           inHand={inHand}
           onPickUp={pickUp}
           onOpenIntake={onOpenIntake}
@@ -428,13 +430,14 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
                 The intake tray
               </h2>
               <p>
-                A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and
-                watch the house rules grow.
+                {intakeShift
+                  ? 'You have an unfinished shift.'
+                  : 'A pile of one-page forms that never ends. Pass the good ones, catch the bad ones, and watch the house rules grow.'}
                 {intakeBest > 0 && <strong> Your best: {intakeBest}.</strong>}
               </p>
             </div>
             <button type="button" className="btn-mint" onClick={onOpenIntake}>
-              Start a shift
+              {intakeShift ? 'Open the tray' : 'Start a shift'}
             </button>
           </section>
           <CaseDrawer

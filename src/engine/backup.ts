@@ -6,7 +6,7 @@ import {
 import { downloadFile } from './download';
 import { CSF_FUNCTION_NAMES } from './frameworks';
 import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
-import { INTAKE_BEST_KEY } from './intake';
+import { INTAKE_BEST_KEY, INTAKE_SHIFT_KEY, isIntakeShift } from './intake';
 import { PLACES_PREFIX } from './places';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
@@ -235,6 +235,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
   [SAID_KEY, json(shape({}, { mishap: text, sugar: text, retold: text }))],
   [OWN_STAMP_KEY, json(isOwnStamp)],
   [INTAKE_BEST_KEY, wholeNumber],
+  [INTAKE_SHIFT_KEY, json(isIntakeShift)],
   [LAST_SEEN_KEY, wholeNumber],
   [SOUND_PREF_KEY, (raw) => raw === 'true' || raw === 'false'],
   [

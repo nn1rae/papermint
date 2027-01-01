@@ -1234,7 +1234,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               You have finished every case. The intake tray, on the other hand, is never empty.
             </p>
             <button type="button" className="btn-mint" onClick={onOpenIntake}>
-              Start a shift at the tray
+              Open the intake tray
             </button>
           </>
         )}
