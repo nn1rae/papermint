@@ -39,7 +39,8 @@ const FULL: Record<string, string> = {
   'papermint:stamp:v1': '{"letters":"JT","after":1,"answered":true,"counted":true}',
   'papermint:intake-best:v1': '12',
   'papermint:last-seen:v1': '1766500000000',
-  'papermint:settings:v1': '{"soundOn":false,"volume":0.4,"lowGraphics":true}',
+  'papermint:settings:v1':
+    '{"soundOn":false,"volume":0.4,"deskVolume":0.7,"ambienceVolume":0.5,"outsideSounds":"no-thunder","voiceVolume":0.8,"softerPeaks":true,"lowGraphics":true,"noorStamps":true}',
   'due-diligence:sound:v1': 'false',
 };
 const OTHER = {
@@ -133,6 +134,16 @@ describe('Backup', () => {
     };
     for (const [key, value] of Object.entries(badValues)) {
       bad.push([fileWith({ ...FULL, [key]: value }), /damaged/]);
+    }
+    for (const badSettings of [
+      '{"deskVolume":2}',
+      '{"ambienceVolume":-0.1}',
+      '{"outsideSounds":"storm"}',
+      '{"voiceVolume":"quiet"}',
+      '{"softerPeaks":"yes"}',
+      '{"noorStamps":"always"}',
+    ]) {
+      bad.push([fileWith({ ...FULL, 'papermint:settings:v1': badSettings }), /damaged/]);
     }
     for (const [file, message] of bad) expect(() => parseBackup(file), file.slice(0, 80)).toThrow(message);
   });

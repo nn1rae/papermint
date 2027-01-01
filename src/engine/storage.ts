@@ -1,3 +1,4 @@
+import type { OutsideSounds } from './audio';
 import type { CaseDefinition, CaseSchedule, GameState } from './types';
 
 export const STORAGE_PREFIX = 'due-diligence:state:v1:';
@@ -159,10 +160,20 @@ export interface Settings {
   soundOn: boolean;
   /** From 0 to 1. */
   volume: number;
+  /** Paper, pens, pins and stamps (0 to 1). Optional for backward compatibility. */
+  deskVolume?: number;
   /** The quiet office in the background. */
   ambience: boolean;
+  /** Room atmosphere loudness (0 to 1). Optional for backward compatibility. */
+  ambienceVolume?: number;
+  /** What carries through the window when ambience is on. Optional for backward compatibility. */
+  outsideSounds?: OutsideSounds;
   /** Quiet invented voices when interviewees speak. Optional for backward compatibility. */
   interviewVoices?: boolean;
+  /** Interview voice loudness (0 to 1). Optional for backward compatibility. */
+  voiceVolume?: number;
+  /** Trims heavy stamps and close thunder for quiet or headphone listening. */
+  softerPeaks?: boolean;
   reduceMotion: boolean;
   largeText: boolean;
   /** Less to draw, for slow devices. */
@@ -173,17 +184,43 @@ export interface Settings {
   noorStamps?: boolean;
 }
 
+export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  soundOn: true,
+  volume: 1,
+  deskVolume: 1,
+  ambience: true,
+  ambienceVolume: 1,
+  outsideSounds: 'all',
+  interviewVoices: true,
+  voiceVolume: 1,
+  softerPeaks: false,
+  reduceMotion: false,
+  largeText: false,
+  lowGraphics: false,
+  light: 'follow',
+};
+
+export function isDefaultSettings(settings: Settings): boolean {
+  return (
+    settings.soundOn === DEFAULT_SETTINGS.soundOn &&
+    settings.volume === DEFAULT_SETTINGS.volume &&
+    (settings.deskVolume ?? 1) === 1 &&
+    settings.ambience === DEFAULT_SETTINGS.ambience &&
+    (settings.ambienceVolume ?? 1) === 1 &&
+    (settings.outsideSounds ?? 'all') === 'all' &&
+    (settings.interviewVoices ?? true) === true &&
+    (settings.voiceVolume ?? 1) === 1 &&
+    (settings.softerPeaks ?? false) === false &&
+    settings.reduceMotion === DEFAULT_SETTINGS.reduceMotion &&
+    settings.largeText === DEFAULT_SETTINGS.largeText &&
+    settings.lowGraphics === DEFAULT_SETTINGS.lowGraphics &&
+    settings.light === DEFAULT_SETTINGS.light &&
+    (settings.noorStamps ?? false) === false
+  );
+}
+
 export function loadSettings(): Settings {
-  const defaults: Settings = {
-    soundOn: true,
-    volume: 1,
-    ambience: true,
-    interviewVoices: true,
-    reduceMotion: false,
-    largeText: false,
-    lowGraphics: false,
-    light: 'follow',
-  };
+  const defaults: Settings = { ...DEFAULT_SETTINGS };
   try {
     return {
       ...defaults,

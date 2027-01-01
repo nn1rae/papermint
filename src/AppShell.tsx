@@ -44,8 +44,13 @@ function applySettings(settings: Settings): void {
   showLight({ fixed: settings.light === 'follow' ? undefined : settings.light });
   soundEngine.setEnabled(settings.soundOn);
   soundEngine.setVolume(settings.volume);
+  soundEngine.setDeskVolume(settings.deskVolume ?? 1);
   soundEngine.setAmbience(settings.ambience);
+  soundEngine.setAmbienceVolume(settings.ambienceVolume ?? 1);
+  soundEngine.setOutsideSounds(settings.outsideSounds ?? 'all');
   soundEngine.setInterviewVoices(settings.interviewVoices ?? true);
+  soundEngine.setVoiceVolume(settings.voiceVolume ?? 1);
+  soundEngine.setSofterPeaks(settings.softerPeaks ?? false);
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
   document.documentElement.classList.toggle('large-text', settings.largeText);
   document.documentElement.classList.toggle('low-graphics', settings.lowGraphics);
@@ -156,10 +161,28 @@ export const App: React.FC = () => {
     applySettings(next);
     saveSettings(next);
     // The engravings print again at their new sharpness.
-    if (patch.lowGraphics !== undefined) window.dispatchEvent(new Event('resize'));
+    if (patch.lowGraphics !== undefined && patch.lowGraphics !== settings.lowGraphics) {
+      window.dispatchEvent(new Event('resize'));
+    }
+    if (Object.keys(patch).length > 1) {
+      if (!settings.soundOn && next.soundOn) soundEngine.playSoundReady();
+      else soundEngine.playControlTap();
+      return;
+    }
     if (patch.soundOn) soundEngine.playSoundReady();
-    else if (patch.volume !== undefined) soundEngine.playVolumeCheck();
-    else if (patch.soundOn === undefined) soundEngine.playControlTap();
+    else if (patch.volume !== undefined) {
+      if ((next.deskVolume ?? 1) > 0) soundEngine.playVolumeCheck();
+      else if ((next.interviewVoices ?? true) && (next.voiceVolume ?? 1) > 0) soundEngine.playVoiceCheck();
+      else if (next.ambience && (next.ambienceVolume ?? 1) > 0) void soundEngine.wake();
+    } else if (patch.deskVolume !== undefined) {
+      if (patch.deskVolume > 0) soundEngine.playVolumeCheck();
+    } else if (patch.voiceVolume !== undefined || patch.interviewVoices === true) {
+      if ((next.voiceVolume ?? 1) > 0) soundEngine.playVoiceCheck();
+    } else if (patch.ambienceVolume !== undefined || patch.outsideSounds !== undefined || patch.ambience === true) {
+      if (next.ambience && (next.ambienceVolume ?? 1) > 0) void soundEngine.wake();
+    } else if (patch.soundOn === undefined) {
+      soundEngine.playControlTap();
+    }
   };
 
   const showCase = (next: CaseSummary) => {

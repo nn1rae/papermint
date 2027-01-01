@@ -111,6 +111,7 @@ export {
 /** What a file feels like in the hand. */
 export type Paper = 'sheet' | 'card' | 'thin' | 'stack';
 export type RoomLight = 'morning' | 'noon' | 'evening';
+export type OutsideSounds = 'all' | 'no-thunder' | 'inside';
 export type SouvenirSound =
   | 'bell'
   | 'coin'
@@ -697,10 +698,16 @@ class ProceduralSoundEngine {
   private enabled = false;
   private muteVersion = 0;
   private volume = 1;
+  private deskVolume = 1;
+  private ambienceVolume = 1;
+  private voiceVolume = 1;
+  private outsideSounds: OutsideSounds = 'all';
+  private softerPeaks = false;
   private lastHoverAt = -Infinity;
   private unlockBound = false;
   private lastScribbleAt = -Infinity;
   private lastVolumeCheckAt = -Infinity;
+  private lastVoiceCheckAt = -Infinity;
   private lastBarometerTickAt = -Infinity;
   private ambience = false;
   private urgency = 0;
@@ -711,6 +718,7 @@ class ProceduralSoundEngine {
     apply: (tc?: number) => void;
     onLightChange: (light: RoomLight) => void;
     onWet: () => void;
+    onOutsideChange: (mode: OutsideSounds) => void;
   } | null = null;
   private stopRoom: (() => void) | null = null;
   private readonly rainCache = new WeakMap<BaseAudioContext, Promise<AudioBuffer>>();
@@ -745,8 +753,18 @@ class ProceduralSoundEngine {
     }
   }
 
+  private graphLevels() {
+    return {
+      volume: this.volume,
+      desk: this.deskVolume,
+      ambience: this.ambienceVolume,
+      voice: this.voiceVolume,
+      softerPeaks: this.softerPeaks,
+    };
+  }
+
   public createBus(ctx: BaseAudioContext, dest: AudioNode = ctx.destination): GainNode {
-    const g = new AudioGraph(ctx, dest, this.volume);
+    const g = new AudioGraph(ctx, dest, this.graphLevels());
     graphsByBus.set(g.master, g);
     return g.master;
   }
@@ -975,6 +993,34 @@ class ProceduralSoundEngine {
     this.updateRoom();
   }
 
+  public setDeskVolume(volume: number): void {
+    this.deskVolume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+    this.graph?.setDeskVolume(this.deskVolume);
+  }
+
+  public setAmbienceVolume(volume: number): void {
+    this.ambienceVolume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+    this.graph?.setAmbienceVolume(this.ambienceVolume);
+    this.updateRoom();
+  }
+
+  public setVoiceVolume(volume: number): void {
+    this.voiceVolume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+    this.graph?.setVoiceVolume(this.voiceVolume);
+    if (this.voiceVolume <= 0) this.stopInterviewVoice();
+  }
+
+  public setOutsideSounds(mode: OutsideSounds): void {
+    if (this.outsideSounds === mode) return;
+    this.outsideSounds = mode;
+    this.roomControls?.onOutsideChange(mode);
+  }
+
+  public setSofterPeaks(enabled: boolean): void {
+    this.softerPeaks = enabled;
+    this.graph?.setSofterPeaks(enabled);
+  }
+
   public setUrgency(urgency: number): void {
     this.urgency = urgency;
     this.roomControls?.apply(0.8);
@@ -982,7 +1028,11 @@ class ProceduralSoundEngine {
 
   private updateRoom(): void {
     const wanted =
-      this.enabled && this.ambience && this.ctx?.state === 'running' && !document.hidden;
+      this.enabled &&
+      this.ambience &&
+      this.ambienceVolume > 0 &&
+      this.ctx?.state === 'running' &&
+      !document.hidden;
     if (wanted && !this.stopRoom) {
       this.stopRoom = this.startRoom(this.ctx!, this.graph!);
     } else if (!wanted && this.stopRoom) {
@@ -1307,7 +1357,9 @@ class ProceduralSoundEngine {
       if (lampGain) smooth(lampGain.gain, cfg.lampGain, tc);
 
       const rainLvl =
-        w.gain * cfg.rainGainScale * (1 + 0.42 * gustBoost) * (1 + 0.26 * thunderBoost) * (1 - 0.16 * u);
+        this.outsideSounds === 'inside'
+          ? 0
+          : w.gain * cfg.rainGainScale * (1 + 0.42 * gustBoost) * (1 + 0.26 * thunderBoost) * (1 - 0.16 * u);
       const rainCutoff = Math.max(
         680,
         Math.min(3500, w.lpHz * cfg.rainLpScale * rainTone * (1 + 0.25 * gustBoost) * (1 - 0.14 * u))
@@ -1318,6 +1370,9 @@ class ProceduralSoundEngine {
       smooth(rainGain.gain, rainLvl, tc);
       if (rainPan) smooth(rainPan.pan, breezePan, Math.max(1.2, tc));
     };
+
+    let thunderDelayTimer = 0;
+    let thunderSwellTimer = 0;
 
     const controls = {
       apply,
@@ -1334,6 +1389,16 @@ class ProceduralSoundEngine {
         if (!alive) return;
         mood = atLeastDrizzle(mood);
         apply(1.6);
+      },
+      onOutsideChange: (mode: OutsideSounds) => {
+        if (!alive) return;
+        if (mode !== 'all') {
+          window.clearTimeout(thunderDelayTimer);
+          window.clearTimeout(thunderSwellTimer);
+          thunderBoost = 0;
+          for (const th of [...activeThunder]) th.stop();
+        }
+        apply(0.8);
       },
     };
     this.roomControls = controls;
@@ -1386,6 +1451,7 @@ class ProceduralSoundEngine {
         apply(mood === 'gusts' ? 2.0 : 3.4);
         const nowMs = performance.now();
         if (
+          this.outsideSounds !== 'inside' &&
           mood === 'gusts' &&
           gustBoost > 0.55 &&
           nowMs - lastSashAt >= 65_000 &&
@@ -1420,11 +1486,13 @@ class ProceduralSoundEngine {
     const scheduleDrip = () => {
       dripTimer = window.setTimeout(() => {
         if (!alive) return;
-        if (mood === 'drips') {
+        if (mood === 'drips' && this.outsideSounds !== 'inside') {
           this.playWindowDrip(ctx, room, 1);
           if (Math.random() < 0.28) {
             doubleDripTimer = window.setTimeout(() => {
-              if (alive && mood === 'drips') this.playWindowDrip(ctx, room, 0.72);
+              if (alive && mood === 'drips' && this.outsideSounds !== 'inside') {
+                this.playWindowDrip(ctx, room, 0.72);
+              }
             }, 150 + Math.random() * 240);
           }
         }
@@ -1434,22 +1502,22 @@ class ProceduralSoundEngine {
     scheduleDrip();
 
     // Loudness-matched, window-filtered real thunder with smart cooldown & post-strike rain swell.
-    let thunderDelayTimer = 0;
-    let thunderSwellTimer = 0;
     const playThunder = (allowClose: boolean) => {
+      if (this.outsideSounds !== 'all') return;
       const nowMs = performance.now();
       const cooldownMs = 75000 + Math.random() * 75000;
       if (!alive || nowMs - lastThunderAt < cooldownMs || nowMs < this.thunderHoldUntil) return;
-      const pool = allowClose
+      const permitClose = allowClose && !this.softerPeaks;
+      const pool = permitClose
         ? THUNDER_CLIPS
         : THUNDER_CLIPS.filter((c) => c.tier === 'distant');
-      const idx = this.picker.pick(`room-thunder:${allowClose ? 'all' : 'dist'}`, pool.length);
+      const idx = this.picker.pick(`room-thunder:${permitClose ? 'all' : 'dist'}`, pool.length);
       const clip = pool[idx];
       lastThunderAt = nowMs;
 
       void this.getThunderBuffer(ctx, clip)
         .then((buf) => {
-          if (!alive || performance.now() < this.thunderHoldUntil) return;
+          if (!alive || this.outsideSounds !== 'all' || performance.now() < this.thunderHoldUntil) return;
           const playBuf = Math.random() < 0.5 ? swapStereoBuffer(ctx, buf) : buf;
           const src = ctx.createBufferSource();
           src.buffer = playBuf;
@@ -1466,9 +1534,10 @@ class ProceduralSoundEngine {
           lp.Q.value = 0.65;
 
           const normGain = Math.min(3.5, Math.max(0.25, dbToGain(-14 - clip.normDb)));
+          const softScale = this.softerPeaks ? dbToGain(-5) : 1;
           const g = ctx.createGain();
           const t = ctx.currentTime + 0.02;
-          g.gain.setValueAtTime(0.165 * normGain, t);
+          g.gain.setValueAtTime(0.165 * normGain * softScale, t);
 
           src.connect(hp).connect(lp).connect(g).connect(room);
 
@@ -1586,13 +1655,18 @@ class ProceduralSoundEngine {
           !this.isInterviewSpeaking() &&
           this.urgency < 0.85
         ) {
-          const picked = pickWorldPulseEvent({
-            light: this.light,
-            mood,
-            nowMs,
-            lastKind: lastPulseKind,
-            lastPlayedAt: lastPulseAt,
-          });
+          const picked =
+            this.outsideSounds === 'inside'
+              ? lastPulseAt.chair === undefined || nowMs - lastPulseAt.chair >= 150_000
+                ? 'chair'
+                : null
+              : pickWorldPulseEvent({
+                  light: this.light,
+                  mood,
+                  nowMs,
+                  lastKind: lastPulseKind,
+                  lastPlayedAt: lastPulseAt,
+                });
           if (picked) {
             lastPulseKind = picked;
             lastPulseAt[picked] = nowMs;
@@ -1689,7 +1763,7 @@ class ProceduralSoundEngine {
   private resolveGraph(ctx: BaseAudioContext, out: AudioNode): AudioGraph {
     let g = graphsByBus.get(out);
     if (!g) {
-      g = new AudioGraph(ctx, out, this.volume);
+      g = new AudioGraph(ctx, out, this.graphLevels());
       graphsByBus.set(out, g);
       graphsByBus.set(g.master, g);
     }
@@ -1706,7 +1780,7 @@ class ProceduralSoundEngine {
       const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'playback';
       const ctx = new AudioCtx({ latencyHint: 'interactive' });
-      const graph = new AudioGraph(ctx, ctx.destination, this.volume);
+      const graph = new AudioGraph(ctx, ctx.destination, this.graphLevels());
       graphsByBus.set(graph.master, graph);
       this.ctx = ctx;
       this.graph = graph;
@@ -1859,7 +1933,8 @@ class ProceduralSoundEngine {
 
   public playCue(cueId: string, opts: CueOptions, recipe: (r: RecipeContext) => void): void {
     this.withGraph((graph, now) => {
-      const dest = graph.inputFor(opts.tier, opts.space ?? 'room');
+      const isVoice = cueId === 'interview-voice';
+      const dest = isVoice ? graph.voiceInput : graph.inputFor(opts.tier, opts.space ?? 'room');
       const v = new VoiceHandle(graph.ctx, dest, graph.pool, now);
       const pruneNow = this.target ? now : graph.ctx.currentTime;
       const mv = graph.pool.admit(cueId, opts.tier, pruneNow, now + 0.5, (t, f) => v.fadeOut(t, f));
@@ -1884,7 +1959,8 @@ class ProceduralSoundEngine {
           });
         }
       }
-      if (opts.duck ?? opts.tier === 1) {
+      const deskAudible = isVoice || Boolean(this.target) || this.deskVolume > 0;
+      if ((opts.duck ?? opts.tier === 1) && deskAudible) {
         const hold = opts.duckHold ?? 0.12;
         const cancelDuck = graph.duck(now + (opts.duckAt ?? 0), hold);
         if (this.pending) this.pending.ducks.push(cancelDuck);
@@ -2385,7 +2461,7 @@ class ProceduralSoundEngine {
    * Stops any previous interview voice cleanly so two people never talk over each other.
    */
   public playInterviewVoice(opts: VoiceUtteranceOptions & { gain?: number }): void {
-    if (!this.target && !this.interviewVoicesEnabled) return;
+    if (!this.target && (!this.interviewVoicesEnabled || this.voiceVolume <= 0)) return;
     if (!this.target) this.stopInterviewVoice();
     const seed = opts.seed ?? ((Date.now() & 0xffff) ^ (this.voiceSeedSeq++ * 2654435761));
     this.playCue('interview-voice', { tier: 3, space: 'room' }, (r) => {
@@ -2407,6 +2483,21 @@ class ProceduralSoundEngine {
           this.interviewVoiceUntil = performance.now() + buf.duration * 1000 + 800;
         }
       }
+    });
+  }
+
+  /** Brief neutral murmur so the player can judge interview voice level in Settings. */
+  public playVoiceCheck(): void {
+    if (!this.target) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastVoiceCheckAt < 320) return;
+      this.lastVoiceCheckAt = nowMs;
+    }
+    this.playInterviewVoice({
+      profile: deriveVoiceProfile('settings-preview', 'Colleague'),
+      style: 'brushed-wood',
+      text: 'Just checking the line.',
+      seed: 101,
     });
   }
 

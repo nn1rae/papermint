@@ -6,6 +6,18 @@ export type SpaceMode = 'room' | 'claim' | 'dry';
 
 const ROOM_SEND = dbToGain(-18);
 const MAKEUP_CANCEL = dbToGain(-1.7);
+const SOFT_PEAK_DB: Readonly<Record<Tier, number>> = {
+  1: -6,
+  2: -2,
+  3: 0,
+  4: 0,
+};
+
+const channelGain = (level: number): number => {
+  if (!Number.isFinite(level)) return 1;
+  const v = Math.max(0, Math.min(1, level));
+  return v * v;
+};
 
 let limiterCurve: Float32Array<ArrayBuffer> | null = null;
 function safetyCurve(): Float32Array<ArrayBuffer> {
@@ -24,30 +36,55 @@ function safetyCurve(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
+export interface GraphLevels {
+  volume?: number;
+  desk?: number;
+  ambience?: number;
+  voice?: number;
+  softerPeaks?: boolean;
+}
+
 /**
  * Section 5 signal path:
- *   cue -> tierBus (1..4) -> master (volume^2) -> safetyLimiter -> dest
- *   proof/paper -> parallel -18 dB stereo room send -> master
+ *   desk cue -> tierBus (1..4, optional soft-peak trim) -> deskBus (desk^2) -> master (volume^2) -> safetyLimiter -> dest
+ *   interview voice -> voiceBus (voice^2) -> master (plus -18 dB parallel room send)
+ *   proof/paper -> parallel -18 dB stereo room send -> deskSend (desk^2) -> master
  *   claim -> 400 Hz HPF -> tierBus (no room send)
  *   room & tier 4 -> duckBus -> master (Tier 1 ducks ~9 dB: 30 ms down, ~700 ms back)
  */
 export class AudioGraph {
   public readonly master: GainNode;
   public readonly roomInput: GainNode;
+  public readonly voiceInput: GainNode;
   public readonly pool = new VoicePool();
 
   private readonly dry: Record<Tier, GainNode>;
   private readonly wet: Record<Tier, GainNode>;
   private readonly claim: Record<Tier, AudioNode>;
+  private readonly tierWetTap: Partial<Record<Tier, GainNode>> = {};
+  private readonly deskBus: GainNode;
+  private readonly deskWhisperBus: GainNode;
+  private readonly deskSend: GainNode | null;
+  private readonly voiceBus: GainNode;
+  private readonly voiceSend: GainNode | null;
   private readonly duckBus: GainNode;
+  private softerPeaks: boolean;
   private ducks: Array<{ id: number; at: number; releaseAt: number; depthDb: number }> = [];
   private duckSeq = 1;
 
   constructor(
     public readonly ctx: BaseAudioContext,
     dest: AudioNode = ctx.destination,
-    volume = 1
+    volumeOrLevels: number | GraphLevels = 1
   ) {
+    const levels: GraphLevels =
+      typeof volumeOrLevels === 'number' ? { volume: volumeOrLevels } : volumeOrLevels;
+    const volume = levels.volume ?? 1;
+    const desk = channelGain(levels.desk ?? 1);
+    const ambience = channelGain(levels.ambience ?? 1);
+    const voice = channelGain(levels.voice ?? 1);
+    this.softerPeaks = levels.softerPeaks ?? false;
+
     const t0 = ctx.currentTime;
     this.master = ctx.createGain();
     this.master.gain.setValueAtTime(volumeToGain(volume), t0);
@@ -78,8 +115,16 @@ export class AudioGraph {
     this.duckBus.connect(this.master);
 
     this.roomInput = ctx.createGain();
-    this.roomInput.gain.setValueAtTime(1, t0);
+    this.roomInput.gain.setValueAtTime(ambience, t0);
     this.roomInput.connect(this.duckBus);
+
+    this.deskBus = ctx.createGain();
+    this.deskBus.gain.setValueAtTime(desk, t0);
+    this.deskBus.connect(this.master);
+
+    this.deskWhisperBus = ctx.createGain();
+    this.deskWhisperBus.gain.setValueAtTime(desk, t0);
+    this.deskWhisperBus.connect(this.duckBus);
 
     let send: GainNode | null = null;
     if (typeof ctx.createConvolver === 'function' && typeof ctx.createBuffer === 'function') {
@@ -92,23 +137,50 @@ export class AudioGraph {
       conv.connect(this.master);
     }
 
+    if (send) {
+      this.deskSend = ctx.createGain();
+      this.deskSend.gain.setValueAtTime(desk, t0);
+      this.deskSend.connect(send);
+    } else {
+      this.deskSend = null;
+    }
+
+    const voiceTierGain = dbToGain(TIER_DB[3]);
+    this.voiceBus = ctx.createGain();
+    this.voiceBus.gain.setValueAtTime(voiceTierGain * voice, t0);
+    this.voiceBus.connect(this.master);
+
+    this.voiceInput = ctx.createGain();
+    this.voiceInput.gain.setValueAtTime(1, t0);
+    this.voiceInput.connect(this.voiceBus);
+
+    if (send) {
+      this.voiceSend = ctx.createGain();
+      this.voiceSend.gain.setValueAtTime(voiceTierGain * ROOM_SEND * voice, t0);
+      this.voiceInput.connect(this.voiceSend);
+      this.voiceSend.connect(send);
+    } else {
+      this.voiceSend = null;
+    }
+
     const dry = {} as Record<Tier, GainNode>;
     const wet = {} as Record<Tier, GainNode>;
     const claim = {} as Record<Tier, AudioNode>;
     for (const tier of [1, 2, 3, 4] as const) {
-      const g = dbToGain(TIER_DB[tier]);
+      const g = this.tierGainFor(tier);
       const bus = ctx.createGain();
       bus.gain.setValueAtTime(g, t0);
-      bus.connect(tier === 4 ? this.duckBus : this.master);
+      bus.connect(tier === 4 ? this.deskWhisperBus : this.deskBus);
 
       const roomIn = ctx.createGain();
       roomIn.gain.setValueAtTime(1, t0);
       roomIn.connect(bus);
-      if (send) {
+      if (this.deskSend) {
         const tap = ctx.createGain();
         tap.gain.setValueAtTime(g * ROOM_SEND, t0);
         roomIn.connect(tap);
-        tap.connect(send);
+        tap.connect(this.deskSend);
+        this.tierWetTap[tier] = tap;
       }
 
       let claimIn: AudioNode = bus;
@@ -129,16 +201,54 @@ export class AudioGraph {
     this.claim = claim;
   }
 
+  private tierGainFor(tier: Tier): number {
+    return dbToGain(TIER_DB[tier] + (this.softerPeaks ? SOFT_PEAK_DB[tier] : 0));
+  }
+
+  private smoothGain(node: GainNode, value: number): void {
+    if (typeof node.gain.setTargetAtTime === 'function') {
+      node.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+    } else if (typeof node.gain.setValueAtTime === 'function') {
+      node.gain.setValueAtTime(value, this.ctx.currentTime);
+    } else {
+      node.gain.value = value;
+    }
+  }
+
   public inputFor(tier: Tier, space: SpaceMode): AudioNode {
     return space === 'claim' ? this.claim[tier] : space === 'room' ? this.wet[tier] : this.dry[tier];
   }
 
   public setVolume(volume: number): void {
-    const g = volumeToGain(volume);
-    if (typeof this.master.gain.setTargetAtTime === 'function') {
-      this.master.gain.setTargetAtTime(g, this.ctx.currentTime, 0.015);
-    } else {
-      this.master.gain.value = g;
+    this.smoothGain(this.master, volumeToGain(volume));
+  }
+
+  public setDeskVolume(volume: number): void {
+    const g = channelGain(volume);
+    this.smoothGain(this.deskBus, g);
+    this.smoothGain(this.deskWhisperBus, g);
+    if (this.deskSend) this.smoothGain(this.deskSend, g);
+  }
+
+  public setAmbienceVolume(volume: number): void {
+    this.smoothGain(this.roomInput, channelGain(volume));
+  }
+
+  public setVoiceVolume(volume: number): void {
+    const g = channelGain(volume);
+    const tier3 = dbToGain(TIER_DB[3]);
+    this.smoothGain(this.voiceBus, tier3 * g);
+    if (this.voiceSend) this.smoothGain(this.voiceSend, tier3 * ROOM_SEND * g);
+  }
+
+  public setSofterPeaks(enabled: boolean): void {
+    if (this.softerPeaks === enabled) return;
+    this.softerPeaks = enabled;
+    for (const tier of [1, 2, 3, 4] as const) {
+      const g = this.tierGainFor(tier);
+      this.smoothGain(this.dry[tier], g);
+      const tap = this.tierWetTap[tier];
+      if (tap) this.smoothGain(tap, g * ROOM_SEND);
     }
   }
 

@@ -4763,30 +4763,85 @@ button.out-gap {
 }
 
 /* ---------- Settings: a form with boxes to tick ---------- */
+.settings-group {
+  margin-top: 20px;
+}
+
+.settings-group:first-of-type {
+  margin-top: 14px;
+}
+
+.settings-group__heading {
+  margin: 0 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--sheet-ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sheet-ink);
+}
+
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  padding: 13px 0;
+  gap: 10px 24px;
+  padding: 11px 0;
 }
 
 .settings-row + .settings-row {
   border-top: 1px solid var(--sheet-rule);
 }
 
+.settings-row--has-sub {
+  padding-bottom: 4px;
+}
+
+.settings-row--sub {
+  padding: 4px 0 11px 14px;
+}
+
+.settings-row + .settings-row--sub {
+  border-top: 0;
+}
+
+.settings-row--disabled {
+  opacity: 0.48;
+}
+
+.settings-row > div:first-child {
+  min-width: 0;
+}
+
 .settings-row label,
 .settings-row strong {
   font-family: var(--font-serif);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.settings-row--sub label {
+  font-size: 1.05rem;
 }
 
 .settings-row p {
   margin: 1px 0 0;
   color: var(--text-secondary);
   line-height: 1.4;
+}
+
+.settings-os-note {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  background: var(--sheet-pin-bg);
+  color: var(--violet-ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .settings-row input {
@@ -4828,15 +4883,35 @@ button.out-gap {
   background-image: var(--tick-1);
 }
 
+.settings-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.settings-slider__value {
+  min-width: 3.1em;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sheet-ink);
+}
+
 .settings-row input[type='range'] {
   --marks: linear-gradient(90deg, var(--sheet-ink) 0 2px, transparent 2px);
-  width: min(236px, 46vw);
+  flex: 1 1 140px;
+  width: min(196px, 44vw);
+  min-width: 0;
   max-width: 100%;
   height: 44px;
-  /* A ruler with a line for each step. The marker is 18px wide. */
+  /* A ruler with a line for every 10% step. The marker is 18px wide. */
   background:
     linear-gradient(var(--sheet-ink) 0 0) 9px 30px / calc(100% - 18px) 2px no-repeat,
-    var(--marks) 8px 18px / calc((100% - 18px) / 9) 12px repeat-x;
+    var(--marks) 8px 18px / calc((100% - 18px) / 10) 12px repeat-x;
 }
 
 .settings-row input[type='range']::-webkit-slider-runnable-track {
@@ -4863,17 +4938,40 @@ button.out-gap {
 }
 
 .settings-row .dd-select {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   width: auto;
+  max-width: 100%;
 }
 
-.settings-row input:disabled {
+.settings-row input:disabled,
+.settings-row select:disabled {
   cursor: default;
+}
+
+.settings-row:not(.settings-row--disabled) input:disabled {
   opacity: 0.4;
 }
 
 .settings-clear {
   flex-shrink: 0;
+}
+
+.settings-footer__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.settings-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-reset__note {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
 .settings-backup {
@@ -4896,6 +4994,10 @@ button.out-gap {
     appearance: auto;
     -webkit-appearance: auto;
   }
+  .settings-row--disabled {
+    opacity: 1;
+    color: GrayText;
+  }
 }
 
 @media (max-width: 520px) {
@@ -4913,11 +5015,20 @@ button.out-gap {
     gap: 14px;
   }
   .settings-row {
-    gap: 10px 14px;
+    gap: 8px 14px;
+  }
+  .settings-row--sub {
+    padding-left: 10px;
   }
   .settings-row:has(.dd-select),
   .settings-row:has(input[type='range']) {
     flex-wrap: wrap;
+  }
+  .settings-slider {
+    width: 100%;
+  }
+  .settings-row input[type='range'] {
+    width: 100%;
   }
   .share-menu__header {
     margin: 20px 20px 0;
@@ -4927,6 +5038,16 @@ button.out-gap {
   }
   .notice {
     padding: 24px 22px 26px;
+  }
+}
+
+@media (max-width: 420px), (max-height: 480px) {
+  .aftermath-dialog__footer.settings-footer {
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+  .settings-footer button {
+    padding-inline: 12px;
   }
 }
 

@@ -244,13 +244,19 @@ const KEYS = new Map<string, (raw: string) => boolean>([
         {},
         {
           soundOn: flag,
-          volume: (v) => typeof v === 'number' && v >= 0 && v <= 1,
+          volume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
+          deskVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
           ambience: flag,
+          ambienceVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
+          outsideSounds: oneOf('all', 'no-thunder', 'inside'),
           interviewVoices: flag,
+          voiceVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
+          softerPeaks: flag,
           reduceMotion: flag,
           largeText: flag,
           lowGraphics: flag,
           light: oneOf('follow', 'morning', 'evening'),
+          noorStamps: flag,
         }
       )
     ),

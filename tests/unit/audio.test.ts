@@ -990,3 +990,191 @@ describe('Outside-the-window ambience & shared world pulse', () => {
     }
   });
 });
+
+describe('Office acoustics settings (channel balance, outside sounds, and softer peaks)', () => {
+  it('scales desk, ambience, voice, and soft-peak tier gains independently on AudioGraph', async () => {
+    const { AudioGraph } = await import('../../src/engine/audio/graph');
+    const { dbToGain, TIER_DB } = await import('../../src/engine/audio/variation');
+
+    const makeParam = () => {
+      const p = {
+        value: 1,
+        setValueAtTime: vi.fn((v: number) => {
+          p.value = v;
+        }),
+        setTargetAtTime: vi.fn((v: number) => {
+          p.value = v;
+        }),
+        cancelScheduledValues: vi.fn(),
+      };
+      return p;
+    };
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      type: 'highpass',
+    });
+    const mockCtx = {
+      currentTime: 0,
+      destination: makeNode(),
+      createGain: () => makeNode(),
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+    } as unknown as BaseAudioContext;
+
+    const graph = new AudioGraph(mockCtx, mockCtx.destination, {
+      volume: 1,
+      desk: 1,
+      ambience: 0.5,
+      voice: 0.5,
+      softerPeaks: false,
+    });
+
+    // Ambience and voice use quadratic scaling independently from master & desk.
+    expect(graph.roomInput.gain.value).toBeCloseTo(0.25, 6);
+    const tier1 = graph.inputFor(1, 'dry') as GainNode;
+    const tier2 = graph.inputFor(2, 'dry') as GainNode;
+    const tier3 = graph.inputFor(3, 'dry') as GainNode;
+    expect(tier1.gain.value).toBeCloseTo(dbToGain(TIER_DB[1]), 6);
+    expect(tier2.gain.value).toBeCloseTo(dbToGain(TIER_DB[2]), 6);
+    expect(tier3.gain.value).toBeCloseTo(dbToGain(TIER_DB[3]), 6);
+
+    // Softer loud sounds trims Tier 1 (-6 dB) and Tier 2 (-2 dB), leaving Tier 3 untouched.
+    graph.setSofterPeaks(true);
+    expect(tier1.gain.value).toBeCloseTo(dbToGain(TIER_DB[1] - 6), 6);
+    expect(tier2.gain.value).toBeCloseTo(dbToGain(TIER_DB[2] - 2), 6);
+    expect(tier3.gain.value).toBeCloseTo(dbToGain(TIER_DB[3]), 6);
+
+    graph.setSofterPeaks(false);
+    expect(tier1.gain.value).toBeCloseTo(dbToGain(TIER_DB[1]), 6);
+
+    // Channel setters update cleanly without disturbing other buses.
+    graph.setAmbienceVolume(0.8);
+    expect(graph.roomInput.gain.value).toBeCloseTo(0.64, 6);
+    graph.setDeskVolume(0);
+    expect(graph.roomInput.gain.value).toBeCloseTo(0.64, 6);
+  });
+
+  it('honours inside-only mode even when the window is wet, and gates voice checks on voice volume', () => {
+    vi.useFakeTimers();
+    const rainGainValues: number[] = [];
+    const makeParam = () => {
+      const p = {
+        value: 0,
+        setValueAtTime: vi.fn((v: number) => {
+          p.value = v;
+        }),
+        linearRampToValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+        cancelScheduledValues: vi.fn(),
+        setTargetAtTime: vi.fn((v: number) => {
+          p.value = v;
+        }),
+      };
+      return p;
+    };
+    const gains: Array<ReturnType<typeof makeNode>> = [];
+    const makeNode = () => ({
+      connect: vi.fn(function (this: unknown) {
+        return this;
+      }),
+      disconnect: vi.fn(),
+      gain: makeParam(),
+      frequency: makeParam(),
+      Q: makeParam(),
+      pan: makeParam(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
+      playbackRate: makeParam(),
+      type: 'lowpass',
+      buffer: null as unknown,
+      loop: false,
+      onended: null as null | (() => void),
+      start: vi.fn(),
+      stop: vi.fn(),
+    });
+    const mockCtx = {
+      state: 'running',
+      currentTime: 2,
+      sampleRate: 48000,
+      destination: makeNode(),
+      createGain: () => {
+        const n = makeNode();
+        gains.push(n);
+        return n;
+      },
+      createDynamicsCompressor: () => makeNode(),
+      createBiquadFilter: () => makeNode(),
+      createBufferSource: () => makeNode(),
+      createOscillator: () => makeNode(),
+      createStereoPanner: () => makeNode(),
+      createBuffer: (_ch: number, len: number) => ({
+        duration: len / 48000,
+        numberOfChannels: _ch,
+        length: len,
+        sampleRate: 48000,
+        getChannelData: () => new Float32Array(len),
+      }),
+    } as unknown as AudioContext;
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
+    const outsideEvents: string[] = [];
+    const onOutside = (e: Event) => outsideEvents.push((e as CustomEvent<{ kind: string }>).detail.kind);
+    window.addEventListener('papermint:outside', onOutside);
+    const playSpy = vi.spyOn(soundEngine, 'playCue');
+
+    try {
+      const bus = soundEngine.createBus(mockCtx, mockCtx.destination);
+      soundEngine.setWet(true);
+      soundEngine.setOutsideSounds('inside');
+      const stop = soundEngine.startRoomOn(mockCtx, bus);
+
+      // The last rainGain node created in startRoom stays at 0 when inside-only, even with setWet(true).
+      vi.advanceTimersByTime(300_000);
+      for (const g of gains) {
+        if (g.gain.setTargetAtTime.mock.calls.some(([v]) => v === 0)) {
+          rainGainValues.push(g.gain.value);
+        }
+      }
+      expect(rainGainValues).toContain(0);
+      // No outside-the-window street/pigeon/gust events should have been emitted in inside-only mode.
+      expect(outsideEvents.filter((k) => k !== 'cloud')).toEqual([]);
+
+      stop();
+
+      // Voice level at 0% suppresses playVoiceCheck; restoring > 0% plays the preview murmur.
+      playSpy.mockClear();
+      soundEngine.setInterviewVoices(true);
+      soundEngine.setVoiceVolume(0);
+      soundEngine.playVoiceCheck();
+      expect(playSpy).not.toHaveBeenCalled();
+
+      soundEngine.setVoiceVolume(0.75);
+      vi.advanceTimersByTime(500);
+      soundEngine.playVoiceCheck();
+      expect(playSpy).toHaveBeenCalledWith('interview-voice', { tier: 3, space: 'room' }, expect.any(Function));
+    } finally {
+      window.removeEventListener('papermint:outside', onOutside);
+      playSpy.mockRestore();
+      soundEngine.setOutsideSounds('all');
+      soundEngine.setWet(false);
+      soundEngine.setVoiceVolume(1);
+      globalThis.fetch = origFetch;
+      vi.useRealTimers();
+    }
+  });
+});
