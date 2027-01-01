@@ -145,13 +145,85 @@
   }
 }
 
-.low-graphics :is(.window-light, .window-shade) {
+.low-graphics :is(.window-light, .window-shade, .window-pass) {
   display: none;
+}
+
+/* Passing headlights, bird shadow and cloud drift behind the papers on the desk */
+.window-pass {
+  --pane-gap: 14px;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.window-pass__glass {
+  position: absolute;
+  top: 0;
+  left: 38%;
+  width: 57%;
+  height: 1100px;
+  transform: skewX(-13.5deg);
+  transform-origin: 0 0;
+  /* Mask to the same four panes as .window-light__glass so light passes only through the glass. */
+  --mask-pane: linear-gradient(#000, #000);
+  mask-image: var(--mask-pane), var(--mask-pane), var(--mask-pane), var(--mask-pane);
+  mask-position: 0 0, 100% 0, 0 100%, 100% 100%;
+  mask-size:
+    calc(50% - var(--pane-gap) / 2) 47%,
+    calc(50% - var(--pane-gap) / 2) 47%,
+    calc(50% - var(--pane-gap) / 2) 51.4%,
+    calc(50% - var(--pane-gap) / 2) 51.4%;
+  mask-repeat: no-repeat;
+}
+
+.window-pass__headlight {
+  position: absolute;
+  top: -30px;
+  left: -55%;
+  width: 46%;
+  height: 1160px;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 236, 195, 0.12) 24%,
+    rgba(255, 245, 220, 0.28) 48%,
+    rgba(255, 236, 195, 0.13) 72%,
+    transparent 100%
+  );
+  filter: blur(16px);
+  mix-blend-mode: screen;
+}
+
+.window-pass__bird {
+  position: absolute;
+  top: 44%;
+  left: -30%;
+  width: 210px;
+  height: 118px;
+  opacity: 0;
+  filter: blur(11px);
+}
+
+.window-pass__bird path {
+  fill: rgba(4, 6, 20, 0.58);
+}
+
+.window-pass__cloud {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 35%, rgba(8, 12, 34, 0.16), rgba(8, 12, 34, 0.08) 65%, transparent);
+  filter: blur(12px);
 }
 
 @media (forced-colors: active), print {
   .window-light,
-  .window-shade {
+  .window-shade,
+  .window-pass {
     display: none;
   }
 }

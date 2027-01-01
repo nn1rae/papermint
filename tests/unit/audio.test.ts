@@ -559,10 +559,18 @@ describe('Room atmosphere (weather bed, no ticking clock)', () => {
       vi.advanceTimersByTime(360_000);
       expect(soundEngine.getGraphStats(bus)?.totalStarted).toBeGreaterThanOrEqual(2);
 
-      // Direct distant-chair preview also runs through the room voice pool cleanly.
+      // Direct distant-chair and outside-window previews all run through the room voice pool cleanly.
       const beforePreview = soundEngine.getGraphStats(bus)?.totalStarted ?? 0;
-      soundEngine.at(mockCtx, bus, 10, () => soundEngine.playDistantChair('noon'));
-      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(beforePreview + 1);
+      soundEngine.at(mockCtx, bus, 10, () => {
+        soundEngine.playDistantChair('noon');
+        soundEngine.playPassingCar(true, 1, 'evening');
+        soundEngine.playPassingCar(false, -1, 'noon');
+        soundEngine.playPassingBicycle(1, 'morning');
+        soundEngine.playDistantBus(1, 'morning');
+        soundEngine.playWindowPigeon(true, 'morning');
+        soundEngine.playSashCreak('evening');
+      });
+      expect(soundEngine.getGraphStats(bus)?.totalStarted).toBe(beforePreview + 7);
 
       // How deep the rain sounds gives its mood away: 0.85 is quiet, and 0.72 is drips.
       const isDry = () => levels.some((level) => level === 0.85 || level === 0.72);
@@ -869,6 +877,116 @@ describe('New section cues (Archive, Desk Objects, Canteen Cup, Tea Break, Last 
     } finally {
       perfSpy.mockRestore();
       spy.mockRestore();
+    }
+  });
+});
+
+describe('Outside-the-window ambience & shared world pulse', () => {
+  it('synthesizes finite, non-silent, glass-muffled buffers with >= 3 variants for every outside sound', async () => {
+    const {
+      bicyclePassSpec,
+      distantBusSpec,
+      passingCarSpec,
+      sashCreakSpec,
+      woodPigeonSpec,
+    } = await import('../../src/engine/audio/outsideCues');
+    const sr = 48000;
+    const rng = seededRandom(777);
+    const specs = [
+      passingCarSpec(true),
+      passingCarSpec(false),
+      bicyclePassSpec(),
+      distantBusSpec(),
+      woodPigeonSpec(false),
+      woodPigeonSpec(true),
+      sashCreakSpec(),
+    ];
+
+    for (const spec of specs) {
+      expect(spec.variants).toBeGreaterThanOrEqual(3);
+      const samples = spec.build(sr, 0, rng);
+      expect(samples.length).toBeGreaterThan(sr * 0.5);
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) {
+        expect(Number.isFinite(samples[i])).toBe(true);
+        const a = Math.abs(samples[i]);
+        if (a > peak) peak = a;
+      }
+      expect(peak).toBeGreaterThan(0.5);
+      expect(peak).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('gates outside events by light, weather, cooldowns, and no direct repeats', async () => {
+    const { nextWorldPulseWaitMs, pickWorldPulseEvent } = await import('../../src/engine/audio/outsideCues');
+
+    // Evening only permits chair or passing car (no daytime bus, bicycle, or pigeon).
+    const eveningSeen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const picked = pickWorldPulseEvent(
+        { light: 'evening', mood: 'steady', nowMs: 500_000, lastKind: null, lastPlayedAt: {} },
+        () => i / 40
+      );
+      if (picked) eveningSeen.add(picked);
+    }
+    expect([...eveningSeen].sort()).toEqual(['car', 'chair']);
+
+    // Wet weather excludes dry-morning bicycle; heavy rain also excludes the window-ledge pigeon.
+    const rainSeen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const picked = pickWorldPulseEvent(
+        { light: 'morning', mood: 'downpour', nowMs: 500_000, lastKind: null, lastPlayedAt: {} },
+        () => i / 40
+      );
+      if (picked) rainSeen.add(picked);
+    }
+    expect(rainSeen.has('bicycle')).toBe(false);
+    expect(rainSeen.has('pigeon')).toBe(false);
+
+    // Dry morning includes all five world-pulse events and avoids repeating lastKind directly.
+    const dryMorningSeen = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      const picked = pickWorldPulseEvent(
+        { light: 'morning', mood: 'quiet', nowMs: 500_000, lastKind: 'pigeon', lastPlayedAt: {} },
+        () => i / 50
+      );
+      expect(picked).not.toBe('pigeon');
+      if (picked) dryMorningSeen.add(picked);
+    }
+    expect([...dryMorningSeen].sort()).toEqual(['bicycle', 'bus', 'car', 'chair']);
+
+    // Per-kind cooldown skips a recently played cue even when it is otherwise eligible.
+    const afterCooldown = pickWorldPulseEvent(
+      {
+        light: 'evening',
+        mood: 'quiet',
+        nowMs: 100_000,
+        lastKind: null,
+        lastPlayedAt: { car: 50_000, chair: 50_000 },
+      },
+      () => 0.5
+    );
+    expect(afterCooldown).toBeNull();
+
+    // Evenings and higher urgency space events further apart.
+    expect(nextWorldPulseWaitMs('evening', 0, () => 0.5)).toBeGreaterThan(
+      nextWorldPulseWaitMs('morning', 0, () => 0.5)
+    );
+    expect(nextWorldPulseWaitMs('morning', 0.8, () => 0.5)).toBeGreaterThan(
+      nextWorldPulseWaitMs('morning', 0, () => 0.5)
+    );
+  });
+
+  it('broadcasts outside events via papermint:outside and keeps offline renders silent on the event bus', async () => {
+    const { emitOutsideEvent, onOutsideEvent } = await import('../../src/engine/audio/outsideCues');
+    const seen: string[] = [];
+    const off = onOutsideEvent((evt) => seen.push(`${evt.kind}:${evt.dir}:${evt.audible}`));
+    try {
+      emitOutsideEvent({ kind: 'car', dir: 1, durationMs: 3400, wet: true, light: 'evening', audible: true });
+      emitOutsideEvent({ kind: 'pigeon', dir: -1, durationMs: 950, light: 'morning', audible: false });
+      expect(seen).toEqual(['car:1:true', 'pigeon:-1:false']);
+    } finally {
+      off();
     }
   });
 });

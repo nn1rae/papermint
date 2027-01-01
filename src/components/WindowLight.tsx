@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import { soundEngine } from '../engine/audio';
+import { onOutsideEvent, type OutsideEvent } from '../engine/audio/outsideCues';
 import { prefersLowGraphics, prefersReducedMotion } from '../engine/motion';
 import { MARKS } from '../engine/weather';
 
@@ -115,6 +117,13 @@ export const RainLight: React.FC<{ paused: boolean }> = ({ paused }) => {
 
     let frame = 0;
     let last = 0;
+    let gustUntil = 0;
+    let gustDuration = 2200;
+    const stopOutside = onOutsideEvent((evt) => {
+      if (evt.kind !== 'gust') return;
+      gustDuration = Math.max(800, evt.durationMs);
+      gustUntil = performance.now() + gustDuration;
+    });
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (now - last < FRAME_MS) return;
@@ -122,8 +131,10 @@ export const RainLight: React.FC<{ paused: boolean }> = ({ paused }) => {
       last = now;
       // The player can change these in the settings while the desk is open.
       if (prefersReducedMotion() || prefersLowGraphics() || document.documentElement.dataset.light !== 'evening') return;
+      const gustMul =
+        gustUntil > now ? 1 + 1.5 * Math.sin(((gustUntil - now) / gustDuration) * Math.PI) : 1;
       for (const run of glass.runs) {
-        run.y += run.speed * Math.max(0, Math.sin(now * 0.00045 + run.phase * 5) + 0.45) * seconds;
+        run.y += run.speed * gustMul * Math.max(0, Math.sin(now * 0.00045 + run.phase * 5) + 0.45) * seconds;
         if (run.y - run.length > height) run.y = -20;
       }
       draw();
@@ -131,6 +142,7 @@ export const RainLight: React.FC<{ paused: boolean }> = ({ paused }) => {
     if (!paused) frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      stopOutside();
       window.removeEventListener('resize', fit);
     };
   }, [paused]);
@@ -201,3 +213,130 @@ export const MistLight: React.FC<{ marks: number }> = ({ marks }) => (
     </div>
   </>
 );
+
+/**
+ * Passing light and shadow from outside the window, strictly behind the papers on the desk.
+ * Syncs with room audio when ambience is on, and keeps a sparse silent pulse when muted.
+ */
+export const OutsideLight: React.FC<{ paused: boolean }> = ({ paused }) => {
+  const headlightRef = useRef<HTMLDivElement>(null);
+  const birdRef = useRef<SVGSVGElement>(null);
+  const cloudRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const active = new Set<Animation>();
+    const track = (anim: Animation | undefined) => {
+      if (!anim) return;
+      active.add(anim);
+      anim.onfinish = () => active.delete(anim);
+      anim.oncancel = () => active.delete(anim);
+    };
+    const cancelAll = () => {
+      for (const a of active) a.cancel();
+      active.clear();
+    };
+
+    const runPass = (evt: OutsideEvent) => {
+      if (paused || document.hidden || prefersReducedMotion() || prefersLowGraphics()) return;
+      const roomLight = document.documentElement.dataset.light || 'morning';
+
+      if (evt.kind === 'car' && roomLight === 'evening') {
+        const beam = headlightRef.current;
+        if (!beam || typeof beam.animate !== 'function') return;
+        const from = evt.dir > 0 ? '-52%' : '116%';
+        const to = evt.dir > 0 ? '116%' : '-52%';
+        track(
+          beam.animate(
+            [
+              { left: from, opacity: 0 },
+              { opacity: 0.92, offset: 0.44 },
+              { left: to, opacity: 0 },
+            ],
+            { duration: Math.max(2200, Math.min(4400, evt.durationMs)), easing: 'cubic-bezier(0.35, 0.05, 0.65, 0.95)' }
+          )
+        );
+        return;
+      }
+
+      if (evt.kind === 'pigeon' && roomLight !== 'evening') {
+        const bird = birdRef.current;
+        if (!bird || typeof bird.animate !== 'function') return;
+        const from = evt.dir > 0 ? '-28%' : '112%';
+        const to = evt.dir > 0 ? '112%' : '-28%';
+        const flip = evt.dir < 0 ? -1 : 1;
+        track(
+          bird.animate(
+            [
+              { left: from, top: '47%', opacity: 0, transform: `scaleX(${flip}) scale(0.88) rotate(-5deg)` },
+              { opacity: 0.72, offset: 0.3 },
+              { left: to, top: '33%', opacity: 0, transform: `scaleX(${flip}) scale(1.1) rotate(4deg)` },
+            ],
+            { duration: Math.max(700, Math.min(1400, evt.durationMs)), easing: 'ease-out' }
+          )
+        );
+        return;
+      }
+
+      if (evt.kind === 'cloud' && roomLight !== 'evening') {
+        const cloud = cloudRef.current;
+        if (!cloud || typeof cloud.animate !== 'function') return;
+        track(
+          cloud.animate(
+            [{ opacity: 0 }, { opacity: 0.85, offset: 0.42 }, { opacity: 0 }],
+            { duration: Math.max(4500, Math.min(8500, evt.durationMs)), easing: 'ease-in-out' }
+          )
+        );
+      }
+    };
+
+    if (paused) {
+      cancelAll();
+      return;
+    }
+
+    const stopListening = onOutsideEvent(runPass);
+
+    // When room ambience is muted/off, keep a very sparse silent visual pulse so the window still lives.
+    let silentTimer = 0;
+    const scheduleSilent = () => {
+      silentTimer = window.setTimeout(() => {
+        if (!soundEngine.isRoomRunning() && !document.hidden) {
+          const roomLight = document.documentElement.dataset.light;
+          const dir: -1 | 1 = Math.random() < 0.5 ? -1 : 1;
+          if (roomLight === 'evening') {
+            runPass({ kind: 'car', dir, durationMs: 3400, light: 'evening', audible: false });
+          } else {
+            const kind = Math.random() < 0.35 ? 'pigeon' : 'cloud';
+            runPass({
+              kind,
+              dir,
+              durationMs: kind === 'pigeon' ? 950 : 6500,
+              light: roomLight === 'noon' ? 'noon' : 'morning',
+              audible: false,
+            });
+          }
+        }
+        scheduleSilent();
+      }, 130_000 + Math.random() * 90_000);
+    };
+    scheduleSilent();
+
+    return () => {
+      window.clearTimeout(silentTimer);
+      stopListening();
+      cancelAll();
+    };
+  }, [paused]);
+
+  return (
+    <div className="window-pass" aria-hidden="true">
+      <div className="window-pass__glass">
+        <div ref={headlightRef} className="window-pass__headlight" />
+        <svg ref={birdRef} className="window-pass__bird" viewBox="0 0 150 84">
+          <path d="M12 48 Q46 18 75 40 Q104 18 138 48 Q106 38 75 56 Q44 38 12 48 Z" />
+        </svg>
+        <div ref={cloudRef} className="window-pass__cloud" />
+      </div>
+    </div>
+  );
+};

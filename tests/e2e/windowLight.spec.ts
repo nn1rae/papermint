@@ -86,3 +86,76 @@ test('the rain hangs still with less motion, and goes with simpler graphics or d
   });
   await expect(shade).toHaveCSS('opacity', '0');
 });
+
+test('passing headlights and bird shadows stay behind the desk, respect motion settings, and never block clicks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/#case=${caseDef.id}`);
+  await startWork(page);
+  await goTo(page, at('rain')[0]);
+
+  const passLayer = page.locator('.window-pass');
+  await expect(passLayer).toHaveCount(1);
+  await expect(passLayer).toHaveCSS('pointer-events', 'none');
+
+  // Trigger an evening passing car headlight sweep and verify it animates without overflowing.
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('papermint:outside', {
+        detail: { kind: 'car', dir: 1, durationMs: 3400, wet: true, light: 'evening', audible: true },
+      })
+    );
+  });
+  const activeHeadlights = await page.locator('.window-pass__headlight').evaluate((el) => el.getAnimations().length);
+  expect(activeHeadlights).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+
+  // Clicking a file while headlights pass still opens the document cleanly.
+  await page.locator('[data-doc-id]').first().click();
+  await expect(page.locator('.white-sheet')).toBeVisible();
+  // While the desk is covered by an open file, active passes are cancelled.
+  const whileCovered = await page.locator('.window-pass__headlight').evaluate((el) => el.getAnimations().length);
+  expect(whileCovered).toBe(0);
+  await page.keyboard.press('Escape');
+
+  // Switch to morning daylight and trigger a pigeon wing-shadow pass.
+  await page.evaluate(() => {
+    document.documentElement.dataset.light = 'morning';
+    window.dispatchEvent(
+      new CustomEvent('papermint:outside', {
+        detail: { kind: 'pigeon', dir: 1, durationMs: 950, light: 'morning', audible: true },
+      })
+    );
+  });
+  const activeBird = await page.locator('.window-pass__bird').evaluate((el) => el.getAnimations().length);
+  expect(activeBird).toBeGreaterThan(0);
+
+  // Simpler graphics hides the passing layer cleanly.
+  await page.evaluate(() => document.documentElement.classList.add('low-graphics'));
+  await expect(passLayer).toBeHidden();
+  await page.evaluate(() => document.documentElement.classList.remove('low-graphics'));
+
+  // Leaving the desk removes the passing layer.
+  await openTab(page, 'Board');
+  await expect(passLayer).toHaveCount(0);
+});
+
+test('passing window light stays still under reduced motion and fits phone screens', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(`/#case=${caseDef.id}`);
+  await startWork(page);
+  await goTo(page, at('rain')[0]);
+
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('papermint:outside', {
+        detail: { kind: 'car', dir: 1, durationMs: 3400, wet: true, light: 'evening', audible: true },
+      })
+    );
+  });
+  const anims = await page.locator('.window-pass__headlight').evaluate((el) => el.getAnimations().length);
+  expect(anims).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

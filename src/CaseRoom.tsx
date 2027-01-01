@@ -9,7 +9,7 @@ import { DayCard } from './components/DayCard';
 import { DebriefScreen } from './components/DebriefScreen';
 import { DeskClock } from './components/DeskClock';
 import { DeskLines } from './components/DeskLines';
-import { RainLight } from './components/WindowLight';
+import { OutsideLight, RainLight } from './components/WindowLight';
 import { DocumentSheet } from './components/DocumentSheet';
 import { PageRow, PinToPage } from './components/PageRow';
 import { EvidenceBoard, type BoardPlace } from './components/EvidenceBoard';
@@ -1133,6 +1133,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
       <DeskLines pattern={activeTab} paused={covered} />
       {isWet && atDesk && <RainLight paused={covered} />}
+      {atDesk && !friday && !state.submission && state.hasCompletedIntro && <OutsideLight paused={covered} />}
       {/* One notice at a time: news about this case goes first. */}
       {notice === 'midweek' && midweekEvent ? (
         <EmailBar

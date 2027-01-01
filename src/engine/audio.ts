@@ -29,6 +29,18 @@ import {
   RecipeContext,
   type SpeedContour,
 } from './audio/materials';
+import {
+  bicyclePassSpec,
+  distantBusSpec,
+  emitOutsideEvent,
+  isWetMood,
+  nextWorldPulseWaitMs,
+  passingCarSpec,
+  pickWorldPulseEvent,
+  sashCreakSpec,
+  woodPigeonSpec,
+  type WorldPulseKind,
+} from './audio/outsideCues';
 import { dbToGain, VariantPicker, type Tier } from './audio/variation';
 import {
   buildVoiceBuffer,
@@ -705,6 +717,7 @@ class ProceduralSoundEngine {
   private readonly thunderCache = new WeakMap<BaseAudioContext, Map<string, Promise<AudioBuffer>>>();
   private target: { ctx: BaseAudioContext; graph: AudioGraph; time: number } | null = null;
   private activeInterviewVoice: VoiceHandle | null = null;
+  private interviewVoiceUntil = 0;
   private interviewVoicesEnabled = true;
   private voiceSeedSeq = 1;
   private pending: {
@@ -758,10 +771,58 @@ class ProceduralSoundEngine {
     });
   }
 
+  public isRoomRunning(): boolean {
+    return this.stopRoom !== null;
+  }
+
   public playDistantChair(light: RoomLight = this.light): void {
     this.withGraph((graph, now) => {
       this.scheduleDistantChair(graph, graph.roomInput, now, light);
     });
+  }
+
+  public playPassingCar(
+    wet = this.wet,
+    dir: -1 | 1 = Math.random() < 0.5 ? -1 : 1,
+    light: RoomLight = this.light
+  ): void {
+    this.withGraph((graph, now) => {
+      this.schedulePassingCar(graph, graph.roomInput, now, wet, dir, light);
+    });
+  }
+
+  public playPassingBicycle(
+    dir: -1 | 1 = Math.random() < 0.5 ? -1 : 1,
+    light: RoomLight = this.light
+  ): void {
+    this.withGraph((graph, now) => {
+      this.schedulePassingBicycle(graph, graph.roomInput, now, dir, light);
+    });
+  }
+
+  public playDistantBus(
+    dir: -1 | 1 = Math.random() < 0.5 ? -1 : 1,
+    light: RoomLight = this.light
+  ): void {
+    this.withGraph((graph, now) => {
+      this.scheduleDistantBus(graph, graph.roomInput, now, dir, light);
+    });
+  }
+
+  public playWindowPigeon(withFlutter = false, light: RoomLight = this.light): void {
+    this.withGraph((graph, now) => {
+      this.scheduleWindowPigeon(graph, graph.roomInput, now, withFlutter, light);
+    });
+  }
+
+  public playSashCreak(light: RoomLight = this.light): void {
+    this.withGraph((graph, now) => {
+      this.scheduleSashCreak(graph, graph.roomInput, now, light);
+    });
+  }
+
+  private isInterviewSpeaking(): boolean {
+    return typeof performance !== 'undefined' && performance.now() < this.interviewVoiceUntil;
   }
 
   private scheduleDistantChair(
@@ -775,6 +836,112 @@ class ProceduralSoundEngine {
     this.scheduleRoomVoice(graph, dest, 'room-chair', at, 0.95, (r) => {
       r.l(distantChairSpec(), lvl, 0, 0.65, 1.4, 0.96 + Math.random() * 0.08, pan);
     });
+  }
+
+  private schedulePassingCar(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    wet: boolean,
+    dir: -1 | 1,
+    light: RoomLight = this.light
+  ): void {
+    const dur = wet ? 3.7 : 3.4;
+    const lvl = wet
+      ? light === 'evening'
+        ? 0.056
+        : 0.05
+      : light === 'evening'
+        ? 0.044
+        : 0.048;
+    this.scheduleRoomVoice(graph, dest, 'room-car', at, dur + 0.15, (r) => {
+      const panned = r.pan(-0.68 * dir, 0.68 * dir, dur - 0.1);
+      r.l(passingCarSpec(wet), lvl, 0, 0.45, 1.2, 0.97 + Math.random() * 0.06, undefined, panned);
+    });
+    if (!this.target) {
+      emitOutsideEvent({
+        kind: 'car',
+        dir,
+        durationMs: Math.round((dur - 0.15) * 1000),
+        wet,
+        light,
+        audible: true,
+      });
+    }
+  }
+
+  private schedulePassingBicycle(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    dir: -1 | 1,
+    light: RoomLight = this.light
+  ): void {
+    const lvl = light === 'morning' ? 0.042 : 0.038;
+    this.scheduleRoomVoice(graph, dest, 'room-bicycle', at, 2.75, (r) => {
+      const panned = r.pan(-0.65 * dir, 0.65 * dir, 2.5);
+      r.l(bicyclePassSpec(), lvl, 0, 0.5, 1.2, 0.97 + Math.random() * 0.06, undefined, panned);
+    });
+    if (!this.target) {
+      emitOutsideEvent({ kind: 'bicycle', dir, durationMs: 2500, light, audible: true });
+    }
+  }
+
+  private scheduleDistantBus(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    dir: -1 | 1,
+    light: RoomLight = this.light
+  ): void {
+    const lvl = light === 'morning' ? 0.054 : 0.05;
+    this.scheduleRoomVoice(graph, dest, 'room-bus', at, 4.6, (r) => {
+      const panned = r.pan(-0.44 * dir, 0.54 * dir, 4.3);
+      r.l(distantBusSpec(), lvl, 0, 0.35, 1.2, 0.97 + Math.random() * 0.06, undefined, panned);
+    });
+    if (!this.target) {
+      emitOutsideEvent({ kind: 'bus', dir, durationMs: 4300, light, audible: true });
+    }
+  }
+
+  private scheduleWindowPigeon(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    withFlutter: boolean,
+    light: RoomLight = this.light
+  ): void {
+    const lvl = light === 'morning' ? 0.035 : 0.03;
+    const pan = 0.34 + Math.random() * 0.16;
+    const dur = withFlutter ? 3.0 : 2.4;
+    this.scheduleRoomVoice(graph, dest, 'room-pigeon', at, dur, (r) => {
+      r.l(woodPigeonSpec(withFlutter), lvl, 0, 0.45, 1.2, 0.97 + Math.random() * 0.06, pan);
+    });
+    if (!this.target && withFlutter) {
+      emitOutsideEvent({
+        kind: 'pigeon',
+        dir: Math.random() < 0.5 ? -1 : 1,
+        durationMs: 950,
+        light,
+        audible: true,
+      });
+    }
+  }
+
+  private scheduleSashCreak(
+    graph: AudioGraph,
+    dest: AudioNode,
+    at: number,
+    light: RoomLight = this.light
+  ): void {
+    const lvl = light === 'evening' ? 0.045 : 0.04;
+    const pan = 0.2 + Math.random() * 0.16;
+    this.scheduleRoomVoice(graph, dest, 'room-sash', at, 1.05, (r) => {
+      r.l(sashCreakSpec(), lvl, 0, 0.55, 1.4, 0.96 + Math.random() * 0.08, pan);
+    });
+    if (!this.target) {
+      emitOutsideEvent({ kind: 'gust', dir: 1, durationMs: 2200, wet: true, light, audible: true });
+    }
   }
 
   public setLight(light: RoomLight): void {
@@ -798,6 +965,7 @@ class ProceduralSoundEngine {
       this.muteVersion++;
       this.graph?.silence();
       this.activeInterviewVoice = null;
+      this.interviewVoiceUntil = 0;
     }
     this.updateRoom();
   }
@@ -1204,6 +1372,8 @@ class ProceduralSoundEngine {
 
     // Gentle non-periodic air, tone, and wind-gust drift.
     let driftTimer = 0;
+    let lastSashAt = performance.now() - 50_000;
+    let lastCloudAt = performance.now() - 120_000;
     const scheduleDrift = () => {
       const isGusty = mood === 'gusts';
       const waitMs = isGusty ? 4200 + Math.random() * 5200 : 8500 + Math.random() * 9500;
@@ -1214,6 +1384,31 @@ class ProceduralSoundEngine {
         breezePan = (Math.random() * 2 - 1) * WEATHER_CFG[mood].panRange;
         gustBoost = mood === 'gusts' ? (Math.random() < 0.55 ? 0.5 + Math.random() * 0.5 : 0) : 0;
         apply(mood === 'gusts' ? 2.0 : 3.4);
+        const nowMs = performance.now();
+        if (
+          mood === 'gusts' &&
+          gustBoost > 0.55 &&
+          nowMs - lastSashAt >= 65_000 &&
+          nowMs >= this.thunderHoldUntil &&
+          !this.isInterviewSpeaking()
+        ) {
+          lastSashAt = nowMs;
+          this.scheduleSashCreak(graph, room, ctx.currentTime + 0.12, this.light);
+        } else if (
+          this.light !== 'evening' &&
+          !isWetMood(mood) &&
+          nowMs - lastCloudAt >= 150_000 &&
+          Math.random() < 0.28
+        ) {
+          lastCloudAt = nowMs;
+          emitOutsideEvent({
+            kind: 'cloud',
+            dir: Math.random() < 0.5 ? -1 : 1,
+            durationMs: 6500,
+            light: this.light,
+            audible: false,
+          });
+        }
         scheduleDrift();
       }, waitMs);
     };
@@ -1376,21 +1571,50 @@ class ProceduralSoundEngine {
     };
     scheduleRadiator();
 
-    // Rare muffled wooden chair shifted in an adjoining room (sparser late in the evening).
-    let chairTimer = 0;
-    const scheduleChair = () => {
-      const baseWait = this.light === 'evening' ? 160000 : 95000;
-      const spread = this.light === 'evening' ? 160000 : 115000;
-      const waitMs = baseWait + Math.random() * spread;
-      chairTimer = window.setTimeout(() => {
+    // Single shared world-pulse scheduler: keeps the room 95% still while alternating
+    // adjoining-room chair shifts and closed-window street/ledge life by light and weather.
+    let worldPulseTimer = 0;
+    let lastPulseKind: WorldPulseKind | null = null;
+    const lastPulseAt: Partial<Record<WorldPulseKind, number>> = {};
+    const scheduleWorldPulse = () => {
+      const waitMs = nextWorldPulseWaitMs(this.light, this.urgency);
+      worldPulseTimer = window.setTimeout(() => {
         if (!alive) return;
-        if (performance.now() >= this.thunderHoldUntil) {
-          this.scheduleDistantChair(graph, room, ctx.currentTime + 0.05, this.light);
+        const nowMs = performance.now();
+        if (
+          nowMs >= this.thunderHoldUntil &&
+          !this.isInterviewSpeaking() &&
+          this.urgency < 0.85
+        ) {
+          const picked = pickWorldPulseEvent({
+            light: this.light,
+            mood,
+            nowMs,
+            lastKind: lastPulseKind,
+            lastPlayedAt: lastPulseAt,
+          });
+          if (picked) {
+            lastPulseKind = picked;
+            lastPulseAt[picked] = nowMs;
+            const at = ctx.currentTime + 0.05;
+            const dir: -1 | 1 = Math.random() < 0.5 ? -1 : 1;
+            if (picked === 'chair') {
+              this.scheduleDistantChair(graph, room, at, this.light);
+            } else if (picked === 'car') {
+              this.schedulePassingCar(graph, room, at, isWetMood(mood), dir, this.light);
+            } else if (picked === 'bicycle') {
+              this.schedulePassingBicycle(graph, room, at, dir, this.light);
+            } else if (picked === 'bus') {
+              this.scheduleDistantBus(graph, room, at, dir, this.light);
+            } else if (picked === 'pigeon') {
+              this.scheduleWindowPigeon(graph, room, at, Math.random() < 0.45, this.light);
+            }
+          }
         }
-        scheduleChair();
+        scheduleWorldPulse();
       }, waitMs);
     };
-    scheduleChair();
+    scheduleWorldPulse();
 
     return () => {
       alive = false;
@@ -1401,7 +1625,7 @@ class ProceduralSoundEngine {
       window.clearTimeout(thunderDelayTimer);
       window.clearTimeout(thunderSwellTimer);
       window.clearTimeout(radTimer);
-      window.clearTimeout(chairTimer);
+      window.clearTimeout(worldPulseTimer);
       for (const th of [...activeThunder]) th.stop();
       if (this.roomControls === controls) this.roomControls = null;
       const now = ctx.currentTime;
@@ -2152,6 +2376,7 @@ class ProceduralSoundEngine {
   public stopInterviewVoice(): void {
     const prev = this.activeInterviewVoice;
     this.activeInterviewVoice = null;
+    this.interviewVoiceUntil = 0;
     if (prev) prev.fadeOut(prev.ctx.currentTime, 0.028);
   }
 
@@ -2176,7 +2401,12 @@ class ProceduralSoundEngine {
       r.voice.trackSource(src, r.now, stopAt);
       src.start(r.now);
       src.stop(stopAt);
-      if (!this.target) this.activeInterviewVoice = r.voice;
+      if (!this.target) {
+        this.activeInterviewVoice = r.voice;
+        if (typeof performance !== 'undefined') {
+          this.interviewVoiceUntil = performance.now() + buf.duration * 1000 + 800;
+        }
+      }
     });
   }
 

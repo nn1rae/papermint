@@ -1235,10 +1235,64 @@ const CUES: CueDef[] = [
     'room-chair',
     'playDistantChair (room ambient)',
     4,
-    'Rare muffled wooden chair shifted across floorboards in an adjoining room (through wall, ~1.5–5 min intervals)',
+    'Rare muffled wooden chair shifted across floorboards in an adjoining room (shared world pulse)',
     0.95,
     (e) => e.playDistantChair('noon'),
     0.85
+  ),
+  simpleCue(
+    'room-car-wet',
+    'playPassingCar (wet street)',
+    4,
+    'Passing car or late taxi on wet tarmac two floors below, low-passed through closed sash window (L→R pan)',
+    3.8,
+    (e) => e.playPassingCar(true, 1, 'evening'),
+    3.6
+  ),
+  simpleCue(
+    'room-car-dry',
+    'playPassingCar (dry street)',
+    4,
+    'Passing car on dry street two floors below — soft low-mid chassis & tyre body through closed glass',
+    3.5,
+    (e) => e.playPassingCar(false, -1, 'noon'),
+    3.3
+  ),
+  simpleCue(
+    'room-bicycle',
+    'playPassingBicycle (quiet morning)',
+    4,
+    'Rare dry-morning passing bicycle two floors down — faint freewheel whisper + single muffled brass bell',
+    2.75,
+    (e) => e.playPassingBicycle(1, 'morning'),
+    2.6
+  ),
+  simpleCue(
+    'room-bus',
+    'playDistantBus (daytime lane)',
+    4,
+    'Daytime bus pulling away down the lane — subtle air-brake sigh + 46–145 Hz diesel rumble through glass',
+    4.5,
+    (e) => e.playDistantBus(1, 'morning'),
+    4.3
+  ),
+  simpleCue(
+    'room-pigeon',
+    'playWindowPigeon (Pigeon 412)',
+    4,
+    'Pigeon 412 settling on the outer stone window ledge — soft wing settle + muffled 5-note wood-pigeon coo',
+    3.0,
+    (e) => e.playWindowPigeon(true, 'morning'),
+    2.9
+  ),
+  simpleCue(
+    'room-sash',
+    'playSashCreak (rain gust)',
+    4,
+    'Old painted wooden sash window creaking softly with a tiny putty-glass shudder during a rain gust',
+    1.05,
+    (e) => e.playSashCreak('evening'),
+    0.95
   ),
   simpleCue(
     'room-urgent',
