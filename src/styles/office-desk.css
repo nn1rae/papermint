@@ -122,10 +122,155 @@
   outline-offset: 5px;
 }
 
-@media (hover: hover) {
-  .office-desk > button:hover,
-  .office-desk__side > button:hover {
-    translate: 0 -5px;
+/* ---------- What the hand can move: see engine/loose.ts ---------- */
+.office-desk [data-loose]:not([data-loose='screwed']) {
+  cursor: grab;
+  /* Down the page is for scrolling, and across it is for the papers. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.office-desk [data-loose] img,
+.office-desk [data-loose] canvas {
+  -webkit-user-drag: none;
+}
+
+.office-desk .is-loose,
+.case-hand .is-loose {
+  transition: filter 240ms;
+  will-change: translate, rotate, scale;
+}
+
+.office-desk [data-loose].is-held {
+  z-index: 20;
+  filter: drop-shadow(0 16px 11px rgba(2, 4, 14, 0.55));
+  cursor: grabbing;
+}
+
+/* The case that the hand carries goes over the other papers. */
+.office-desk__case:has(.is-held) {
+  position: relative;
+  z-index: 20;
+}
+
+.office-desk__side:has(.is-held) {
+  position: relative;
+  z-index: 19;
+}
+
+.office-desk [data-loose='case'] .case-folder {
+  cursor: inherit;
+  translate: none;
+}
+
+.low-graphics .office-desk [data-loose].is-held {
+  filter: none;
+}
+
+/* ---------- The pile, held like a hand of cards ---------- */
+.office-desk--shaded > * {
+  transition: filter 240ms;
+  filter: brightness(0.6);
+}
+
+.office-desk--shaded > .office-desk__case {
+  filter: none;
+}
+
+/* Its words would run into the heading of the hand. The button keeps the focus that comes back to it. */
+.office-desk--shaded .home__actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.office-desk__case .is-lit::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  box-shadow: 0 0 0 2px var(--foil), 0 0 40px rgba(255, 214, 140, 0.5);
+  pointer-events: none;
+}
+
+.in-hand.case-hand {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: block;
+  padding: 26px max(20px, calc(50% - 630px)) 0;
+  background: linear-gradient(transparent, rgba(7, 10, 28, 0.88) 74px);
+}
+
+.case-hand__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.case-hand > .office-cat {
+  position: absolute;
+  top: 84px;
+  right: max(9%, calc(50% - 520px));
+  margin: 0;
+}
+
+.case-hand .case-hand__cards {
+  position: relative;
+  display: block;
+  margin: 34px 0 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.case-hand__cards > li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--card);
+  height: auto;
+}
+
+.case-hand .case-folder {
+  height: auto;
+  translate: none;
+}
+
+.case-hand .case-folder__body {
+  padding: 13px 12px 15px;
+}
+
+.case-hand .case-folder__value {
+  font-size: 0.88rem;
+}
+
+.case-hand .case-folder__title {
+  font-size: 1.14rem;
+}
+
+.case-hand .case-folder__client {
+  font-size: 0.95rem;
+}
+
+.case-hand__cards .is-held {
+  cursor: grabbing;
+}
+
+@media (max-width: 700px), (max-height: 760px) {
+  .case-hand .case-folder__body {
+    padding: 10px 9px 13px;
+  }
+
+  .case-hand .case-folder__value {
+    font-size: 0.76rem;
+  }
+
+  .case-hand .case-folder__title {
+    font-size: 1rem;
+  }
+
+  .case-hand .case-folder__client {
+    font-size: 0.88rem;
   }
 }
 
@@ -226,7 +371,7 @@
 }
 
 /* The case lies over the rest of each of them. */
-.office-desk--covered :is(.desk-week small, .desk-pass .pencil, .desk-pass strong ~ span, .desk-intake strong + span, .post-envelope__to) {
+.office-desk--covered :is(.desk-week small, .desk-pencil, .desk-pass strong ~ span, .desk-intake strong + span, .post-envelope__to) {
   display: none;
 }
 
@@ -265,6 +410,10 @@
   .office-desk--covered :is(.desk-pile, .desk-pass, .desk-week, .desk-intake):is(button):hover {
     translate: 0 -9px;
   }
+}
+
+.office-desk--covered .desk-pass-spot {
+  display: contents;
 }
 
 /* ---------- Noor's parcel, beside the shelf ---------- */
@@ -411,12 +560,19 @@
 }
 
 /* ---------- The pass, with the pencil on it ---------- */
-.desk-pass {
+.desk-pass-spot {
   position: relative;
   /* The pencil lies over the pile below it. */
   z-index: 1;
-  display: grid;
   width: 84%;
+}
+
+.desk-pass {
+  position: relative;
+  /* With an open case, it lies over the tray. */
+  z-index: 1;
+  display: grid;
+  width: 100%;
   padding: 26px 16px 24px;
   border-top: 7px solid var(--violet);
   border-radius: 5px;
@@ -450,12 +606,18 @@
   font-weight: 700;
 }
 
-.desk-pass .pencil {
+.desk-pencil {
   position: absolute;
   right: -34px;
   bottom: -14px;
+  z-index: 2;
+  display: grid;
   max-width: 74%;
-  rotate: -20deg;
+  rotate: -23deg;
+}
+
+.desk-pencil .pencil {
+  rotate: none;
 }
 
 /* ---------- The week, torn off to five stubs ---------- */
@@ -758,7 +920,7 @@
     width: 82%;
   }
 
-  .desk-pass {
+  .desk-pass-spot {
     width: 62%;
   }
 }
@@ -789,7 +951,7 @@
     font-size: 1.25rem;
   }
 
-  .desk-pass {
+  .desk-pass-spot {
     width: 78%;
   }
 

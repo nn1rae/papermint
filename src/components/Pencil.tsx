@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { pencilSides } from '../engine/pencilRoll';
 
 /** The painted part after each sharpening: one length for each job, then the stub that Friday leaves. */
 const LENGTHS = [232, 208, 184, 157, 146, 135, 124, 113, 70];
@@ -25,6 +26,7 @@ export const Pencil: React.FC<{ sharpened: number; blunt?: boolean; label?: stri
   blunt = false,
   label = 'Your pencil',
 }) => {
+  const id = `pencil${useId().replace(/\W/g, '')}`;
   const length = LENGTHS[sharpened];
   const width = POINT + length;
   const gone = LENGTHS[0] - length;
@@ -40,33 +42,33 @@ export const Pencil: React.FC<{ sharpened: number; blunt?: boolean; label?: stri
       aria-label={`${label}${blunt ? ', a little blunt' : ''}. The lettering on it says “${left}”.`}
     >
       <defs>
-        <linearGradient id="pencil-body" x2="0" y2="1">
-          <stop stopColor="#5b48c9" />
-          <stop offset=".3" stopColor="#4534b0" />
-          <stop offset=".31" stopColor="#36279a" />
-          <stop offset=".72" stopColor="#2c1f88" />
-          <stop offset=".73" stopColor="#20166a" />
-          <stop offset="1" stopColor="#1a1158" />
+        {/* It rolls over on the desk, so the paint comes from the side that is up. */}
+        <linearGradient id={`${id}-body`} x2="0" y2="1" data-sides="">
+          {pencilSides(0).map(({ offset, color }, i) => (
+            <stop key={i} offset={offset} stopColor={color} />
+          ))}
         </linearGradient>
-        <linearGradient id="pencil-cap" x2="0" y2="1">
+        <linearGradient id={`${id}-cap`} x2="0" y2="1">
           <stop stopColor="#f3dfa6" />
           <stop offset=".5" stopColor="#c9a24e" />
           <stop offset="1" stopColor="#7d5d20" />
         </linearGradient>
       </defs>
-      <path d={`M${width - 12} 4H34q-4 3 0 6q-4.500 3 0 6q-4 3 0 6H${width - 12}z`} fill="url(#pencil-body)" />
-      <rect x={width - 12} y="4" width="12" height="18" rx="1.5" fill="url(#pencil-cap)" />
+      <path d={`M${width - 12} 4H34q-4 3 0 6q-4.500 3 0 6q-4 3 0 6H${width - 12}z`} fill={`url(#${id}-body)`} />
+      <rect x={width - 12} y="4" width="12" height="18" rx="1.5" fill={`url(#${id}-cap)`} />
       <path d={`M${width - 3.5} 4v18M${width - 8} 4v18`} stroke="#7d5d20" strokeWidth=".9" />
       <path d={point.wood} fill="#e0c08c" />
       <path d={point.grain} stroke="#b98f55" strokeWidth=".8" />
       <path d={point.lead} fill="#2c1f88" />
       {/* The inner frame cuts a letter where the paint stops. */}
       <svg x={POINT} width={length} height="26">
-        {RULE.map(([word, x]) => (
-          <text key={word} x={x - gone} y="16.200">
-            {word}
-          </text>
-        ))}
+        <g data-lettering="">
+          {RULE.map(([word, x]) => (
+            <text key={word} x={x - gone} y="16.200">
+              {word}
+            </text>
+          ))}
+        </g>
       </svg>
     </svg>
   );

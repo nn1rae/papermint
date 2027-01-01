@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
 import { CASE_RESULTS_STORAGE_KEY, COMPLETED_CASES_STORAGE_KEY } from '../../src/engine/caseSelector';
-import { findCase, leaveCase, pickUp, startWork } from './play';
+import { findCase, leaveCase, pickUp, putPileBack, startWork } from './play';
 
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
 const things = { folders: 'The pile', pass: 'Your track record', week: 'Your week', archive: 'Company Archive' } as const;
@@ -41,6 +41,7 @@ for (const [width, height] of [[320, 568], [871, 967], [1280, 800]]) {
     }
 
     for (const [thing, title] of Object.entries(things)) {
+      await putPileBack(page);
       const button = page.locator(`#desk-${thing}`);
       await button.click();
       await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -178,3 +179,110 @@ for (const [width, height] of [[320, 568], [390, 844], [871, 967], [1280, 800]])
     }
   });
 }
+
+/** Drags with the mouse, and says where the thing is before the hand lets go. */
+async function carry(page: Page, selector: string, by: [x: number, y: number]) {
+  const thing = page.locator(selector);
+  const place = async () => {
+    const { x, y } = (await thing.boundingBox())!;
+    return [Math.round(x), Math.round(y)];
+  };
+  await page.mouse.move(0, 0);
+  const [before, box] = [await place(), (await thing.boundingBox())!];
+  const [x, y] = [box.x + box.width * 0.4, box.y + box.height * 0.5];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + by[0], y + by[1], { steps: 8 });
+  const held = await page.locator('.is-held').count();
+  await expect.poll(async () => Math.abs((await place())[0] - before[0] - by[0])).toBeLessThan(25);
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await expect.poll(place).toEqual(before);
+  return held;
+}
+
+test('papers and the pencil can be picked up, and go back to their places without opening', async ({ page }) => {
+  await page.setViewportSize({ width: 871, height: 967 });
+  await finish(page, main.slice(0, 4).map((c) => c.id), true);
+  for (const thing of ['#desk-post', '#desk-pass', '#desk-week', '.desk-intake', '.desk-pencil', '.office-desk [data-loose="case"]']) {
+    expect(await carry(page, thing, [-60, 50]), thing).toBe(1);
+  }
+  await expect(page.locator('.in-hand, .case-opening')).toHaveCount(0);
+  await expect(page.locator('.desk-pencil [data-lettering]')).toHaveAttribute('visibility', 'visible');
+  // The plate is screwed down.
+  const plate = page.locator('#desk-archive');
+  const before = await plate.boundingBox();
+  await page.mouse.move(before!.x + 40, before!.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(before!.x - 60, before!.y - 60, { steps: 5 });
+  await expect(page.locator('.is-held')).toHaveCount(0);
+  await page.mouse.up();
+  // A click on the pencil is for the pass under it.
+  await page.locator('.desk-pencil').click();
+  await expect(page.locator('.in-hand').getByRole('heading', { name: things.pass })).toBeFocused();
+});
+
+test('the pile is held like a hand of cards, and a card can be carried to the lamp', async ({ page }) => {
+  await page.setViewportSize({ width: 871, height: 967 });
+  await finish(page, main.slice(0, 4).map((c) => c.id));
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const cards = page.locator('.case-hand__cards > li');
+
+  await page.locator('#desk-folders').click();
+  // The keys go along it, and the one that is up shows all of itself.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowRight');
+  const second = cards.nth(1).locator('[data-case-id]');
+  if (!(await second.evaluate((el) => el === document.activeElement))) await second.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(cards.nth(2).locator('[data-case-id]')).toBeFocused();
+  await expect(cards.nth(2).locator('.case-folder__title')).toBeInViewport({ ratio: 1 });
+  const held = await tall();
+  await page.keyboard.press('Escape');
+  await expect(cards).toHaveCount(0);
+  // Nothing on the page moves for it.
+  expect(await tall()).toBe(held);
+  await expect(page.locator('#desk-folders')).toBeFocused();
+
+  // Dropped beside the lamp it goes back, and under the lamp it opens.
+  await page.locator('#desk-folders').click();
+  const lamp = (await page.locator('.office-desk [data-loose="case"]').boundingBox())!;
+  const third = cards.nth(2).locator('[data-case-id]');
+  const id = await third.getAttribute('data-case-id');
+  for (const [x, y] of [[lamp.x + lamp.width + 150, lamp.y + 60], [lamp.x + 200, lamp.y + 120]]) {
+    await third.focus();
+    await page.waitForTimeout(600);
+    const card = (await cards.nth(2).boundingBox())!;
+    await page.mouse.move(card.x + 60, card.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(card.x + 62, card.y + 60, { steps: 4 });
+    await page.mouse.move(x, y, { steps: 8 });
+    await expect(page.locator('.case-hand .is-held')).toHaveCount(1);
+    await page.mouse.up();
+    if (x > lamp.x + lamp.width) {
+      await expect(page.locator('.is-held, .case-opening')).toHaveCount(0);
+      await expect(cards).toHaveCount(main.length - 5);
+    }
+  }
+  await expect(page.locator('.brief__words')).toContainText(main.find((c) => c.id === id)!.briefLeadText);
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('the first tap shows a card, and the second opens it', async ({ page }) => {
+    await finish(page, main.slice(0, 1).map((c) => c.id));
+    await page.locator('#desk-folders').tap();
+    const card = page.locator('.case-hand__cards > li').nth(3);
+    await page.waitForTimeout(900);
+    const edge = (await card.boundingBox())!;
+    await page.touchscreen.tap(edge.x + 6, edge.y + 70);
+    await page.waitForTimeout(700);
+    await expect(page.locator('.case-hand')).toBeVisible();
+    await expect(card.locator('.case-folder__title')).toBeInViewport({ ratio: 1 });
+    const up = (await card.boundingBox())!;
+    await page.touchscreen.tap(up.x + 60, up.y + 90);
+    await expect(page.locator('.brief__words')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});

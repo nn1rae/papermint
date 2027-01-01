@@ -45,6 +45,9 @@ function invalidateRects() {
   rectEpoch++;
 }
 
+/** A paper that the player moves has to be measured again. */
+export const paperMoved = invalidateRects;
+
 function getPaperRect(paper: Element): DOMRect {
   const cached = paperRects.get(paper);
   if (cached && cached.epoch === rectEpoch) return cached.rect;

@@ -29,6 +29,7 @@ import { readableTime } from '../engine/workday';
 import { AboutDialog } from './AboutDialog';
 import { Archive } from './Archive';
 import type { ArchiveFilter } from './ArchiveIndex';
+import { CaseHand } from './CaseHand';
 import { ClientRegister } from './ClientRegister';
 import { ColleagueQuote } from './ColleagueQuote';
 import { ConfidenceTallyTags } from './ConfidenceTallyTags';
@@ -286,6 +287,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     setIsEntering(false);
     // It lies below the desk, so the page follows it there.
     flushSync(() => setInHand(thing));
+    // The pile is held in front of the desk.
+    if (thing === 'folders') return document.getElementById('pile-heading')?.focus({ preventScroll: true });
     table.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     table.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
@@ -352,9 +355,9 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           {onDesk.length > 0 && (
             <DeskCases heading="On your desk" about="Carry on where you stopped." under={onDesk.at(-1)!.fresh ? 0 : pile.length}>
               {onDesk.map((tile, i) => (
-                <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13">
-                  {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={under} />}
+                <li key={caseSlot(tile.caseDef.id, tile.caseDef.replayVersion)} data-lean="13" data-loose="case">
                   <CaseFolder tile={tile} onChooseCase={onChooseCase} under={i === onDesk.length - 1 && !tile.fresh ? under : undefined} />
+                  {i === onDesk.length - 1 && !tile.fresh && <Underneath pile={under} />}
                   {tile.fresh && !tile.fresh.inProgress && <FreshVersionButton tile={tile.fresh} onChooseCase={onChooseCase} />}
                 </li>
               ))}
@@ -362,9 +365,9 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           )}
           {next && (
             <DeskCases heading="Next on your desk" under={pile.length}>
-              <li data-lean="13">
-                <Underneath pile={under} />
+              <li data-lean="13" data-loose="case">
                 <CaseFolder tile={next} onChooseCase={onChooseCase} under={under} />
+                <Underneath pile={under} />
               </li>
             </DeskCases>
           )}
@@ -379,20 +382,28 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
         </OfficeDesk>
       )}
 
-      {!isNew && inHand && (
+      {!isNew && inHand === 'folders' && (
+        <CaseHand
+          behind={<OfficeCat />}
+          onPutBack={(how) => {
+            if (how === 'asked') document.getElementById('desk-folders')?.focus({ preventScroll: true });
+            setInHand(null);
+          }}
+        >
+          {pile.map((tile) => (
+            <li key={tile.caseDef.id} data-lean="13">
+              <CaseFolder tile={tile} onChooseCase={onChooseCase} />
+            </li>
+          ))}
+        </CaseHand>
+      )}
+
+      {!isNew && inHand && inHand !== 'folders' && (
         <div className="in-hand" ref={table}>
           <button type="button" className="btn-slate in-hand__back" onClick={putBack}>
             Put it back
           </button>
           {inHand === 'post' && <ClientRegister cases={cases} inbox={inbox} setInbox={setInbox} />}
-          {inHand === 'folders' && (
-            <section aria-labelledby="pile-heading">
-              <h2 id="pile-heading" tabIndex={-1} className="section-title">The pile</h2>
-              <p className="section-subtitle">Take any of them. The one on top will wait.</p>
-              <Folders tiles={pile} onChooseCase={onChooseCase} />
-              <OfficeCat />
-            </section>
-          )}
           {inHand === 'pass' && trackRecord}
           {inHand === 'pass' && <SecretShelf />}
           {inHand === 'week' && (

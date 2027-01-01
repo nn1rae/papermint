@@ -32,9 +32,18 @@ export const openTab = (page: Page, name: 'Desk' | 'Board' | 'Interviews' | 'Rep
 /** The case in progress. A desk without one says what is next. */
 export const deskHeading = (page: Page) => page.getByRole('heading', { name: 'On your desk', exact: true });
 
+export async function putPileBack(page: Page) {
+  const hand = page.locator('.case-hand');
+  if ((await hand.count()) === 0) return;
+  await hand.getByRole('button', { name: 'Put it back' }).click();
+  await expect(hand).toHaveCount(0);
+}
+
 /** Takes a thing from the desk on the case list, unless the player already has it. */
 export async function pickUp(page: Page, thing: 'folders' | 'post' | 'pass' | 'week' | 'archive') {
   const onDesk = page.locator(`#desk-${thing}`);
+  // The hand of cases is in front of the rest of the desk.
+  if (thing !== 'folders') await putPileBack(page);
   if ((await onDesk.getAttribute('aria-expanded')) === 'false') await onDesk.click();
 }
 
@@ -46,6 +55,8 @@ export async function findCase(page: Page, slot: string) {
     if (await folder.count()) break;
     if (await page.locator(`#desk-${place}`).count()) await pickUp(page, place);
   }
+  // In the hand only the card that is up shows all of itself.
+  if (await page.locator('.case-hand').locator(folder).count()) await folder.focus();
   return folder;
 }
 
