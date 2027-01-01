@@ -505,13 +505,14 @@ function judgeProof(
   version: number,
   sentenceId?: string
 ): ProofJudgement {
+  const pinSet = new Set(pinIds);
   const among = (ids: readonly string[]) => pinIds.filter((id) => ids.includes(id));
   const parts = partsOf(sf, version, sentenceId);
   if (!parts) {
     const lines = sf.evidenceGroups.map((grp) => ({ grp, proving: provingLines(grp, pinIds, version) }));
     const matchedGroups = lines.filter((l) => l.proving.length > 0).map((l) => l.grp);
     const leadGroups = lines
-      .filter((l) => !l.proving.length && among(l.grp.pinIds).length > 0)
+      .filter((l) => !l.proving.length && l.grp.pinIds.some((id) => pinSet.has(id)))
       .map((l) => l.grp);
     return {
       proven: matchedGroups.length >= 2,
@@ -524,21 +525,49 @@ function judgeProof(
     };
   }
 
-  const judged = parts.map((part) => ({
-    part,
-    lines: among(part.routes.filter((route) => route.every((line) => among(line).length > 0)).flat(2)),
-  }));
+  const judged = parts.map((part) => {
+    let matched: Set<string> | undefined;
+    for (const route of part.routes) {
+      if (route.every((line) => line.some((id) => pinSet.has(id)))) {
+        matched ??= new Set<string>();
+        for (const line of route) {
+          for (const id of line) matched.add(id);
+        }
+      }
+    }
+    return {
+      part,
+      lines: matched ? pinIds.filter((id) => matched.has(id)) : [],
+    };
+  });
   const shown = judged.filter((j) => j.lines.length > 0);
   const open = judged.filter((j) => !j.lines.length && !j.part.optional).map((j) => j.part);
   const support = shown.flatMap((j) => j.lines);
+  const supportSet = new Set(support);
   const leads = open
-    .map((part) => ({
-      pinIds: among(part.routes.flat(2)).filter((id) => !support.includes(id)),
-      text: `Not enough to show that ${part.shows}.`,
-    }))
+    .map((part) => {
+      let leadIds: Set<string> | undefined;
+      for (const route of part.routes) {
+        for (const line of route) {
+          for (const id of line) {
+            if (pinSet.has(id) && !supportSet.has(id)) {
+              leadIds ??= new Set<string>();
+              leadIds.add(id);
+            }
+          }
+        }
+      }
+      return {
+        pinIds: leadIds ? pinIds.filter((id) => leadIds.has(id)) : [],
+        text: `Not enough to show that ${part.shows}.`,
+      };
+    })
     .filter((lead) => lead.pinIds.length > 0);
-  const touchedBy = (ids: readonly string[]) =>
-    sf.evidenceGroups.filter((grp) => grp.pinIds.some((id) => ids.includes(id)));
+  const touchedBy = (ids: readonly string[]) => {
+    if (ids.length === 0) return [];
+    const idSet = new Set(ids);
+    return sf.evidenceGroups.filter((grp) => grp.pinIds.some((id) => idSet.has(id)));
+  };
   const matchedGroups = touchedBy(support);
   return {
     proven: open.length === 0,

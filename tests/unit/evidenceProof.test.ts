@@ -58,7 +58,12 @@ const desk = (caseDef: CaseDefinition) => {
       verdict: solution.verdict.recommended, conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion,
     };
     const evaluation = evaluateCaseSubmission(caseDef, solution, findings, submission);
-    return { evaluation, note: buildCommitteeNote({ solution, findings, submission, evaluation }) };
+    return {
+      evaluation,
+      get note() {
+        return buildCommitteeNote({ solution, findings, submission, evaluation });
+      },
+    };
   };
   const points = (id: string, pins: string, scoringVersion: 6 | 7 | 14 | 15 = 7, confidence: Confidence = 'certain') => {
     const { evaluation } = file([keyed(problem(id), pins.split(' '), confidence)], scoringVersion);
@@ -1750,7 +1755,9 @@ describe('Quick 36', () => {
 describe('Proof in every case', () => {
   // Give each case its own timeout and reproducible samples, independent of the pool order.
   for (const caseDef of [...CASE_POOL, FRIDAY]) {
-    it(`${caseDef.id} shows pins that prove the problem when filed again`, () => {
+    it(`${caseDef.id} shows pins that prove the problem when filed again`, async () => {
+      // Yield between cases so Vitest's worker RPC can flush task updates on slower CI runners.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       let seed = 11;
       const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const { solution, registry, file } = desk(caseDef);

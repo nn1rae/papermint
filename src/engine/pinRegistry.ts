@@ -217,7 +217,32 @@ export const readingMinutes = (doc: EvidenceDocument): number =>
     Math.round(extractDocumentPins(doc).reduce((n, pin) => n + pin.text.split(/\s+/).length, 0) / 220)
   );
 
+const pinRegistryCache = new WeakMap<
+  CaseDefinition,
+  {
+    documents: EvidenceDocument[];
+    docCount: number;
+    peopleCount: number;
+    readingCount: number;
+    map: Map<string, RegisteredPinMeta>;
+  }
+>();
+
 export function buildPinRegistry(caseDef: CaseDefinition): Map<string, RegisteredPinMeta> {
+  const docCount = caseDef.documents.length;
+  const peopleCount = caseDef.people.length;
+  const readingCount = caseDef.deskObject?.readings?.length ?? 0;
+  const cached = pinRegistryCache.get(caseDef);
+  if (
+    cached &&
+    cached.documents === caseDef.documents &&
+    cached.docCount === docCount &&
+    cached.peopleCount === peopleCount &&
+    cached.readingCount === readingCount
+  ) {
+    return cached.map;
+  }
+
   const map = new Map<string, RegisteredPinMeta>();
   for (const doc of caseDef.documents) {
     for (const pin of extractDocumentPins(doc)) {
@@ -263,5 +288,6 @@ export function buildPinRegistry(caseDef: CaseDefinition): Map<string, Registere
       });
     }
   }
+  pinRegistryCache.set(caseDef, { documents: caseDef.documents, docCount, peopleCount, readingCount, map });
   return map;
 }
