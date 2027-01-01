@@ -17,6 +17,7 @@ import { soundEngine, type ScheduledCue } from '../engine/audio';
 import { CSF_FUNCTION_NAMES, CSF_FUNCTION_SCOPE } from '../engine/frameworks';
 import { CONFIDENCE_STAKES } from '../engine/evaluator';
 import { flyContactMs, flyFrom, prefersReducedMotion } from '../engine/motion';
+import type { FindingPlace } from '../engine/places';
 import { DUE_DATES, RISK_OWNERS, TREATMENTS, riskLevel } from '../engine/treatment';
 import { FULL_PAGES, inBrief, isBlank, onPages, underlinePin } from '../engine/loosePages';
 import { inPieces } from '../engine/drawerWords';
@@ -25,7 +26,7 @@ import { Clip } from './Clip';
 import { Fold } from './Fold';
 import { Term } from './Glossary';
 import { PencilName } from './PageRow';
-import { Tray, usePinStrips, type Strip, type TrayPlace } from './Tray';
+import { Tray, usePinStrips, type Strip } from './Tray';
 
 /** The three gaps in the sentence. `id` marks the gap on the page. */
 export const GAPS = [
@@ -112,20 +113,6 @@ function PlanSelect<Key extends string>({
 const alphabetical = (options: StatementOption[]) =>
   [...options].sort((a, b) => a.text.localeCompare(b.text, 'en'));
 
-/** A bookmark for this draft only. Searches and scroll positions stay out of the save. */
-export interface FindingPlace {
-  gap?: string;
-  trays: Record<string, TrayPlace>;
-  expanded?: boolean;
-  quoteTop?: number;
-  /** The pages that the player turned out the whole evidence drawer for */
-  turnedOut?: string[];
-}
-
-export const freshPage = (): FindingPlace => ({
-  trays: { 'gap-claim': {}, 'gap-evidence': {}, 'gap-impact': {}, 'gap-pins': {} },
-});
-
 const besidePage = () => window.matchMedia?.('(min-width: 1108px)').matches ?? false;
 
 const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = ({
@@ -138,7 +125,6 @@ const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = (
     if (!expanded) return;
     const box = quotes.current!;
     box.scrollTop = bookmark.quoteTop ?? 0;
-    return () => { bookmark.quoteTop = box.scrollTop; };
   }, [bookmark, expanded]);
 
   return (
@@ -157,6 +143,7 @@ const ProofReference: React.FC<{ clipped: Strip[]; bookmark: FindingPlace }> = (
       </button>
       <div
         ref={quotes}
+        onScroll={(e) => { bookmark.quoteTop = e.currentTarget.scrollTop; }}
         id="proof-quotes"
         role="region"
         aria-label="Clipped evidence"
@@ -229,7 +216,7 @@ export const FindingForm: React.FC<{
   const formRef = useRef<HTMLFormElement>(null);
 
   // The next gap opens by itself. On a computer the cursor waits in its filter.
-  const moved = useRef(Boolean(bookmark.gap) && !besidePage());
+  const moved = useRef(false);
   const goToGap = (id: string) => {
     bookmark.gap = id;
     moved.current = true;

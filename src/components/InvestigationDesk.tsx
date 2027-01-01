@@ -14,6 +14,7 @@ import { hasArrived, objectOnDesk } from '../engine/deskObject';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds, stableHash } from '../engine/caseSelector';
 import { prefersReducedMotion } from '../engine/motion';
+import type { Places } from '../engine/places';
 import { pinnedPlaces, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
 import { lieOf, stationery, stickerPlace } from '../engine/stationery';
@@ -28,6 +29,7 @@ interface InvestigationDeskProps {
   caseDef: CaseDefinition;
   state: GameState;
   tools: readonly DeskTool[];
+  fileSearch?: Places['fileSearch'];
   /** How far the drawing on the misted window has got. Undefined when the glass is clear. */
   mistMarks?: number;
   /** The mug is in the player's hand. A file that they click gets it. */
@@ -49,6 +51,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   caseDef,
   state,
   tools,
+  fileSearch,
   mistMarks,
   mugInHand,
   onStandMug,
@@ -283,6 +286,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
         {tools.length > 0 && (
           <DeskTools
+            place={fileSearch}
             tools={tools}
             docs={openedDocs}
             onOpenLine={(line) => {

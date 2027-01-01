@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { TrayPlace } from '../engine/places';
 import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { soundEngine } from '../engine/audio';
@@ -61,16 +62,6 @@ export const SourceJump: React.FC<{
     </select>
   );
 };
-
-export interface TrayPlace {
-  filter?: string;
-  top?: number;
-  newestFirst?: boolean;
-  /** The word that the player underlined in their proof */
-  word?: string;
-  /** The cutting that the player asked with as a whole. It stands in for the word. */
-  line?: string;
-}
 
 /** The player's own proof, in full. They underline a word in it, or take a whole cutting, to ask the drawer for it. */
 const ProofWords: React.FC<{
@@ -160,12 +151,9 @@ export const Tray: React.FC<{
   useLayoutEffect(() => {
     const el = list.current!;
     el.scrollTop = place?.top ?? 0;
-    return () => {
-      if (place) place.top = el.scrollTop;
-    };
   }, [place]);
   const [newestFirst, setNewestFirst] = useState(place?.newestFirst ?? false);
-  const [inPile, setInPile] = useState(false);
+  const [inPile, setInPile] = useState(place?.inPile ?? false);
   const pileRef = useRef<HTMLButtonElement>(null);
   const isDown = (id: string) => faceDown.includes(id) && !chosen?.includes(id);
   const pile = strips.filter((strip) => isDown(strip.id)).length;
@@ -197,7 +185,10 @@ export const Tray: React.FC<{
   };
 
   const search = (words: string) => {
-    if (place) place.filter = words;
+    if (place) {
+      place.filter = words;
+      place.top = 0;
+    }
     list.current!.scrollTop = 0;
     setFilter(words);
   };
@@ -267,6 +258,7 @@ export const Tray: React.FC<{
                 onClick={() => {
                   soundEngine.playPencil(1);
                   place.newestFirst = !newestFirst;
+                  place.top = 0;
                   list.current!.scrollTop = 0;
                   setNewestFirst(!newestFirst);
                 }}
@@ -290,7 +282,12 @@ export const Tray: React.FC<{
             )}
           </div>
         )}
-        <ul className="tray__strips" ref={list} onKeyDown={walkButtons}>
+        <ul
+          className="tray__strips"
+          ref={list}
+          onKeyDown={walkButtons}
+          onScroll={(e) => { if (place) place.top = e.currentTarget.scrollTop; }}
+        >
           {shown.map((strip) => (
             <li key={strip.id} className={isDown(strip.id) ? 'is-face-down' : undefined}>
               <button
@@ -362,6 +359,7 @@ export const Tray: React.FC<{
             aria-expanded={inPile}
             onClick={() => {
               soundEngine.playCardSlide(!inPile);
+              if (place) place.inPile = !inPile;
               setInPile(!inPile);
             }}
           >

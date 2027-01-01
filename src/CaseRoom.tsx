@@ -13,7 +13,6 @@ import { OutsideLight, RainLight } from './components/WindowLight';
 import { DocumentSheet } from './components/DocumentSheet';
 import { PageRow, PinToPage } from './components/PageRow';
 import { EvidenceBoard } from './components/EvidenceBoard';
-import { freshPage } from './components/FindingPage';
 import { FindingsAndVerdict } from './components/FindingsAndVerdict';
 import { GlossaryDialog } from './components/Glossary';
 import { ObjectStudy } from './components/DeskObject';
@@ -49,7 +48,7 @@ import { advanceMidweek, getDeparture, isRequestListed } from './engine/midweek'
 import { prefersReducedMotion } from './engine/motion';
 import { clipTo, hasLoosePages, namePage, openPages, pageKey, saveToReport, takeOff, takePage, withoutFinding } from './engine/loosePages';
 import { buildPinRegistry, pinLabel } from './engine/pinRegistry';
-import { goToSpot, openPlaces, readSpot, savePlaces } from './engine/places';
+import { freshPage, goToSpot, openPlaces, readSpot, savePlaces, type WorkspaceTab } from './engine/places';
 import { findSecret } from './engine/secrets';
 import { weatherAt } from './engine/weather';
 import { liftMug, standMug } from './engine/mug';
@@ -84,8 +83,6 @@ import type {
 const SIPS_PER_MUG = 5;
 
 const knock = () => soundEngine.playDoorKnock();
-
-type WorkspaceTab = 'desk' | 'board' | 'interviews' | 'findings';
 
 /** Goes by the type of a file only, so that the sound says nothing about its contents. */
 const PAPER_BY_KIND: Partial<Record<EvidenceDocument['kind'], Paper>> = {
@@ -165,12 +162,23 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const [state, setState] = useState<GameState>(() => loadGameState(caseDef));
   const isOpen = state.hasCompletedIntro && !state.submission;
   const [places] = useState(() => openPlaces(caseDef.id, caseDef.replayVersion, isOpen));
-  const [selection, setSelection] = useState<string[]>([]);
+  const [selection, setSelection] = useState(() =>
+    (places.board.selection ?? []).filter((id) => state.pins.some((pin) => pin.pinId === id))
+  );
   /** The line that was pinned last, until the player goes somewhere else */
   const [lastPinId, setLastPinId] = useState<string>();
-  const findingPlace = useRef(freshPage());
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('desk');
-  const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
+  const findingPlace = useRef(places.report.finding ?? freshPage());
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(places.tab ?? 'desk');
+  // Resume only a file already read in this edition. A restored search hit marks the line
+  // without jumping back to it if the player has since read further down the page.
+  const [file, setFile] = useState<{ id: string; markedLine?: string } | null>(() => {
+    const { documentId: id, highlightPinId } = places;
+    if (!id || !state.openedDocumentIds.includes(id) || !state.unlockedDocumentIds.includes(id)) return null;
+    if (!caseDef.documents.some((doc) => doc.id === id)) return null;
+    const markedLine = highlightPinId && pinRegistry.get(highlightPinId)?.sourceId === id ? highlightPinId : undefined;
+    return { id, markedLine };
+  });
+  const openDocumentId = file?.id;
   const [highlightPinId, setHighlightPinId] = useState<string | null>(null);
   /** The object is in the player's hand, turned to this reading if there is one. */
   const [heldObject, setHeldObject] = useState<{ pinId?: string } | null>(null);
@@ -498,7 +506,9 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         else if (activeTab !== 'findings') places[activeTab] = readSpot(null);
         else if (places.report.page) places.report.tops[places.report.page] = window.scrollY;
       } else if (target instanceof Element) {
-        if (openDocumentId && target.matches('.sheet-backdrop')) keep(openDocumentId, target, target.querySelector('.white-sheet'));
+        if (openDocumentId && target.matches('.sheet-backdrop--pair')) places.comparison.top = target.scrollTop;
+        else if (openDocumentId && target.matches('.sheet-beside > .white-sheet')) places.comparison.spot = readSpot(target, target);
+        else if (openDocumentId && target.matches('.sheet-backdrop')) keep(openDocumentId, target, target.querySelector('.white-sheet'));
         else if (openDocumentId && target.matches('.sheet-backdrop > .white-sheet')) keep(openDocumentId, target, target);
         else if (activePersonId && target.matches('.record__pages')) keep(`interview:${activePersonId}`, target, target);
       }
@@ -507,12 +517,20 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
     return () => document.removeEventListener('scroll', onScroll, true);
   }, [isOpen, places, activeTab, openDocumentId, activePersonId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    places.tab = activeTab;
+    places.documentId = file?.id;
+    if (!file) places.comparison = {};
+    places.highlightPinId = file ? file.markedLine ?? highlightPinId ?? undefined : undefined;
     places.personId = activePersonId ?? undefined;
-  }, [places, activePersonId]);
+    places.board.selection = selection;
+  }, [places, activeTab, file, highlightPinId, activePersonId, selection]);
 
   useEffect(() => {
-    const save = () => savePlaces(isOpen ? places : null, caseDef.id, caseDef.replayVersion);
+    const save = () => {
+      places.report.finding = findingPlace.current;
+      savePlaces(isOpen ? places : null, caseDef.id, caseDef.replayVersion);
+    };
     // A phone may close a page in the background without another word.
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', save);
@@ -546,7 +564,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
   const handleOpenDocument = (doc: EvidenceDocument, targetPinId?: string | null) => {
     soundEngine.playSheetOpen(PAPER_BY_KIND[doc.kind]);
     setLastPinId(undefined);
-    setOpenDocumentId(doc.id);
+    setFile({ id: doc.id });
     setHighlightPinId(targetPinId ?? null);
     // A new file starts at the top, even if an older save had it open.
     if (!state.openedDocumentIds.includes(doc.id)) delete places.sources[doc.id];
@@ -846,7 +864,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
       setActivePersonId(pid);
       setHighlightPinId(pin.pinId);
       touchLine(pin.pinId);
-      setOpenDocumentId(null);
+      setFile(null);
       goToTab('interviews');
       return;
     }
@@ -1291,6 +1309,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         )}
         {activeTab === 'desk' && (
           <InvestigationDesk
+            fileSearch={places.fileSearch}
             caseDef={caseDef}
             state={state}
             tools={tools}
@@ -1476,6 +1495,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
 
         {activeTab === 'interviews' && (
           <InterviewRoom
+            trayPlace={places.interviewTray}
             caseDef={caseDef}
             state={state}
             activePersonId={activePersonId}
@@ -1604,12 +1624,14 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
         <DocumentSheet
           caseDef={caseDef}
           document={openDocument}
+          markedLine={file?.markedLine}
+          comparison={places.comparison}
           pinnedIds={pinnedIdSet}
           highlightPinId={highlightPinId}
           compareWith={
             !caseDef.isShort || tools.includes('compare')
               ? caseDef.documents.filter(
-                  (d) => d.id !== openDocument.id && state.openedDocumentIds.includes(d.id)
+                  (d) => d.id !== openDocument.id && state.openedDocumentIds.includes(d.id) && state.unlockedDocumentIds.includes(d.id)
                 )
               : undefined
           }
@@ -1625,11 +1647,11 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
           }}
           onClose={() => {
             soundEngine.playSheetClose();
-            setOpenDocumentId(null);
+            setFile(null);
             setHighlightPinId(null);
           }}
           onOpenBoard={() => {
-            setOpenDocumentId(null);
+            setFile(null);
             setHighlightPinId(null);
             goToTab('board');
           }}

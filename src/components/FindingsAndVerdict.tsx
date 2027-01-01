@@ -11,10 +11,10 @@ import { soundEngine } from '../engine/audio';
 import { CLAUSE_STAKE, CONTROL_SOURCES, decidingPinOf, ESSENTIAL_STAKE, LINE_STAKE, MAX_CLAUSES, OPEN_RISK_CAP } from '../engine/evaluator';
 import { sealedBy } from '../engine/inkPad';
 import { copyOf, FULL_PAGES, fullPages, hasLoosePages, inHand, isBlank, openPages, pageKey, swapPages, takePage, underlineInReport } from '../engine/loosePages';
-import { goToSpot, type ReportPlace } from '../engine/places';
+import { freshPage, goToSpot, type FindingPlace, type ReportPlace } from '../engine/places';
 import { getTotalSlots } from '../engine/storage';
 import type { ConfirmRequest } from './ConfirmDialog';
-import { BriefSheet, FindingForm, FindingSheet, freshPage, type FindingPlace } from './FindingPage';
+import { BriefSheet, FindingForm, FindingSheet } from './FindingPage';
 import { Fold } from './Fold';
 import { FrontSheet } from './FrontSheet';
 import { InkSeal } from './InkSeal';
@@ -273,6 +273,7 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
       {page === 'verdict' ? (
         <Verdict
+          deciding={reportPlace?.deciding}
           caseDef={caseDef}
           state={state}
           onUpdateDraft={onUpdateDraft}
@@ -402,16 +403,21 @@ export const FindingsAndVerdict: React.FC<FindingsAndVerdictProps> = ({
 
 /** One pin that the whole advice rests on. The words go by the verdict and never by the case, so they are no hint. */
 const DecidingLineGap: React.FC<{
+  place?: ReportPlace['deciding'];
   caseDef: CaseDefinition;
   state: GameState;
   onUpdateDraft: FindingsAndVerdictProps['onUpdateDraft'];
   onNeedPins: () => void;
-}> = ({ caseDef, state, onUpdateDraft, onNeedPins }) => {
+}> = ({ place, caseDef, state, onUpdateDraft, onNeedPins }) => {
   const isFiled = Boolean(state.submission);
   const strips = usePinStrips(caseDef, state.pins);
   const lineId = decidingPinOf(caseDef, state);
   const line = strips.find((strip) => strip.id === lineId);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(!isFiled && strips.length > 0 && Boolean(place?.open));
+  useLayoutEffect(() => {
+    // The empty prompt to go and collect pins has no search to resume.
+    if (place) place.open = isOpen && strips.length > 0;
+  }, [place, isOpen, strips.length]);
   const gapRef = useRef<HTMLButtonElement>(null);
   const clip = (pinId?: string) => {
     soundEngine.playPin(Boolean(pinId));
@@ -460,7 +466,7 @@ const DecidingLineGap: React.FC<{
       </div>
       {isOpen &&
         (strips.length > 0 ? (
-          <Tray title="Your pins" strips={strips} chosen={line ? [line.id] : []} usedIn={() => undefined} onChoose={clip} />
+          <Tray place={place} title="Your pins" strips={strips} chosen={line ? [line.id] : []} usedIn={() => undefined} onChoose={clip} />
         ) : (
           <div className="tray">
             <div className="tray__box">
@@ -478,6 +484,7 @@ const DecidingLineGap: React.FC<{
 };
 
 const Verdict: React.FC<{
+  deciding?: ReportPlace['deciding'];
   caseDef: CaseDefinition;
   state: GameState;
   onUpdateDraft: FindingsAndVerdictProps['onUpdateDraft'];
@@ -486,7 +493,7 @@ const Verdict: React.FC<{
   onNeedPins: () => void;
   actions: (finding: PlayerFinding) => React.ReactNode;
   onSwap: (id: string, insteadOf?: string) => void;
-}> = ({ caseDef, state, onUpdateDraft, onSubmit, onOpenPage, onNeedPins, actions, onSwap }) => {
+}> = ({ deciding, caseDef, state, onUpdateDraft, onSubmit, onOpenPage, onNeedPins, actions, onSwap }) => {
   const { findings, draftVerdict, rubbedOut = [], draftClauseIds: chosen = [] } = state;
   /** When the verdict was chosen. One from an earlier visit has stood long enough. */
   const chosenAt = useRef(-Infinity);
@@ -612,7 +619,7 @@ const Verdict: React.FC<{
       </div>
 
       {asksForLine && (
-        <DecidingLineGap caseDef={caseDef} state={state} onUpdateDraft={onUpdateDraft} onNeedPins={onNeedPins} />
+        <DecidingLineGap place={deciding} caseDef={caseDef} state={state} onUpdateDraft={onUpdateDraft} onNeedPins={onNeedPins} />
       )}
 
       {draftVerdict === 'approve_with_conditions' && (

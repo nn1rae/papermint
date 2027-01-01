@@ -205,13 +205,17 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   useScreenFocus(`${pins.length}:${groups.length}:${connections.length}`);
 
   const strips = usePinStrips(caseDef, pins);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(place.filter ?? '');
   const isSearching = Boolean(filter.trim()) && !isReadOnly;
   const shown = isSearching ? strips.filter((strip) => hasWords(strip, filter, pins.find((p) => p.pinId === strip.id)?.note)) : strips;
   const matches = new Set(shown.map((strip) => strip.id));
   // The first card that fits comes into view, however far away it hangs.
   const firstMatch = isSearching ? shown[0]?.id : undefined;
+  const previousMatch = useRef(firstMatch);
   useEffect(() => {
+    // A restored search already has a canvas position, which may be at a later match.
+    if (previousMatch.current === firstMatch) return;
+    previousMatch.current = firstMatch;
     const card = firstMatch && view.current?.querySelector<HTMLElement>(`.note[data-pin-id="${CSS.escape(firstMatch)}"]`);
     if (!card) return;
     const box = view.current!.getBoundingClientRect();
@@ -474,7 +478,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             aria-label="Find a word on the board"
             placeholder="Find a word"
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={(e) => {
+              place.filter = e.target.value;
+              setFilter(e.target.value);
+            }}
           />
           {viewMode === 'list' && (
             <SourceJump

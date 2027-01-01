@@ -30,6 +30,9 @@ interface DocumentSheetProps {
   document: EvidenceDocument;
   pinnedIds: Set<string>;
   highlightPinId?: string | null;
+  /** Keep the highlight on resume without repeating the jump. */
+  markedLine?: string;
+  comparison?: Places['comparison'];
   /** Where the player was in this file */
   place?: Places['sources'][string];
   /** Other opened files to read beside this one. Missing in a five-minute case until the player earns the tool. */
@@ -61,6 +64,8 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   document,
   pinnedIds,
   highlightPinId,
+  markedLine,
+  comparison,
   place,
   compareWith = [],
   nextUnread,
@@ -79,10 +84,18 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
   const nextOpenedDocId = useRef<string | null>(null);
   const compareRef = useRef<HTMLSelectElement>(null);
   const readingLine = useRef<Element | null>(null);
-  const [besideId, setBesideId] = useState('');
+  const otherSheet = useRef<HTMLDivElement>(null);
+  const [besideId, setBesideId] = useState(() => compareWith.find((doc) => doc.id === comparison?.id)?.id ?? '');
   const beside = compareWith.find((d) => d.id === besideId);
   const besideRef = useRef(beside);
   besideRef.current = beside;
+
+  useLayoutEffect(() => {
+    const other = otherSheet.current;
+    if (!other || !comparison) return;
+    goToSpot(comparison.spot, other, other);
+    backdropRef.current!.scrollTop = comparison.top ?? 0;
+  }, [comparison]);
 
   // When the paper changes width, a line is a better bookmark than a pixel offset.
   const compare = (next: string) => {
@@ -100,6 +113,11 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
       }
     }
     soundEngine.playCompareSlide(Boolean(next));
+    if (comparison) {
+      comparison.id = next || undefined;
+      delete comparison.spot;
+      delete comparison.top;
+    }
     setBesideId(next);
     compareRef.current?.focus({ preventScroll: true });
   };
@@ -217,12 +235,12 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
         ref={sheetRef}
       >
         <div className="white-sheet__body">
-          <PinContext value={{ pinnedIds, highlightPinId, onTogglePin, titleId: 'sheet-doc-title' }}>
+          <PinContext value={{ pinnedIds, highlightPinId: highlightPinId ?? markedLine, onTogglePin, titleId: 'sheet-doc-title' }}>
             <DocumentBody doc={document} />
           </PinContext>
           {underneath?.(document.id)}
         </div>
-        <LineCard pinId={highlightPinId ? undefined : place?.touched} page={sheetRef} />
+        <LineCard pinId={highlightPinId || markedLine ? undefined : place?.touched} page={sheetRef} />
       </div>
       <div className="sheet-end">
         {nextUnread && onOpenNext && (
@@ -259,6 +277,7 @@ export const DocumentSheet: React.FC<DocumentSheetProps> = ({
             </button>
           </div>
           <div
+            ref={otherSheet}
             className={`white-sheet sheet--${beside.kind} ${stationery(caseDef, beside.id)}`}
             style={stickerPlace(caseDef.id, beside.id)}
           >

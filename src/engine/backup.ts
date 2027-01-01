@@ -7,7 +7,8 @@ import { downloadFile } from './download';
 import { CSF_FUNCTION_NAMES } from './frameworks';
 import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY, INTAKE_SHIFT_KEY, isIntakeShift } from './intake';
-import { PLACES_PREFIX } from './places';
+import { flag, isObject, list, mapOf, num, oneOf, shape, text, type Check } from './saveChecks';
+import { isPlaces, PLACES_PREFIX } from './places';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
 import { isOwnStamp, OWN_STAMP_KEY } from './ownStamp';
@@ -19,26 +20,8 @@ const APP = 'papermint';
 const VERSION = 1;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-type Check = (value: unknown) => boolean;
 /** The game's saved data, key by key, exactly as the browser stores it. */
 export type SavedData = Record<string, string>;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const text: Check = (v) => typeof v === 'string';
-const num: Check = (v) => Number.isFinite(v);
-const flag: Check = (v) => typeof v === 'boolean';
-const oneOf = (...allowed: unknown[]): Check => (v) => allowed.includes(v);
-const list = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);
-const mapOf = (item: Check): Check => (v) => isObject(v) && Object.values(v).every(item);
-/** Fields in `optional` can be missing, because older versions of the game did not save them. */
-const shape =
-  (required: Record<string, Check>, optional: Record<string, Check> = {}): Check =>
-  (v) =>
-    isObject(v) &&
-    Object.entries(required).every(([key, check]) => check(v[key])) &&
-    Object.entries(optional).every(([key, check]) => v[key] === undefined || check(v[key]));
 
 const level = oneOf('low', 'medium', 'high');
 const confidence = oneOf('hunch', 'likely', 'certain');
@@ -153,19 +136,6 @@ const gameState = shape(
   }
 );
 
-const spot = shape({ top: num }, { line: text, offset: num });
-const places = shape(
-  {
-    sources: mapOf(shape({}, { spot, touched: text })),
-    board: shape(
-      {},
-      { mode: oneOf('canvas', 'list'), zoom: num, top: num, canvas: shape({ top: num, left: num }), cameFrom: text }
-    ),
-    report: shape({ tops: mapOf(num) }, { page: text }),
-  },
-  { desk: spot, interviews: spot, personId: text }
-);
-
 const tally = shape({ heldUp: num, total: num });
 const reviewChoices = { citation: oneOf(...REVIEW_CITATIONS), decision: oneOf(...REVIEW_DECISIONS) };
 const reviewDraft = shape({}, { ...reviewChoices, filed: oneOf(false) });
@@ -270,7 +240,7 @@ const isPlacesKey = (key: string) => key.startsWith(PLACES_PREFIX) && key.length
 export const isGameKey = (key: string) => KEYS.has(key) || isCaseKey(key) || isPlacesKey(key);
 
 function isReadable(key: string, raw: string): boolean {
-  if (isPlacesKey(key)) return parseCaseSlot(key.slice(PLACES_PREFIX.length)) !== null && json(places)(raw);
+  if (isPlacesKey(key)) return parseCaseSlot(key.slice(PLACES_PREFIX.length)) !== null && json(isPlaces)(raw);
   if (!isCaseKey(key)) return KEYS.get(key)!(raw);
   const slot = parseCaseSlot(key.slice(STORAGE_PREFIX.length));
   return slot !== null && json((v) => isObject(v) && v.caseId === slot.caseId &&
