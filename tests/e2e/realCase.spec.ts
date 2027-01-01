@@ -711,8 +711,7 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   };
 
   await page.goto('/');
-  const tile = page.locator(`[data-case-id="${caseDef.id}"]`);
-  await tile.click();
+  await (await findCase(page, caseDef.id)).click();
   const first = await file(optionIndex[recommended]);
   await page.getByRole('button', { name: 'Play again', exact: true }).click();
   await page.getByRole('button', { name: 'Keep it' }).click();
@@ -723,10 +722,10 @@ test('the track record keeps the first run and ignores replays', async ({ page }
   expect(second).not.toBe(first);
 
   await page.getByRole('button', { name: 'All cases' }).click();
-  await expect(tile).toContainText(`First run: ${first}`);
+  await expect(await findCase(page, caseDef.id)).toContainText(`First run: ${first}`);
   await pickUp(page, 'pass');
   await expect(page.locator('.pass__figures')).toContainText(`Average score${first}`);
-  await tile.click();
+  await (await findCase(page, caseDef.id)).click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
 });
 
