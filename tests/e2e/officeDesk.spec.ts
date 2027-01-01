@@ -7,17 +7,18 @@ import { findCase, leaveCase, pickUp, startWork } from './play';
 const main = CASE_POOL.slice(0, MAIN_GAME.length);
 const things = { folders: 'The pile', pass: 'Your track record', week: 'Your week', archive: 'Company Archive' } as const;
 
-async function finish(page: Page, ids: string[]) {
+async function finish(page: Page, ids: string[], hasPost = false) {
   await page.goto('/');
-  await page.evaluate(({ results, completed, ids }) => {
+  await page.evaluate(({ results, completed, ids, hasPost }) => {
     const tally = { heldUp: 1, total: 2 };
     const result = {
       score: 80, caught: 1, totalFindings: 1, wronglyAccused: 0, verdict: 'reject',
+      aftermathTold: hasPost, aftermathRead: false,
       confidence: { hunch: tally, likely: tally, certain: tally },
     };
     localStorage.setItem(results, JSON.stringify(Object.fromEntries(ids.map((id) => [id, result]))));
     localStorage.setItem(completed, JSON.stringify(ids));
-  }, { results: CASE_RESULTS_STORAGE_KEY, completed: COMPLETED_CASES_STORAGE_KEY, ids });
+  }, { results: CASE_RESULTS_STORAGE_KEY, completed: COMPLETED_CASES_STORAGE_KEY, ids, hasPost });
   await page.reload();
 }
 
@@ -116,3 +117,45 @@ test('a pick from the pile opens from its own stamp', async ({ page }) => {
   await page.getByRole('button', { name: 'Pick one for me' }).click();
   await expect(page.locator('.case-opening')).toBeVisible();
 });
+
+for (const [width, height] of [[320, 568], [390, 844], [871, 967], [1280, 800]]) {
+  test(`${width}px wide: an open case lies on top, and every paper under it can still be taken`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await finish(page, main.slice(0, 4).map((c) => c.id), width === 390 || width === 871);
+    const desk = page.locator('.office-desk');
+    const parcel = page.getByRole('heading', { name: 'Noor has left you something' });
+    await expect(desk).not.toHaveClass(/covered/);
+    await expect(parcel).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/between-${width}.png`, fullPage: true });
+
+    await page.locator('.office-desk [data-case-id]').click();
+    await startWork(page);
+    await leaveCase(page);
+    await expect(desk).toHaveClass(/covered/);
+    await expect(parcel).toHaveCount(0);
+    await expect(page.locator('.office-desk [data-case-id]')).toBeInViewport();
+    await page.waitForTimeout(process.env.SHOT ? 1200 : 0);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/open-${width}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // A finger needs 44px that nothing else lies on.
+    const free = await desk.locator('#desk-pass, #desk-week, .desk-intake, #desk-archive, #desk-post').evaluateAll((els) =>
+      els.map((el) => {
+        el.scrollIntoView({ block: 'center' });
+        const box = el.getBoundingClientRect();
+        let rows = 0;
+        for (let y = Math.ceil(box.top - 24); y < box.bottom; y++) {
+          const hit = [0.3, 0.5, 0.7].some((at) => el.contains(document.elementFromPoint(box.left + box.width * at, y)));
+          if (hit) rows++;
+        }
+        return { id: el.id || el.className, rows };
+      }));
+    expect(free.length).toBeGreaterThanOrEqual(4);
+    for (const { id, rows } of free) expect(rows, id).toBeGreaterThanOrEqual(40);
+    for (const thing of ['pass', 'week', 'archive'] as const) {
+      await page.locator(`#desk-${thing}`).click();
+      await expect(page.locator('.in-hand').getByRole('heading', { name: things[thing] })).toBeFocused();
+    }
+  });
+}

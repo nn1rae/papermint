@@ -431,7 +431,7 @@ export const NoorLeft: React.FC<{ cases: readonly CaseSummary[]; stamp?: OwnStam
     });
   };
   return (
-    <section className="intake-door paper-surface" aria-labelledby="noor-left-title">
+    <section className="intake-door noor-parcel paper-surface" aria-labelledby="noor-left-title">
       <div>
         <h2 id="noor-left-title" className="section-title">Noor has left you something</h2>
         <p>{LEFT[left].says}</p>

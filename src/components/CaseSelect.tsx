@@ -343,6 +343,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           inHand={inHand}
           onPickUp={pickUp}
           onOpenIntake={onOpenIntake}
+          covered={onDesk.length > 0}
         >
           {onDesk.length > 0 && (
             <DeskCases heading="On your desk" about="Carry on where you stopped." under={onDesk.at(-1)!.fresh ? 0 : pile.length}>
@@ -404,7 +405,8 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
 
       {record && <SouvenirDisplay caseIds={completedIds} />}
 
-      <NoorLeft cases={cases} stamp={stamp} onChange={() => setStamp(loadOwnStamp())} />
+      {/* She does not interrupt an open case. */}
+      {onDesk.length === 0 && <NoorLeft cases={cases} stamp={stamp} onChange={() => setStamp(loadOwnStamp())} />}
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 

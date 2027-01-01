@@ -70,6 +70,11 @@ for (const [width, height] of [[871, 967], [360, 740]]) {
     await leaveCase(page);
 
     await finish(page, 6);
+    // She waits until the open case is off the desk.
+    await expect(deskHeading(page)).toBeVisible();
+    await expect(page.getByText('Noor has left you something')).toBeHidden();
+    await page.evaluate((id) => Object.keys(localStorage).filter((key) => key.endsWith(id)).forEach((key) => localStorage.removeItem(key)), CASE_24.id);
+    await page.reload();
     await page.getByRole('button', { name: 'Open the envelope' }).click();
     await expect(card.getByText('Page 1 of')).toHaveCount(2);
     await shoot(page, `stamp-two-${width}`);

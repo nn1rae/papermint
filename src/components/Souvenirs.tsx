@@ -825,10 +825,6 @@ export const Souvenirs: React.FC<{ caseIds: readonly string[] }> = ({ caseIds })
   return (
     <>
       <ShelfFrame
-        owned={owned.length}
-        shown={ledgeIds.length}
-        met={met.length}
-        canMeet={canMeet}
         line={line}
         onOpenCabinet={() => setCabinetOpen(true)}
       >

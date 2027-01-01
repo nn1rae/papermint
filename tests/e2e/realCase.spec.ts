@@ -2353,7 +2353,8 @@ for (const width of [360, 1280]) {
       const box = (await souvenir(name).boundingBox())!;
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
-    await expect(shelf).toContainText('Friends found: 0.');
+    // The shelf says nothing until somebody touches it.
+    await expect(shelf.locator('.souvenir-shelf__status')).toBeEmpty();
 
     await souvenir(/Gerald, the big goat/).click();
     await expect(shelf.getByRole('status')).toContainText('eaten your ticket');
@@ -2377,15 +2378,14 @@ for (const width of [360, 1280]) {
     await page.waitForTimeout(500);
     await page.mouse.up();
     await expect(shelf).toContainText('He is stuffed, thank you.');
-    await expect(shelf).toContainText('Friends found: 1.');
 
     await page.reload();
-    await expect(shelf).toContainText('Friends found: 1.');
 
     // Opening the Curio cabinet reveals the Friends notes record and lets players curate the shelf.
     await shelf.getByRole('button', { name: /Curio cabinet/ }).click();
     const cabinet = page.getByRole('dialog', { name: 'Curio cabinet' });
     await expect(cabinet).toBeVisible();
+    await expect(cabinet).toContainText('Friends found: 1.');
     await cabinet.getByRole('tab', { name: /Friends notes/ }).click();
     await expect(cabinet).toContainText('He is stuffed, thank you.');
     await cabinet.getByRole('tab', { name: /Cabinet & ledge/ }).click();

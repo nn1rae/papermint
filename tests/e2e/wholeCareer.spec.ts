@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openLetterBook, pickUp, readPass } from './play';
 import { CASE_POOL } from '../../case/all';
 import { MAIN_GAME } from '../../case/index';
@@ -69,6 +69,15 @@ function buildCareerResults(mode: 'skip-all' | 'mixed'): Record<string, CaseResu
   );
 }
 
+/** The shelf does not count. The cabinet does. */
+async function expectKeepsakes(page: Page, count: number) {
+  await page.locator('.souvenir-shelf').getByRole('button', { name: 'Curio cabinet' }).click();
+  const cabinet = page.getByRole('dialog', { name: 'Curio cabinet' });
+  await expect(cabinet).toContainText(`${count} keepsakes`);
+  await cabinet.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.curio-dialog')).toHaveCount(0);
+}
+
 for (const phone of [true, false]) {
   const [width, height] = phone ? [320, 568] : [1280, 720];
   test.describe(`Whole career audit · ${width}px`, () => {
@@ -96,7 +105,7 @@ for (const phone of [true, false]) {
       expect(skipFolders).toBe(CASE_POOL.length - MAIN_GAME.length + 1);
       // The shelf is a separate download, so wait for it.
       await expect(page.locator('[data-souvenir]')).toHaveCount(4);
-      await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
+      await expectKeepsakes(page, CASE_POOL.length);
       await openLetterBook(page);
       await expect(page.locator('.inbox-list button')).toHaveCount(CASE_POOL.length);
 
@@ -109,7 +118,7 @@ for (const phone of [true, false]) {
 
       expect(await readPass(page)).toBe(skipPass);
       await expect(page.locator('[data-souvenir]')).toHaveCount(4);
-      await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
+      await expectKeepsakes(page, CASE_POOL.length);
       await pickUp(page, 'archive');
       expect(await page.locator('[data-case-id]').count()).toBe(skipFolders);
 
@@ -225,7 +234,7 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
   }, { rKey: CASE_RESULTS_STORAGE_KEY, cKey: COMPLETED_CASES_STORAGE_KEY, results: mixedResults, ids: allIds });
   await page.reload();
   const careerBefore = await readPass(page);
-  await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
+  await expectKeepsakes(page, CASE_POOL.length);
   const souvenirsBefore = await page.locator('[data-souvenir]').count();
 
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -248,7 +257,7 @@ test('restores pre-review, pilot-era and current backups cleanly through Setting
   await expect(rows).toHaveCount(CASE_POOL.length);
   expect(await readPass(page)).toBe(careerBefore);
   await expect(page.locator('[data-souvenir]')).toHaveCount(souvenirsBefore);
-  await expect(page.locator('.souvenir-shelf')).toContainText(`Curio cabinet (${CASE_POOL.length})`);
+  await expectKeepsakes(page, CASE_POOL.length);
   await openLetterBook(page, 'Follow-ups');
   await expect(rows).toHaveCount(2);
 });

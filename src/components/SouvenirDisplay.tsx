@@ -1,13 +1,9 @@
 import React, { lazy, Suspense } from 'react';
-import { hasFriendsToMeet, loadMet, loadShelfDisplay, resolveLedge } from '../engine/friends';
 
 type Props = { caseId: string } | { caseIds: readonly string[] };
 
 interface ShelfFrameProps {
-  owned: number;
-  shown: number;
-  met: number;
-  canMeet: boolean;
+  /** What a souvenir says when the player touches it. The shelf itself asks for nothing. */
   line?: string;
   /** Missing while the cabinet has not arrived. */
   onOpenCabinet?: () => void;
@@ -17,62 +13,35 @@ interface ShelfFrameProps {
 
 /** Everything on the shelf but the souvenirs. It waits for them at its full height, so nothing below it moves. */
 export const ShelfFrame: React.FC<ShelfFrameProps> = ({
-  owned,
-  shown,
-  met,
-  canMeet,
   line,
   onOpenCabinet,
   children,
 }) => (
   <section className="souvenir-shelf" aria-labelledby="souvenir-ledge-title">
     <div className="souvenir-shelf__head">
-      <div className="souvenir-shelf__label">
-        <h3 id="souvenir-ledge-title">On your shelf</h3>
-        <span className="souvenir-shelf__count">
-          {owned > shown ? `${shown} of ${owned}` : `${owned} keepsake${owned === 1 ? '' : 's'}`}
-        </span>
-      </div>
+      <h3 id="souvenir-ledge-title">On your shelf</h3>
       <button
         type="button"
         className="btn-slate souvenir-shelf__open"
         disabled={!onOpenCabinet}
         onClick={onOpenCabinet}
       >
-        {canMeet && <span className="souvenir-glint" aria-hidden="true" />}
-        Curio cabinet{owned > 1 ? ` (${owned})` : ''}
+        Curio cabinet
       </button>
     </div>
 
     {children}
 
-    <div className="souvenir-shelf__foot">
-      <p role="status" className="souvenir-shelf__status">
-        {line ||
-          (canMeet
-            ? 'Two of your souvenirs would like to meet.'
-            : owned > shown
-              ? 'The rest are in the cabinet.'
-              : 'Click one to open it, or drag it along the shelf.')}
-      </p>
-      <strong>Friends found: {met}.</strong>
-    </div>
+    <p role="status" className="souvenir-shelf__status">{line}</p>
     <p id="souvenir-help" className="visually-hidden">Click to open, drag or nudge with arrow keys.</p>
   </section>
 );
 
 const Waiting: React.FC<{ show: Props; text: string }> = ({ show, text }) => {
   if ('caseId' in show) return <p role="status">{text}</p>;
-  const { caseIds } = show;
-  if (caseIds.length === 0) return null;
-  const met = loadMet();
+  if (show.caseIds.length === 0) return null;
   return (
-    <ShelfFrame
-      owned={caseIds.length}
-      shown={resolveLedge(caseIds, loadShelfDisplay()).length}
-      met={met.length}
-      canMeet={hasFriendsToMeet(caseIds, met)}
-    >
+    <ShelfFrame>
       <div className="souvenir-ledge">
         <div className="souvenir-ledge__track" />
         <p role="status" className="souvenir-ledge__empty">{text}</p>

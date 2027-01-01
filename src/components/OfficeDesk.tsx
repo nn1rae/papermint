@@ -24,6 +24,8 @@ interface OfficeDeskProps {
   inHand: DeskThing | null;
   onPickUp: (thing: DeskThing) => void;
   onOpenIntake: () => void;
+  /** A case is open, and lies on top of the other papers. */
+  covered: boolean;
   /** The case that lies in front of the player */
   children: React.ReactNode;
 }
@@ -41,6 +43,7 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
   inHand,
   onPickUp,
   onOpenIntake,
+  covered,
   children,
 }) => {
   const post = lettersOnTop(inbox);
@@ -55,7 +58,7 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
   const postState = sealed ? `${sealed} sealed` : post.length ? `${post.length} awaiting judgement` : 'All answered';
 
   return (
-    <section className="office-desk" aria-label="Your desk">
+    <section className={`office-desk${covered ? ' office-desk--covered' : ''}`} aria-label="Your desk">
       <div className="office-desk__case">{children}</div>
 
       <div className="office-desk__side">
@@ -115,8 +118,6 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
         <span>{intakeBest > 0 ? `Your best: ${intakeBest}` : 'A pile of forms that never ends'}</span>
         <span className="visually-hidden">. Start a shift</span>
       </button>
-
-      <p className="office-desk__hint">Pick anything up. It goes back where it was.</p>
 
       {archive && (
         <button {...pickUp('archive')} className="desk-plate">
