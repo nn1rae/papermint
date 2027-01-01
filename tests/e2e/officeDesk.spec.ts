@@ -81,7 +81,7 @@ for (const [width, height] of [[320, 568], [871, 967]]) {
     await expect(page.locator('[data-case-id]')).toHaveCount(1);
     await expect(page.locator('.office-cat')).toHaveCount(0);
     const edges = await page.locator('.folder-pile > i').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
-    expect(edges).toHaveLength(main.length - 5);
+    expect(edges).toHaveLength(3);
     expect(Math.max(...edges)).toBeLessThanOrEqual((await page.locator('#desk-folders').boundingBox())!.y + 8);
 
     await pickUp(page, 'folders');
@@ -120,6 +120,11 @@ test('the next case in the pile shows through the hole, and the desk does when n
   await pickUp(page, 'folders');
   await expect(below).toHaveCount(0);
   await expect(page.locator('.in-hand .cover-picture__below')).toHaveCount(0);
+  // The cut goes through the picture and its paper, so that the room shows behind it.
+  const stamp = page.locator('.in-hand .case-folder__body').first();
+  await expect(stamp).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(stamp.locator('.cover-picture__hole')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(stamp.locator('.engraving')).toHaveCSS('clip-path', /^polygon\(evenodd/);
 
   await finish(page, main.slice(0, -1).map((c) => c.id));
   await expect(top.locator('.cover-picture__hole')).toHaveCount(1);

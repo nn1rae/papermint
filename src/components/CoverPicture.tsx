@@ -53,7 +53,7 @@ function LooksThrough({ hole, below: [next, ...rest] }: { hole: Cover['piece']; 
     rotate: `${0.7 - tilt}deg`,
   };
   return (
-    <span className={`cover-picture__below ${next.paper}`} style={place}>
+    <span className={`cover-picture__below ${next.paper}`} style={{ ...place, ...cutOut(piece) }}>
       <Engraving art={art} viewBox="0 0 300 226" turn={turn} grains={grains} />
       <Hole piece={piece} below={overlap(hole, piece) ? rest : []} />
     </span>
@@ -62,6 +62,16 @@ function LooksThrough({ hole, below: [next, ...rest] }: { hole: Cover['piece']; 
 
 const placeOf = ([x, y, width, height]: Cover['piece']) =>
   ({ left: `${x / 3}%`, top: `${y / 2.26}%`, width: `${width / 3}%`, height: `${height / 2.26}%` });
+
+/** The picture with the hole cut out of it */
+function cutOut([x, y, width, height, tilt]: Cover['piece']) {
+  const [sin, cos] = [Math.sin((tilt * Math.PI) / 180), Math.cos((tilt * Math.PI) / 180)];
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => {
+    const [dx, dy] = [(a * width) / 2, (b * height) / 2];
+    return `${(x + width / 2 + dx * cos - dy * sin) / 3}% ${(y + height / 2 + dx * sin + dy * cos) / 2.26}%`;
+  });
+  return { '--cut': `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${corners.join(', ')})` } as React.CSSProperties;
+}
 
 const Hole: React.FC<{ piece: Cover['piece']; below: readonly CaseBelow[] }> = ({ piece, below }) => (
   <span className="cover-picture__hole" style={{ ...placeOf(piece), rotate: `${piece[4]}deg` }}>
@@ -90,7 +100,7 @@ export const CoverPicture = React.memo(function CoverPicture({ caseId, solved, b
     [art, tilt, x, y, width, height]
   );
   return (
-    <span className="cover-picture">
+    <span className={solved ? 'cover-picture' : 'cover-picture cover-picture--cut'} style={solved ? undefined : cutOut(piece)}>
       <Engraving art={art} viewBox="0 0 300 226" turn={turn} grains={grains} />
       <Hole piece={piece} below={solved ? DESK : below} />
       {solved && (

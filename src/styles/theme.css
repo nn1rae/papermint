@@ -851,6 +851,33 @@ h3 {
   box-shadow: inset 0 4px 5px rgba(5, 8, 25, 0.73), inset 2px 0 3px rgba(5, 8, 25, 0.47);
 }
 
+/* On the desk, the hole goes through the paper to what really lies behind it. A mask cannot follow the
+   picture, so the hole itself paints the paper around it, as far as the card reaches. */
+.case-drawer .case-folder__body:has(> .cover-picture--cut),
+.case-drawer .cover-picture__below {
+  background: none;
+}
+
+/* The light on that paper lies over the paint, and under the print. */
+.case-drawer .case-folder__body:has(> .cover-picture--cut)::after,
+.case-drawer .cover-picture__below::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--paper-light);
+}
+
+.case-drawer .cover-picture--cut .engraving {
+  clip-path: var(--cut);
+}
+
+.case-drawer .cover-picture--cut .cover-picture__hole {
+  z-index: -1;
+  background: none;
+  box-shadow: inset 0 3px 4px rgba(5, 8, 25, 0.6), inset 2px 0 3px rgba(5, 8, 25, 0.4), 0 0 0 2000px var(--paper);
+}
+
 .cover-picture__piece {
   background: #f1ebda;
   color: #3a2aa6;
@@ -1084,32 +1111,38 @@ h3 {
 
 .color-tile--mint {
   --print: #0c2f38;
-  background-color: var(--paper-sage);
+  --paper: var(--paper-sage);
+  background-color: var(--paper);
 }
 
 .color-tile--ultraviolet {
   --print: #33173f;
-  background-color: var(--paper-mauve);
+  --paper: var(--paper-mauve);
+  background-color: var(--paper);
 }
 
 .color-tile--amber {
   --print: #1c2140;
-  background-color: var(--paper-sand);
+  --paper: var(--paper-sand);
+  background-color: var(--paper);
 }
 
 .color-tile--coral {
   --print: #4a1626;
-  background-color: var(--paper-rose);
+  --paper: var(--paper-rose);
+  background-color: var(--paper);
 }
 
 .color-tile--white {
   --print: #33241b;
-  background-color: var(--paper-buff);
+  --paper: var(--paper-buff);
+  background-color: var(--paper);
 }
 
 .color-tile--slate {
   --print: #1c2140;
-  background-color: var(--paper-steel);
+  --paper: var(--paper-steel);
+  background-color: var(--paper);
 }
 
 /* ---------- Form fields ---------- */
@@ -2259,8 +2292,19 @@ html:has(.home)::after {
   box-shadow: 0 1px 3px 2px rgba(5, 8, 25, 0.6), 0 10px 16px 1px rgba(5, 8, 25, 0.5);
 }
 
-.case-folder__body {
+/* The edge of a stamp, also of those that lie under another */
+.case-folder__body,
+.folder-pile > i::before {
   --half: calc(var(--perforation) / -2);
+  -webkit-mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
+    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
+    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
+}
+
+.case-folder__body {
   position: relative;
   display: flex;
   flex: 1;
@@ -2270,12 +2314,6 @@ html:has(.home)::after {
   padding: 16px 15px 17px;
   background-image: var(--paper-light);
   color: var(--print);
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
-    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
-    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
 }
 
 .case-folder__value {

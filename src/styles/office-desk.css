@@ -46,24 +46,32 @@
   grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
 }
 
-/* The unread cases lie under the one on top. Each that is done makes the pile lower. */
+/* The unread cases lie under the one on top. The last few that are done make the pile lower. */
 .office-desk__case .case-drawer--desk > li {
   position: relative;
   isolation: isolate;
 }
 
 .office-desk__case .case-drawer--desk {
-  --step: 4px;
+  --step: 7px;
   padding-bottom: calc(var(--step) * var(--deep, 0));
 }
 
 .folder-pile > i {
   position: absolute;
-  inset: 6px 4px;
+  inset: 0;
   z-index: calc(-1 * var(--down));
-  background-image: var(--paper-light);
-  box-shadow: 0 2px 3px rgba(5, 8, 25, 0.55);
-  translate: var(--slip) calc(var(--step) * var(--down) + 4px);
+  background: none;
+  /* The shadow follows the holes along the edge. */
+  filter: drop-shadow(0 1px 1px rgba(5, 8, 25, 0.7));
+  translate: var(--slip) calc(var(--step) * var(--down));
+}
+
+.folder-pile > i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper-light), var(--paper);
 }
 
 /* It looks over the top of the week. */

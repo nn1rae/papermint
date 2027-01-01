@@ -529,18 +529,21 @@ const DeskCases: React.FC<{
       {heading}
     </h2>
     {about && <p className="section-subtitle">{about}</p>}
-    <ul className="case-drawer case-drawer--desk" style={{ '--deep': under } as React.CSSProperties}>{children}</ul>
+    <ul className="case-drawer case-drawer--desk" style={{ '--deep': Math.min(under, MOST_EDGES) } as React.CSSProperties}>{children}</ul>
   </section>
 );
+
+/** More perforated edges than this, one under the other, look like lace. */
+const MOST_EDGES = 3;
 
 /** The edges of the folders that wait below the one on top */
 const Underneath: React.FC<{ pile: CaseTile[] }> = ({ pile }) => (
   <span className="folder-pile" aria-hidden="true">
-    {pile.map((tile, i) => (
+    {pile.slice(0, MOST_EDGES).map((tile, i) => (
       <i
         key={tile.caseDef.id}
         className={`color-tile--${tile.folder}`}
-        style={{ '--down': i + 1, '--slip': `${(stableHash(tile.caseDef.id) % 15) - 6}px`, rotate: `${((stableHash(tile.caseDef.id) >> 4) % 17) / 10 - 0.8}deg` } as React.CSSProperties}
+        style={{ '--down': i + 1, '--slip': `${(stableHash(tile.caseDef.id) % 9) - 4}px`, rotate: `${(i % 2 ? -1 : 1) * (0.3 + ((stableHash(tile.caseDef.id) >> 4) % 6) / 10)}deg` } as React.CSSProperties}
       />
     ))}
   </span>
