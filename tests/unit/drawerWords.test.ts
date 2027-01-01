@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { answers, answersLine, canAsk, inPieces, nearWords } from '../../src/engine/drawerWords';
+import { answers, answersLine, canAsk, inPieces, nearWords, searchDrawer } from '../../src/engine/drawerWords';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
 
 describe('Words that the drawer answers to', () => {
@@ -40,6 +40,26 @@ describe('Words that the drawer answers to', () => {
     expect(answersLine('The box was closed.', 'On Friday Moira closes up.')).toBe(true);
     expect(answersLine('The box was closed.', 'On Friday Moira went home.')).toBe(false);
     expect(answersLine('The box was closed.', 'It was the supplier.')).toBe(false);
+  });
+
+  it('puts distinctive words first without dropping weaker matches or rewarding repetition', () => {
+    const strips = ['A log.', 'Logs, logs, logs.', 'One log.', 'The seal.', 'The seal broke.', 'Unrelated.']
+      .map((text) => ({ text }));
+    const found = searchDrawer(strips, 'The log, log, log, seal broke.', true);
+    expect(found.map((part) => part.text)).toEqual([
+      'The seal broke.', 'The seal.', 'A log.', 'One log.', 'Logs, logs, logs.',
+    ]);
+    expect(found.at(-1)?.matchedWords).toEqual(new Set(['Logs', 'logs']));
+    expect(searchDrawer(strips, 'the supplier', true)).toEqual([]);
+  });
+
+  it('marks the actual words for typed prefixes and related forms, requiring every term', () => {
+    const strips = ['The staffroom saw it.', 'The employees saw it.', 'The staff, still here.', 'The staff saw it.']
+      .map((text) => ({ text }));
+    const found = searchDrawer(strips, 'staff see', false);
+    expect(found.map((part) => [...part.matchedWords])).toEqual([
+      ['staff', 'saw'], ['employees', 'saw'], ['staffroom', 'saw'],
+    ]);
   });
 
   it('offers only words that find something, and never more than three', () => {

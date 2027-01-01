@@ -223,6 +223,30 @@ describe('Finding page', () => {
     expect(strips()).toEqual([]);
   });
 
+  it('shows why all four strips came out, leaving the choice to the player', () => {
+    const proof = { ...pin('a'), text: 'The records show replication.' };
+    open({ pins: [proof, pin('b')], draftFinding: { pinIds: ['a', 'b'] } });
+    click(page.querySelector('.whole-line button'));
+    const marks = () => [...page.querySelectorAll('.tray .strip__text')].map((strip) =>
+      [...strip.querySelectorAll('mark')].map((mark) => mark.textContent)
+    );
+    expect(strips()).toEqual(['e-03', 'e-02', 'e-06', 'e-01'].map((id) => textOf(evidence, id)));
+    expect(marks()).toEqual([['show', 'replication'], ['records', 'show'], ['record'], ['show']]);
+    expect(gaps()[1]).toBe('');
+    click(page.querySelector('.strip__turn'));
+    expect(strips().at(-1)).toBe(textOf(evidence, 'e-03'));
+    expect(marks().at(-1)).toEqual(['show', 'replication']);
+    type('show repl');
+    expect(marks()).toEqual([['show', 'replication']]);
+    type('');
+    expect(strips()).toHaveLength(4);
+    turnOut();
+    expect(strips()).toHaveLength(evidence.length - 1);
+    click(page.querySelector('.tray__pile'));
+    expect(strips()).toHaveLength(evidence.length);
+    expect(page.querySelector('.tray mark')).toBeNull();
+  });
+
   it('gives a whole line of proof when a word in it finds nothing', () => {
     const words = { ...pin('a'), text: 'Marmalade stopped the replication.' };
     open({ pins: [words, pin('b')], draftFinding: { page: 'A', pinIds: ['a', 'b'] } });

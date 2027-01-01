@@ -9101,6 +9101,18 @@ body:has(dialog[open]) .uv-lamp {
   --edge: transparent;
 }
 
+.strip__text mark {
+  background: var(--sheet-pin-bg);
+  color: var(--violet-ink);
+  text-decoration: underline 2px;
+  text-underline-offset: 2px;
+}
+
+.strip[aria-pressed='true'] .strip__text mark {
+  background: rgba(201, 194, 255, 0.18);
+  color: inherit;
+}
+
 .tray__strips:has(.clipping) {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
 }

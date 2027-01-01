@@ -4,7 +4,7 @@ import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { soundEngine } from '../engine/audio';
 import { stationery } from '../engine/stationery';
-import { answers, answersLine, canAsk, inPieces, nearWords } from '../engine/drawerWords';
+import { canAsk, inPieces, nearWords, searchDrawer } from '../engine/drawerWords';
 
 /** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -126,6 +126,11 @@ const ProofWords: React.FC<{
   </div>
 );
 
+const stripText = (text: string, matchedWords?: ReadonlySet<string>) =>
+  matchedWords
+    ? inPieces(text).map((piece, i) => matchedWords.has(piece) ? <mark key={i}>{piece}</mark> : piece)
+    : text;
+
 /** Every strip in view at once. A word narrows them down. */
 export const Tray: React.FC<{
   title: string;
@@ -163,10 +168,10 @@ export const Tray: React.FC<{
   const [lineId, setLineId] = useState(place?.line);
   const line = filter.trim() ? undefined : proof?.find((pin) => pin.id === lineId);
   const asked = filter.trim() || line?.text || word;
-  const found = strips.filter((strip) =>
-    proof ? Boolean(asked) && (line ? answersLine : answers)(strip.text, asked!) : hasWords(strip, filter)
-  );
-  const shown = [
+  const found = proof
+    ? asked ? searchDrawer(strips, asked, Boolean(line)) : []
+    : strips.filter((strip) => hasWords(strip, filter));
+  const shown: (Strip & { matchedWords?: ReadonlySet<string> })[] = [
     ...found.filter((strip) => !isDown(strip.id)),
     ...(asked ? found : inPile ? strips : []).filter((strip) => isDown(strip.id)),
   ];
@@ -299,7 +304,7 @@ export const Tray: React.FC<{
                 onClick={(e) => onChoose(strip.id, e.currentTarget)}
               >
                 {strip.source && <span className="strip__source">{strip.source}</span>}
-                <span className="strip__text">{strip.text}</span>
+                <span className="strip__text">{stripText(strip.text, strip.matchedWords)}</span>
                 {usedIn(strip.id) && <span className="strip__used">{usedIn(strip.id)}</span>}
               </button>
               {onTurn && !chosen?.includes(strip.id) && (

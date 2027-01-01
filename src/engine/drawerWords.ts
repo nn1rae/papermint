@@ -86,26 +86,58 @@ const neighbours = groupsByWord(listed(NEIGHBOURS));
 const formsOf = (word: string): Set<string> =>
   new Set([plain(word), ...(families.get(plain(word)) ?? []).flat().map(plain)]);
 
-/** From four letters on, the start of a word is enough. */
-const finds = (word: string, held: string[]): boolean => {
-  const forms = formsOf(word);
-  return held.some(
-    (other) => forms.has(plain(other)) || (word.length > 3 && other.toLowerCase().startsWith(word.toLowerCase()))
-  );
-};
+const queryWords = (asked: string) => [...new Set(wordsOf(asked).map((word) => word.toLowerCase()))]
+  .map((word) => ({ word, stem: plain(word), forms: formsOf(word) }));
+
+/** Keep the original spellings for the highlighter. Repetition counts only once, at the closest match. */
+function matchStrip(text: string, wanted: ReturnType<typeof queryWords>, wholeLine: boolean) {
+  const held = wordsOf(text).map((word) => ({ word, lower: word.toLowerCase(), stem: plain(word) }));
+  const matchedWords = new Set<string>();
+  const strengths = new Map<string, number>();
+  for (const { word, stem, forms } of wanted) {
+    let best = 0;
+    for (const other of held) {
+      // From four letters on, the start of a word is enough.
+      const strength = word === other.lower ? 3
+        : forms.has(other.stem) ? 2
+        : word.length > 3 && other.lower.startsWith(word) ? 1 : 0;
+      if (!strength) continue;
+      matchedWords.add(other.word);
+      best = Math.max(best, strength);
+    }
+    if (!best && !wholeLine) return;
+    if (best) strengths.set(stem, Math.max(best, strengths.get(stem) ?? 0));
+  }
+  if (strengths.size) return { matchedWords, strengths };
+}
 
 /** Whether a strip has every word that was asked for, or one that stands for it. */
-export const answers = (strip: string, asked: string): boolean => {
-  const wanted = wordsOf(asked);
-  const held = wordsOf(strip);
-  return wanted.length > 0 && wanted.every((word) => finds(word, held));
-};
+export const answers = (strip: string, asked: string): boolean =>
+  Boolean(matchStrip(strip, queryWords(asked), false));
 
 /** Whether a strip has any word of a whole line, by the same rule. */
-export const answersLine = (strip: string, line: string): boolean => {
-  const held = wordsOf(strip);
-  return wordsOf(line).some((word) => finds(word, held));
-};
+export const answersLine = (strip: string, line: string): boolean =>
+  Boolean(matchStrip(strip, queryWords(line), true));
+
+/** A word shared by four strips carries a quarter of the weight on each. Ties keep the drawer's order. */
+export function searchDrawer<T extends { text: string }>(strips: readonly T[], asked: string, wholeLine: boolean) {
+  const wanted = queryWords(asked);
+  const counts = new Map<string, number>();
+  const matches = strips.flatMap((strip) => {
+    const match = matchStrip(strip.text, wanted, wholeLine);
+    if (!match) return [];
+    for (const stem of match.strengths.keys()) counts.set(stem, (counts.get(stem) ?? 0) + 1);
+    return [{ strip, ...match }];
+  });
+  return matches
+    .map(({ strip, matchedWords, strengths }) => {
+      let weight = 0;
+      for (const [stem, strength] of strengths) weight += strength / counts.get(stem)!;
+      return { strip, matchedWords, weight };
+    })
+    .sort((a, b) => b.weight - a.weight)
+    .map(({ strip, matchedWords }) => ({ ...strip, matchedWords }));
+}
 
 /** Up to three words near one that found nothing. Each of them does find a strip. */
 export const nearWords = (strips: readonly string[], asked: string): string[] => {
