@@ -55,7 +55,8 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   const [shift, setShift] = useState(startShift);
   const [best, setBest] = useState(loadIntakeBest);
   const [bestBefore, setBestBefore] = useState(best);
-  const passRef = useRef<HTMLButtonElement>(null);
+  const supplierRef = useRef<HTMLHeadingElement>(null);
+  const focusedFile = useRef(shift.file);
   const pendingRef = useRef<ScheduledCue[]>([]);
   const cancelPending = () => {
     for (const h of pendingRef.current) h.cancel();
@@ -85,8 +86,14 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
     ) {
       soundEngine.playIntakeRule();
     }
-    passRef.current?.focus({ preventScroll: true });
   };
+
+  // The heading, not a button: a second Enter must not answer a file that nobody has read.
+  useEffect(() => {
+    if (focusedFile.current === file) return;
+    focusedFile.current = file;
+    supplierRef.current?.focus({ preventScroll: true });
+  }, [file]);
 
   const answeredRight = Boolean(answer && !answer.mistake);
   useEffect(() => {
@@ -128,7 +135,14 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
   };
 
   return (
-    <main className="home intake" aria-labelledby="intake-title">
+    <main
+      className="home intake"
+      aria-labelledby="intake-title"
+      onKeyDown={(e) => {
+        // A held Enter would press each button that takes the focus next.
+        if (e.key === 'Enter' && e.repeat) e.preventDefault();
+      }}
+    >
       <header className="home__head home__head--small">
         <div className="home__sign">
           <MintLogo size={34} />
@@ -261,7 +275,9 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                   }`}
                 >
                   <Crest />
-                  <h2>{file.supplier}</h2>
+                  <h2 ref={supplierRef} tabIndex={-1}>
+                    {file.supplier}
+                  </h2>
                   <p className="intake__service">{file.service}</p>
                   <p className="ink">Today is {formatDay(today)}</p>
                   <ul>
@@ -332,7 +348,6 @@ export const IntakeTray: React.FC<IntakeTrayProps> = ({ onShowSettings, onLeave 
                 </div>
               </div>
               <button
-                ref={passRef}
                 type="button"
                 className="btn-mint"
                 aria-disabled={Boolean(answer)}
