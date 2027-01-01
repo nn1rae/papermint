@@ -212,7 +212,7 @@ export const CASE_12: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · TNK-01 notes",
-            "text": "The cable turns a wheel and the wheel is certified. Nobody need stand in the tank with a clicker."
+            "text": "The certified measuring wheel is driven by the cable. No manual count is required."
           }
         },
         {
@@ -312,7 +312,7 @@ export const CASE_12: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · GRD-01 notes",
-            "text": "Vessels are called by radio inside five minutes. You have the sheet by breakfast."
+            "text": "Vessels are called by radio within five minutes. The night sheet is issued each morning."
           }
         },
         {
@@ -332,7 +332,7 @@ export const CASE_12: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · VOI-01 notes",
-            "text": "What the crew say to one another is their own business."
+            "text": "Crew conversations are excluded."
           }
         },
         {
@@ -1649,7 +1649,7 @@ export const CASE_12: CaseDefinition = {
       "sections": [
         {
           "number": "1",
-          "heading": "The bargain",
+          "heading": "Term and charges",
           "clauses": [
             {
               "pinId": "d11-p05",
@@ -1659,12 +1659,12 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d11-p06",
               "contextLabel": "Contract · Paper books",
-              "text": "On signature the Society closes its paper tank book, jointing book and position book. Leadsman is then the record."
+              "text": "On signature the Society shall close its paper tank, jointing and position books. Leadsman shall constitute the official record."
             },
             {
               "pinId": "d11-p07",
               "contextLabel": "Contract · Trial",
-              "text": "Until 31 May 2028 either side may stop on 30 days’ notice, and the Society pays nothing for leaving."
+              "text": "Until 31 May 2028 either party may terminate on 30 days’ notice without charge to the Society."
             }
           ]
         },
@@ -1675,54 +1675,54 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d11-p08",
               "contextLabel": "Contract · Joint records",
-              "text": "Sheercleat holds pictures and readings for 90 days and then deletes them. The printed sheet is the lasting record and is the Society’s to keep."
+              "text": "Sheercleat shall delete images and readings after 90 days. The printed sheet is the permanent record and remains the property of the Society."
             },
             {
               "pinId": "d11-p09",
               "contextLabel": "Contract · Crew lines",
-              "text": "Where a voice unit writes a line about a member of the crew, the line goes to the crew page at the Society’s office."
+              "text": "Voice unit entries concerning crew members shall be forwarded to the crew page at the Society’s office."
             },
             {
               "pinId": "d11-p10",
               "contextLabel": "Contract · Picture reading",
-              "text": "X-ray pictures are read for Sheercleat by Pipewright Imaging Ltd, whose main business is gas pipes."
+              "text": "Sheercleat subcontracts X-ray interpretation to Pipewright Imaging Ltd. Principal activity of subcontractor: gas pipeline inspection."
             }
           ]
         },
         {
           "number": "3",
-          "heading": "The guard",
+          "heading": "Guard service",
           "clauses": [
             {
               "pinId": "d11-p11",
               "contextLabel": "Contract · Night sheet",
-              "text": "The guard desk sends a sheet each morning."
+              "text": "The guard desk shall issue a daily sheet each morning."
             },
             {
               "pinId": "d11-p12",
               "contextLabel": "Contract · Schedule 2",
-              "text": "The Quiet List on the date of this draft: C.S. Long Patience. Also the eleven workboats of Haverstrand Marine AS. Names are added at the owner’s request or the customer’s."
+              "text": "The Quiet List comprises C.S. Long Patience and the eleven workboats of Haverstrand Marine AS as at the draft date. The guard desk shall add vessels at the request of the owner or the customer."
             },
             {
               "pinId": "d11-p13",
               "contextLabel": "Contract · Fee",
-              "text": "The guard is paid for by the month. Sheercleat takes no share of money recovered from any vessel."
+              "text": "The guard service is billed monthly. Sheercleat has no interest in sums recovered from vessels."
             }
           ]
         },
         {
           "number": "4",
-          "heading": "Help",
+          "heading": "Remote assistance",
           "clauses": [
             {
               "pinId": "d11-p14",
               "contextLabel": "Contract · Remote help",
-              "text": "Sheercleat may work the ship’s screens only while the bridge key is turned."
+              "text": "Remote operation of shipboard screens by Sheercleat requires the bridge key to be turned."
             },
             {
               "pinId": "d11-p15",
               "contextLabel": "Contract · Advice",
-              "text": "Sheercleat gives advice. The master decides."
+              "text": "Sheercleat acts in an advisory capacity. Authority remains with the master."
             }
           ]
         }
@@ -2797,12 +2797,12 @@ export const CASE_12: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d19-p03",
           "contextLabel": "Handbook · Review",
-          "text": "When somebody rings me about it"
+          "text": "On receipt of an installation query"
         },
         "classificationPin": {
           "pinId": "d19-p04",
           "contextLabel": "Handbook · Who may read it",
-          "text": "Fitters. Customers may ask"
+          "text": "Installation staff. Customer copy on request"
         }
       },
       "sections": [
@@ -2813,7 +2813,7 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d19-p05",
               "contextLabel": "Handbook · Glass figure",
-              "text": "A new cable starts with the house figure for its glass. Type over it when the maker’s papers come."
+              "text": "New cables use the house value for glass until the installer enters the value from the manufacturer’s papers."
             },
             {
               "pinId": "d19-p06",
@@ -2840,17 +2840,17 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d19-p08",
               "contextLabel": "Handbook · Marker",
-              "text": "The picture reader finds the marker ball, calls it 1.5 mm and sizes everything else from that."
+              "text": "Image calibration uses a nominal marker ball diameter of 1.5 mm for all measurements."
             },
             {
               "pinId": "d19-p09",
               "contextLabel": "Handbook · Card",
-              "text": "The maker’s name comes from the card in the slot. The unit does not ask again while the card is in."
+              "text": "The inserted card supplies the maker’s name. No further check is made while the card remains in the slot."
             },
             {
               "pinId": "d19-p10",
               "contextLabel": "Handbook · Printing",
-              "text": "The sheet prints when a record is closed. Rolls are the customer’s to buy."
+              "text": "Closing a record prints the sheet. The customer supplies paper rolls."
             },
             {
               "pinId": "d19-p11",
@@ -2866,12 +2866,12 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d19-p12",
               "contextLabel": "Handbook · Opening",
-              "text": "A unit opens when its button is pressed, or when it hears “log”. It closes after 40 seconds of quiet. Fitted this way so that gloves can stay on. Set a bridge unit to button only, because of the deck log."
+              "text": "Voice units activate on a button press or the word “log” and close after 40 seconds of silence. Voice activation permits operation in gloves. Select button only on the bridge to avoid activation during deck log entries."
             },
             {
               "pinId": "d19-p13",
               "contextLabel": "Handbook · Lines",
-              "text": "Speech is turned into lines and sorted: joint, chart, stores, crew. The sound is thrown away."
+              "text": "Transcription categories: joint, chart, stores and crew. Discard audio following transcription."
             }
           ]
         },
@@ -2882,7 +2882,7 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d19-p14",
               "contextLabel": "Handbook · Quiet List",
-              "text": "Some owners do not want their own vessels called. Give those names to the guard desk before the first night."
+              "text": "Submit owner requests for vessel call exclusions to the guard desk before the first night."
             }
           ]
         },
@@ -2893,12 +2893,12 @@ export const CASE_12: CaseDefinition = {
             {
               "pinId": "d19-p15",
               "contextLabel": "Handbook · Fitting",
-              "text": "As high on the mast as the owner will let you. Keep it clear of the funnel and the crane."
+              "text": "Mount at the maximum height authorised by the owner, clear of funnel and crane."
             },
             {
               "pinId": "d19-p16",
               "contextLabel": "Handbook · Without a link",
-              "text": "The screens keep the last page that they had. They take in nothing new, and send nothing."
+              "text": "During loss of signal the screens retain the last page. No data is received or transmitted."
             }
           ]
         }

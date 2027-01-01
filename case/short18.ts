@@ -101,7 +101,7 @@ export const SHORT_18: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Note",
-            "text": "We did it in May for your housekeeper. She was up a ladder. We rang again at four."
+            "text": "The housekeeper’s May request was verified on a second call at 16:00."
           }
         },
         {
@@ -121,7 +121,7 @@ export const SHORT_18: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Note",
-            "text": "Our expenses desk looks after that line. They have asked for a photograph."
+            "text": "The expenses desk has requested a photograph for the file."
           }
         },
         {
@@ -141,7 +141,7 @@ export const SHORT_18: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Note",
-            "text": "There has been one, in July. We do need to be told."
+            "text": "One correction to the July run. Reported and processed on 2 August."
           }
         }
       ]
@@ -570,30 +570,41 @@ export const SHORT_18: CaseDefinition = {
           "detail": "No STOP by 12:00. Payday Fri 28 April."
         },
         {
-          "pinId": "d03-e03",
+          "pinId": "d03-e13",
           "contextLabel": "LOG-03 · Row 03",
+          "timestamp": "Fri 28 Apr, 08:00",
+          "actor": "Brownpacket",
+          "sourceIp": "Wickersedge",
+          "action": "ARCHIVE",
+          "target": "April run",
+          "outcome": "FILED",
+          "detail": "12 lines. Total £11,247.00."
+        },
+        {
+          "pinId": "d03-e03",
+          "contextLabel": "LOG-03 · Row 04",
           "timestamp": "Tue 16 May, 14:05",
           "actor": "Bank desk",
           "sourceIp": "Wickersedge",
           "action": "CALL",
           "target": "Staff no. 6",
           "outcome": "NO ANSWER",
-          "detail": "New bank account. Rang the number that we hold. Will ring again at four."
+          "detail": "Bank change. Called number on file. Retry 16:00."
         },
         {
           "pinId": "d03-e04",
-          "contextLabel": "LOG-03 · Row 04",
+          "contextLabel": "LOG-03 · Row 05",
           "timestamp": "Tue 16 May, 16:00",
           "actor": "Bank desk",
           "sourceIp": "Wickersedge",
           "action": "CALL",
           "target": "Staff no. 6",
           "outcome": "CHECKED",
-          "detail": "Rang again. She confirmed it. Account changed."
+          "detail": "Second call. Earlier absence: housekeeper on ladder. Identity confirmed. Account updated."
         },
         {
           "pinId": "d03-e05",
-          "contextLabel": "LOG-03 · Row 05",
+          "contextLabel": "LOG-03 · Row 06",
           "timestamp": "Tue 23 May, 09:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -604,7 +615,7 @@ export const SHORT_18: CaseDefinition = {
         },
         {
           "pinId": "d03-e06",
-          "contextLabel": "LOG-03 · Row 06",
+          "contextLabel": "LOG-03 · Row 07",
           "timestamp": "Tue 23 May, 12:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -614,8 +625,19 @@ export const SHORT_18: CaseDefinition = {
           "detail": "No STOP by 12:00. Payday Wed 31 May."
         },
         {
+          "pinId": "d03-e14",
+          "contextLabel": "LOG-03 · Row 08",
+          "timestamp": "Wed 31 May, 08:00",
+          "actor": "Brownpacket",
+          "sourceIp": "Wickersedge",
+          "action": "ARCHIVE",
+          "target": "May run",
+          "outcome": "FILED",
+          "detail": "12 lines. Total £11,247.00."
+        },
+        {
           "pinId": "d03-e07",
-          "contextLabel": "LOG-03 · Row 07",
+          "contextLabel": "LOG-03 · Row 09",
           "timestamp": "Fri 23 Jun, 09:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -626,7 +648,7 @@ export const SHORT_18: CaseDefinition = {
         },
         {
           "pinId": "d03-e08",
-          "contextLabel": "LOG-03 · Row 08",
+          "contextLabel": "LOG-03 · Row 10",
           "timestamp": "Fri 23 Jun, 12:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -636,8 +658,19 @@ export const SHORT_18: CaseDefinition = {
           "detail": "No STOP by 12:00. Payday Fri 30 June."
         },
         {
+          "pinId": "d03-e15",
+          "contextLabel": "LOG-03 · Row 11",
+          "timestamp": "Fri 30 Jun, 08:00",
+          "actor": "Brownpacket",
+          "sourceIp": "Wickersedge",
+          "action": "ARCHIVE",
+          "target": "June run",
+          "outcome": "FILED",
+          "detail": "12 lines. Total £11,247.00."
+        },
+        {
           "pinId": "d03-e09",
-          "contextLabel": "LOG-03 · Row 09",
+          "contextLabel": "LOG-03 · Row 12",
           "timestamp": "Mon 24 Jul, 09:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -648,7 +681,7 @@ export const SHORT_18: CaseDefinition = {
         },
         {
           "pinId": "d03-e10",
-          "contextLabel": "LOG-03 · Row 10",
+          "contextLabel": "LOG-03 · Row 13",
           "timestamp": "Mon 24 Jul, 12:00",
           "actor": "Brownpacket",
           "sourceIp": "Wickersedge",
@@ -658,26 +691,37 @@ export const SHORT_18: CaseDefinition = {
           "detail": "No STOP by 12:00. Payday Mon 31 July."
         },
         {
+          "pinId": "d03-e16",
+          "contextLabel": "LOG-03 · Row 14",
+          "timestamp": "Mon 31 Jul, 08:00",
+          "actor": "Brownpacket",
+          "sourceIp": "Wickersedge",
+          "action": "ARCHIVE",
+          "target": "July run",
+          "outcome": "FILED",
+          "detail": "12 lines. Total £13,479.00."
+        },
+        {
           "pinId": "d03-e11",
-          "contextLabel": "LOG-03 · Row 11",
+          "contextLabel": "LOG-03 · Row 15",
           "timestamp": "Wed 2 Aug, 11:20",
           "actor": "Hankerby",
           "sourceIp": "Wickersedge",
           "action": "REPORT",
           "target": "Staff no. 11",
           "outcome": "RECEIVED",
-          "detail": "The museum rang. July hours are wrong."
+          "detail": "Telephone notification. July hours incorrect."
         },
         {
           "pinId": "d03-e12",
-          "contextLabel": "LOG-03 · Row 12",
+          "contextLabel": "LOG-03 · Row 16",
           "timestamp": "Wed 2 Aug, 15:10",
           "actor": "Pay desk",
           "sourceIp": "Wickersedge",
           "action": "CORRECT",
           "target": "Staff no. 11",
           "outcome": "DONE",
-          "detail": "Hours corrected. The change goes in our next report to HMRC."
+          "detail": "Hours corrected. Pending next HMRC report."
         }
       ]
     },
@@ -876,22 +920,22 @@ export const SHORT_18: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "SETUP-06 · Version",
-          "text": "First and only, Monday 3 April 2028"
+          "text": "Issue 1, Monday 3 April 2028"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
           "contextLabel": "SETUP-06 · Filled In By",
-          "text": "Osbert Twinnery, at the kitchen table"
+          "text": "Osbert Twinnery"
         },
         "reviewCyclePin": {
           "pinId": "d06-dc3",
           "contextLabel": "SETUP-06 · Changes",
-          "text": "Send us a new sheet at any time. It counts from the next run."
+          "text": "Replacements take effect at the next run."
         },
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "SETUP-06 · Who It Is For",
-          "text": "Wickersedge and the museum. There is marmalade on page two."
+          "text": "Wickersedge and Hankerby Museum"
         }
       },
       "sections": [
@@ -907,12 +951,17 @@ export const SHORT_18: CaseDefinition = {
             {
               "pinId": "d06-s12",
               "contextLabel": "SETUP-06 · Line 1.2",
-              "text": "1.2 Number of staff: “Eleven, and one.”"
+              "text": "1.2 Staff count as supplied: “Eleven, and one.”"
             },
             {
               "pinId": "d06-s13",
               "contextLabel": "SETUP-06 · Line 1.3",
-              "text": "1.3 Hours come from: “Blanche’s timesheets, which are never wrong.” Our pay desk types them in."
+              "text": "1.3 Source: Blanche’s timesheets. Entry by payroll desk."
+            },
+            {
+              "pinId": "d06-p13",
+              "contextLabel": "SETUP-06 · Line 1.4",
+              "text": "1.4 Currency: GBP. Show two decimal places on the run total."
             }
           ]
         },
@@ -933,12 +982,17 @@ export const SHORT_18: CaseDefinition = {
             {
               "pinId": "d06-s23",
               "contextLabel": "SETUP-06 · Line 2.3",
-              "text": "2.3 We write to the approver at 09:00, five working days before payday. We use the address on your website."
+              "text": "2.3 Send the request to the approver at 09:00 five working days before payday. Use the address on the museum website."
+            },
+            {
+              "pinId": "d06-p14",
+              "contextLabel": "SETUP-06 · Line 2.3a",
+              "text": "2.3a Approval request layout: largest monthly change on first line. Include run total."
             },
             {
               "pinId": "d06-s24",
               "contextLabel": "SETUP-06 · Line 2.4",
-              "text": "2.4 The word STOP holds the run. If there is no objection by noon it goes, so that nobody is paid late."
+              "text": "2.4 Receipt of STOP places the run on hold. Release at noon if no objection is received."
             }
           ]
         }

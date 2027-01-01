@@ -222,7 +222,7 @@ export const CASE_10: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · CLI-03 response",
-            "text": "Your night keeper lights the old boiler out of habit."
+            "text": "The night keeper continues to light the existing boiler as a routine measure."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
@@ -267,7 +267,7 @@ export const CASE_10: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · PLA-01 notes",
-            "text": "The camera measures her to the centimetre every morning. Nobody needs to use a stick."
+            "text": "The camera records plant height to the nearest centimetre each morning."
           }
         },
         {
@@ -402,12 +402,12 @@ export const CASE_10: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p36",
             "contextLabel": "SAQ · OWN-01 response",
-            "text": "Ambermoor Heat owns most of our shares. It has no part in running the houses."
+            "text": "Ambermoor Heat holds a majority of the shares."
           },
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · OWN-01 notes",
-            "text": "They are very hands-off."
+            "text": "Ambermoor Heat has no role in the operation of the houses."
           }
         }
       ]
@@ -1449,7 +1449,7 @@ export const CASE_10: CaseDefinition = {
       "kind": "policy",
       "code": "CON-10",
       "title": "Bellglass Contract: Draft for Signature",
-      "subtitle": "The schedules that touch the night opening",
+      "subtitle": "Night opening schedules",
       "categoryLabel": "SUPPLIER CONTRACT",
       "date": "25 Aug 2027",
       "author": "Quillfrond Controls Ltd",
@@ -1483,17 +1483,17 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d10-p05",
               "contextLabel": "Contract · Clause 1.1",
-              "text": "Quillfrond sets the heat, vents and mist in every house by day and by night."
+              "text": "Quillfrond shall control heating, ventilation and misting in all houses at all times."
             },
             {
               "pinId": "d10-p06",
               "contextLabel": "Contract · Clause 1.2",
-              "text": "Quillfrond may change a setting for up to two hours at a time to save energy."
+              "text": "Quillfrond may vary settings for energy conservation for periods of up to two hours."
             },
             {
               "pinId": "d10-p07",
               "contextLabel": "Contract · Clause 1.3",
-              "text": "From signature the garden need not keep anybody on site at night."
+              "text": "From signature the Trust has no obligation to retain staff on site overnight."
             }
           ]
         },
@@ -1504,12 +1504,12 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d10-p08",
               "contextLabel": "Contract · Clause 2.1",
-              "text": "Bellglass is updated on the second Thursday of every month, from 22:00 to 02:00."
+              "text": "The monthly Bellglass maintenance window runs from 22:00 on the second Thursday to 02:00 the following day."
             },
             {
               "pinId": "d10-p09",
               "contextLabel": "Contract · Clause 2.2",
-              "text": "A date can be moved if the garden asks seven days before."
+              "text": "The Trust may reschedule an update on at least seven days’ notice."
             }
           ]
         },
@@ -1520,17 +1520,17 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d10-p10",
               "contextLabel": "Contract · Clause 3.1",
-              "text": "Night opening is from 20:00 to 04:00 for as long as the plant is open."
+              "text": "Night opening hours are 20:00 to 04:00 for the duration of flowering."
             },
             {
               "pinId": "d10-p11",
               "contextLabel": "Contract · Clause 3.2",
-              "text": "A party of 60 enters the Tropic House every 20 minutes. The gate lets in the next party by the clock."
+              "text": "Admission to the Tropic House shall be in groups of 60 at fixed intervals of 20 minutes. The gate operates on a timer."
             },
             {
               "pinId": "d10-p12",
               "contextLabel": "Contract · Clause 3.3",
-              "text": "Quillfrond keeps £1.50 of every ticket."
+              "text": "Quillfrond shall retain £1.50 per ticket."
             }
           ]
         },
@@ -1541,12 +1541,12 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d10-p13",
               "contextLabel": "Contract · Clause 4.1",
-              "text": "Either side may leave with 60 days’ notice. The garden is given all its plant records as a spreadsheet."
+              "text": "Either party may terminate on 60 days’ notice. The Trust shall receive all plant records in spreadsheet format."
             },
             {
               "pinId": "d10-p14",
               "contextLabel": "Contract · Clause 4.2",
-              "text": "The brass wheels on the roof vents stay where they are."
+              "text": "The brass handwheels on the roof vents shall remain in situ."
             }
           ]
         }
@@ -3485,12 +3485,12 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d22-p05",
               "contextLabel": "Handbook · Page 31",
-              "text": "A set point has a source. P1 is the grower’s plan. P2 is the group’s plan. P2 goes before P1."
+              "text": "Set point priority: P2 (group plan) takes precedence over P1 (grower’s plan)."
             },
             {
               "pinId": "d22-p06",
               "contextLabel": "Handbook · Page 32",
-              "text": "A probe is checked against a mercury glass when it is fitted."
+              "text": "Check each probe against a mercury thermometer at installation."
             }
           ]
         },
@@ -3501,12 +3501,12 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d22-p07",
               "contextLabel": "Handbook · Page 47",
-              "text": "After a restart or an update the vents open, the fans stop and the mist valve goes to side B, until the controller is ready."
+              "text": "During restart or update, vents open, fans stop and the mist valve selects side B until the controller is ready."
             },
             {
               "pinId": "d22-p08",
               "contextLabel": "Handbook · Page 48",
-              "text": "Vents and fans then go back to the plan by themselves. The engineer looks through everything else."
+              "text": "Vents and fans return to plan automatically. Check all remaining settings manually."
             }
           ]
         },
@@ -3517,12 +3517,12 @@ export const CASE_10: CaseDefinition = {
             {
               "pinId": "d22-p09",
               "contextLabel": "Handbook · Page 60",
-              "text": "Bloom mode was written for flower shows, where scent sets off the heads. It holds alerts until the date given."
+              "text": "Bloom mode suppresses alerts until the specified date. Intended use: flower shows where scent triggers the heads."
             },
             {
               "pinId": "d22-p10",
               "contextLabel": "Handbook · Page 61",
-              "text": "An alert that is held is still written in the log."
+              "text": "Suppressed alerts remain in the log."
             }
           ]
         },

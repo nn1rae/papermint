@@ -171,7 +171,7 @@ export const CASE_14: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Olwen Dillowby, operations manager, 28 August 2028. Percy Dillowby is my uncle. I have not discussed any of this with him, and he has asked."
+        "text": "Completed by Olwen Dillowby, operations manager, 28 August 2028. Declaration of interest: Percy Dillowby is my uncle. No information has been disclosed to him despite his enquiry."
       },
       "rows": [
         {
@@ -251,7 +251,7 @@ export const CASE_14: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · CAM-02 notes",
-            "text": "That is the whole point of them."
+            "text": "Coverage includes the final weigh-in."
           }
         },
         {
@@ -291,7 +291,7 @@ export const CASE_14: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · BOK-01 notes",
-            "text": "Feeds, weather, worries. It is a private diary and we treat it as one."
+            "text": "Feed records, weather observations and personal notes are private."
           }
         },
         {
@@ -331,7 +331,7 @@ export const CASE_14: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · WGH-01 notes",
-            "text": "From an onion to a pumpkin that needs a forklift. One scale, one ticket, no arguments."
+            "text": "One ticket per weighing, from onions to pumpkins."
           }
         },
         {
@@ -411,7 +411,7 @@ export const CASE_14: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · PPL-02 notes",
-            "text": "I found it in the bank book. Ansel says that it is a lovely story and that I should ask him. I have not had time."
+            "text": "Source: bank ledger. Ansel Brocklewood holds the supporting information. Purpose not yet confirmed."
           }
         },
         {
@@ -595,12 +595,12 @@ export const CASE_14: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d04-p03",
           "contextLabel": "Terms · How it changes",
-          "text": "Growers are told by a line at the foot of the monthly email. Carrying on is agreeing."
+          "text": "Notice of amendments appears at the foot of the monthly email. Continued use constitutes acceptance."
         },
         "classificationPin": {
           "pinId": "d04-p04",
           "contextLabel": "Terms · Who gets it",
-          "text": "Every grower with a camera"
+          "text": "All growers issued with a camera"
         }
       },
       "sections": [
@@ -611,12 +611,12 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d04-p05",
               "contextLabel": "Terms · Clause 1.1",
-              "text": "We fit the camera, and we come and get it after the show. Please do not wash it."
+              "text": "Tithewright installs the camera and collects it after the show. Washing is prohibited."
             },
             {
               "pinId": "d04-p06",
               "contextLabel": "Terms · Clause 1.2",
-              "text": "You can teach it names. Tell it “that is my wife” and it will stop calling her an intruder."
+              "text": "Growers may register recognised individuals by name to suppress intruder alerts."
             }
           ]
         },
@@ -627,17 +627,17 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d04-p07",
               "contextLabel": "Terms · Clause 2.1",
-              "text": "When something moves at night you get an alert: a picture, a few words and the estimated weight of the largest vegetable in view."
+              "text": "Night movement alerts include an image, a description and the estimated weight of the largest vegetable in view."
             },
             {
               "pinId": "d04-p08",
               "contextLabel": "Terms · Clause 2.2",
-              "text": "You have a Watch Circle. It is the three members nearest to you. They get your alerts when you do, because a good neighbour is the best guard there is."
+              "text": "The three nearest members constitute the grower’s Watch Circle and receive all alerts simultaneously with the grower. Scheme principle: “A good neighbour is the best guard there is.”"
             },
             {
               "pinId": "d04-p09",
               "contextLabel": "Terms · Clause 2.3",
-              "text": "Pictures are deleted after 30 days."
+              "text": "Images are deleted after 30 days."
             }
           ]
         },
@@ -648,7 +648,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d04-p10",
               "contextLabel": "Terms · Clause 3.1",
-              "text": "Your Grow Book is yours. Write in it every day if you can. It is good for the marrow and good for you."
+              "text": "The grower retains ownership of the Grow Book. Daily entry is recommended."
             }
           ]
         },
@@ -659,7 +659,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d04-p11",
               "contextLabel": "Terms · Clause 4.1",
-              "text": "Rowkeeper keeps the entries, the weights and the results. Your Society decides who wins."
+              "text": "Rowkeeper retains entries, weights and results. The Society determines the winners."
             }
           ]
         }
@@ -673,7 +673,7 @@ export const CASE_14: CaseDefinition = {
         {
           "pinId": "d04-p13",
           "contextLabel": "Terms · Version 3, clause 1.1",
-          "text": "Version 3 did not mention washing."
+          "text": "Version 3 contained no restriction on washing."
         }
       ]
     },
@@ -2982,7 +2982,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Alert",
           "target": "Patches 19, 23, 24",
           "outcome": "SENT",
-          "detail": "Hedgehog. Est. 88 kg (vegetable)."
+          "detail": "Hedgehog. Est. 88 kg."
         },
         {
           "pinId": "d10-p04",
@@ -3015,7 +3015,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Alert",
           "target": "Patches 19, 23, 24",
           "outcome": "SENT",
-          "detail": "Hedgehog. Hedgehog. Est. 88 kg."
+          "detail": "Two hedgehogs. Est. 88 kg."
         },
         {
           "pinId": "d10-p07",
@@ -3092,7 +3092,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Alert",
           "target": "Patches 19, 23, 24",
           "outcome": "SENT",
-          "detail": "Mr Blaydock with a towel. Not singing. Est. 71 kg."
+          "detail": "Mr Blaydock with towel. Est. 71 kg."
         },
         {
           "pinId": "d10-p14",
@@ -3125,7 +3125,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Alert",
           "target": "Patches 19, 23, 24",
           "outcome": "SENT",
-          "detail": "Hedgehog. Mr Blaydock says goodnight to hedgehog. Est. 71 kg."
+          "detail": "Hedgehog. Mr Blaydock present. Est. 71 kg."
         }
       ]
     },
@@ -4006,7 +4006,7 @@ export const CASE_14: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d14-p01",
         "contextLabel": "Battery · Range",
-        "text": "1 May to 10 September 2028, all 44 cameras. “Dark” means that the battery was flat and no picture was taken. A camera that is not named has had no dark hours at all."
+        "text": "1 May–10 September 2028. First discharge and summary events for 44 cameras. DARK indicates loss of image capture due to depleted battery. Cameras omitted from this extract recorded zero dark hours."
       },
       "entries": [
         {
@@ -4018,7 +4018,7 @@ export const CASE_14: CaseDefinition = {
           "action": "First dark",
           "target": "Patches 03, 28",
           "outcome": "DARK",
-          "detail": "Back at 06:35 with the sun."
+          "detail": "Solar charging resumed 06:35."
         },
         {
           "pinId": "d14-p03",
@@ -4095,7 +4095,7 @@ export const CASE_14: CaseDefinition = {
           "action": "First dark",
           "target": "Patch 31",
           "outcome": "DARK",
-          "detail": "Back at 07:50. A brand-new battery."
+          "detail": "Back at 07:50. New battery fitted."
         },
         {
           "pinId": "d14-p10",
@@ -4106,7 +4106,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Ticket",
           "target": "All of the above",
           "outcome": "CLOSED",
-          "detail": "Cause: cloud. I have not been out to look."
+          "detail": "Cause recorded as cloud. No site visit."
         },
         {
           "pinId": "d14-p11",
@@ -4117,7 +4117,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Month total",
           "target": "The same patches",
           "outcome": "DARK",
-          "detail": "Dark on every night of August, for 4 to 7 hours."
+          "detail": "4 to 7 hours dark each night in August from first discharge onwards."
         },
         {
           "pinId": "d14-p12",
@@ -4128,7 +4128,7 @@ export const CASE_14: CaseDefinition = {
           "action": "Ticket",
           "target": "The same patches",
           "outcome": "CLOSED",
-          "detail": "Cause: cloud, as before."
+          "detail": "Cause recorded as cloud."
         },
         {
           "pinId": "d14-p13",
@@ -4830,17 +4830,17 @@ export const CASE_14: CaseDefinition = {
         "ownerPin": {
           "pinId": "d19-p02",
           "contextLabel": "Guide · Written by",
-          "text": "Juno Pockthorpe. Kind words added by Ansel Brocklewood"
+          "text": "Juno Pockthorpe, with Ansel Brocklewood"
         },
         "reviewCyclePin": {
           "pinId": "d19-p03",
           "contextLabel": "Guide · Next edition",
-          "text": "After the show, if we are asked back"
+          "text": "Following the show"
         },
         "classificationPin": {
           "pinId": "d19-p04",
           "contextLabel": "Guide · Copies",
-          "text": "One in every camera box, one in the hall"
+          "text": "Camera kits and exhibition hall"
         }
       },
       "sections": [
@@ -4851,12 +4851,12 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d19-p05",
               "contextLabel": "Guide · Step 1.1",
-              "text": "Push the stake in one pace from the middle of the plant, on the south side. Do this in April, while there is room to kneel."
+              "text": "Fit the stake one pace south of the centre of the plant in April."
             },
             {
               "pinId": "d19-p06",
               "contextLabel": "Guide · Step 1.2",
-              "text": "The camera sits on top. The solar panel clips on just below it, 50 cm from the ground, where you can reach it to wipe it. The panel must see the sky."
+              "text": "Mount the camera at the top and clip the solar panel below it, 50 cm above ground. Maintain an unobstructed view of the sky and access for cleaning."
             }
           ]
         },
@@ -4872,7 +4872,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d19-p08",
               "contextLabel": "Guide · Step 2.2",
-              "text": "Write what you like. You may be glad of it in February."
+              "text": "The Grow Book accepts free-text entries."
             }
           ]
         },
@@ -4883,7 +4883,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d19-p09",
               "contextLabel": "Guide · Step 3.1",
-              "text": "The entry form fills in as much as it can so that you need not: your name, your patch, your class, the condition and the date. Check it, and press Enter."
+              "text": "The form pre-fills name, patch, class, condition and date. Check all fields and press Enter."
             }
           ]
         },
@@ -4899,7 +4899,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d19-p11",
               "contextLabel": "Guide · Step 4.2",
-              "text": "You get one ticket, the Society gets one, and one goes in the tin."
+              "text": "One ticket each for the grower, the Society and the file tin."
             }
           ]
         },
@@ -4910,7 +4910,7 @@ export const CASE_14: CaseDefinition = {
             {
               "pinId": "d19-p12",
               "contextLabel": "Guide · Step 5.1",
-              "text": "Your Circle is set up for you. To change it, open Settings, then More, then People, then Nearby, and clear the ticks."
+              "text": "The Watch Circle is assigned automatically. To remove members, clear the selections under Settings, More, People, Nearby."
             }
           ]
         }

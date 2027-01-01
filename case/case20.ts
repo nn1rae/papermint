@@ -175,7 +175,7 @@ export const CASE_20: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Sebastian Glimhurst, founder, on 15 October 2029. I wear spectacles myself, so I know what it is to be looked after."
+        "text": "Completed by Sebastian Glimhurst, founder, on 15 October 2029."
       },
       "rows": [
         {
@@ -195,7 +195,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · COL-01 notes",
-            "text": "We are not aware of another colour-matcher, living or electric, who can say that."
+            "text": "The match rate is calculated across the full trial."
           }
         },
         {
@@ -230,12 +230,12 @@ export const CASE_20: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · COL-03 response",
-            "text": "Yours. We typed them in from the labels on your drawers."
+            "text": "Gimlett’s rod numbers, transcribed from the workshop drawer labels."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · COL-03 notes",
-            "text": "You could buy your glass from anybody. We do not sell any."
+            "text": "Glass may be purchased independently. Glimhurst does not supply glass."
           }
         },
         {
@@ -255,7 +255,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · TRI-01 notes",
-            "text": "One lady has written about hers. We should be glad to take the picture again."
+            "text": "One written response received. Repeat photography available."
           }
         },
         {
@@ -270,12 +270,12 @@ export const CASE_20: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p15",
             "contextLabel": "SAQ · OVN-01 response",
-            "text": "It runs the cooling, so that nobody has to stay up. It lets every eye down gently and writes ANNEALED in the record."
+            "text": "Peeper controls overnight cooling, reduces the temperature gradually for every eye and records ANNEALED. No overnight attendance required."
           },
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · OVN-01 notes",
-            "text": "It has not missed a night. An oven with a clockwork arm on it belongs in a museum, and I mean that kindly."
+            "text": "Cooling has run every night. The mechanical timer is no longer required."
           }
         },
         {
@@ -295,7 +295,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · PIC-01 notes",
-            "text": "People are shy of having a picture taken with the eye out. We never forget it."
+            "text": "The stated purpose applies to photographs taken with the artificial eye removed."
           }
         },
         {
@@ -315,7 +315,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · PIC-02 notes",
-            "text": "I was refused myself in September. I was delighted, after a time."
+            "text": "Access by the founder was refused in September."
           }
         },
         {
@@ -330,12 +330,12 @@ export const CASE_20: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p24",
             "contextLabel": "SAQ · CAM-01 response",
-            "text": "No. It sleeps until something looks at it."
+            "text": "No. The camera is inactive until it detects an eye."
           },
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · CAM-01 notes",
-            "text": "Anything with a pupil will do. It keeps the picture for a week if there is no order to go with it."
+            "text": "Any pupil triggers capture. Unassigned images are retained for one week."
           }
         },
         {
@@ -350,12 +350,12 @@ export const CASE_20: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p27",
             "contextLabel": "SAQ · CRD-01 response",
-            "text": "We do, on your behalf, so that your customers come back to be polished."
+            "text": "Glimhurst issues annual reminders on your behalf for return polishing."
           },
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · CRD-01 notes",
-            "text": "It is a very cheerful card. There is a duck on it."
+            "text": "Standard illustrated reminder, duck design."
           }
         },
         {
@@ -395,7 +395,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · HLP-01 notes",
-            "text": "Ronke Thistleby put your Peeper in herself and knows it by its first name."
+            "text": "Installation engineer: Ronke Thistleby."
           }
         },
         {
@@ -415,7 +415,7 @@ export const CASE_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · OWN-01 notes",
-            "text": "They have been charming. They like eyes."
+            "text": "Acquisition date: 8 January 2029."
           }
         },
         {
@@ -1641,32 +1641,32 @@ export const CASE_20: CaseDefinition = {
             {
               "pinId": "d07-p02",
               "contextLabel": "Glimhurst letter · Greeting",
-              "text": "Dear Miss Gimlett, My grandmother had one of your eyes. She used to leave it on the piano to see that we practised. So you will understand that this is more to me than a contract."
+              "text": "Dear Miss Gimlett, please find below the results of the Quince Row trial for your contract review."
             },
             {
               "pinId": "d07-p03",
               "contextLabel": "Glimhurst letter · The figures",
-              "text": "Twenty weeks. We have had 231 orders, and 231 have been matched. Of your 58 people, 57 have kept the eye that they were handed. I have been in this trade for eight years and I have never written that sentence before."
+              "text": "Over twenty weeks Peeper matched 231 of 231 orders. Of 58 patients, 57 retained the eye supplied."
             },
             {
               "pinId": "d07-p04",
               "contextLabel": "Glimhurst letter · The camera",
-              "text": "The camera has passed its white check on 99 mornings out of 99. The oven has written ANNEALED every night."
+              "text": "The camera passed 99 of 99 morning white checks. The oven recorded ANNEALED every night."
             },
             {
               "pinId": "d07-p05",
               "contextLabel": "Glimhurst letter · The horse",
-              "text": "I have read about the gentleman and the horse, and I laughed, and then I looked into it. Every horse that you have made this year has a record, and every record says MATCHED. Grey-green is a common colour. I expect that he is lonely."
+              "text": "Following the enquiry about the horse, we reviewed this year’s horse orders. Each has a record marked MATCHED. Grey-green is a common colour."
             },
             {
               "pinId": "d07-p06",
               "contextLabel": "Glimhurst letter · Miss Raybould",
-              "text": "I hear that Miss Raybould is leaving you at Christmas. Peeper will be her eyes. I hope that you will tell her so from me, and that she will take it as I mean it."
+              "text": "Peeper is intended to cover colour matching following Miss Raybould’s departure at Christmas."
             },
             {
               "pinId": "d07-p07",
               "contextLabel": "Glimhurst letter · Friday",
-              "text": "The van is booked for five o’clock on Friday, only because one has to book a van. I would so much rather that it stayed in Coventry."
+              "text": "A collection van is booked for Friday at 17:00 pending your decision."
             }
           ],
           "signature": "Sebastian Glimhurst, founder"
@@ -1695,7 +1695,7 @@ export const CASE_20: CaseDefinition = {
           "roleTitle": "Owner",
           "holderName": "Fairlid Group plc",
           "department": "Birmingham",
-          "meta": "Everything to do with eyes",
+          "meta": "Optical group",
           "tier": 0
         },
         {
@@ -1705,7 +1705,7 @@ export const CASE_20: CaseDefinition = {
           "roleTitle": "Sister company",
           "holderName": "Fairlid Rooms Ltd",
           "department": "14 Candlemas Street, Birmingham",
-          "meta": "Comfortable rooms, by appointment",
+          "meta": "Appointments only",
           "parentId": "o-1",
           "tier": 1
         },
@@ -1727,7 +1727,7 @@ export const CASE_20: CaseDefinition = {
           "roleTitle": "Founder",
           "holderName": "Sebastian Glimhurst",
           "department": "Coventry",
-          "meta": "Writes his own letters",
+          "meta": "Customer correspondence",
           "parentId": "o-1",
           "tier": 1
         },
@@ -1749,7 +1749,7 @@ export const CASE_20: CaseDefinition = {
           "roleTitle": "Programmers",
           "holderName": "Nine people",
           "department": "Coventry",
-          "meta": "New versions, on Mondays",
+          "meta": "Software releases, Mondays",
           "parentId": "o-4",
           "tier": 2
         },
@@ -1771,7 +1771,7 @@ export const CASE_20: CaseDefinition = {
           "roleTitle": "Van",
           "holderName": "Mr Pask",
           "department": "Coventry",
-          "meta": "Do not telephone while he is driving",
+          "meta": "Collections. No calls while driving",
           "parentId": "o-4",
           "tier": 2
         }
@@ -1785,7 +1785,7 @@ export const CASE_20: CaseDefinition = {
         {
           "pinId": "d08-p11",
           "contextLabel": "Family tree · Note, help",
-          "text": "If the light is off, ring us. If the light is on, all is well."
+          "text": "Indicator lamp: on, normal operation. If unlit, contact support."
         }
       ]
     },
@@ -1895,7 +1895,7 @@ export const CASE_20: CaseDefinition = {
       "id": "doc-10",
       "code": "LOG-10",
       "title": "The Order Record",
-      "subtitle": "Some lines from twenty weeks",
+      "subtitle": "Order sample, 4 June–19 October 2029",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 Oct 2029",
       "author": "Peeper",
@@ -1903,203 +1903,247 @@ export const CASE_20: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d10-p01",
         "contextLabel": "Order record · Range",
-        "text": "Asked for by the analyst: the lines from 4 June to 19 October 2029 that match an order named in the breakage book, a letter or a sighting, and a handful of others. All 231 orders carry the word MATCHED. “Sure” is out of 100."
+        "text": "Quince Row, 4 June–19 October 2029. Selected entries from 231 orders, including orders cited in correspondence, sightings and breakage records. All 231 marked MATCHED. “Sure” denotes confidence out of 100."
       },
       "entries": [
         {
           "pinId": "d10-p02",
-          "contextLabel": "Order record · Line 01",
+          "contextLabel": "LOG-10 · Row 01",
           "timestamp": "04 Jun 2029 09:40",
           "actor": "P-0371",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Canon Pettifer",
           "outcome": "MATCHED",
           "detail": "Recipe 0204. Sure 92"
         },
         {
           "pinId": "d10-p03",
-          "contextLabel": "Order record · Line 02",
+          "contextLabel": "LOG-10 · Row 02",
           "timestamp": "13 Jun 2029 10:05",
           "actor": "T-3101",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "Doll, blue, 1 pair",
           "outcome": "MATCHED",
           "detail": "Recipe 0119. Sure 95"
         },
         {
           "pinId": "d10-p04",
-          "contextLabel": "Order record · Line 03",
+          "contextLabel": "LOG-10 · Row 03",
           "timestamp": "20 Jun 2029 11:15",
           "actor": "T-3107",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "Pike, 1936, 1 pair. Black and white photograph",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 38"
         },
         {
           "pinId": "d10-p05",
-          "contextLabel": "Order record · Line 04",
+          "contextLabel": "LOG-10 · Row 04",
           "timestamp": "09 Jul 2029 09:20",
           "actor": "P-0388",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mr Basil Crabbe",
           "outcome": "MATCHED",
           "detail": "Recipe 0219. Sure 94"
         },
         {
           "pinId": "d10-p06",
-          "contextLabel": "Order record · Line 05",
+          "contextLabel": "LOG-10 · Row 05",
           "timestamp": "17 Jul 2029 16:31",
           "actor": "Order book",
           "sourceIp": "10.20.0.10",
-          "action": "Started again",
+          "action": "Restart",
           "target": "71 orders, open and closed",
           "outcome": "ALL PRESENT",
           "detail": "Power off 14:02 to 16:29. Second copy agreed with the first"
         },
         {
           "pinId": "d10-p07",
-          "contextLabel": "Order record · Line 06",
+          "contextLabel": "LOG-10 · Row 06",
           "timestamp": "18 Jul 2029 10:50",
           "actor": "T-3160",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "Bear, one ear, 1 pair. Miss Peplow’s snapshot, 1961",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 52"
         },
         {
           "pinId": "d10-p08",
-          "contextLabel": "Order record · Line 07",
+          "contextLabel": "LOG-10 · Row 07",
           "timestamp": "25 Jul 2029 09:55",
           "actor": "T-3168",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "Bears, new, 40 pairs. Old eye sent",
           "outcome": "MATCHED",
           "detail": "Recipe 0102. Sure 99"
         },
         {
           "pinId": "d10-p09",
-          "contextLabel": "Order record · Line 08",
+          "contextLabel": "LOG-10 · Row 08",
           "timestamp": "13 Aug 2029 09:35",
           "actor": "P-0402",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Miss Tonks",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 71"
         },
         {
+          "pinId": "d10-p20",
+          "contextLabel": "LOG-10 · Row 09",
+          "timestamp": "16 Aug 2029 10:40",
+          "actor": "T-3198",
+          "sourceIp": "10.20.0.12",
+          "action": "Image scan",
+          "target": "Doll, blue, 2 pairs",
+          "outcome": "MATCHED",
+          "detail": "Recipe 0119. Sure 96"
+        },
+        {
           "pinId": "d10-p10",
-          "contextLabel": "Order record · Line 09",
+          "contextLabel": "LOG-10 · Row 10",
           "timestamp": "20 Aug 2029 10:20",
           "actor": "P-0405",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mr Oduya",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 68"
         },
         {
           "pinId": "d10-p11",
-          "contextLabel": "Order record · Line 10",
+          "contextLabel": "LOG-10 · Row 11",
           "timestamp": "22 Aug 2029 11:30",
           "actor": "T-3204",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "Hobday’s Horses, 12 pairs. “Same as last year, please”",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 74"
         },
         {
+          "pinId": "d10-p21",
+          "contextLabel": "LOG-10 · Row 12",
+          "timestamp": "29 Aug 2029 11:20",
+          "actor": "T-3211",
+          "sourceIp": "10.20.0.12",
+          "action": "Image scan",
+          "target": "Bear, 1 pair",
+          "outcome": "MATCHED",
+          "detail": "Recipe 0102. Sure 98"
+        },
+        {
           "pinId": "d10-p12",
-          "contextLabel": "Order record · Line 11",
+          "contextLabel": "LOG-10 · Row 13",
           "timestamp": "03 Sep 2029 09:45",
           "actor": "P-0408",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mr Vane",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 77"
         },
         {
           "pinId": "d10-p13",
-          "contextLabel": "Order record · Line 12",
+          "contextLabel": "LOG-10 · Row 14",
           "timestamp": "10 Sep 2029 09:30",
           "actor": "P-0411",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mrs Yelland",
           "outcome": "MATCHED",
           "detail": "Recipe 0307. Sure 91"
         },
         {
           "pinId": "d10-p14",
-          "contextLabel": "Order record · Line 13",
+          "contextLabel": "LOG-10 · Row 15",
           "timestamp": "17 Sep 2029 14:10",
           "actor": "P-0414",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Miss Achterberg",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 73"
         },
         {
+          "pinId": "d10-p22",
+          "contextLabel": "LOG-10 · Row 16",
+          "timestamp": "20 Sep 2029 14:35",
+          "actor": "T-3238",
+          "sourceIp": "10.20.0.12",
+          "action": "Image scan",
+          "target": "Doll, blue, 1 pair",
+          "outcome": "MATCHED",
+          "detail": "Recipe 0119. Sure 97"
+        },
+        {
           "pinId": "d10-p15",
-          "contextLabel": "Order record · Line 14",
+          "contextLabel": "LOG-10 · Row 17",
           "timestamp": "24 Sep 2029 10:40",
           "actor": "P-0417",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mr Lamb",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 66"
         },
         {
           "pinId": "d10-p16",
-          "contextLabel": "Order record · Line 15",
+          "contextLabel": "LOG-10 · Row 18",
           "timestamp": "26 Sep 2029 11:20",
           "actor": "T-3245",
           "sourceIp": "10.20.0.12",
-          "action": "Read a picture",
+          "action": "Image scan",
           "target": "The Talbot, fox, 1 pair. Taken in the snug",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 49"
         },
         {
           "pinId": "d10-p17",
-          "contextLabel": "Order record · Line 16",
+          "contextLabel": "LOG-10 · Row 19",
           "timestamp": "01 Oct 2029 09:50",
           "actor": "P-0420",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mrs Delacourt",
           "outcome": "MATCHED",
           "detail": "Recipe 0322. Sure 96"
         },
         {
           "pinId": "d10-p18",
-          "contextLabel": "Order record · Line 17",
+          "contextLabel": "LOG-10 · Row 20",
           "timestamp": "08 Oct 2029 11:05",
           "actor": "P-0423",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mr Szymański",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 70"
         },
         {
+          "pinId": "d10-p23",
+          "contextLabel": "LOG-10 · Row 21",
+          "timestamp": "11 Oct 2029 09:25",
+          "actor": "T-3256",
+          "sourceIp": "10.20.0.12",
+          "action": "Image scan",
+          "target": "Bear, 6 pairs",
+          "outcome": "MATCHED",
+          "detail": "Recipe 0102. Sure 93"
+        },
+        {
           "pinId": "d10-p19",
-          "contextLabel": "Order record · Line 18",
+          "contextLabel": "LOG-10 · Row 22",
           "timestamp": "15 Oct 2029 09:25",
           "actor": "P-0427",
           "sourceIp": "10.20.0.11",
-          "action": "Read a face",
+          "action": "Face scan",
           "target": "Mrs Hallam",
           "outcome": "MATCHED",
           "detail": "Recipe 0001. Sure 75"
@@ -2111,7 +2155,7 @@ export const CASE_20: CaseDefinition = {
       "id": "doc-11",
       "code": "LOG-11",
       "title": "The Camera Log",
-      "subtitle": "When it woke, and what it saw",
+      "subtitle": "Camera and user access events",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 Oct 2029",
       "author": "Peeper",
@@ -2119,12 +2163,12 @@ export const CASE_20: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d11-p01",
         "contextLabel": "Camera log · Range",
-        "text": "Asked for by the analyst: anything that was not an ordinary fitting, 4 June to 19 October 2029. Ordinary mornings are left out. They all read like the first."
+        "text": "Quince Row, 4 June–19 October 2029. Sample of reference checks, unassigned captures and user access events. Scheduled 08:45 checks: 99 passed, 0 failed."
       },
       "entries": [
         {
           "pinId": "d11-p02",
-          "contextLabel": "Camera log · Line 01",
+          "contextLabel": "LOG-11 · Row 01",
           "timestamp": "04 Jun 2029 08:45",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
@@ -2134,30 +2178,52 @@ export const CASE_20: CaseDefinition = {
           "detail": "White found. Taken as white"
         },
         {
+          "pinId": "d11-p15",
+          "contextLabel": "LOG-11 · Row 02",
+          "timestamp": "13 Jun 2029 08:45",
+          "actor": "Camera",
+          "sourceIp": "10.20.0.11",
+          "action": "White check",
+          "target": "Holder",
+          "outcome": "PASSED",
+          "detail": "White found. Taken as white"
+        },
+        {
           "pinId": "d11-p03",
-          "contextLabel": "Camera log · Line 02",
+          "contextLabel": "LOG-11 · Row 03",
           "timestamp": "18 Jul 2029 02:51",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Woke",
+          "action": "Capture",
           "target": "A pair of eyes",
           "outcome": "READ",
           "detail": "Orange. Recipe 0088. Sure 97. No order. Front door shut"
         },
         {
+          "pinId": "d11-p16",
+          "contextLabel": "LOG-11 · Row 04",
+          "timestamp": "19 Jul 2029 08:45",
+          "actor": "Camera",
+          "sourceIp": "10.20.0.11",
+          "action": "White check",
+          "target": "Holder",
+          "outcome": "PASSED",
+          "detail": "White found. Taken as white"
+        },
+        {
           "pinId": "d11-p04",
-          "contextLabel": "Camera log · Line 03",
+          "contextLabel": "LOG-11 · Row 05",
           "timestamp": "01 Aug 2029 02:48",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Woke",
+          "action": "Capture",
           "target": "A pair of eyes",
           "outcome": "READ",
           "detail": "Orange. Recipe 0088. Sure 97. No order. Front door shut"
         },
         {
           "pinId": "d11-p05",
-          "contextLabel": "Camera log · Line 04",
+          "contextLabel": "LOG-11 · Row 06",
           "timestamp": "09 Aug 2029 08:45",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
@@ -2168,29 +2234,29 @@ export const CASE_20: CaseDefinition = {
         },
         {
           "pinId": "d11-p06",
-          "contextLabel": "Camera log · Line 05",
+          "contextLabel": "LOG-11 · Row 07",
           "timestamp": "09 Aug 2029 16:12",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Looked for white",
+          "action": "White check",
           "target": "Holder",
           "outcome": "EMPTY",
           "detail": "Nothing in the holder. Light off"
         },
         {
           "pinId": "d11-p07",
-          "contextLabel": "Camera log · Line 06",
+          "contextLabel": "LOG-11 · Row 08",
           "timestamp": "09 Aug 2029 16:34",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Looked for white",
+          "action": "White check",
           "target": "Holder",
           "outcome": "PASSED",
           "detail": "New white found. Taken as white. Light on"
         },
         {
           "pinId": "d11-p08",
-          "contextLabel": "Camera log · Line 07",
+          "contextLabel": "LOG-11 · Row 09",
           "timestamp": "10 Aug 2029 08:45",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
@@ -2201,62 +2267,73 @@ export const CASE_20: CaseDefinition = {
         },
         {
           "pinId": "d11-p09",
-          "contextLabel": "Camera log · Line 08",
+          "contextLabel": "LOG-11 · Row 10",
           "timestamp": "22 Aug 2029 02:55",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Woke",
+          "action": "Capture",
           "target": "A pair of eyes",
           "outcome": "READ",
           "detail": "Orange. Recipe 0088. Sure 97. No order. Front door shut"
         },
         {
+          "pinId": "d11-p17",
+          "contextLabel": "LOG-11 · Row 11",
+          "timestamp": "05 Sep 2029 08:45",
+          "actor": "Camera",
+          "sourceIp": "10.20.0.11",
+          "action": "White check",
+          "target": "Holder",
+          "outcome": "PASSED",
+          "detail": "White found. Taken as white"
+        },
+        {
           "pinId": "d11-p10",
-          "contextLabel": "Camera log · Line 09",
+          "contextLabel": "LOG-11 · Row 12",
           "timestamp": "12 Sep 2029 15:05",
           "actor": "t.skidmore",
           "sourceIp": "10.20.0.15",
-          "action": "Take a copy",
+          "action": "Export",
           "target": "Recipe book",
           "outcome": "DONE",
           "detail": "347 recipes, plain text"
         },
         {
           "pinId": "d11-p11",
-          "contextLabel": "Camera log · Line 10",
+          "contextLabel": "LOG-11 · Row 13",
           "timestamp": "13 Sep 2029 14:20",
           "actor": "s.glimhurst",
           "sourceIp": "198.51.100.24",
-          "action": "Open a page",
+          "action": "View record",
           "target": "Canon Pettifer",
           "outcome": "REFUSED",
           "detail": "Not one of the three people named by Gimlett’s"
         },
         {
           "pinId": "d11-p12",
-          "contextLabel": "Camera log · Line 11",
+          "contextLabel": "LOG-11 · Row 14",
           "timestamp": "13 Sep 2029 14:22",
           "actor": "s.glimhurst",
           "sourceIp": "198.51.100.24",
-          "action": "Open a page",
+          "action": "View record",
           "target": "Canon Pettifer",
           "outcome": "REFUSED",
           "detail": "Not one of the three people named by Gimlett’s"
         },
         {
           "pinId": "d11-p13",
-          "contextLabel": "Camera log · Line 12",
+          "contextLabel": "LOG-11 · Row 15",
           "timestamp": "10 Oct 2029 02:49",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
-          "action": "Woke",
+          "action": "Capture",
           "target": "A pair of eyes",
           "outcome": "READ",
           "detail": "Orange. Recipe 0088. Sure 97. No order. Front door shut"
         },
         {
           "pinId": "d11-p14",
-          "contextLabel": "Camera log · Line 13",
+          "contextLabel": "LOG-11 · Row 16",
           "timestamp": "19 Oct 2029 08:45",
           "actor": "Camera",
           "sourceIp": "10.20.0.11",
@@ -2535,15 +2612,15 @@ export const CASE_20: CaseDefinition = {
       "kind": "register",
       "id": "doc-13",
       "code": "SET-13",
-      "title": "Every Switch in Peeper",
-      "subtitle": "As it was set at Quince Row on 31 May",
+      "title": "Peeper settings sheet",
+      "subtitle": "Quince Row installation, 31 May",
       "categoryLabel": "SETTINGS",
       "date": "31 May 2029",
       "author": "Ronke Thistleby",
       "headerNotePin": {
         "pinId": "d13-p01",
         "contextLabel": "Settings sheet · Heading",
-        "text": "Printed from the engineer’s page. Gimlett’s can see this page, and has never asked to."
+        "text": "Quince Row engineering page. Gimlett’s has viewing rights. Previous viewing requests: 0."
       },
       "columns": [
         "Line",
@@ -2594,7 +2671,7 @@ export const CASE_20: CaseDefinition = {
             {
               "pinId": "d13-p08",
               "contextLabel": "Settings sheet · Row 02, What it is",
-              "text": "People who may open a person’s page"
+              "text": "Patient page access"
             },
             {
               "pinId": "d13-p09",
@@ -2614,31 +2691,61 @@ export const CASE_20: CaseDefinition = {
           ]
         },
         {
-          "rowId": "r-03",
+          "rowId": "r-12",
           "cells": [
             {
-              "pinId": "d13-p12",
+              "pinId": "d13-p57",
               "contextLabel": "Settings sheet · Row 03, Line",
               "text": "3"
             },
             {
-              "pinId": "d13-p13",
+              "pinId": "d13-p58",
               "contextLabel": "Settings sheet · Row 03, What it is",
-              "text": "When Peeper is less than 80 sure"
+              "text": "Order date format"
+            },
+            {
+              "pinId": "d13-p59",
+              "contextLabel": "Settings sheet · Row 03, Set to",
+              "text": "DD/MM/YYYY"
+            },
+            {
+              "pinId": "d13-p60",
+              "contextLabel": "Settings sheet · Row 03, Where the setting came from",
+              "text": "Site setup"
+            },
+            {
+              "pinId": "d13-p61",
+              "contextLabel": "Settings sheet · Row 03, Who may change it",
+              "text": "Gimlett’s"
+            }
+          ]
+        },
+        {
+          "rowId": "r-03",
+          "cells": [
+            {
+              "pinId": "d13-p12",
+              "contextLabel": "Settings sheet · Row 04, Line",
+              "text": "4"
+            },
+            {
+              "pinId": "d13-p13",
+              "contextLabel": "Settings sheet · Row 04, What it is",
+              "text": "Match confidence (“Sure”) below 80"
             },
             {
               "pinId": "d13-p14",
-              "contextLabel": "Settings sheet · Row 03, Set to",
+              "contextLabel": "Settings sheet · Row 04, Set to",
               "text": "Use the first recipe in the book"
             },
             {
               "pinId": "d13-p15",
-              "contextLabel": "Settings sheet · Row 03, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 04, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p16",
-              "contextLabel": "Settings sheet · Row 03, Who may change it",
+              "contextLabel": "Settings sheet · Row 04, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2648,27 +2755,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p17",
-              "contextLabel": "Settings sheet · Row 04, Line",
-              "text": "4"
+              "contextLabel": "Settings sheet · Row 05, Line",
+              "text": "5"
             },
             {
               "pinId": "d13-p18",
-              "contextLabel": "Settings sheet · Row 04, What it is",
-              "text": "Stop and ask a person"
+              "contextLabel": "Settings sheet · Row 05, What it is",
+              "text": "Require operator confirmation"
             },
             {
               "pinId": "d13-p19",
-              "contextLabel": "Settings sheet · Row 04, Set to",
+              "contextLabel": "Settings sheet · Row 05, Set to",
               "text": "Off"
             },
             {
               "pinId": "d13-p20",
-              "contextLabel": "Settings sheet · Row 04, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 05, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p21",
-              "contextLabel": "Settings sheet · Row 04, Who may change it",
+              "contextLabel": "Settings sheet · Row 05, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2678,27 +2785,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p22",
-              "contextLabel": "Settings sheet · Row 05, Line",
-              "text": "5"
+              "contextLabel": "Settings sheet · Row 06, Line",
+              "text": "6"
             },
             {
               "pinId": "d13-p23",
-              "contextLabel": "Settings sheet · Row 05, What it is",
-              "text": "Word on the bench screen"
+              "contextLabel": "Settings sheet · Row 06, What it is",
+              "text": "Bench display"
             },
             {
               "pinId": "d13-p24",
-              "contextLabel": "Settings sheet · Row 05, Set to",
+              "contextLabel": "Settings sheet · Row 06, Set to",
               "text": "MATCHED, for every order with a recipe"
             },
             {
               "pinId": "d13-p25",
-              "contextLabel": "Settings sheet · Row 05, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 06, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p26",
-              "contextLabel": "Settings sheet · Row 05, Who may change it",
+              "contextLabel": "Settings sheet · Row 06, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2708,27 +2815,57 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p27",
-              "contextLabel": "Settings sheet · Row 06, Line",
-              "text": "6"
+              "contextLabel": "Settings sheet · Row 07, Line",
+              "text": "7"
             },
             {
               "pinId": "d13-p28",
-              "contextLabel": "Settings sheet · Row 06, What it is",
-              "text": "White check"
+              "contextLabel": "Settings sheet · Row 07, What it is",
+              "text": "White reference check"
             },
             {
               "pinId": "d13-p29",
-              "contextLabel": "Settings sheet · Row 06, Set to",
-              "text": "08:45. Take what is in the holder as white"
+              "contextLabel": "Settings sheet · Row 07, Set to",
+              "text": "08:45. Use holder contents as white reference"
             },
             {
               "pinId": "d13-p30",
-              "contextLabel": "Settings sheet · Row 06, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 07, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p31",
-              "contextLabel": "Settings sheet · Row 06, Who may change it",
+              "contextLabel": "Settings sheet · Row 07, Who may change it",
+              "text": "Glimhurst"
+            }
+          ]
+        },
+        {
+          "rowId": "r-13",
+          "cells": [
+            {
+              "pinId": "d13-p62",
+              "contextLabel": "Settings sheet · Row 08, Line",
+              "text": "8"
+            },
+            {
+              "pinId": "d13-p63",
+              "contextLabel": "Settings sheet · Row 08, What it is",
+              "text": "Oven temperature unit"
+            },
+            {
+              "pinId": "d13-p64",
+              "contextLabel": "Settings sheet · Row 08, Set to",
+              "text": "°C"
+            },
+            {
+              "pinId": "d13-p65",
+              "contextLabel": "Settings sheet · Row 08, Where the setting came from",
+              "text": "Factory default"
+            },
+            {
+              "pinId": "d13-p66",
+              "contextLabel": "Settings sheet · Row 08, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2738,27 +2875,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p32",
-              "contextLabel": "Settings sheet · Row 07, Line",
-              "text": "7"
+              "contextLabel": "Settings sheet · Row 09, Line",
+              "text": "9"
             },
             {
               "pinId": "d13-p33",
-              "contextLabel": "Settings sheet · Row 07, What it is",
+              "contextLabel": "Settings sheet · Row 09, What it is",
               "text": "Oven programme"
             },
             {
               "pinId": "d13-p34",
-              "contextLabel": "Settings sheet · Row 07, Set to",
+              "contextLabel": "Settings sheet · Row 09, Set to",
               "text": "HB-2"
             },
             {
               "pinId": "d13-p35",
-              "contextLabel": "Settings sheet · Row 07, Where the setting came from",
-              "text": "Copied from the last workshop with an oven"
+              "contextLabel": "Settings sheet · Row 09, Where the setting came from",
+              "text": "Previous installation with oven"
             },
             {
               "pinId": "d13-p36",
-              "contextLabel": "Settings sheet · Row 07, Who may change it",
+              "contextLabel": "Settings sheet · Row 09, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2768,27 +2905,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p37",
-              "contextLabel": "Settings sheet · Row 08, Line",
-              "text": "8"
+              "contextLabel": "Settings sheet · Row 10, Line",
+              "text": "10"
             },
             {
               "pinId": "d13-p38",
-              "contextLabel": "Settings sheet · Row 08, What it is",
-              "text": "Word in the oven record"
+              "contextLabel": "Settings sheet · Row 10, What it is",
+              "text": "Oven completion status"
             },
             {
               "pinId": "d13-p39",
-              "contextLabel": "Settings sheet · Row 08, Set to",
+              "contextLabel": "Settings sheet · Row 10, Set to",
               "text": "ANNEALED, when the programme ends"
             },
             {
               "pinId": "d13-p40",
-              "contextLabel": "Settings sheet · Row 08, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 10, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p41",
-              "contextLabel": "Settings sheet · Row 08, Who may change it",
+              "contextLabel": "Settings sheet · Row 10, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2798,28 +2935,58 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p42",
-              "contextLabel": "Settings sheet · Row 09, Line",
-              "text": "9"
+              "contextLabel": "Settings sheet · Row 11, Line",
+              "text": "11"
             },
             {
               "pinId": "d13-p43",
-              "contextLabel": "Settings sheet · Row 09, What it is",
+              "contextLabel": "Settings sheet · Row 11, What it is",
               "text": "Reminder card"
             },
             {
               "pinId": "d13-p44",
-              "contextLabel": "Settings sheet · Row 09, Set to",
+              "contextLabel": "Settings sheet · Row 11, Set to",
               "text": "Group card"
             },
             {
               "pinId": "d13-p45",
-              "contextLabel": "Settings sheet · Row 09, Where the setting came from",
+              "contextLabel": "Settings sheet · Row 11, Where the setting came from",
               "text": "Fairlid Group"
             },
             {
               "pinId": "d13-p46",
-              "contextLabel": "Settings sheet · Row 09, Who may change it",
+              "contextLabel": "Settings sheet · Row 11, Who may change it",
               "text": "Fairlid Group"
+            }
+          ]
+        },
+        {
+          "rowId": "r-14",
+          "cells": [
+            {
+              "pinId": "d13-p67",
+              "contextLabel": "Settings sheet · Row 12, Line",
+              "text": "12"
+            },
+            {
+              "pinId": "d13-p68",
+              "contextLabel": "Settings sheet · Row 12, What it is",
+              "text": "Open order sort"
+            },
+            {
+              "pinId": "d13-p69",
+              "contextLabel": "Settings sheet · Row 12, Set to",
+              "text": "Order number, ascending"
+            },
+            {
+              "pinId": "d13-p70",
+              "contextLabel": "Settings sheet · Row 12, Where the setting came from",
+              "text": "Site setup"
+            },
+            {
+              "pinId": "d13-p71",
+              "contextLabel": "Settings sheet · Row 12, Who may change it",
+              "text": "Gimlett’s"
             }
           ]
         },
@@ -2828,27 +2995,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p47",
-              "contextLabel": "Settings sheet · Row 10, Line",
-              "text": "10"
+              "contextLabel": "Settings sheet · Row 13, Line",
+              "text": "13"
             },
             {
               "pinId": "d13-p48",
-              "contextLabel": "Settings sheet · Row 10, What it is",
+              "contextLabel": "Settings sheet · Row 13, What it is",
               "text": "Printed list of open orders"
             },
             {
               "pinId": "d13-p49",
-              "contextLabel": "Settings sheet · Row 10, Set to",
+              "contextLabel": "Settings sheet · Row 13, Set to",
               "text": "18:00 every day"
             },
             {
               "pinId": "d13-p50",
-              "contextLabel": "Settings sheet · Row 10, Where the setting came from",
+              "contextLabel": "Settings sheet · Row 13, Where the setting came from",
               "text": "Asked for by T. Skidmore"
             },
             {
               "pinId": "d13-p51",
-              "contextLabel": "Settings sheet · Row 10, Who may change it",
+              "contextLabel": "Settings sheet · Row 13, Who may change it",
               "text": "Gimlett’s"
             }
           ]
@@ -2858,27 +3025,27 @@ export const CASE_20: CaseDefinition = {
           "cells": [
             {
               "pinId": "d13-p52",
-              "contextLabel": "Settings sheet · Row 11, Line",
-              "text": "11"
+              "contextLabel": "Settings sheet · Row 14, Line",
+              "text": "14"
             },
             {
               "pinId": "d13-p53",
-              "contextLabel": "Settings sheet · Row 11, What it is",
-              "text": "Camera wakes for"
+              "contextLabel": "Settings sheet · Row 14, What it is",
+              "text": "Camera trigger"
             },
             {
               "pinId": "d13-p54",
-              "contextLabel": "Settings sheet · Row 11, Set to",
-              "text": "Anything with a pupil"
+              "contextLabel": "Settings sheet · Row 14, Set to",
+              "text": "Pupil detected"
             },
             {
               "pinId": "d13-p55",
-              "contextLabel": "Settings sheet · Row 11, Where the setting came from",
-              "text": "As it leaves the works"
+              "contextLabel": "Settings sheet · Row 14, Where the setting came from",
+              "text": "Factory default"
             },
             {
               "pinId": "d13-p56",
-              "contextLabel": "Settings sheet · Row 11, Who may change it",
+              "contextLabel": "Settings sheet · Row 14, Who may change it",
               "text": "Glimhurst"
             }
           ]
@@ -2889,8 +3056,8 @@ export const CASE_20: CaseDefinition = {
       "kind": "log",
       "id": "doc-14",
       "code": "LOG-14",
-      "title": "What the Oven Did",
-      "subtitle": "Some nights, and one lunchtime",
+      "title": "Oven controller log",
+      "subtitle": "Cycle and operator records, June to October",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 Oct 2029",
       "author": "Peeper",
@@ -2898,7 +3065,7 @@ export const CASE_20: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d14-p01",
         "contextLabel": "Oven log · Range",
-        "text": "Asked for by the analyst: a few ordinary nights, and anything out of the ordinary. The oven takes the day’s eyes at 18:00."
+        "text": "Quince Row oven controller. Sample of scheduled cycles, manual operations and restarts. Daily load time 18:00."
       },
       "entries": [
         {
@@ -2929,7 +3096,7 @@ export const CASE_20: CaseDefinition = {
           "timestamp": "17 Jul 2029 16:29",
           "actor": "Oven page",
           "sourceIp": "10.20.0.14",
-          "action": "Started again",
+          "action": "Restart",
           "target": "Oven empty",
           "outcome": "READY",
           "detail": "Power off since 14:02"
@@ -3756,7 +3923,7 @@ export const CASE_20: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d19-p06",
         "contextLabel": "Company entry · Note",
-        "text": "The register records what a company says about itself. It does not go round and look."
+        "text": "Company particulars are reproduced as filed. No site inspection undertaken."
       },
       "signatory": "Printed at 09:12"
     },
@@ -3879,7 +4046,7 @@ export const CASE_20: CaseDefinition = {
       "scopeStatementPin": {
         "pinId": "d21-p03",
         "contextLabel": "Colour certificate · Scope",
-        "text": "The camera was read against Tile No. 014. This certificate is for the camera and that tile together. With any other white, it is a certificate for nothing."
+        "text": "Calibration applies only to the camera tested in conjunction with Tile No. 014. Substitution invalidates this certificate."
       },
       "coveredLocationsPin": {
         "pinId": "d21-p04",
@@ -3894,7 +4061,7 @@ export const CASE_20: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d21-p06",
         "contextLabel": "Colour certificate · Advice",
-        "text": "Do not wash the tile. Do not stand a cup on it. If the white is too cream, every face will come out too blue."
+        "text": "Do not wash or place objects on the tile. A cream reference produces a blue cast in all facial readings."
       },
       "signatory": "P. Mossop, who has seen a great many whites"
     },
@@ -4862,15 +5029,15 @@ export const CASE_20: CaseDefinition = {
     {
       "id": "req-04",
       "documentId": "doc-13",
-      "title": "The settings sheet",
+      "title": "Peeper settings sheet",
       "providerName": "Ronke Thistleby",
-      "description": "Every switch in Peeper, and who may change it.",
+      "description": "Settings, source and change permissions for the Quince Row installation.",
       "slotCost": 2
     },
     {
       "id": "req-05",
       "documentId": "doc-14",
-      "title": "The oven log",
+      "title": "Oven controller log",
       "providerName": "Peeper oven page",
       "description": "What the oven was told to do at night, and at lunchtime.",
       "slotCost": 1

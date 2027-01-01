@@ -87,22 +87,22 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d01-s11",
               "contextLabel": "TERMS-01 · Rule 1.1",
-              "text": "1.1 You may leave at any time, and there is no charge."
+              "text": "1.1 The customer may terminate at any time without charge."
             },
             {
               "pinId": "d01-s12",
               "contextLabel": "TERMS-01 · Rule 1.2",
-              "text": "1.2 Everything that is yours comes back to you within five days."
+              "text": "1.2 Tetherby shall return all customer property within five days."
             },
             {
               "pinId": "d01-s13",
               "contextLabel": "TERMS-01 · Rule 1.3",
-              "text": "1.3 It comes as a plain spreadsheet, which any computer can open."
+              "text": "1.3 The export shall be supplied as a plain spreadsheet readable on any computer."
             },
             {
               "pinId": "d01-s14",
               "contextLabel": "TERMS-01 · Rule 1.4",
-              "text": "1.4 Thirty days after that, we delete all that we hold."
+              "text": "1.4 Tetherby shall delete all retained data 30 days after return."
             }
           ]
         },
@@ -113,17 +113,17 @@ export const SHORT_12: CaseDefinition = {
             {
               "pinId": "d01-s21",
               "contextLabel": "TERMS-01 · Rule 2.1",
-              "text": "2.1 The files that you type in are yours."
+              "text": "2.1 The customer retains ownership of files entered by the customer."
             },
             {
               "pinId": "d01-s22",
               "contextLabel": "TERMS-01 · Rule 2.2",
-              "text": "2.2 Letters belong to the holder of the account that they are in. We give them to the holder, and to nobody else."
+              "text": "2.2 Title to each letter rests with the holder of the account containing it. Tetherby shall release letters solely to that holder."
             },
             {
               "pinId": "d01-s23",
               "contextLabel": "TERMS-01 · Rule 2.3",
-              "text": "2.3 The holder is the one whose name is on the account, and must sign for the letters in person."
+              "text": "2.3 The named account holder shall sign for receipt of the letters in person."
             }
           ]
         }
@@ -132,12 +132,12 @@ export const SHORT_12: CaseDefinition = {
         {
           "pinId": "d01-v01",
           "contextLabel": "TERMS-01 · History 1",
-          "text": "Version 4: rule 2.2 added. A gentleman had told his donkey something in confidence."
+          "text": "Version 4 adds rule 2.2 on ownership and release of correspondence."
         },
         {
           "pinId": "d01-v02",
           "contextLabel": "TERMS-01 · History 2",
-          "text": "Version 3: “two weeks” changed to “five days”."
+          "text": "Version 3 reduces the return period from two weeks to five days."
         }
       ]
     },

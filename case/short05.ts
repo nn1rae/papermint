@@ -76,7 +76,7 @@ export const SHORT_05: CaseDefinition = {
         "classificationPin": {
           "pinId": "d01-dc4",
           "contextLabel": "PLAN-01 · Who It Is For",
-          "text": "For customers, and for the wall of the van"
+          "text": "Customer and vehicle copies"
         }
       },
       "sections": [
@@ -87,12 +87,12 @@ export const SHORT_05: CaseDefinition = {
             {
               "pinId": "d01-s01",
               "contextLabel": "PLAN-01 · 1.1 Furniture",
-              "text": "We open and empty every piece before we sell it. Whatever we find inside goes back to you."
+              "text": "Open and empty all items of furniture before sale. Return contents to the customer."
             },
             {
               "pinId": "d01-s02",
               "contextLabel": "PLAN-01 · 1.2 Furniture",
-              "text": "What is left goes in our own Saturday sale."
+              "text": "Dispose of the remaining furniture through the company’s Saturday sale."
             }
           ]
         },
@@ -103,7 +103,7 @@ export const SHORT_05: CaseDefinition = {
             {
               "pinId": "d01-s03",
               "contextLabel": "PLAN-01 · 2.1 Computers",
-              "text": "The drive is the part that keeps the files. We take out every one and shred it. You get a certificate with the number of each one."
+              "text": "Remove and shred every computer drive. Issue the customer a certificate listing each drive number."
             }
           ]
         },
@@ -125,7 +125,7 @@ export const SHORT_05: CaseDefinition = {
             {
               "pinId": "d01-s05",
               "contextLabel": "PLAN-01 · 4.1 People",
-              "text": "It is the two of us and our own van. We do not pass your things to another firm."
+              "text": "Clearance is performed by two employees using a company vehicle. No customer property is transferred to another firm for clearance."
             }
           ]
         }
@@ -134,7 +134,7 @@ export const SHORT_05: CaseDefinition = {
         {
           "pinId": "d01-v01",
           "contextLabel": "PLAN-01 · History 1",
-          "text": "Version 9, July 2027: new van. Nothing else changed."
+          "text": "Version 9, July 2027. Vehicle replaced. Procedure unchanged."
         },
         {
           "pinId": "d01-v02",

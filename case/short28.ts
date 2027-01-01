@@ -62,7 +62,7 @@ export const SHORT_28: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signed",
-        "text": "Answered by Beatrix Sockett on Friday 1 August 2031. Edgewise looks after the members of fourteen lending libraries. Nine lend jigsaws, four lend cake tins, and one lends hats."
+        "text": "Answered by Beatrix Sockett on Friday 1 August 2031. Edgewise looks after the members of fourteen lending libraries."
       },
       "rows": [
         {
@@ -82,7 +82,7 @@ export const SHORT_28: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Comment",
-            "text": "It goes along the shelf, and steps over whatever a member cannot bear. Mostly that is windmills. You would be surprised how many windmills there are."
+            "text": "Allocation follows shelf order and excludes the member’s recorded dislikes."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_28: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "FORM-01 · Q2 Answer",
-            "text": "They stay off"
+            "text": "Permanent removal"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Comment",
-            "text": "Once you have taken a name off the list, that is that. Edgewise sends nothing to anybody who is not on it, however nicely they write."
+            "text": "Removal is permanent. No dispatch is made to anyone absent from the list."
           }
         },
         {
@@ -117,12 +117,12 @@ export const SHORT_28: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r03-a",
             "contextLabel": "FORM-01 · Q3 Answer",
-            "text": "We have seven more"
+            "text": "Seven backup copies"
           },
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Comment",
-            "text": "It makes a copy every night, and keeps a week of them. We have never lost a member. We did lose Droitwich for an afternoon, but we do not do it that way any more."
+            "text": "The membership list is copied nightly. Seven daily copies are retained. No members have been lost."
           }
         },
         {
@@ -142,7 +142,7 @@ export const SHORT_28: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Comment",
-            "text": "A member sees what is coming next, and nothing else. For a while they could leave a remark for whoever had the box after them. A lady in Frome told everybody what the picture was."
+            "text": "Members can view only their next allocation. The facility to leave a message for the next recipient has been withdrawn."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_28: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "FORM-01 · Q5 Answer",
-            "text": "The scales will say"
+            "text": "Weight check"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Comment",
-            "text": "Every box has a weight. Put it on the scales, and Edgewise tells you how many pieces are in it. Please take off the lid first, and the cat."
+            "text": "Edgewise calculates the piece count from the registered box weight. Weigh without the lid."
           }
         },
         {
@@ -177,12 +177,12 @@ export const SHORT_28: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "FORM-01 · Q6 Answer",
-            "text": "Whoever is at your desk"
+            "text": "Desk staff"
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Comment",
-            "text": "It asks for their initials, and it keeps them. We have ended two family arguments that way, and started one."
+            "text": "Desk staff must enter their initials. These are retained with the entry."
           }
         }
       ]
@@ -681,8 +681,8 @@ export const SHORT_28: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "RECORD-05",
-      "title": "What Edgewise Has Down",
-      "subtitle": "The members’ list at Thackway’s, 16 September to 7 October",
+      "title": "Edgewise activity log",
+      "subtitle": "Thackway’s, 16 September to 7 October",
       "categoryLabel": "SYSTEM LOG",
       "date": "8 October 2031",
       "author": "Sockett Ltd",
@@ -691,7 +691,7 @@ export const SHORT_28: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "RECORD-05 · What This Covers",
-        "text": "The list at Thackway’s from Tuesday 16 September to Tuesday 7 October 2031, with most of the labels left out. There is nothing down for Thursday 18, Friday 19 or Saturday 20 September. We take it that you were closed."
+        "text": "Thackway’s membership list, 16 September–7 October 2031. Sample of label records included. No entries in this list for 18–20 September."
       },
       "entries": [
         {
@@ -717,8 +717,19 @@ export const SHORT_28: CaseDefinition = {
           "detail": "No. 902, Swans at Evening. 499 of 500."
         },
         {
-          "pinId": "d05-e03",
+          "pinId": "d05-e12",
           "contextLabel": "RECORD-05 · Row 03",
+          "timestamp": "Tue 16 Sep, 23:00",
+          "actor": "Edgewise",
+          "sourceIp": "Automatic",
+          "action": "COPY",
+          "target": "The list",
+          "outcome": "KEPT",
+          "detail": "619 members."
+        },
+        {
+          "pinId": "d05-e03",
+          "contextLabel": "RECORD-05 · Row 04",
           "timestamp": "Wed 17 Sep, 23:00",
           "actor": "Edgewise",
           "sourceIp": "Automatic",
@@ -729,18 +740,18 @@ export const SHORT_28: CaseDefinition = {
         },
         {
           "pinId": "d05-e04",
-          "contextLabel": "RECORD-05 · Row 04",
+          "contextLabel": "RECORD-05 · Row 05",
           "timestamp": "Sun 21 Sep, 11:40",
           "actor": "B. Sockett",
           "sourceIp": "Ormskirk",
           "action": "COPY PUT BACK",
           "target": "The list",
           "outcome": "DONE",
-          "detail": "The one from Wed 17 Sep, 23:00. 619 members. Saints correct."
+          "detail": "Source 17 Sep 23:00. Members 619. Saints verified."
         },
         {
           "pinId": "d05-e05",
-          "contextLabel": "RECORD-05 · Row 05",
+          "contextLabel": "RECORD-05 · Row 06",
           "timestamp": "Mon 22 Sep, 08:00",
           "actor": "Edgewise",
           "sourceIp": "Automatic",
@@ -750,8 +761,19 @@ export const SHORT_28: CaseDefinition = {
           "detail": "“Good morning. 619 members.”"
         },
         {
+          "pinId": "d05-e13",
+          "contextLabel": "RECORD-05 · Row 07",
+          "timestamp": "Mon 22 Sep, 23:00",
+          "actor": "Edgewise",
+          "sourceIp": "Automatic",
+          "action": "COPY",
+          "target": "The list",
+          "outcome": "KEPT",
+          "detail": "619 members."
+        },
+        {
           "pinId": "d05-e06",
-          "contextLabel": "RECORD-05 · Row 06",
+          "contextLabel": "RECORD-05 · Row 08",
           "timestamp": "Tue 23 Sep, 08:05",
           "actor": "Edgewise",
           "sourceIp": "Automatic",
@@ -762,18 +784,18 @@ export const SHORT_28: CaseDefinition = {
         },
         {
           "pinId": "d05-e07",
-          "contextLabel": "RECORD-05 · Row 07",
+          "contextLabel": "RECORD-05 · Row 09",
           "timestamp": "Tue 23 Sep, 08:05",
           "actor": "Edgewise",
           "sourceIp": "Automatic",
           "action": "LABEL",
           "target": "Revd T. Wimbush",
           "outcome": "PRINTED",
-          "detail": "No. 1,204, The Judgement of Paris. Likes the classics."
+          "detail": "No. 1,204, The Judgement of Paris. Preference: classics."
         },
         {
           "pinId": "d05-e08",
-          "contextLabel": "RECORD-05 · Row 08",
+          "contextLabel": "RECORD-05 · Row 10",
           "timestamp": "Tue 23 Sep, 08:06",
           "actor": "Edgewise",
           "sourceIp": "Automatic",
@@ -784,7 +806,7 @@ export const SHORT_28: CaseDefinition = {
         },
         {
           "pinId": "d05-e09",
-          "contextLabel": "RECORD-05 · Row 09",
+          "contextLabel": "RECORD-05 · Row 11",
           "timestamp": "Fri 26 Sep, 11:15",
           "actor": "H. Thackway",
           "sourceIp": "Desk",
@@ -794,8 +816,19 @@ export const SHORT_28: CaseDefinition = {
           "detail": "No unclothed persons."
         },
         {
+          "pinId": "d05-e14",
+          "contextLabel": "RECORD-05 · Row 12",
+          "timestamp": "Fri 26 Sep, 23:00",
+          "actor": "Edgewise",
+          "sourceIp": "Automatic",
+          "action": "COPY",
+          "target": "The list",
+          "outcome": "KEPT",
+          "detail": "619 members."
+        },
+        {
           "pinId": "d05-e10",
-          "contextLabel": "RECORD-05 · Row 10",
+          "contextLabel": "RECORD-05 · Row 13",
           "timestamp": "Mon 29 Sep, 09:40",
           "actor": "H. Thackway",
           "sourceIp": "Desk",
@@ -806,7 +839,7 @@ export const SHORT_28: CaseDefinition = {
         },
         {
           "pinId": "d05-e11",
-          "contextLabel": "RECORD-05 · Row 11",
+          "contextLabel": "RECORD-05 · Row 14",
           "timestamp": "Tue 7 Oct, 10:15",
           "actor": "Scales",
           "sourceIp": "Packing table",
@@ -821,8 +854,8 @@ export const SHORT_28: CaseDefinition = {
       "kind": "policy",
       "id": "doc-06",
       "code": "GUIDE-06",
-      "title": "Start with the Corners",
-      "subtitle": "How to get on with Edgewise",
+      "title": "Edgewise operating guide",
+      "subtitle": "Membership and dispatch procedures",
       "categoryLabel": "GUIDE",
       "date": "1 June 2031",
       "author": "Beatrix Sockett",
@@ -830,7 +863,7 @@ export const SHORT_28: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "GUIDE-06 · Version",
-          "text": "Third. The second was in 500 pieces, for a joke, and nobody read it."
+          "text": "Edition 3"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
@@ -845,7 +878,7 @@ export const SHORT_28: CaseDefinition = {
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "GUIDE-06 · Who It Is For",
-          "text": "Anybody with a desk and a list"
+          "text": "Membership desk staff"
         }
       },
       "sections": [
@@ -856,23 +889,23 @@ export const SHORT_28: CaseDefinition = {
             {
               "pinId": "d06-s11",
               "contextLabel": "GUIDE-06 · Line 1.1",
-              "text": "1.1 To put a member on, type the name and your initials. Edgewise will not take one without the other."
+              "text": "1.1 Enter the member’s name and operator initials. Both fields are mandatory."
             },
             {
               "pinId": "d06-s12",
               "contextLabel": "GUIDE-06 · Line 1.2",
-              "text": "1.2 To take a member off, press OFF. It asks if you are sure, and then it asks again. This has saved at least one marriage. Then it prints a small card, to say goodbye."
+              "text": "1.2 Select OFF to remove a member. Confirm twice. Edgewise prints a closure card."
             }
           ]
         },
         {
           "number": "2.",
-          "heading": "Likes",
+          "heading": "Preferences",
           "clauses": [
             {
               "pinId": "d06-s21",
               "contextLabel": "GUIDE-06 · Line 2.1",
-              "text": "2.1 Put down what each member cannot bear. The usual ones are windmills, clowns and sky."
+              "text": "2.1 Record the subjects excluded by each member. Common entries include windmills, clowns and sky."
             }
           ]
         },
@@ -883,7 +916,7 @@ export const SHORT_28: CaseDefinition = {
             {
               "pinId": "d06-s31",
               "contextLabel": "GUIDE-06 · Line 3.1",
-              "text": "3.1 On parcel days Edgewise prints a label for every member who is due a box. It goes by the list as it is that morning."
+              "text": "3.1 On dispatch days Edgewise prints a label for each member due a box, using that morning’s list."
             }
           ]
         },
@@ -894,28 +927,28 @@ export const SHORT_28: CaseDefinition = {
             {
               "pinId": "d06-s41",
               "contextLabel": "GUIDE-06 · Line 4.1",
-              "text": "4.1 At eleven each night Edgewise copies the whole list. That is the names, the addresses, the likes, and the record of who did what."
+              "text": "4.1 At 23:00 Edgewise copies the entire list including names, addresses, preferences and activity history."
             },
             {
               "pinId": "d06-s42",
               "contextLabel": "GUIDE-06 · Line 4.2",
-              "text": "4.2 If the list goes wrong, we put back the last copy from before it went wrong. We put it back whole. We did once try to pick out the good bits, and that was Droitwich."
+              "text": "4.2 In the event of a list error, restore the most recent copy preceding the error in full. Partial restoration has been discontinued."
             },
             {
               "pinId": "d06-s43",
               "contextLabel": "GUIDE-06 · Line 4.3",
-              "text": "4.3 Anything that you have done since that copy will have to be done again. We used to say so when we wrote to you. It worried people, so now we just say that it is mended."
+              "text": "4.3 Repeat all changes made after the copy date. The standard completion notice confirms restoration only."
             }
           ]
         },
         {
           "number": "5.",
-          "heading": "Good morning",
+          "heading": "Daily report",
           "clauses": [
             {
               "pinId": "d06-s51",
               "contextLabel": "GUIDE-06 · Line 5.1",
-              "text": "5.1 Each morning at eight it tells you how many members you have. It is only being friendly."
+              "text": "5.1 The membership total is issued daily at 08:00."
             }
           ]
         }
@@ -926,7 +959,7 @@ export const SHORT_28: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "What Edgewise has down",
+      "title": "Edgewise activity log",
       "providerName": "Sockett Ltd",
       "description": "What was done to the members’ list at Thackway’s, and by whom, over three weeks in September and October.",
       "slotCost": 1
@@ -934,9 +967,9 @@ export const SHORT_28: CaseDefinition = {
     {
       "id": "req-02",
       "documentId": "doc-06",
-      "title": "Start with the Corners",
+      "title": "Edgewise operating guide",
       "providerName": "Sockett Ltd",
-      "description": "The guide that comes with Edgewise. Thackway’s has a copy somewhere, and Humphrey is fairly sure that he knows where.",
+      "description": "List maintenance, parcel labels, copies and daily totals.",
       "slotCost": 1
     }
   ],

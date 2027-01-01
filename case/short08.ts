@@ -485,12 +485,12 @@ export const SHORT_08: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d04-dc3",
           "contextLabel": "SET-04 · Review",
-          "text": "Changed when a customer asks"
+          "text": "On customer request"
         },
         "classificationPin": {
           "pinId": "d04-dc4",
           "contextLabel": "SET-04 · Who It Is For",
-          "text": "For Latchmoor. Customers get a copy if they ask"
+          "text": "Internal. Customer copy on request"
         }
       },
       "sections": [
@@ -501,12 +501,12 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d04-s01",
               "contextLabel": "SET-04 · 1.1 Shutting",
-              "text": "Wait 20 seconds after the last person, then shut. Gates lock as well. The barn door does not."
+              "text": "Close 20 seconds after the last passage. Lock gates on closure. Barn door locking disabled."
             },
             {
               "pinId": "d04-s02",
               "contextLabel": "SET-04 · 1.2 Shutting",
-              "text": "If something is in the gap, wait until it has gone. There is no limit to the wait."
+              "text": "Defer closure while the gap is obstructed. Maximum wait: unlimited."
             }
           ]
         },
@@ -517,12 +517,17 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d04-s03",
               "contextLabel": "SET-04 · 2.1 Texts",
-              "text": "Open: text the yard after three minutes. Give the door name or gate number."
+              "text": "Send SMS to yard after three minutes open. Include door name or gate number."
+            },
+            {
+              "pinId": "d04-p13",
+              "contextLabel": "SET-04 · 2.1a",
+              "text": "Message format: site name, local time (24-hour clock), location, state."
             },
             {
               "pinId": "d04-s04",
               "contextLabel": "SET-04 · 2.2 Texts",
-              "text": "In use: something in the gap. Leave the text timer off until the gap clears."
+              "text": "Obstructed gap: in use. Suspend SMS timer until clear."
             }
           ]
         },
@@ -533,12 +538,12 @@ export const SHORT_08: CaseDefinition = {
             {
               "pinId": "d04-s05",
               "contextLabel": "SET-04 · 3.1 Fire bell",
-              "text": "When the bell rings, all gates unlock, so that people can get out. They lock again when it is switched off."
+              "text": "Unlock all gates on fire alarm. Relock on reset."
             },
             {
               "pinId": "d04-s06",
               "contextLabel": "SET-04 · 3.2 Fire bell",
-              "text": "A magnet can hold a door open and let go when the bell rings. Not fitted here. The farm has not asked."
+              "text": "Magnetic door hold and alarm release: not fitted. No customer request."
             }
           ]
         }
@@ -547,12 +552,12 @@ export const SHORT_08: CaseDefinition = {
         {
           "pinId": "d04-v01",
           "contextLabel": "SET-04 · History 1",
-          "text": "Version 2, 9 August. Text settings amended after a request from the owner of a very old pony."
+          "text": "Version 2, 9 August. Text settings amended at owner’s request."
         },
         {
           "pinId": "d04-v02",
           "contextLabel": "SET-04 · History 2",
-          "text": "Version 1: first fitting."
+          "text": "Version 1, initial installation."
         }
       ]
     },

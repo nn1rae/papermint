@@ -175,7 +175,7 @@ export const CASE_25: CaseDefinition = {
       "respondentOrg": "PaperMint",
       "attestationPin": {
         "pinId": "d02-p01",
-        "text": "Completed by Selwyn Mint, founder, on Friday 6 June 2031. I had not seen this form from the other side before. It is rather long.",
+        "text": "Completed by Selwyn Mint, founder, on Friday 6 June 2031.",
         "contextLabel": "SAQ · Declaration"
       },
       "rows": [
@@ -190,12 +190,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p03",
-            "text": "Since 1986. The lettering on the door is original.",
+            "text": "Since 1986.",
             "contextLabel": "SAQ · HIST-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p04",
-            "text": "I did it myself, which is why it slopes.",
+            "text": "Original door lettering, applied by the founder.",
             "contextLabel": "SAQ · HIST-01 notes"
           }
         },
@@ -215,7 +215,7 @@ export const CASE_25: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p07",
-            "text": "You will want to know when. Look at the files and not at me. I am told that I have a reassuring face.",
+            "text": "Dates and decisions are recorded in the case files.",
             "contextLabel": "SAQ · HIST-02 notes"
           }
         },
@@ -255,7 +255,7 @@ export const CASE_25: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p13",
-            "text": "It brings its own biscuits.",
+            "text": "The committee supplies its own biscuits.",
             "contextLabel": "SAQ · CHECK-01 notes"
           }
         },
@@ -270,12 +270,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p15",
-            "text": "It chose itself. It came up the stairs one evening, and I was in no position to argue.",
+            "text": "The committee appointed itself at its first visit.",
             "contextLabel": "SAQ · CHECK-02 response"
           },
           "commentaryPin": {
             "pinId": "d02-p16",
-            "text": "I am still not.",
+            "text": "The founder has no power of appointment.",
             "contextLabel": "SAQ · CHECK-02 notes"
           }
         },
@@ -290,12 +290,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p18",
-            "text": "We tell the client on the same day.",
+            "text": "We notify the client.",
             "contextLabel": "SAQ · TELL-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p19",
-            "text": "One ought to.",
+            "text": "Notification is due on the day the information is received.",
             "contextLabel": "SAQ · TELL-01 notes"
           }
         },
@@ -310,12 +310,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p21",
-            "text": "No. We write letters, on plain paper. Nobody has ever framed a letter.",
+            "text": "No. The firm issues letters on plain paper.",
             "contextLabel": "SAQ · CERT-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p22",
-            "text": "Well. Once.",
+            "text": "One letter is known to have been framed.",
             "contextLabel": "SAQ · CERT-01 notes"
           }
         },
@@ -355,7 +355,7 @@ export const CASE_25: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p28",
-            "text": "I know about it. Please do not put it right.",
+            "text": "I am aware of the discrepancy. Please leave it as it is.",
             "contextLabel": "SAQ · TIME-01 notes"
           }
         },
@@ -370,12 +370,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p30",
-            "text": "Four, and one of them is you.",
+            "text": "Four, including the recipient of this questionnaire.",
             "contextLabel": "SAQ · STAFF-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p31",
-            "text": "I never wanted a big firm. One has to be able to see who is not at their desk.",
+            "text": "All four posts are based in this office.",
             "contextLabel": "SAQ · STAFF-01 notes"
           }
         },
@@ -390,12 +390,12 @@ export const CASE_25: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p33",
-            "text": "It does not. I should like to do one of them properly.",
+            "text": "Friday is the founder’s preference. There is no fixed requirement.",
             "contextLabel": "SAQ · WHY-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p34",
-            "text": "You may ask me what I mean. I have been hoping that somebody would.",
+            "text": "I should like to do one of them properly.",
             "contextLabel": "SAQ · WHY-01 notes"
           }
         }
@@ -518,86 +518,86 @@ export const CASE_25: CaseDefinition = {
       "docControl": {
         "versionPin": {
           "pinId": "d04-p01",
-          "text": "Fourth draft. The first three were longer",
+          "text": "Draft 4",
           "contextLabel": "Deed · Version"
         },
         "ownerPin": {
           "pinId": "d04-p02",
-          "text": "Selwyn Mint, until five o’clock on Friday 13 June 2031, by the clock in the hall",
+          "text": "Selwyn Mint, until 17:00 on Friday 13 June 2031 by the hall clock",
           "contextLabel": "Deed · Owner"
         },
         "reviewCyclePin": {
           "pinId": "d04-p03",
-          "text": "Once",
+          "text": "Single review",
           "contextLabel": "Deed · Review"
         },
         "classificationPin": {
           "pinId": "d04-p04",
-          "text": "The new owner may show it to anybody, and should",
+          "text": "Unrestricted disclosure by the transferee",
           "contextLabel": "Deed · Who may read it"
         }
       },
       "sections": [
         {
           "number": "1",
-          "heading": "What is given",
+          "heading": "Assets",
           "clauses": [
             {
               "pinId": "d04-p05",
-              "text": "The whole of PaperMint, for one pound. This includes the name, the lettering, the files and the kettle.",
+              "text": "Selwyn Mint shall transfer the entire business of PaperMint, including the name, lettering, files and kettle. The transferee shall pay £1 on demand.",
               "contextLabel": "Deed · 1.1"
             },
             {
               "pinId": "d04-p06",
-              "text": "The new owner takes the firm with every promise that it has made, whether or not anybody wrote it down.",
+              "text": "The transferee assumes all undertakings of the firm, whether written or oral.",
               "contextLabel": "Deed · 1.2"
             }
           ]
         },
         {
           "number": "2",
-          "heading": "What goes on",
+          "heading": "Continuing obligations",
           "clauses": [
             {
               "pinId": "d04-p07",
-              "text": "The committee may read every report for as long as there is a committee.",
+              "text": "The committee retains access to all reports for the duration of its existence.",
               "contextLabel": "Deed · 2.1"
             },
             {
               "pinId": "d04-p08",
-              "text": "The petty cash will go on paying for the taxi on a Friday.",
+              "text": "Friday taxi fares shall continue to be paid from petty cash.",
               "contextLabel": "Deed · 2.2"
             },
             {
               "pinId": "d04-p09",
-              "text": "The clock in the hall is to be left alone.",
+              "text": "The hall clock shall remain unadjusted.",
               "contextLabel": "Deed · 2.3"
             }
           ]
         },
         {
           "number": "3",
-          "heading": "What is owed",
+          "heading": "Outstanding delivery",
           "clauses": [
             {
               "pinId": "d04-p10",
-              "text": "The envelope in the top drawer belongs to the person whose name is on it. The new owner will go on trying to deliver it.",
+              "text": "Title to the envelope in the top drawer remains with the named recipient. The transferee shall continue attempts at delivery.",
               "contextLabel": "Deed · 3.1"
             }
           ]
         },
         {
           "number": "4",
-          "heading": "Odds and ends",
+          "heading": "Exclusions and access",
           "clauses": [
             {
               "pinId": "d04-p11",
-              "text": "Selwyn Mint may come in for tea. He may not be asked to use the computer.",
+              "text": "Selwyn Mint retains access for tea and shall have no obligation to operate the computer.",
               "contextLabel": "Deed · 4.1"
             },
             {
               "pinId": "d04-p12",
-              "text": "The cat is not anybody’s to give.",
+              "text": "The cat is excluded from the transfer. No title is asserted.",
               "contextLabel": "Deed · 4.2"
             }
           ]

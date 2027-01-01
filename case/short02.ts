@@ -81,7 +81,7 @@ export const SHORT_02: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 [Q1] Note",
-            "text": "One suite per owner, for the dates booked. Move the booking when you move the cat."
+            "text": "Access is limited to one suite per owner for the booked dates. Update the booking on transfer."
           }
         },
         {
@@ -141,7 +141,7 @@ export const SHORT_02: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 [Q4] Note",
-            "text": "Most owners are abroad. That is rather the point."
+            "text": "Most owners access the service from abroad."
           }
         }
       ]

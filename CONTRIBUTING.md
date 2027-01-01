@@ -55,6 +55,14 @@ Add an entry to [src/glossary.ts](src/glossary.ts). The game then underlines the
 
 The build makes the summary that the case list shows. The rest downloads when a player opens the case.
 
+## Write the evidence
+
+Write supplier paperwork in the language of the person responsible for the record. A questionnaire gives a scope, an answer and a checkable detail. A contract says who may do what, on which terms and for how long. Keep the same tone for payment dates, rights to customer material and onward transfers. Leave the jokes to the people writing letters, keeping diaries or answering questions. One odd detail can carry an otherwise ordinary page.
+
+Show what a normal day looks like. In a log, use the same fields for routine traffic and exceptions. In a settings sheet, put the disputed value beside working settings from the same installation. Keep the times, totals and query window consistent. Give rows neutral labels, including on the board.
+
+Before charging a slot, name the fact a player can check and the other paper or conversation they can check it against. Ruling out a plausible explanation counts. When revising a paper, keep its pin IDs and check the exact words quoted in interviews, findings and the debrief.
+
 ## File a case in Noor’s index
 
 In [case/archiveIndex.ts](case/archiveIndex.ts), find the title and fill in its `stamps` list. For example, `stamps: ['biscuits', 'laugh']` puts a box under both **The Good Biscuits** and **For a Laugh**. Add an optional `note` beside the list for a short, spoiler-free line from Noor. Add a colleague’s `reply` (with `from` set to `'Wilbur'` or `'Selwyn'` and a short `text`) to let the player turn the note over. The first stamp determines which group to put the box in on the shelf.

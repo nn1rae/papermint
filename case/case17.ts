@@ -1012,8 +1012,19 @@ export const CASE_17: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d12-p09",
+          "contextLabel": "LOG-01 · Row 01",
+          "timestamp": "2028-11-21 08:00:01",
+          "actor": "hub:CB-TRIAL-12",
+          "sourceIp": "192.0.2.64",
+          "action": "HEARTBEAT",
+          "target": "cradlebell-gw-01",
+          "outcome": "200 OK",
+          "detail": "power=mains · battery=98% · alarm=false"
+        },
+        {
           "pinId": "d12-p02",
-          "contextLabel": "Telemetry · Tuesday test burst",
+          "contextLabel": "LOG-01 · Row 02",
           "timestamp": "2028-11-21 08:49:10",
           "actor": "warden-test-batch",
           "sourceIp": "10.42.10.14",
@@ -1024,69 +1035,124 @@ export const CASE_17: CaseDefinition = {
         },
         {
           "pinId": "d12-p03",
-          "contextLabel": "Telemetry · Live trial answer time",
+          "contextLabel": "LOG-01 · Row 03",
           "timestamp": "2028-11-21 14:18:22",
           "actor": "op.mthrelkeld",
           "sourceIp": "10.42.14.21",
           "action": "ALARM_ANSWER",
           "target": "hub:CB-300-00419",
           "outcome": "OK (11.2s)",
-          "detail": "TLS 1.3 mTLS verified; operator pickup 11.2s; resident assisted cleanly; 14d local vault index written."
+          "detail": "mTLS verified · TLS 1.3 · pickup 11.2 s · resident assisted · local vault index 14d"
+        },
+        {
+          "pinId": "d12-p10",
+          "contextLabel": "LOG-01 · Row 04",
+          "timestamp": "2028-11-21 15:00:00",
+          "actor": "svc-gw-monitor",
+          "sourceIp": "10.42.10.14",
+          "action": "GET /health",
+          "target": "cradlebell-gw-01",
+          "outcome": "200 OK",
+          "detail": "queue=0 · latency=32ms"
         },
         {
           "pinId": "d12-p04",
-          "contextLabel": "Telemetry · Gorsevoice audio upload",
+          "contextLabel": "LOG-01 · Row 05",
           "timestamp": "2028-11-21 23:30:11",
           "actor": "svc-audio-sync",
           "sourceIp": "10.42.20.40",
           "action": "HTTPS_POST_WAV",
           "target": "198.51.100.72 (api.gorsevoice.example)",
           "outcome": "200 OK",
-          "detail": "Uploaded 19 pre-roll+call room-audio clips (including Marrowbeck trial clips) to bucket=gv-eu-west-audio-77; retention_policy=180_days; gorsevoice_upload=true."
+          "detail": "19 pre-roll and call WAVs incl. Marrowbeck · bucket=gv-eu-west-audio-77 · retention_policy=180_days · gorsevoice_upload=true"
+        },
+        {
+          "pinId": "d12-p11",
+          "contextLabel": "LOG-01 · Row 06",
+          "timestamp": "2028-11-22 01:15:06",
+          "actor": "svc-audio-sync",
+          "sourceIp": "10.42.20.40",
+          "action": "VERIFY_INDEX",
+          "target": "Thornrigg vault",
+          "outcome": "OK",
+          "detail": "index=20281121 · missing=0"
+        },
+        {
+          "pinId": "d12-p12",
+          "contextLabel": "LOG-01 · Row 07",
+          "timestamp": "2028-11-22 14:00:02",
+          "actor": "hub:CB-300-00511",
+          "sourceIp": "192.0.2.88",
+          "action": "HEARTBEAT",
+          "target": "cradlebell-gw-01",
+          "outcome": "200 OK",
+          "detail": "power=mains · battery=99% · transport=broadband"
         },
         {
           "pinId": "d12-p05",
-          "contextLabel": "Telemetry · Cinderbeck heartbeat with key-safe",
+          "contextLabel": "LOG-01 · Row 08",
           "timestamp": "2028-11-23 01:05:00",
           "actor": "cinderbeck-night-api",
           "sourceIp": "203.0.113.88",
           "action": "GET /api/v2/residents/full",
           "target": "resident-db (1,140 profiles)",
           "outcome": "200 OK",
-          "detail": "Routine 01:00 night-handover sync pulled 1,140 Marrowbeck trial/staged profiles including plaintext fields: medical_notes, keysafe_code; active_alarm=false."
+          "detail": "01:00 handover · Marrowbeck trial/staging · 1,140 profiles · plaintext fields medical_notes, keysafe_code · active_alarm=false"
         },
         {
           "pinId": "d12-p06",
-          "contextLabel": "Telemetry · Flat 12 showroom soak-test",
+          "contextLabel": "LOG-01 · Row 09",
           "timestamp": "2028-11-23 02:15:17",
           "actor": "hub:CB-TRIAL-12",
           "sourceIp": "192.0.2.64",
           "action": "ALARM_TEST_PING",
           "target": "cinderbeck-overflow-desk",
           "outcome": "AUTO_CLEAR_4M08S",
-          "detail": "Unit flagged bench_soak_rig=true (vacant Flat 12 Meadow Court, mic muted); initiated 02:11:09, routed to Cinderbeck Response Ltd (203.0.113.88) on night overflow; resident_record+keysafe_code displayed."
+          "detail": "Start 02:11:09 · bench_soak_rig=true · Meadow Court Flat 12 vacant · mic muted · Cinderbeck Response Ltd 203.0.113.88 · display=resident_record,keysafe_code"
+        },
+        {
+          "pinId": "d12-p13",
+          "contextLabel": "LOG-01 · Row 10",
+          "timestamp": "2028-11-23 02:30:01",
+          "actor": "hub:CB-TRIAL-12",
+          "sourceIp": "192.0.2.64",
+          "action": "HEARTBEAT",
+          "target": "cradlebell-gw-01",
+          "outcome": "200 OK",
+          "detail": "power=mains · battery=98% · alarm=false"
         },
         {
           "pinId": "d12-p07",
-          "contextLabel": "Telemetry · Second Gorsevoice upload",
+          "contextLabel": "LOG-01 · Row 11",
           "timestamp": "2028-11-23 23:30:15",
           "actor": "svc-audio-sync",
           "sourceIp": "10.42.20.40",
           "action": "HTTPS_POST_WAV",
           "target": "198.51.100.72 (api.gorsevoice.example)",
           "outcome": "200 OK",
-          "detail": "Uploaded 24 WAV clips (90s pre/post call audio, 18.6 MB) to EU-West bucket gv-eu-west-audio-77 (retention=180d)."
+          "detail": "24 pre-roll and call WAVs · 90 s · 18.6 MB · bucket=gv-eu-west-audio-77 · region=EU-West · retention_policy=180_days"
         },
         {
           "pinId": "d12-p08",
-          "contextLabel": "Telemetry · Valley hub silent cellular drop",
+          "contextLabel": "LOG-01 · Row 12",
           "timestamp": "2028-11-24 07:06:14",
           "actor": "hub:CB-300-00511",
           "sourceIp": "192.0.2.88",
           "action": "CELLULAR_FAILOVER",
           "target": "APN:m2m.redmoor.example",
           "outcome": "NO_SIGNAL_TIMEOUT",
-          "detail": "Mains test unplug at 06:44:12 in Garsbeck Dale (MB4 7LQ); single-network Redmoor Mobile SIM failed to register (-124 dBm); hub silent for 22m until broadband restored; no roaming fallback configured."
+          "detail": "Garsbeck Dale MB4 7LQ · mains test 06:44:12 · Redmoor single-network SIM · -124 dBm · roaming off · broadband restored after 22m"
+        },
+        {
+          "pinId": "d12-p14",
+          "contextLabel": "LOG-01 · Row 13",
+          "timestamp": "2028-11-24 12:00:00",
+          "actor": "svc-gw-monitor",
+          "sourceIp": "10.42.10.14",
+          "action": "GET /health",
+          "target": "cradlebell-gw-01",
+          "outcome": "200 OK",
+          "detail": "queue=0 · latency=35ms"
         }
       ]
     },
@@ -1426,7 +1492,7 @@ export const CASE_17: CaseDefinition = {
             {
               "pinId": "d15-p11",
               "contextLabel": "Sub-Proc · Gorsevoice status",
-              "text": "Still receiving live production uploads — switch-off ticket open"
+              "text": "Production uploads active. Deactivation pending."
             }
           ]
         },
@@ -1451,7 +1517,7 @@ export const CASE_17: CaseDefinition = {
             {
               "pinId": "d15-p15",
               "contextLabel": "Sub-Proc · Cinderbeck DPA",
-              "text": "None executed — informal 2026 Mutual Cover Letter only"
+              "text": "No DPA executed. Mutual Cover Letter dated 2026 on file."
             },
             {
               "pinId": "d15-p16",
@@ -1507,22 +1573,22 @@ export const CASE_17: CaseDefinition = {
           "from": "Owen Craggston <o.craggston@hearthcall.example>",
           "to": "Nadia Halstead <n.halstead@hearthcall.example>",
           "sentAt": "17 Nov 2028, 16:20",
-          "subject": "Gorsevoice bucket gv-eu-west-audio-77 still filling up",
+          "subject": "Monthly audio charges",
           "headerPin": {
             "pinId": "d16-p01",
-            "contextLabel": "Email · Gorsevoice Alert",
-            "text": "Owen Craggston (Platform Engineer) to Nadia Halstead — Gorsevoice audio bucket still active"
+            "contextLabel": "Email · Monthly audio charges",
+            "text": "Owen Craggston to Nadia Halstead · Monthly audio charges"
           },
           "bodyParagraphs": [
             {
               "pinId": "d16-p02",
               "contextLabel": "Email · Default config flag",
-              "text": "Nadia—spotted on the monthly bill that svc-audio-sync is still shipping every nightly batch of 90-second pre-roll and call WAV clips to Gorsevoice Cloud (198.51.100.72, EU-West). When we closed the 2027 hard-of-hearing caption pilot, nobody flipped gorsevoice_upload=false in the default vault template, and Gorsevoice’s default bucket lifecycle is 180 days."
+              "text": "The monthly bill includes nightly batches of 90-second pre-roll and call WAVs. The default vault template still has gorsevoice_upload=true from the 2027 caption pilot. Destination for svc-audio-sync is Gorsevoice Cloud, EU-West (198.51.100.72). Retention is 180 days."
             },
             {
               "pinId": "d16-p03",
-              "contextLabel": "Email · Marrowbeck clips included",
-              "text": "That includes the Marrowbeck trial recordings from this month—you can hear residents reading out tablet doses and carers calling out key-safe numbers in the hallway before the operator clears the line."
+              "contextLabel": "Email · Trial recordings",
+              "text": "This month’s transfers include Marrowbeck trial calls. Medication doses and key-safe numbers are audible in the room recordings before call clearance."
             }
           ]
         },
@@ -1531,17 +1597,17 @@ export const CASE_17: CaseDefinition = {
           "from": "Nadia Halstead <n.halstead@hearthcall.example>",
           "to": "Owen Craggston <o.craggston@hearthcall.example>",
           "sentAt": "18 Nov 2028, 08:45",
-          "subject": "Re: Gorsevoice bucket gv-eu-west-audio-77 still filling up",
+          "subject": "Re: Monthly audio charges",
           "headerPin": {
             "pinId": "d16-p04",
             "contextLabel": "Email · Nadia Reply",
-            "text": "Nadia Halstead reply — Gorsevoice kill-switch deferred until after bid"
+            "text": "Nadia Halstead to Owen Craggston · Monthly audio charges"
           },
           "bodyParagraphs": [
             {
               "pinId": "d16-p05",
-              "contextLabel": "Email · Fix is trivial",
-              "text": "Good catch. It is a ten-minute config flip on both Thornrigg and Kendal Annex plus a deletion request to Gorsevoice, but let us hold off touching the audio daemon until the Marrowbeck bid week is clear so we do not risk a restart mid-trial. Put it on the December sprint."
+              "contextLabel": "Email · December sprint",
+              "text": "Defer until the December sprint to avoid a restart during the Marrowbeck trial and bid week. Allow ten minutes to disable uploads at Thornrigg and Kendal Annex, then request deletion from Gorsevoice."
             }
           ]
         }
@@ -1564,37 +1630,81 @@ export const CASE_17: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d17-p05",
+          "contextLabel": "LOG-02 · Row 01",
+          "timestamp": "2028-10-16 13:58:04",
+          "actor": "g.huckstep",
+          "sourceIp": "10.42.30.12",
+          "action": "BENCH_SELF_TEST",
+          "target": "Thornrigg 02",
+          "outcome": "PASS",
+          "detail": "Power, USB and serial loopback 3/3."
+        },
+        {
           "pinId": "d17-p02",
-          "contextLabel": "Build Log · Batch-B refurb intake",
+          "contextLabel": "LOG-02 · Row 02",
           "timestamp": "2028-10-16 14:05:18",
           "actor": "g.huckstep",
           "sourceIp": "10.42.30.12",
           "action": "INTAKE_REFURB_LOT",
           "target": "Batch-B CB-200 (420 units, ex-Brimsfold)",
           "outcome": "BYPASS_SIGN_CHECK",
-          "detail": "Ex-borough hubs arrived running legacy v2.4-compat (unsigned bootloader). Full upgrade to signed v3.1.4 takes ~6 minutes per unit (~42 bench hours); MD instructed to pack as-is with shared factory DIAG_PIN=440918 enabled to preserve December install margin."
+          "detail": "Unsigned bootloader v2.4-compat · shared factory DIAG_PIN=440918 active · signed v3.1.4 estimate 6 min/unit (42 h) · MD instruction: pack as received to retain December installation margin"
+        },
+        {
+          "pinId": "d17-p06",
+          "contextLabel": "LOG-02 · Row 03",
+          "timestamp": "2028-10-16 14:21:00",
+          "actor": "g.huckstep",
+          "sourceIp": "10.42.30.12",
+          "action": "PRINT_LABELS",
+          "target": "Batch-B",
+          "outcome": "OK",
+          "detail": "420 stock labels. Reprints 0."
+        },
+        {
+          "pinId": "d17-p07",
+          "contextLabel": "LOG-02 · Row 04",
+          "timestamp": "2028-11-04 08:01:12",
+          "actor": "n.halstead",
+          "sourceIp": "10.42.30.11",
+          "action": "BENCH_SELF_TEST",
+          "target": "Thornrigg 01",
+          "outcome": "PASS",
+          "detail": "Power, USB and serial loopback 3/3."
         },
         {
           "pinId": "d17-p03",
-          "contextLabel": "Build Log · Batch-A signed flash",
+          "contextLabel": "LOG-02 · Row 05",
           "timestamp": "2028-11-04 11:20:00",
           "actor": "n.halstead",
           "sourceIp": "10.42.30.11",
           "action": "FLASH_VERIFY_BATCH",
           "target": "Batch-A CB-300 (720 units)",
           "outcome": "SIGNED_OK",
-          "detail": "Flashed image cradlebell-v3.1.4.img (ECDSA-P256 verified); DIAG_PIN cleared; individual daily installer keys enabled."
+          "detail": "cradlebell-v3.1.4.img · ECDSA-P256 verified · DIAG_PIN cleared · individual daily installer keys enabled"
+        },
+        {
+          "pinId": "d17-p08",
+          "contextLabel": "LOG-02 · Row 06",
+          "timestamp": "2028-11-04 11:23:40",
+          "actor": "n.halstead",
+          "sourceIp": "10.42.30.11",
+          "action": "PRINT_LABELS",
+          "target": "Batch-A",
+          "outcome": "OK",
+          "detail": "720 stock labels. Reprints 0."
         },
         {
           "pinId": "d17-p04",
-          "contextLabel": "Build Log · v3.1.4 compatibility test",
+          "contextLabel": "LOG-02 · Row 07",
           "timestamp": "2028-11-12 09:42:30",
           "actor": "n.halstead",
           "sourceIp": "10.42.30.11",
           "action": "TEST_UPGRADE_CB200",
           "target": "sample:CB-200-001..005",
           "outcome": "UPGRADE_FEASIBLE",
-          "detail": "Confirmed all 5 test CB-200 boards accept signed v3.1.4 bootloader + per-engineer key rotation cleanly via Thornrigg jig (5.5 mins/unit; two benches can finish all 420 units in 3 working days)."
+          "detail": "Thornrigg jig · signed v3.1.4 bootloader and per-engineer key rotation 5/5 · 5.5 min/unit · 420 units, two benches, three working days"
         }
       ]
     },
@@ -1752,22 +1862,22 @@ export const CASE_17: CaseDefinition = {
           "from": "Kiran Boparai <k.boparai@cinderbeck.example>",
           "to": "Callum Riggall <c.riggall@hearthcall.example>",
           "sentAt": "12 Oct 2028, 11:30",
-          "subject": "Night Cover 01:00–06:00 & Article 28 DPA chase",
+          "subject": "Night cover agreement",
           "headerPin": {
             "pinId": "d20-p01",
-            "contextLabel": "Email · Cinderbeck DPA chase",
-            "text": "Kiran Boparai (Cinderbeck Response Ltd) to Callum Riggall — chasing unsigned UK GDPR Art. 28 DPA"
+            "contextLabel": "Email · Night cover agreement",
+            "text": "Kiran Boparai, Cinderbeck Response Ltd, to Callum Riggall · Night cover agreement"
           },
           "bodyParagraphs": [
             {
               "pinId": "d20-p02",
-              "contextLabel": "Email · Informal cover letter",
-              "text": "Callum—we are still covering your 01:00–06:00 night shift and storm surges under that two-paragraph Mutual Cover Letter we signed over lunch in October 2026. If you are onboarding 1,140 Marrowbeck residents in December, we really need a proper UK GDPR Article 28 Data Processing Agreement signed."
+              "contextLabel": "Email · October 2026 letter",
+              "text": "Cinderbeck provides cover from 01:00 to 06:00 and during storm surges under the two-paragraph Mutual Cover Letter of October 2026. Please arrange signature of an Article 28 data processing agreement before the December intake of 1,140 Marrowbeck residents."
             },
             {
               "pinId": "d20-p03",
               "contextLabel": "Email · Key-safe feed scope",
-              "text": "Also, your nightly JSON sync still pushes every resident’s plaintext front-door key-safe code to our Carlisle console at 01:00 even when there is no alarm open. Our platform supports on-demand key-safe reveal tied strictly to an active ticket if Nadia switches the API flag."
+              "text": "The 01:00 JSON transfer to Carlisle includes every resident’s front-door key-safe code in plain text, including where no alarm is active. Nadia can restrict disclosure to requests against an active ticket through the existing API setting."
             }
           ]
         },
@@ -1776,17 +1886,17 @@ export const CASE_17: CaseDefinition = {
           "from": "Callum Riggall <c.riggall@hearthcall.example>",
           "to": "Kiran Boparai <k.boparai@cinderbeck.example>",
           "sentAt": "14 Oct 2028, 15:10",
-          "subject": "Re: Night Cover 01:00–06:00 & Article 28 DPA chase",
+          "subject": "Re: Night cover agreement",
           "headerPin": {
             "pinId": "d20-p04",
             "contextLabel": "Email · Callum Reply",
-            "text": "Callum Riggall reply — deferring Cinderbeck DPA until after tender"
+            "text": "Callum Riggall to Kiran Boparai · Night cover agreement"
           },
           "bodyParagraphs": [
             {
               "pinId": "d20-p05",
-              "contextLabel": "Email · Keeping tender simple",
-              "text": "Thanks Kiran—send over your standard Article 28 template and we can execute it in under a week once Marrowbeck signs. I kept the tender questionnaire simple so the trustees did not fret over night-cover handoffs; we will tidy up the key-safe API flag and paperwork in January."
+              "contextLabel": "Email · Agreement timetable",
+              "text": "Please forward your standard Article 28 template. Allow up to one week for signature once Marrowbeck signs. The questionnaire omits night cover to avoid trustee enquiries. Keep both the agreement and the key-safe change scheduled for January."
             }
           ]
         }
@@ -1809,19 +1919,41 @@ export const CASE_17: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d21-p06",
+          "contextLabel": "LOG-03 · Row 01",
+          "timestamp": "2028-05-31 08:00:00",
+          "actor": "iam-audit-cron",
+          "sourceIp": "10.42.12.9",
+          "action": "DIRECTORY_SYNC",
+          "target": "Thornrigg",
+          "outcome": "OK",
+          "detail": "Group changes 0. Replication lag 2 s."
+        },
+        {
           "pinId": "d21-p02",
-          "contextLabel": "IAM · j.horner revoked",
+          "contextLabel": "LOG-03 · Row 02",
           "timestamp": "2028-06-30 16:45:02",
           "actor": "n.halstead",
           "sourceIp": "10.42.12.5",
           "action": "ACCOUNT_DISABLE_REVOKE",
           "target": "user:j.horner (Jane Horner, left 30 Jun 2028)",
           "outcome": "DISABLED_OK",
-          "detail": "FIDO2 key revoked, VPN certificate revoked, SSO tokens purged same day. Historical change tickets authored May 2028 retain immutable string “j.horner” for audit trail."
+          "detail": "FIDO2 and VPN certificate revoked. SSO tokens purged. May ticket author retained as “j.horner” (read-only)."
+        },
+        {
+          "pinId": "d21-p07",
+          "contextLabel": "LOG-03 · Row 03",
+          "timestamp": "2028-07-01 08:00:00",
+          "actor": "iam-audit-cron",
+          "sourceIp": "10.42.12.9",
+          "action": "DIRECTORY_SYNC",
+          "target": "Thornrigg",
+          "outcome": "OK",
+          "detail": "Group changes 0. Replication lag 1 s."
         },
         {
           "pinId": "d21-p03",
-          "contextLabel": "IAM · Leaver 2 revoked",
+          "contextLabel": "LOG-03 · Row 04",
           "timestamp": "2028-08-15 16:30:11",
           "actor": "n.halstead",
           "sourceIp": "10.42.12.5",
@@ -1832,7 +1964,7 @@ export const CASE_17: CaseDefinition = {
         },
         {
           "pinId": "d21-p04",
-          "contextLabel": "IAM · Leaver 3 revoked",
+          "contextLabel": "LOG-03 · Row 05",
           "timestamp": "2028-10-31 16:52:40",
           "actor": "n.halstead",
           "sourceIp": "10.42.12.5",
@@ -1842,15 +1974,26 @@ export const CASE_17: CaseDefinition = {
           "detail": "Same-day revocation verified against October payroll."
         },
         {
+          "pinId": "d21-p08",
+          "contextLabel": "LOG-03 · Row 06",
+          "timestamp": "2028-11-28 08:00:00",
+          "actor": "iam-audit-cron",
+          "sourceIp": "10.42.12.9",
+          "action": "DIRECTORY_SYNC",
+          "target": "Thornrigg",
+          "outcome": "OK",
+          "detail": "Group changes 0. Replication lag 2 s."
+        },
+        {
           "pinId": "d21-p05",
-          "contextLabel": "IAM · Active MFA compliance",
+          "contextLabel": "LOG-03 · Row 07",
           "timestamp": "2028-11-28 09:00:00",
           "actor": "iam-audit-cron",
           "sourceIp": "10.42.12.9",
           "action": "MONTHLY_COMPLIANCE_CHECK",
           "target": "active_users=26",
           "outcome": "PASS (26/26 FIDO2)",
-          "detail": "100% of active Thornrigg and Kendal staff enforce hardware FIDO2 keys; 0 dormant accounts; 0 login attempts accepted for disabled leavers."
+          "detail": "Thornrigg and Kendal · FIDO2 required 26/26 · dormant accounts 0 · successful logins by disabled leavers 0"
         }
       ]
     },
@@ -1914,8 +2057,30 @@ export const CASE_17: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d23-p04",
+          "contextLabel": "LOG-04 · Row 01",
+          "timestamp": "2028-08-15 10:00:00",
+          "actor": "bms-gen-01",
+          "sourceIp": "10.43.10.22",
+          "action": "MONTHLY_GEN_LOAD_TEST",
+          "target": "45kVA Standby Diesel",
+          "outcome": "PASS (60 mins)",
+          "detail": "Transfer 9 s. Tank 96%."
+        },
+        {
+          "pinId": "d23-p05",
+          "contextLabel": "LOG-04 · Row 02",
+          "timestamp": "2028-09-15 10:00:00",
+          "actor": "bms-gen-01",
+          "sourceIp": "10.43.10.22",
+          "action": "MONTHLY_GEN_LOAD_TEST",
+          "target": "45kVA Standby Diesel",
+          "outcome": "PASS (60 mins)",
+          "detail": "Transfer 8 s. Tank 95%."
+        },
+        {
           "pinId": "d23-p02",
-          "contextLabel": "Kendal Log · Oct gale failover",
+          "contextLabel": "LOG-04 · Row 03",
           "timestamp": "2028-10-18 19:16:10",
           "actor": "failover-controller",
           "sourceIp": "10.43.10.14",
@@ -1925,8 +2090,19 @@ export const CASE_17: CaseDefinition = {
           "detail": "Thornrigg mains lost 19:12:00; Kendal Annex assumed live traffic at 19:16:10; 41 alarms answered (mean 12.1s); zero dropped calls."
         },
         {
+          "pinId": "d23-p06",
+          "contextLabel": "LOG-04 · Row 04",
+          "timestamp": "2028-11-15 09:55:00",
+          "actor": "bms-gen-01",
+          "sourceIp": "10.43.10.22",
+          "action": "STARTER_CHECK",
+          "target": "45kVA Standby Diesel",
+          "outcome": "PASS",
+          "detail": "Battery 25.2 V. Charger online."
+        },
+        {
           "pinId": "d23-p03",
-          "contextLabel": "Kendal Log · Generator load test",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "2028-11-15 10:00:00",
           "actor": "bms-gen-01",
           "sourceIp": "10.43.10.22",

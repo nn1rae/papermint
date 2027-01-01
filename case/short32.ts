@@ -62,7 +62,7 @@ export const SHORT_32: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Cuthbert Dunnockby, Dunnockby Ltd, Monday 6 December 2032. We do banks, garden centres and one crematorium. They all want to know if their staff are polite. I read your letter twice."
+        "text": "Cuthbert Dunnockby, Dunnockby Ltd, Monday 6 December 2032."
       },
       "rows": [
         {
@@ -82,7 +82,7 @@ export const SHORT_32: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "Somebody comes in, sits down, has tea and pays for it. Then they go and write down what was said to them, while it still hurts. You have the marks on the first of the month."
+            "text": "A guest orders and pays for tea, then records the staff’s remarks after leaving. Scores are supplied on the first of the month."
           }
         },
         {
@@ -102,7 +102,7 @@ export const SHORT_32: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "Nobody can tell our guests from anybody else. There are four for your part of the country, and they come in no particular order. One of them is my wife. I have walked straight past her in Crewe."
+            "text": "Guests are indistinguishable from other customers. Four cover the area in no fixed order. One is the director’s spouse."
           }
         },
         {
@@ -112,7 +112,7 @@ export const SHORT_32: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r03-q",
             "contextLabel": "SHEET-01 · Q3 Question",
-            "text": "Will you tell us when?"
+            "text": "Are visits announced?"
           },
           "answerPin": {
             "pinId": "d01-r03-a",
@@ -122,7 +122,7 @@ export const SHORT_32: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "We tell nobody, and that includes you. You have telephoned three times to ask, and were extremely rude about it. We gave you 88."
+            "text": "Visit dates are withheld from all client staff, including management."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_32: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "We are very dull about it"
+            "text": "Standard visit conditions"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "Whatever can be kept the same, we keep the same. Then, if the marks change, it is you."
+            "text": "We keep visit conditions constant wherever possible and attribute changes in marks to staff performance."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_32: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "SHEET-01 · Q5 Answer",
-            "text": "There is a form"
+            "text": "Assessment form"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "It was made for politeness, so we have turned it upside down. “Did they smile?” now loses you points. We had to ask the bank to wait while we did it."
+            "text": "The standard courtesy form is reverse-scored. A smile incurs a deduction."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_32: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "Look in your till. It cannot tell you that they enjoyed it."
+            "text": "The purchase is recorded in the till."
           }
         },
         {
@@ -192,17 +192,17 @@ export const SHORT_32: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r07-q",
             "contextLabel": "SHEET-01 · Q7 Question",
-            "text": "Do we still have to read our letters?"
+            "text": "Do clients continue to review complaints?"
           },
           "answerPin": {
             "pinId": "d01-r07-a",
             "contextLabel": "SHEET-01 · Q7 Answer",
-            "text": "Most people stop"
+            "text": "Most clients discontinue review"
           },
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "SHEET-01 · Q7 Comment",
-            "text": "People write when they are cross. We write every month. Most of our customers keep the marks and give up the letters, and they tell us that it is very restful."
+            "text": "Most clients replace the review of complaint letters with the monthly scores."
           }
         }
       ]
@@ -860,7 +860,7 @@ export const SHORT_32: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "CARD-06 · Version",
-          "text": "The sixth. It is the size of a bus ticket."
+          "text": "Issue 6, pocket format"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
@@ -870,12 +870,12 @@ export const SHORT_32: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d06-dc3",
           "contextLabel": "CARD-06 · Looked at again",
-          "text": "When a guest is recognised. It has not come up."
+          "text": "Following recognition of a guest. No cases to date."
         },
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "CARD-06 · Who may see it",
-          "text": "Our guests, and any customer who asks"
+          "text": "Visiting assessors. Customer copy on request"
         }
       },
       "sections": [
@@ -886,17 +886,17 @@ export const SHORT_32: CaseDefinition = {
             {
               "pinId": "d06-s11",
               "contextLabel": "CARD-06 · Rule 1.1",
-              "text": "1.1 Wear a beige coat, or something like it. Wear nothing that anybody could describe to a policeman."
+              "text": "1.1 Wear a beige or similar neutral coat without distinguishing features."
             },
             {
               "pinId": "d06-s12",
               "contextLabel": "CARD-06 · Rule 1.2",
-              "text": "1.2 If anybody asks who you are, you are waiting for your sister. She is never on time."
+              "text": "1.2 If asked, state that you are waiting for your sister and that she is running late."
             },
             {
               "pinId": "d06-s13",
               "contextLabel": "CARD-06 · Rule 1.3",
-              "text": "1.3 Tell nobody which day it is. If the customer rings up to ask, say no. If she shouts, make a note of it."
+              "text": "1.3 Do not disclose the visit date, including to the customer. Record any raised voices during enquiries."
             }
           ]
         },
@@ -907,27 +907,27 @@ export const SHORT_32: CaseDefinition = {
             {
               "pinId": "d06-s21",
               "contextLabel": "CARD-06 · Rule 2.1",
-              "text": "2.1 Sit where you are put."
+              "text": "2.1 Accept the seat allocated."
             },
             {
               "pinId": "d06-s22",
               "contextLabel": "CARD-06 · Rule 2.2",
-              "text": "2.2 Ask for a toasted teacake, not toasted. Say it once, and pleasantly, as if it were a thing that people say."
+              "text": "2.2 Request a toasted teacake, not toasted. Make the request once in a courteous tone."
             },
             {
               "pinId": "d06-s23",
               "contextLabel": "CARD-06 · Rule 2.3",
-              "text": "2.3 All four of you ask for that teacake, at every visit, so that one month can fairly be set beside another. It was chosen to try anybody’s patience."
+              "text": "2.3 All four guests must use this order on every visit for monthly comparison. The order tests staff patience."
             },
             {
               "pinId": "d06-s24",
               "contextLabel": "CARD-06 · Rule 2.4",
-              "text": "2.4 If they have none, eat what there is and tell us. That visit will not count."
+              "text": "2.4 If unavailable, accept a substitute and report the change. Exclude the visit from scoring."
             },
             {
               "pinId": "d06-s25",
               "contextLabel": "CARD-06 · Rule 2.5",
-              "text": "2.5 You are there to be insulted. You are not there to win."
+              "text": "2.5 Assess insults received. Do not respond in kind."
             }
           ]
         },
@@ -938,22 +938,22 @@ export const SHORT_32: CaseDefinition = {
             {
               "pinId": "d06-s31",
               "contextLabel": "CARD-06 · Rule 3.1",
-              "text": "3.1 Forty for what was said, thirty for how soon, and thirty for how long they kept it up."
+              "text": "3.1 Allocate 40 marks for content, 30 for speed of response and 30 for duration."
             },
             {
               "pinId": "d06-s32",
               "contextLabel": "CARD-06 · Rule 3.2",
-              "text": "3.2 Take off twenty for a kindness. A cushion is a kindness."
+              "text": "3.2 Deduct 20 marks for an act of kindness, including provision of a cushion."
             },
             {
               "pinId": "d06-s33",
               "contextLabel": "CARD-06 · Rule 3.3",
-              "text": "3.3 Write it all down in the lane, before you have had time to forgive anybody."
+              "text": "3.3 Complete the record in the lane immediately after departure."
             },
             {
               "pinId": "d06-s34",
               "contextLabel": "CARD-06 · Rule 3.4",
-              "text": "3.4 If you find that you are looking forward to it, tell us, and we shall give you a bank."
+              "text": "3.4 Assessors who report enjoying these visits will be reassigned to a bank."
             }
           ]
         }

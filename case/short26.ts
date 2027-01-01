@@ -62,7 +62,7 @@ export const SHORT_26: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signed",
-        "text": "Answered by Fern Orwick, who was a stage manager for nineteen years, on Monday 27 November 2028. Beginners looks after 63 theatres, two circuses and, at Christmas, a cathedral."
+        "text": "Completed by Fern Orwick, 27 November 2028. Beginners serves 63 theatres, two circuses and one seasonal cathedral account."
       },
       "rows": [
         {
@@ -82,7 +82,7 @@ export const SHORT_26: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Comment",
-            "text": "On their own telephone, or on the tablet in your green room. It says when they are wanted, and what they were paid. It does not say well done."
+            "text": "Call times and pay slips are available on personal telephones and the green room tablet."
           }
         },
         {
@@ -92,17 +92,17 @@ export const SHORT_26: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r02-q",
             "contextLabel": "FORM-01 · Q2 Question",
-            "text": "We have a horse. How would you list her?"
+            "text": "How is the pantomime horse listed?"
           },
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "FORM-01 · Q2 Answer",
-            "text": "As one horse and two people"
+            "text": "One horse account and two individual accounts"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Comment",
-            "text": "Duchess has a sign-in of her own, because her two halves are always wanted at the same time. It shows call times and nothing else. For pay, each half signs in as himself."
+            "text": "Duchess has a shared call-time account for both performers. Pay requires individual sign-in."
           }
         },
         {
@@ -122,7 +122,7 @@ export const SHORT_26: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Comment",
-            "text": "A pay slip opens for its owner, and for your proprietor, who has to find the money. Nobody else gets a figure from us that is not their own."
+            "text": "Access is restricted to the payee and the proprietor. No other user can obtain an individual figure."
           }
         },
         {
@@ -142,7 +142,7 @@ export const SHORT_26: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Comment",
-            "text": "You asked for this, after the company decided last year that you had bought a coach. It shows groups and never names. It goes to everybody at six on Sunday."
+            "text": "The requested report lists groups without names and goes to the full company at 18:00 on Sundays."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_26: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "FORM-01 · Q5 Answer",
-            "text": "It gets a dash"
+            "text": "Dash in place of cost"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Comment",
-            "text": "Fewer than three people, and the sheet will not show the figure. We brought it in after a harpist."
+            "text": "Costs for groups of fewer than three people are suppressed."
           }
         },
         {
@@ -177,12 +177,12 @@ export const SHORT_26: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "FORM-01 · Q6 Answer",
-            "text": "You do"
+            "text": "Client selection"
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Comment",
-            "text": "There are 22 things, and you tick the ones that you like. If somebody asks for one more, you tick it, it goes in the next one, and they go away. Everybody gets it at nine."
+            "text": "Select from 22 fields. Changes apply to the next Monday distribution at 09:00 to all recipients."
           }
         }
       ]
@@ -707,8 +707,8 @@ export const SHORT_26: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "RECORD-05",
-      "title": "Who Opened What",
-      "subtitle": "Pay, and the horse, 30 December to 3 January",
+      "title": "Beginners access log",
+      "subtitle": "Payroll, notices and call times, 30 December to 3 January",
       "categoryLabel": "SYSTEM LOG",
       "date": "3 January 2029",
       "author": "Tabwhistle Ltd",
@@ -717,7 +717,7 @@ export const SHORT_26: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "RECORD-05 · What This Covers",
-        "text": "Everything to do with pay, everything that Duchess did, and everything that Mr Titchmere opened, from Saturday 30 December 2028 to Wednesday 3 January 2029."
+        "text": "30 December 2028–3 January 2029. Payroll events, Duchess account activity and records accessed by M. Titchmere."
       },
       "entries": [
         {
@@ -729,7 +729,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "SIGN IN",
           "target": "Call times",
           "outcome": "REFUSED",
-          "detail": "Nine tries. Four touches at once, each time. Not a finger."
+          "detail": "Nine attempts. Four simultaneous contacts per attempt. Finger input not detected."
         },
         {
           "pinId": "d05-e02",
@@ -740,7 +740,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "SUNDAY SHEET",
           "target": "All 40",
           "outcome": "SENT",
-          "detail": "Week to 30 December. One dash, for the horse, who is fewer than three."
+          "detail": "Week ending 30 December. One suppression: horse, group size below three."
         },
         {
           "pinId": "d05-e03",
@@ -751,7 +751,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "PAY SLIP",
           "target": "M. Titchmere",
           "outcome": "OPENED",
-          "detail": "£560. Shut again after four seconds."
+          "detail": "£560. Session 4 s."
         },
         {
           "pinId": "d05-e04",
@@ -762,7 +762,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "PAY SLIP",
           "target": "The Fairy",
           "outcome": "REFUSED",
-          "detail": "Not his. Fourth Sunday running."
+          "detail": "Owner mismatch. Fourth consecutive Sunday."
         },
         {
           "pinId": "d05-e05",
@@ -773,7 +773,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "MONDAY NOTE",
           "target": "All 40",
           "outcome": "SENT",
-          "detail": "Five things ticked. One of them is new."
+          "detail": "Five fields selected. One added since previous issue."
         },
         {
           "pinId": "d05-e06",
@@ -806,7 +806,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "CALL TIMES",
           "target": "Duchess",
           "outcome": "OPENED",
-          "detail": "Wanted at 14:20 and at 15:35."
+          "detail": "Calls 14:20 and 15:35."
         },
         {
           "pinId": "d05-e09",
@@ -817,7 +817,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "PAY SLIP",
           "target": "H. Pluckrose",
           "outcome": "OPENED",
-          "detail": "£780. First time that anybody has opened it."
+          "detail": "£780. First access."
         },
         {
           "pinId": "d05-e10",
@@ -828,7 +828,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "CALL TIMES",
           "target": "Duchess",
           "outcome": "OPENED",
-          "detail": "Wanted at 14:20 and at 15:35."
+          "detail": "Calls 14:20 and 15:35."
         },
         {
           "pinId": "d05-e11",
@@ -839,7 +839,7 @@ export const SHORT_26: CaseDefinition = {
           "action": "CHECK",
           "target": "H. Pluckrose",
           "outcome": "DONE",
-          "detail": "His code went out on 4 December. It has not been used."
+          "detail": "Code issued 4 December. Uses 0."
         }
       ]
     },
@@ -942,7 +942,7 @@ export const SHORT_26: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "Who opened what",
+      "title": "Beginners access log",
       "providerName": "Tabwhistle Ltd",
       "description": "What Beginners wrote down about pay, about Maurice, and about the horse.",
       "slotCost": 1

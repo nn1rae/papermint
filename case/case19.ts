@@ -180,7 +180,7 @@ export const CASE_19: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "Answers · Signature",
-        "text": "I have answered these myself, with a full heart and Hermione out of the room. F. Hawkerby, Founder, 26 February 2029."
+        "text": "Completed by F. Hawkerby, Founder, 26 February 2029."
       },
       "rows": [
         {
@@ -200,7 +200,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "Answers · Q1 · Remark",
-            "text": "Forty-one of them, read through every January. They have their own cabinet, and the cabinet has a light in it."
+            "text": "41 written policies, reviewed each January and filed centrally."
           }
         },
         {
@@ -220,7 +220,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "Answers · Q2 · Remark",
-            "text": "Every one of us, every year. There is a quiz and there is a cake, and you do not get the one without the other."
+            "text": "All staff complete annual security training and an assessment."
           }
         },
         {
@@ -240,7 +240,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "Answers · Q3 · Remark",
-            "text": "Outside assessors have been through the whole shop by hand. You will find three certificates with this. There is not a corner of Awning that has not had a clipboard in it."
+            "text": "External assessors manually tested the entire shop. Three certificates enclosed."
           }
         },
         {
@@ -250,7 +250,7 @@ export const CASE_19: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p11",
             "contextLabel": "Answers · Q4 · Question",
-            "text": "Can anything that a customer types make the shop do something?"
+            "text": "Can customer input cause the shop to execute an instruction?"
           },
           "answerPin": {
             "pinId": "d02-p12",
@@ -260,7 +260,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "Answers · Q4 · Remark",
-            "text": "The lettering box takes letters and nothing else. What goes in is what comes out. We built it new for Dolliphant’s this January, and we are very proud of it."
+            "text": "The lettering box accepts letters only and reproduces the input unchanged. Developed for Dolliphant’s in January."
           }
         },
         {
@@ -300,7 +300,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "Answers · Q6 · Remark",
-            "text": "They are typed on the bank’s own page and never reach the shop. We should not know what to do with one."
+            "text": "Customers enter card details on the bank’s page. The shop receives no card numbers."
           }
         },
         {
@@ -320,7 +320,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "Answers · Q7 · Remark",
-            "text": "Yours and ours alike. Tell us by noon and it is done by tea."
+            "text": "The same procedure applies to both organisations. Requests received by noon are completed by close of business."
           }
         },
         {
@@ -335,7 +335,7 @@ export const CASE_19: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p24",
             "contextLabel": "Answers · Q8 · Answer",
-            "text": "Yes, and yes"
+            "text": "Yes to both"
           },
           "commentaryPin": {
             "pinId": "d02-p25",
@@ -350,7 +350,7 @@ export const CASE_19: CaseDefinition = {
           "questionPin": {
             "pinId": "d02-p26",
             "contextLabel": "Answers · Q9 · Question",
-            "text": "What stops at the customer’s end if the service is away?"
+            "text": "Which customer operations cease during an outage?"
           },
           "answerPin": {
             "pinId": "d02-p27",
@@ -360,7 +360,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "Answers · Q9 · Remark",
-            "text": "An outage stops new orders and nothing else. The works carries on as it has since 1923. Rock does not run on the internet."
+            "text": "An outage stops new orders and nothing else. Production at the works continues independently."
           }
         },
         {
@@ -380,7 +380,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "Answers · Q10 · Remark",
-            "text": "With the Evergreen Pack the works keeps trading through any outage. It is £3,900 a year, and I would not run a whelk stall without it."
+            "text": "The Evergreen Pack maintains trading during any outage. Annual charge £3,900."
           }
         },
         {
@@ -395,12 +395,12 @@ export const CASE_19: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p33",
             "contextLabel": "Answers · Q11 · Answer",
-            "text": "They leave"
+            "text": "Termination on notice"
           },
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "Answers · Q11 · Remark",
-            "text": "Thirty days’ notice, whenever you like, and take everything with you. I came off the markets. If a man wants to walk away from my stall, I hold his hat."
+            "text": "Customers may terminate at any time on 30 days’ notice and retain everything on departure."
           }
         },
         {
@@ -420,7 +420,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "Answers · Q12 · Remark",
-            "text": "Most of them within two. We no longer do it on a Friday."
+            "text": "Most updates are applied within two days. Friday deployments have ceased."
           }
         },
         {
@@ -440,7 +440,7 @@ export const CASE_19: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p40",
             "contextLabel": "Answers · Q13 · Remark",
-            "text": "Nine until five. After that you get me, and I am usually up."
+            "text": "Office cover 09:00–17:00. Out-of-hours calls are routed to the founder."
           }
         }
       ]
@@ -987,17 +987,17 @@ export const CASE_19: CaseDefinition = {
             {
               "pinId": "d06-p10",
               "contextLabel": "Letters · The supplier · The hours",
-              "text": "Awning was away from 16:40 on Friday 16 February until 23:55 on Saturday 17 February. That is thirty-one hours and a quarter, and I am sorry for every one of them."
+              "text": "Awning was unavailable from 16:40 on Friday 16 February until 23:55 on Saturday 17 February. Total downtime 31 hours 15 minutes."
             },
             {
               "pinId": "d06-p11",
               "contextLabel": "Letters · The supplier · What stopped",
-              "text": "The good news is that it only stopped new orders. Nothing else at your end was touched, and every order that you had is still there."
+              "text": "Only new orders were affected. Existing orders were retained and all other customer operations remained available."
             },
             {
               "pinId": "d06-p12",
               "contextLabel": "Letters · The supplier · A suggestion",
-              "text": "I hate to say it, but the Evergreen Pack would have seen you through. I have put the form in with this. No hurry. It is on the top."
+              "text": "The Evergreen Pack would have maintained trading during this period. Application form enclosed."
             }
           ],
           "signature": "Fenton"
@@ -1058,7 +1058,7 @@ export const CASE_19: CaseDefinition = {
       "sections": [
         {
           "number": "1",
-          "heading": "What you get",
+          "heading": "Service and fees",
           "clauses": [
             {
               "pinId": "d07-p05",
@@ -1074,7 +1074,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "number": "4",
-          "heading": "When it is away",
+          "heading": "Availability",
           "clauses": [
             {
               "pinId": "d07-p07",
@@ -1100,7 +1100,7 @@ export const CASE_19: CaseDefinition = {
             {
               "pinId": "d07-p10",
               "contextLabel": "Contract · 6.2",
-              "text": "The Supplier will send a Certificate of Readiness each quarter, suitable for framing."
+              "text": "The Supplier shall issue a Certificate of Readiness quarterly."
             },
             {
               "pinId": "d07-p11",
@@ -1111,38 +1111,38 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "number": "7",
-          "heading": "Customers’ details",
+          "heading": "Personal data",
           "clauses": [
             {
               "pinId": "d07-p12",
               "contextLabel": "Contract · 7.1",
-              "text": "The Supplier handles customers’ names and addresses only on the Customer’s instructions, and deletes or returns them at the end."
+              "text": "The Supplier shall process names and addresses only on the Customer’s instructions and return or delete them on termination."
             },
             {
               "pinId": "d07-p13",
               "contextLabel": "Contract · 7.2",
-              "text": "The Supplier will tell the Customer without undue delay if it learns that somebody has got at those details."
+              "text": "The Supplier shall notify the Customer of unauthorised access to those details without undue delay."
             }
           ]
         },
         {
           "number": "9",
-          "heading": "Leaving",
+          "heading": "Termination",
           "clauses": [
             {
               "pinId": "d07-p14",
               "contextLabel": "Contract · 9.1",
-              "text": "Either party may end this agreement on thirty days’ notice. There is no charge for leaving."
+              "text": "Either party may terminate on 30 days’ notice without charge."
             },
             {
               "pinId": "d07-p15",
               "contextLabel": "Contract · 9.2",
-              "text": "Within ten days of the end, the Supplier will hand over every order and the list of customers as a file."
+              "text": "Within ten days of termination the Supplier shall deliver a file containing all orders and the customer list."
             },
             {
               "pinId": "d07-p16",
               "contextLabel": "Contract · 9.3",
-              "text": "A web address held in the Supplier’s account for the purposes of Awning remains with the Supplier when this agreement ends."
+              "text": "The Supplier retains all domain names registered in its account for Awning following termination."
             }
           ]
         }
@@ -2513,23 +2513,34 @@ export const CASE_19: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d16-p01",
         "contextLabel": "Practice · Heading",
-        "text": "Everything of note from 9 January to this morning. Times are GMT. The works is 198.51.100.20 and Hawkerby is 192.0.2.10."
+        "text": "Practice site events, 9 January to export date, GMT. Works 198.51.100.20. Hawkerby 192.0.2.10."
       },
       "entries": [
         {
           "pinId": "d16-p02",
-          "contextLabel": "Practice · 9 Jan 10:05",
+          "contextLabel": "LOG-16 · Row 01",
           "timestamp": "9 Jan 10:05",
           "actor": "I. Prytherch",
           "sourceIp": "192.0.2.10",
           "action": "Past orders copied in",
           "target": "2028 orders",
           "outcome": "Done",
-          "detail": "1,940 orders from the old web shop, with names and addresses, so that staff have something to practise on."
+          "detail": "Training import. 1,940 orders from previous shop, including names and addresses."
+        },
+        {
+          "pinId": "d16-p14",
+          "contextLabel": "LOG-16 · Row 02",
+          "timestamp": "9 Jan 10:06",
+          "actor": "Awning",
+          "sourceIp": "10.60.0.4",
+          "action": "Index orders",
+          "target": "2028 orders",
+          "outcome": "Done",
+          "detail": "Index created. Duplicate numbers 0."
         },
         {
           "pinId": "d16-p03",
-          "contextLabel": "Practice · 10 Jan 14:20",
+          "contextLabel": "LOG-16 · Row 03",
           "timestamp": "10 Jan 14:20",
           "actor": "K. Plumtree",
           "sourceIp": "198.51.100.20",
@@ -2539,8 +2550,30 @@ export const CASE_19: CaseDefinition = {
           "detail": "KEZIAH WOZ ERE"
         },
         {
+          "pinId": "d16-p15",
+          "contextLabel": "LOG-16 · Row 04",
+          "timestamp": "12 Jan 08:12",
+          "actor": "Awning",
+          "sourceIp": "10.60.0.4",
+          "action": "Morning check",
+          "target": "Practice shop",
+          "outcome": "Running",
+          "detail": "No faults."
+        },
+        {
+          "pinId": "d16-p16",
+          "contextLabel": "LOG-16 · Row 05",
+          "timestamp": "19 Jan 08:12",
+          "actor": "Awning",
+          "sourceIp": "10.60.0.4",
+          "action": "Morning check",
+          "target": "Practice shop",
+          "outcome": "Running",
+          "detail": "No faults."
+        },
+        {
           "pinId": "d16-p04",
-          "contextLabel": "Practice · 19 Jan 16:30",
+          "contextLabel": "LOG-16 · Row 06",
           "timestamp": "19 Jan 16:30",
           "actor": "I. Prytherch",
           "sourceIp": "192.0.2.10",
@@ -2551,7 +2584,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p05",
-          "contextLabel": "Practice · 24 Jan 17:35",
+          "contextLabel": "LOG-16 · Row 07",
           "timestamp": "24 Jan 17:35",
           "actor": "K. Plumtree",
           "sourceIp": "198.51.100.20",
@@ -2562,7 +2595,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p06",
-          "contextLabel": "Practice · 14 Feb 17:41",
+          "contextLabel": "LOG-16 · Row 08",
           "timestamp": "14 Feb 17:41",
           "actor": "K. Plumtree",
           "sourceIp": "198.51.100.20",
@@ -2573,7 +2606,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p07",
-          "contextLabel": "Practice · 21 Feb 01:58",
+          "contextLabel": "LOG-16 · Row 09",
           "timestamp": "21 Feb 01:58",
           "actor": "No name",
           "sourceIp": "203.0.113.77",
@@ -2584,7 +2617,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p08",
-          "contextLabel": "Practice · 21 Feb 02:02",
+          "contextLabel": "LOG-16 · Row 10",
           "timestamp": "21 Feb 02:02",
           "actor": "No name",
           "sourceIp": "203.0.113.77",
@@ -2595,7 +2628,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p09",
-          "contextLabel": "Practice · 21 Feb 02:14",
+          "contextLabel": "LOG-16 · Row 11",
           "timestamp": "21 Feb 02:14",
           "actor": "No name",
           "sourceIp": "203.0.113.77",
@@ -2606,7 +2639,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p10",
-          "contextLabel": "Practice · 21 Feb 02:15",
+          "contextLabel": "LOG-16 · Row 12",
           "timestamp": "21 Feb 02:15",
           "actor": "No name",
           "sourceIp": "203.0.113.77",
@@ -2617,7 +2650,7 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p11",
-          "contextLabel": "Practice · 21 Feb 02:16",
+          "contextLabel": "LOG-16 · Row 13",
           "timestamp": "21 Feb 02:16",
           "actor": "No name",
           "sourceIp": "203.0.113.77",
@@ -2628,18 +2661,18 @@ export const CASE_19: CaseDefinition = {
         },
         {
           "pinId": "d16-p12",
-          "contextLabel": "Practice · 2 Mar 17:38",
+          "contextLabel": "LOG-16 · Row 14",
           "timestamp": "2 Mar 17:38",
           "actor": "K. Plumtree",
           "sourceIp": "198.51.100.20",
           "action": "Order begun",
           "target": "T-0204",
           "outcome": "Left at the last page",
-          "detail": "A wedding, 200 sticks. Bride pleased."
+          "detail": "Wedding, 200 sticks. Customer approval recorded."
         },
         {
           "pinId": "d16-p13",
-          "contextLabel": "Practice · 5 Mar 08:12",
+          "contextLabel": "LOG-16 · Row 15",
           "timestamp": "5 Mar 08:12",
           "actor": "Awning",
           "sourceIp": "10.60.0.4",

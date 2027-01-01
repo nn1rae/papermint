@@ -77,12 +77,12 @@ export const SHORT_25: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "FORM-01 · Q1 Answer",
-            "text": "Only the person that the door has measured. It knows who has come in, and it starts their pay."
+            "text": "Only the enrolled person can enter by face scan. Entry starts that employee’s pay record."
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Note",
-            "text": "It takes 240 measurements, all round the face. People lend each other a brass disc. Nobody can lend you their face."
+            "text": "Each scan uses 240 facial measurements. Brass discs are transferable."
           }
         },
         {
@@ -97,7 +97,7 @@ export const SHORT_25: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "FORM-01 · Q2 Answer",
-            "text": "It stays shut. A photograph is flat, and the door can tell."
+            "text": "Access denied. The sensor detects flat images."
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
@@ -142,7 +142,7 @@ export const SHORT_25: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Note",
-            "text": "It is only ever numbers, and it never leaves the door. Your student finished on Friday 22 September, and the door has already forgotten her."
+            "text": "Templates consist of numbers and remain on the door unit. The student who left on 22 September has been removed."
           }
         },
         {
@@ -162,7 +162,7 @@ export const SHORT_25: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Note",
-            "text": "You hand it to the fire brigade. It saves anybody having to count heads."
+            "text": "The front desk supplies the printout to the fire brigade in place of a manual count."
           }
         },
         {
@@ -177,12 +177,12 @@ export const SHORT_25: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "FORM-01 · Q6 Answer",
-            "text": "In 2030, we hope. It will look for warmth as well, so it will know you in a scarf."
+            "text": "Thermal detection is planned for 2030 to support recognition with partial face covering."
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Note",
-            "text": "It needs a different camera, and it will not fit your doors. Yours are the current model, and they are yours until October 2033."
+            "text": "The replacement camera is incompatible with the installed doors. Your term for the installed model runs to October 2033."
           }
         }
       ]
@@ -201,7 +201,7 @@ export const SHORT_25: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d02-qw",
         "contextLabel": "LOG-02 · What This Covers",
-        "text": "Clive Tidy’s comings and goings, and anything that the doors marked as odd. The staff door is on the street. The workshop is a separate building, over the yard. Each door keeps its own hours, and the day’s total adds them up."
+        "text": "C. Tidy, exception events and control checks. Staff door on street, workshop door across yard in separate building. Door hours accumulated separately and added at day end."
       },
       "entries": [
         {
@@ -213,7 +213,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "REFUSED",
-          "detail": "Not on file. Tried 11 times."
+          "detail": "No matching template. Attempts 11."
         },
         {
           "pinId": "d02-e02",
@@ -224,7 +224,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“How do, Clive.” Pay starts."
+          "detail": "Pay started. Audio: “How do, Clive.”"
         },
         {
           "pinId": "d02-e03",
@@ -235,7 +235,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "WIPE",
           "target": "One leaver",
           "outcome": "DONE",
-          "detail": "Left on Friday. Face removed."
+          "detail": "Friday leaver. Template deleted."
         },
         {
           "pinId": "d02-e04",
@@ -246,7 +246,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "WEEKLY TEST",
           "target": "Photograph",
           "outcome": "REFUSED",
-          "detail": "A photograph of C. Tidy. Flat."
+          "detail": "C. Tidy, photographic print. Flat image."
         },
         {
           "pinId": "d02-e05",
@@ -257,7 +257,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "OUT",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“Mind how you go, Clive.” Pay stops. 7 hours."
+          "detail": "Pay stopped. 7 hours. Audio: “Mind how you go, Clive.”"
         },
         {
           "pinId": "d02-e06",
@@ -268,7 +268,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“How do, Clive.” Pay starts."
+          "detail": "Pay started. Audio: “How do, Clive.”"
         },
         {
           "pinId": "d02-e07",
@@ -278,8 +278,8 @@ export const SHORT_25: CaseDefinition = {
           "sourceIp": "Workshop door",
           "action": "OUT",
           "target": "Disc",
-          "outcome": "ODD",
-          "detail": "Went out. Had not come in."
+          "outcome": "UNPAIRED",
+          "detail": "Exit without recorded entry."
         },
         {
           "pinId": "d02-e08",
@@ -290,7 +290,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "REFUSED",
-          "detail": "Not on file. Tried 9 times."
+          "detail": "No matching template. Attempts 9."
         },
         {
           "pinId": "d02-e09",
@@ -301,7 +301,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“How do, Clive.” Pay starts here too. Still in at the workshop."
+          "detail": "Pay started. Workshop session open."
         },
         {
           "pinId": "d02-e10",
@@ -323,7 +323,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "OUT",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“Mind how you go, Clive.” Pay stops here. 7 hours."
+          "detail": "Pay stopped at staff door. 7 hours. Audio: “Mind how you go, Clive.”"
         },
         {
           "pinId": "d02-e12",
@@ -334,7 +334,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "DAY’S TOTAL",
           "target": "C. Tidy",
           "outcome": "FILED",
-          "detail": "Staff door, 7 hours. Workshop door, 24 hours. 31 hours, at £14."
+          "detail": "Staff door, 7 hours. Workshop door, 24 hours. 31 hours, at £14. Audio: “Mind how you go, Clive.”"
         },
         {
           "pinId": "d02-e13",
@@ -345,7 +345,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "OUT",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“Mind how you go, Clive.” Pay stops. 39 hours since Monday."
+          "detail": "Pay stopped. 39 hours since Monday. Audio: “Mind how you go, Clive.”"
         },
         {
           "pinId": "d02-e14",
@@ -355,8 +355,8 @@ export const SHORT_25: CaseDefinition = {
           "sourceIp": "Workshop door",
           "action": "IN",
           "target": "Disc",
-          "outcome": "ODD",
-          "detail": "Came in. Had not gone out."
+          "outcome": "UNPAIRED",
+          "detail": "Entry without recorded exit."
         },
         {
           "pinId": "d02-e15",
@@ -367,7 +367,7 @@ export const SHORT_25: CaseDefinition = {
           "action": "IN",
           "target": "Face",
           "outcome": "OPENED",
-          "detail": "“How do, Clive.” Pay starts."
+          "detail": "Pay started. Audio: “How do, Clive.”"
         }
       ]
     },

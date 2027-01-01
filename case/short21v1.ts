@@ -400,8 +400,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "Weirtally AV9-2028-441 | Board manufacture 2028-09 | First boot | FW 9.2 signature valid."
         },
         {
-          "pinId": "d04-e02",
+          "pinId": "d04-e08",
           "contextLabel": "LOG-04 · Row 02",
+          "timestamp": "Tue 14 Nov, 08:16",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.5C."
+        },
+        {
+          "pinId": "d04-e02",
+          "contextLabel": "LOG-04 · Row 03",
           "timestamp": "Wed 15 Nov, 03:00",
           "actor": "ota-daemon",
           "sourceIp": "10.14.2.8",
@@ -411,8 +422,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "AV9-2028-441 | Signed firmware 9.2 verified | Maintenance to 14 Nov 2033."
         },
         {
+          "pinId": "d04-e09",
+          "contextLabel": "LOG-04 · Row 04",
+          "timestamp": "Wed 15 Nov, 06:00",
+          "actor": "cover-timer",
+          "sourceIp": "10.14.3.12",
+          "action": "WEATHER PULL",
+          "target": "forecast.ukmet-feed.example (198.51.100.24)",
+          "outcome": "200 OK",
+          "detail": "GET /daily-air-temp -> 7C."
+        },
+        {
           "pinId": "d04-e03",
-          "contextLabel": "LOG-04 · Row 03",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "Thu 16 Nov, 06:00",
           "actor": "cover-timer",
           "sourceIp": "10.14.3.12",
@@ -422,8 +444,30 @@ export const REPLAY: CaseDefinition = {
           "detail": "GET /daily-air-temp -> 6C (cover-timer rail). Inbound listener: disabled; dosing relay bus: disconnected."
         },
         {
+          "pinId": "d04-e10",
+          "contextLabel": "LOG-04 · Row 06",
+          "timestamp": "Mon 20 Nov, 08:00",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.4C."
+        },
+        {
+          "pinId": "d04-e11",
+          "contextLabel": "LOG-04 · Row 07",
+          "timestamp": "Sun 26 Nov, 06:00",
+          "actor": "cover-timer",
+          "sourceIp": "10.14.3.12",
+          "action": "WEATHER PULL",
+          "target": "forecast.ukmet-feed.example (198.51.100.24)",
+          "outcome": "200 OK",
+          "detail": "GET /daily-air-temp -> 5C."
+        },
+        {
           "pinId": "d04-e04",
-          "contextLabel": "LOG-04 · Row 04",
+          "contextLabel": "LOG-04 · Row 08",
           "timestamp": "Sun 26 Nov, 07:10:00",
           "actor": "mains-mon",
           "sourceIp": "10.14.2.9",
@@ -434,7 +478,7 @@ export const REPLAY: CaseDefinition = {
         },
         {
           "pinId": "d04-e05",
-          "contextLabel": "LOG-04 · Row 05",
+          "contextLabel": "LOG-04 · Row 09",
           "timestamp": "Sun 26 Nov, 07:10:15",
           "actor": "sms-gw",
           "sourceIp": "10.14.2.9",
@@ -445,7 +489,7 @@ export const REPLAY: CaseDefinition = {
         },
         {
           "pinId": "d04-e06",
-          "contextLabel": "LOG-04 · Row 06",
+          "contextLabel": "LOG-04 · Row 10",
           "timestamp": "Sun 26 Nov, 07:52:04",
           "actor": "mains-mon",
           "sourceIp": "10.14.2.9",
@@ -455,8 +499,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "240V AC restored after 42m 04s; dosing loop resumed at 1.5 mg/L, pH 7.3, 34.5C."
         },
         {
+          "pinId": "d04-e12",
+          "contextLabel": "LOG-04 · Row 11",
+          "timestamp": "Mon 27 Nov, 08:00",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.5C."
+        },
+        {
           "pinId": "d04-e07",
-          "contextLabel": "LOG-04 · Row 07",
+          "contextLabel": "LOG-04 · Row 12",
           "timestamp": "Mon 27 Nov, 08:12",
           "actor": "service-desk",
           "sourceIp": "10.14.3.2",

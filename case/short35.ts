@@ -62,7 +62,7 @@ export const SHORT_35: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Nerissa Thrussell, Thrussell Ltd, Friday 15 September 2034. We do ghosts, weddings and one other murder. The weddings are the most trouble."
+        "text": "Nerissa Thrussell, Thrussell Ltd, Friday 15 September 2034."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_35: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "SHEET-01 · Q1 Answer",
-            "text": "It gives out the parts"
+            "text": "Role allocation"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "Every guest chooses from home. The parts open at nine o’clock on the Monday, and it is first come, first served. The Colonel never lasts five minutes."
+            "text": "Guests select roles remotely from 09:00 on Monday in order of application."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_35: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "SHEET-01 · Q2 Answer",
-            "text": "Whoever is left"
+            "text": "Last unassigned guest"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "We put it at the bottom of the list, in grey. In nine years nobody has chosen it on purpose."
+            "text": "The body is listed last in grey. No voluntary selections in nine years."
           }
         },
         {
@@ -122,7 +122,7 @@ export const SHORT_35: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "Every guest has a door. The name on it is their own, just as it is on your guest list, because people forget anything else. Three wrong passwords and it shuts for an hour, whoever is knocking."
+            "text": "Each account uses the name on the guest list. Three incorrect passwords lock that account for one hour regardless of origin."
           }
         },
         {
@@ -132,17 +132,17 @@ export const SHORT_35: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r04-q",
             "contextLabel": "SHEET-01 · Q4 Question",
-            "text": "Is it safe?"
+            "text": "Does the lock protect guest accounts?"
           },
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "Perfectly"
+            "text": "Yes"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "Your guests are safe behind that lock. No stranger has ever got past it, at any of our ninety houses. Some of them have been quite rude about it."
+            "text": "The lock protects all guests. No unauthorised access has been recorded at any of the 90 houses."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_35: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "SHEET-01 · Q5 Answer",
-            "text": "What they cannot eat"
+            "text": "Dietary restrictions"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "There is a kitchen card behind the same door. The cards go down to the cook at noon on the Monday, and nobody else reads them."
+            "text": "Dietary details are held on a kitchen card under the same login. Cards are released at noon on Monday to the cook only."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_35: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "It is the same lock at all ninety houses, and it has never once been wrong. We can make it stronger. You may choose the colour of the door."
+            "text": "All 90 sites use the same lock. Strength can be increased. The customer may select the door colour."
           }
         },
         {
@@ -202,7 +202,7 @@ export const SHORT_35: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "SHEET-01 · Q7 Comment",
-            "text": "It runs from the day that you sign, and there is no way out in the middle. We find that it takes a house about a year to stop asking for the hat."
+            "text": "The term starts on signature. Early termination is excluded."
           }
         }
       ]
@@ -454,7 +454,7 @@ export const SHORT_35: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "DOOR-03 · What is kept",
-        "text": "Monday 25 September to Tuesday 7 November. Knocks in the same minute share a line. The name is whatever name was typed. We never keep a wrong password. We only note if it was the same as the one before."
+        "text": "25 September–7 November. Activity grouped by minute under the name entered. Incorrect passwords are discarded. Repeat attempts retain a comparison result only."
       },
       "entries": [
         {
@@ -466,7 +466,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Two wrong, both different. Then the right one. Took the Inspector."
+          "detail": "Two distinct failures. Third attempt accepted. Role: Inspector."
         },
         {
           "pinId": "d03-e02",
@@ -477,7 +477,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Shut for one hour."
+          "detail": "3 failures, same value. Lock 1 h."
         },
         {
           "pinId": "d03-e03",
@@ -488,7 +488,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body."
+          "detail": "First attempt accepted. Role: body."
         },
         {
           "pinId": "d03-e04",
@@ -499,7 +499,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Not last week’s word. Shut for one hour."
+          "detail": "3 failures, same value. Value differs from prior week. Lock 1 h."
         },
         {
           "pinId": "d03-e05",
@@ -510,7 +510,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body."
+          "detail": "First attempt accepted. Role: body."
         },
         {
           "pinId": "d03-e06",
@@ -521,7 +521,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Not last week’s word. Shut for one hour."
+          "detail": "3 failures, same value. Value differs from prior week. Lock 1 h."
         },
         {
           "pinId": "d03-e07",
@@ -532,7 +532,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body."
+          "detail": "First attempt accepted. Role: body."
         },
         {
           "pinId": "d03-e08",
@@ -543,7 +543,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "OPENED",
-          "detail": "Right first time. Looked at Sunday’s breakfast for eleven minutes."
+          "detail": "First attempt accepted. Looked at Sunday’s breakfast for eleven minutes."
         },
         {
           "pinId": "d03-e09",
@@ -554,7 +554,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Not last week’s word. Shut for one hour."
+          "detail": "3 failures, same value. Value differs from prior week. Lock 1 h."
         },
         {
           "pinId": "d03-e10",
@@ -565,7 +565,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body."
+          "detail": "First attempt accepted. Role: body."
         },
         {
           "pinId": "d03-e11",
@@ -587,7 +587,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Not last week’s word. Shut until noon."
+          "detail": "3 failures, same value. Value differs from prior week. Lock until 12:00."
         },
         {
           "pinId": "d03-e13",
@@ -598,7 +598,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body. Looked for the kitchen card, which had gone down."
+          "detail": "First attempt accepted. Role: body. Looked for the kitchen card, which had gone down."
         },
         {
           "pinId": "d03-e14",
@@ -609,7 +609,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from the house",
           "outcome": "SHUT",
-          "detail": "Three wrong, all the same. Not last week’s word. Shut until noon."
+          "detail": "3 failures, same value. Value differs from prior week. Lock until 12:00."
         },
         {
           "pinId": "d03-e15",
@@ -620,7 +620,7 @@ export const SHORT_35: CaseDefinition = {
           "action": "KNOCK",
           "target": "His door, from outside",
           "outcome": "OPENED",
-          "detail": "Right first time. Took the body."
+          "detail": "First attempt accepted. Role: body."
         }
       ]
     },

@@ -213,7 +213,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · OWN-01 notes",
-            "text": "Jasper is happy to talk about the journey."
+            "text": "Contact for shareholder enquiries: Jasper Kilvingham."
           }
         },
         {
@@ -333,7 +333,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · GLA-01 notes",
-            "text": "The box is not ticked for them. We are quite proud of that box."
+            "text": "The consent box is unchecked by default."
           }
         },
         {
@@ -373,7 +373,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · GLA-03 notes",
-            "text": "We have been asked by other people. We said no to them too."
+            "text": "Requests for comparison with other galleries have been declined."
           }
         },
         {
@@ -413,7 +413,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · CNT-02 notes",
-            "text": "We are allowed to use their name."
+            "text": "The Fennmoor case study is supplied with permission."
           }
         },
         {
@@ -433,7 +433,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · GAT-01 notes",
-            "text": "So there is room to sell some more, if that is useful."
+            "text": "The remaining allocation is available for sale."
           }
         },
         {
@@ -473,7 +473,7 @@ export const CASE_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p43",
             "contextLabel": "SAQ · PPL-01 notes",
-            "text": "Anneke Voskamp, Dez Fallowby, Priti Nandhra, Lachlan Ostrow, Jory Rescorle and Mabs Hathaway. Readers TG-101 to TG-148. Count masts 1 to 4. They will want feeding."
+            "text": "Anneke Voskamp, Dez Fallowby, Priti Nandhra, Lachlan Ostrow, Jory Rescorle and Mabs Hathaway. Readers TG-101 to TG-148. Count masts 1 to 4."
           }
         },
         {
@@ -954,7 +954,7 @@ export const CASE_04: CaseDefinition = {
             {
               "pinId": "d06-p06",
               "contextLabel": "Terms · Clause 1.2",
-              "text": "1.2 The Organiser may switch off any part by telling the Thrum cabin in writing. The price does not go down."
+              "text": "1.2 The Organiser may disable individual services by written notice to the Thrum cabin. The contract price remains payable in full."
             }
           ]
         },
@@ -970,7 +970,7 @@ export const CASE_04: CaseDefinition = {
             {
               "pinId": "d06-p08",
               "contextLabel": "Terms · Clause 2.2",
-              "text": "2.2 The Organiser will provide showers and one hot meal a day. Anneke Voskamp is vegetarian and has asked us to say so again."
+              "text": "2.2 The Organiser shall provide showers and one hot meal per person per day, including one vegetarian meal for Anneke Voskamp."
             }
           ]
         },
@@ -1007,7 +1007,7 @@ export const CASE_04: CaseDefinition = {
             {
               "pinId": "d06-p13",
               "contextLabel": "Terms · Clause 4.2",
-              "text": "4.2 Thrumgate may give trading figures for the event to its shareholders so that they can follow its progress. Figures will not name customers."
+              "text": "4.2 Thrumgate may disclose event trading figures to its shareholders for performance monitoring. Customer names shall be excluded."
             }
           ]
         },
@@ -1023,7 +1023,7 @@ export const CASE_04: CaseDefinition = {
             {
               "pinId": "d06-p15",
               "contextLabel": "Terms · Clause 5.2",
-              "text": "5.2 Kit left in a field after Monday 6 July is charged at the price of new kit."
+              "text": "5.2 Equipment left in a field after 6 July shall be charged at replacement cost."
             }
           ]
         }
@@ -1037,7 +1037,7 @@ export const CASE_04: CaseDefinition = {
         {
           "pinId": "d06-p17",
           "contextLabel": "Terms · Change in draft three",
-          "text": "Draft 3: clause 4.2 added. Shower wording softened."
+          "text": "Draft 3 incorporates clause 4.2 and revises the facilities requirement in clause 2.2."
         }
       ]
     },
@@ -2269,7 +2269,7 @@ export const CASE_04: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d15-p01",
         "contextLabel": "Count settings · Heading",
-        "text": "Entered 22 April 2026 by D. Fallowby from site plan revision C and the sizes C. Dziedzic gave me over the phone. No edits since. A zone changes colour when people counted, divided by area, reaches the figure shown."
+        "text": "D. Fallowby, 22 April 2026. Site plan revision C. Dimensions confirmed by telephone with C. Dziedzic. No subsequent changes. Colour thresholds apply to headcount divided by entered area."
       },
       "columns": [
         "Zone",

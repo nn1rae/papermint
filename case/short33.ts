@@ -62,7 +62,7 @@ export const SHORT_33: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Gilda Quayle, Quayle Ltd, Friday 15 July 2033. We look after 61 car parks and a ferry. Yours is the first where people pay to be unable to get out."
+        "text": "Gilda Quayle, Quayle Ltd, Friday 15 July 2033. Current installations: 61 car parks and one ferry."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_33: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "SHEET-01 · Q1 Answer",
-            "text": "It counts"
+            "text": "Occupancy count"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "There is an eye in the arch of your gate. One person in is one more, and one person out is one less. We sat beside it for two days in July with a clicker, and it did not miss anybody."
+            "text": "A sensor in the gate arch adds one per entry and subtracts one per exit. A two-day manual check in July found no omissions."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_33: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "SHEET-01 · Q2 Answer",
-            "text": "The number is nought"
+            "text": "Zero count"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "From half past five it waits for nought. Then there is nobody left in there, so it locks the gate, puts out the lamps and says good night. You can all go home."
+            "text": "From 17:30 a zero count denotes an empty site. The gate locks, the lamps switch off and the closing announcement plays. No staff attendance required."
           }
         },
         {
@@ -117,12 +117,12 @@ export const SHORT_33: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r03-a",
             "contextLabel": "SHEET-01 · Q3 Answer",
-            "text": "It waits for them"
+            "text": "Closure deferred"
           },
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "If the number is one or more, the gate stays open and the lamps stay lit. It rings your Finder, and goes on ringing until he comes."
+            "text": "At one or more the gate remains open, the lamps remain on and the Finder is called repeatedly until arrival."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_33: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "It is wrong on the safe side"
+            "text": "Conservative adjustment"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "Now and then a number goes below nought. We see it in car parks, when somebody carries out a bicycle. It only means that more have come out than went in, and nobody minds that. We treat it as nought."
+            "text": "Negative counts occur when recorded exits exceed entries. These are treated as zero."
           }
         },
         {
@@ -162,7 +162,7 @@ export const SHORT_33: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "Nothing under 75 centimetres is a person. We measured him at 70. With his tail up he is five foot four, and we should be glad if he would not."
+            "text": "The minimum height is 75 cm. The peacock measured 70 cm with tail lowered and 5 ft 4 in with tail raised."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_33: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "It takes a height, to the centimetre, and forgets it after a week. It could not tell you from a coat stand."
+            "text": "Height is recorded to the nearest centimetre and deleted after one week. No identification is made."
           }
         },
         {
@@ -197,12 +197,12 @@ export const SHORT_33: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r07-a",
             "contextLabel": "SHEET-01 · Q7 Answer",
-            "text": "There is a green button"
+            "text": "Manual hold"
           },
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "SHEET-01 · Q7 Comment",
-            "text": "It is on the wall of the ticket hut. Press it, and nothing locks until you press it again. None of our car parks ever has."
+            "text": "The green button on the ticket hut wall suspends locking until pressed again."
           }
         }
       ]
@@ -649,7 +649,7 @@ export const SHORT_33: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "GATE-05 · What is kept",
-        "text": "Tuesday 6 September. The gate writes a line for the first in, the last in and the last three out. The arch is 2.30 m, so it also writes a line for anything over 2.10 m, going in or coming out. Everybody else it only counts."
+        "text": "6 September. Gate transitions, first and last admissions, last three exits and height exceptions. Arch height 2.30 m. Record movements over 2.10 m in both directions. Other movements included in totals only."
       },
       "entries": [
         {
@@ -661,7 +661,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "OPENED",
           "target": "The gate",
           "outcome": "0 inside",
-          "detail": "Good morning."
+          "detail": "Start of day. Counter reset."
         },
         {
           "pinId": "d05-e02",
@@ -683,7 +683,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "NOT COUNTED",
           "target": "Under 75 cm",
           "outcome": "19 inside",
-          "detail": "Not a person."
+          "detail": "Below pedestrian threshold."
         },
         {
           "pinId": "d05-e04",
@@ -694,7 +694,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "OUT",
           "target": "Over 2.10 m",
           "outcome": "41 inside",
-          "detail": "Mind your head. Over 2.10 m so far today: none in, one out."
+          "detail": "Height warning. Over 2.10 m today: 0 in, 1 out."
         },
         {
           "pinId": "d05-e05",
@@ -705,7 +705,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "OUT",
           "target": "Over 2.10 m",
           "outcome": "22 inside",
-          "detail": "Mind your head. Over 2.10 m so far today: none in, two out."
+          "detail": "Height warning. Over 2.10 m today: 0 in, 2 out."
         },
         {
           "pinId": "d05-e06",
@@ -760,7 +760,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "LOCKED",
           "target": "The gate",
           "outcome": "0 inside",
-          "detail": "Nobody left. Good night, all."
+          "detail": "Closing announcement played. Occupancy zero."
         },
         {
           "pinId": "d05-e11",
@@ -771,7 +771,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "PUT OUT",
           "target": "All thirty",
           "outcome": "0 inside",
-          "detail": "Counted."
+          "detail": "30 of 30 off."
         },
         {
           "pinId": "d05-e12",
@@ -782,7 +782,7 @@ export const SHORT_33: CaseDefinition = {
           "action": "NOT RUNG",
           "target": "The Finder",
           "outcome": "0 inside",
-          "detail": "Nobody to find."
+          "detail": "Call threshold not met."
         }
       ]
     },

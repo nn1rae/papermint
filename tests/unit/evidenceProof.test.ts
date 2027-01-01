@@ -17,6 +17,7 @@ import { SHORT_05 } from '../../case/short05';
 import { SHORT_09 } from '../../case/short09';
 import { SHORT_13 } from '../../case/short13';
 import { SHORT_16 } from '../../case/short16';
+import { SHORT_18 } from '../../case/short18';
 import { SHORT_25 } from '../../case/short25';
 import { SHORT_26 } from '../../case/short26';
 import { SHORT_27 } from '../../case/short27';
@@ -933,6 +934,22 @@ describe('Case 20', () => {
     const read = new Set(findings.flatMap((f) => f.pinIds).map((id) => case20.registry.get(id)!.sourceId));
     const cost = CASE_20.documentRequests.filter((r) => read.has(r.documentId)).reduce((sum, r) => sum + r.slotCost, 0);
     expect([cost, validateCase(CASE_20).minOptimalSlotCost]).toEqual([7, 6]);
+  });
+});
+
+describe('Dates on the papers', () => {
+  it('distinguishes the July payroll from the day the error was reported and corrected', () => {
+    const pins = buildPinRegistry(SHORT_18);
+    expect(pins.get('d01-r04-c')!.text).toMatch(/July.*2 August/);
+    expect(pins.get('d03-e11')!.text).toContain('2 Aug, 11:20');
+    expect(pins.get('d03-e12')!.text).toContain('2 Aug, 15:10');
+  });
+
+  it('keeps the upcoming Fennimoor sale out of the ten completed trial sales', () => {
+    const pins = buildPinRegistry(CASE_21);
+    expect(pins.get('d01-p11')!.text).toContain('Fennimoor Hall');
+    expect(pins.get('d06-p02')!.text).toMatch(/ten .*sales.*chapel/i);
+    expect(pins.get('d06-p02')!.text).not.toContain('Fennimoor');
   });
 });
 

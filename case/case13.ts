@@ -186,7 +186,7 @@ export const CASE_13: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Answers by Ismay Wolstencrake, founder, 28 April 2028. Notes by Emeka Rowbarton, data engineer. I started this company because my mother lost a coat in 1997, and I have never stopped looking for it."
+        "text": "Answers by Ismay Wolstencrake, founder, 28 April 2028. Notes by Emeka Rowbarton, data engineer."
       },
       "rows": [
         {
@@ -341,12 +341,12 @@ export const CASE_13: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p24",
             "contextLabel": "SAQ · REL-02 response",
-            "text": "To a good home, through a registered charity, the Second Carriage Trust."
+            "text": "Items are transferred to the Second Carriage Trust, a registered charity."
           },
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · REL-02 notes",
-            "text": "Of 2,135 things released, 2,135 were rehomed. (E.R.)"
+            "text": "Release register: 2,135 items released, 2,135 rehomed. (E.R.)"
           }
         },
         {
@@ -366,7 +366,7 @@ export const CASE_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · HIS-01 notes",
-            "text": "Nobody can switch that off, and that includes me. (E.R.)"
+            "text": "History cannot be disabled, including by engineering staff. (E.R.)"
           }
         },
         {
@@ -401,12 +401,12 @@ export const CASE_13: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p33",
             "contextLabel": "SAQ · OWN-01 response",
-            "text": "I hold 62 per cent, our staff 12, and Kwartelveld Pictures of the Netherlands 26. Kwartelveld takes no part in the daily work."
+            "text": "Founder 62%, staff 12%, Kwartelveld Pictures (Netherlands) 26%. Kwartelveld has no day-to-day operational role."
           },
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · OWN-01 notes",
-            "text": "It makes television programmes. It has one seat on our board, and it sees some of the things that we match, after their owners have been told. (E.R.)"
+            "text": "Kwartelveld produces television programmes and holds one board seat. It inspects selected items after owner notification. (E.R.)"
           }
         }
       ]
@@ -3698,7 +3698,7 @@ export const CASE_13: CaseDefinition = {
       "coveredLocationsPin": {
         "pinId": "d17-p04",
         "contextLabel": "Collection note · Where it goes",
-        "text": "Shed 2, Dewsbury. Eyes, buttons and zips off first, then to the teeth."
+        "text": "Shed 2, Dewsbury. Remove eyes, buttons and zips before shredding."
       },
       "validityDatesPin": {
         "pinId": "d17-p05",
@@ -3708,7 +3708,7 @@ export const CASE_13: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d17-p06",
         "contextLabel": "Collection note · Leaves us as",
-        "text": "Flock, for mattresses, saddles and punchbags. Nothing is wasted. The eyes go in a tin, because nobody likes to throw them out."
+        "text": "Output: flock for mattresses, saddles and punchbags. Retain removed eyes separately in a tin."
       },
       "signatory": "Nathan Axelthwaite, foreman"
     },
@@ -3950,7 +3950,7 @@ export const CASE_13: CaseDefinition = {
       "kind": "policy",
       "code": "SHARES-20",
       "title": "Shareholders’ Agreement",
-      "subtitle": "Extract: the clauses that touch Whoseley",
+      "subtitle": "Whoseley provisions, extract",
       "categoryLabel": "AGREEMENT",
       "date": "30 Sep 2026",
       "author": "Hollowpeg Ltd",
@@ -3973,7 +3973,7 @@ export const CASE_13: CaseDefinition = {
         "classificationPin": {
           "pinId": "d20-p04",
           "contextLabel": "Agreement · Copies",
-          "text": "Three. This one came from I. Wolstencrake"
+          "text": "Three copies. Supplied by I. Wolstencrake"
         }
       },
       "sections": [
@@ -3984,12 +3984,12 @@ export const CASE_13: CaseDefinition = {
             {
               "pinId": "d20-p05",
               "contextLabel": "Agreement · Clause 2.1",
-              "text": "Kwartelveld pays £240,000 for 26 per cent of the shares. The money is to be in the bank by noon on the day of signing."
+              "text": "Kwartelveld shall pay £240,000 for a 26 per cent holding. Cleared funds are due by noon on the date of execution."
             },
             {
               "pinId": "d20-p06",
               "contextLabel": "Agreement · Clause 2.2",
-              "text": "Kwartelveld names one director."
+              "text": "Kwartelveld shall appoint one director."
             }
           ]
         },
@@ -4000,17 +4000,17 @@ export const CASE_13: CaseDefinition = {
             {
               "pinId": "d20-p07",
               "contextLabel": "Agreement · Clause 6.1",
-              "text": "Kwartelveld may see a match of interest, in the viewing room, once the owner has been told. It sees the thing, and not the name or the claim."
+              "text": "Following notification to the owner, Kwartelveld may inspect the item in a match of interest in the viewing room. Access excludes owner identity and claim details."
             },
             {
               "pinId": "d20-p08",
               "contextLabel": "Agreement · Clause 6.2",
-              "text": "A match is of interest if Kwartelveld thinks that it has a story in it. Kwartelveld may not delay a message or change its words."
+              "text": "Kwartelveld may designate any match of editorial interest at its discretion. It may neither delay nor amend a notification."
             },
             {
               "pinId": "d20-p09",
               "contextLabel": "Agreement · Clause 6.3",
-              "text": "Hollowpeg may ask the owner, on Kwartelveld’s behalf, whether they wish to be filmed. Nobody is named, visited or filmed who has not first said yes in writing."
+              "text": "Hollowpeg may solicit consent to filming on behalf of Kwartelveld. Naming, visiting or filming the owner requires prior written consent."
             }
           ]
         },
@@ -4021,7 +4021,7 @@ export const CASE_13: CaseDefinition = {
             {
               "pinId": "d20-p10",
               "contextLabel": "Agreement · Clause 9.4",
-              "text": "Hollowpeg tells its customers who its shareholders are, and sends clause 6 to anybody who asks."
+              "text": "Hollowpeg shall disclose its shareholders to customers and provide clause 6 on request."
             }
           ]
         }

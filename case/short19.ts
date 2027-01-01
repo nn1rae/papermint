@@ -490,7 +490,7 @@ export const SHORT_19: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "LOG-04 · What This Covers",
-        "text": "Account changes, door-code approvals, keypad entries and nightly backup checks for Spindlebeck Guild from Monday 2 October to Tuesday 17 October 2028."
+        "text": "Account changes, sign-ins, door-code approvals, keypad entries and selected nightly backup checks for Spindlebeck Guild from Monday 2 October to Tuesday 17 October 2028."
       },
       "entries": [
         {
@@ -505,8 +505,19 @@ export const SHORT_19: CaseDefinition = {
           "detail": "Reason recorded: “Stepped down as guild secretary at 16:00”. All active sessions closed."
         },
         {
-          "pinId": "d04-e02",
+          "pinId": "d04-e08",
           "contextLabel": "LOG-04 · Row 02",
+          "timestamp": "Tue 3 Oct, 02:15",
+          "actor": "pullcord-backup",
+          "sourceIp": "vault-gb-01 (Manchester)",
+          "action": "BACKUP VERIFY",
+          "target": "vault-gb-02 (Cardiff)",
+          "outcome": "64/64 INTACT",
+          "detail": "Encrypted files. Checksums matched."
+        },
+        {
+          "pinId": "d04-e02",
+          "contextLabel": "LOG-04 · Row 03",
           "timestamp": "Wed 4 Oct, 09:18",
           "actor": "b.sugden",
           "sourceIp": "Home",
@@ -516,30 +527,41 @@ export const SHORT_19: CaseDefinition = {
           "detail": "Account revoked 2 Oct. Counted in monthly sign-in activity summary."
         },
         {
+          "pinId": "d04-e09",
+          "contextLabel": "LOG-04 · Row 04",
+          "timestamp": "Sun 8 Oct, 02:15",
+          "actor": "pullcord-backup",
+          "sourceIp": "vault-gb-01 (Manchester)",
+          "action": "BACKUP VERIFY",
+          "target": "vault-gb-02 (Cardiff)",
+          "outcome": "64/64 INTACT",
+          "detail": "Encrypted files. Checksums matched."
+        },
+        {
           "pinId": "d04-e03",
-          "contextLabel": "LOG-04 · Row 03",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "Mon 9 Oct, 19:42",
           "actor": "w.pennistone",
           "sourceIp": "Spindlebeck",
           "action": "APPROVED GUESTS",
           "target": "St Jude’s Belfry",
           "outcome": "12 PINS ISSUED",
-          "detail": "2FA code verified. Booking: County Six-Bell Striking Competition (Sat 14 Oct, 13:00–18:00). Individual PINs G-01 to G-12. Scope: Keypad only; Safeguarding=NO; Rota=NO."
+          "detail": "County Six-Bell Striking Competition · 14 Oct 13:00–18:00 · 2FA verified · G-01 to G-12 individual · keypad only · safeguarding and rota disabled"
         },
         {
           "pinId": "d04-e04",
-          "contextLabel": "LOG-04 · Row 04",
+          "contextLabel": "LOG-04 · Row 06",
           "timestamp": "Sat 14 Oct, 13:05–17:45",
           "actor": "G-01..G-12",
           "sourceIp": "St Jude’s keypad",
           "action": "DOOR ENTRY",
           "target": "St Jude’s Belfry",
           "outcome": "ALLOWED",
-          "detail": "12 visiting ringers admitted during approved window. Safeguarding vault attempts by guest accounts: 0."
+          "detail": "12 visitors admitted. Guest access attempts on safeguarding vault: 0."
         },
         {
           "pinId": "d04-e05",
-          "contextLabel": "LOG-04 · Row 05",
+          "contextLabel": "LOG-04 · Row 07",
           "timestamp": "Sat 14 Oct, 18:14",
           "actor": "G-07 (R. Stead)",
           "sourceIp": "St Jude’s keypad",
@@ -550,25 +572,25 @@ export const SHORT_19: CaseDefinition = {
         },
         {
           "pinId": "d04-e06",
-          "contextLabel": "LOG-04 · Row 06",
+          "contextLabel": "LOG-04 · Row 08",
           "timestamp": "Sun 15 Oct, 02:15",
           "actor": "pullcord-backup",
           "sourceIp": "vault-gb-01 (Manchester)",
           "action": "BACKUP VERIFY",
           "target": "vault-gb-02 (Cardiff)",
           "outcome": "64/64 INTACT",
-          "detail": "Checksum match on 64 of 64 encrypted safeguarding files. Readable by Bellstock without Guild key: 0 of 64."
+          "detail": "Encrypted safeguarding files. Checksums matched. Readable by Bellstock without Guild key: 0 of 64."
         },
         {
           "pinId": "d04-e07",
-          "contextLabel": "LOG-04 · Row 07",
+          "contextLabel": "LOG-04 · Row 09",
           "timestamp": "Mon 16 Oct, 09:30",
           "actor": "c.pinder",
           "sourceIp": "Spindlebeck",
           "action": "OPEN VAULT",
           "target": "Safeguarding register",
           "outcome": "64/64 READABLE",
-          "detail": "Unlocked with Guild key. 55 adult records and 9 junior records opened cleanly; 0 Bellstock staff accesses recorded."
+          "detail": "Guild key. Adult records 55, junior records 9. Bellstock staff accesses 0."
         }
       ]
     },

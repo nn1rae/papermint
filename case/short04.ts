@@ -61,7 +61,7 @@ export const SHORT_04: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signature",
-        "text": "Answered by Fitzroy Umberslade, Director, 1 June 2027. I have kept hens all my life."
+        "text": "Answered by Fitzroy Umberslade, Director, 1 June 2027."
       },
       "rows": [
         {
@@ -121,7 +121,7 @@ export const SHORT_04: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 [Q3] Note",
-            "text": "You gave us a list. Avocado is at the top, because it can kill a parrot. Nobody can order from the list, whoever they are."
+            "text": "The exclusion list supplied by the home applies to all users. First entry: avocado (hazard to parrots)."
           }
         },
         {

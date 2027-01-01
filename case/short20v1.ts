@@ -390,8 +390,19 @@ export const REPLAY: CaseDefinition = {
       },
       "entries": [
         {
-          "pinId": "d04-e01",
+          "pinId": "d04-e06",
           "contextLabel": "LOG-04 · Row 01",
+          "timestamp": "Tue 7 Nov, 08:32",
+          "actor": "van-02-gps",
+          "sourceIp": "Brimswold",
+          "action": "IGNITION ON",
+          "target": "Van 2",
+          "outcome": "LOGGED",
+          "detail": "Depot. GPS fix 4 s."
+        },
+        {
+          "pinId": "d04-e01",
+          "contextLabel": "LOG-04 · Row 02",
           "timestamp": "Tue 7 Nov, 18:10–21:40",
           "actor": "van-02-gps",
           "sourceIp": "Doncaster",
@@ -401,8 +412,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "Authorised garage booking (H. Dalziel, front brake service). 0 reader records stored on GPS unit."
         },
         {
+          "pinId": "d04-e07",
+          "contextLabel": "LOG-04 · Row 03",
+          "timestamp": "Wed 8 Nov, 08:16",
+          "actor": "van-02-gps",
+          "sourceIp": "Doncaster",
+          "action": "IGNITION ON",
+          "target": "Van 2",
+          "outcome": "LOGGED",
+          "detail": "Unit 4, Marsh Lane Industrial Estate. GPS fix 6 s."
+        },
+        {
           "pinId": "d04-e02",
-          "contextLabel": "LOG-04 · Row 02",
+          "contextLabel": "LOG-04 · Row 04",
           "timestamp": "Wed 8 Nov, 14:21",
           "actor": "g.kettler",
           "sourceIp": "Lincoln",
@@ -413,7 +435,7 @@ export const REPLAY: CaseDefinition = {
         },
         {
           "pinId": "d04-e03",
-          "contextLabel": "LOG-04 · Row 03",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "Wed 8 Nov, 16:05",
           "actor": "ex-vol-09",
           "sourceIp": "Brimswold",
@@ -423,8 +445,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "Volunteer account revoked 6 Nov."
         },
         {
+          "pinId": "d04-e08",
+          "contextLabel": "LOG-04 · Row 06",
+          "timestamp": "Wed 8 Nov, 22:00",
+          "actor": "portal-backup",
+          "sourceIp": "London",
+          "action": "BACKUP",
+          "target": "Depot Web Portal",
+          "outcome": "COMPLETE",
+          "detail": "Encrypted snapshot. UK storage receipt 0811."
+        },
+        {
           "pinId": "d04-e04",
-          "contextLabel": "LOG-04 · Row 04",
+          "contextLabel": "LOG-04 · Row 07",
           "timestamp": "1–15 Nov",
           "actor": "depot-01",
           "sourceIp": "Brimswold",
@@ -435,7 +468,7 @@ export const REPLAY: CaseDefinition = {
         },
         {
           "pinId": "d04-e05",
-          "contextLabel": "LOG-04 · Row 05",
+          "contextLabel": "LOG-04 · Row 08",
           "timestamp": "1–15 Nov",
           "actor": "depot-01",
           "sourceIp": "Brimswold",

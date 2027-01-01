@@ -67,17 +67,17 @@ export const SHORT_09: CaseDefinition = {
       "registeredEntityPin": {
         "pinId": "d01-p02",
         "contextLabel": "CERT-01 · Customer",
-        "text": "The customer is Cold Ottery Cheese."
+        "text": "Cold Ottery Cheese"
       },
       "scopeStatementPin": {
         "pinId": "d01-p03",
         "contextLabel": "CERT-01 · Sensors",
-        "text": "Three sensors, numbered 1 to 3. The card on your cave wall says what each one is for."
+        "text": "Sensors 1–3. Assignments as listed on the card inside the cave."
       },
       "coveredLocationsPin": {
         "pinId": "d01-p04",
         "contextLabel": "CERT-01 · Place",
-        "text": "One cave, watched day and night from our desk in Wrexham."
+        "text": "One cave. Continuous monitoring from the Wrexham desk."
       },
       "validityDatesPin": {
         "pinId": "d01-p05",
@@ -87,7 +87,7 @@ export const SHORT_09: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d01-p06",
         "contextLabel": "CERT-01 · Promise",
-        "text": "A person looks into every alarm. If there is no good reason for it, we ring the keyholder, who is the person with the key, within five minutes."
+        "text": "An operator reviews each alarm. Where no cause is established, the operator shall telephone the designated keyholder within five minutes."
       },
       "signatory": "Roland Peverstock"
     },
@@ -117,7 +117,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "7 seconds. Good morning, cheese."
+          "detail": "7 seconds. Operator note: “Good morning, cheese.”"
         },
         {
           "pinId": "d02-e02",
@@ -128,7 +128,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "6 seconds. Hello, my loves."
+          "detail": "6 seconds. No call."
         },
         {
           "pinId": "d02-e03",
@@ -139,7 +139,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "6 seconds. There you are. I was starting to worry."
+          "detail": "6 seconds. No call."
         },
         {
           "pinId": "d02-e04",
@@ -150,7 +150,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 1",
           "outcome": "RANG KEYHOLDER",
-          "detail": "Rang at 04:52. It was him in there. He gave the password."
+          "detail": "Keyholder contacted 04:52. On site. Password verified."
         },
         {
           "pinId": "d02-e05",
@@ -161,7 +161,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "6 seconds. The cheese says hello. Hello, cheese."
+          "detail": "6 seconds. No call."
         },
         {
           "pinId": "d02-e06",
@@ -172,7 +172,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 3",
           "outcome": "CLOSED",
-          "detail": "5 seconds. Twice in one night! The cheese is just saying hello."
+          "detail": "5 seconds. Operator note: “The cheese is just saying hello.”"
         },
         {
           "pinId": "d02-e07",
@@ -183,7 +183,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 3",
           "outcome": "CLOSED",
-          "detail": "5 seconds. Chatty tonight."
+          "detail": "5 seconds. No call."
         },
         {
           "pinId": "d02-e08",
@@ -194,7 +194,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 3",
           "outcome": "CLOSED",
-          "detail": "5 seconds. I am off at six. Be good."
+          "detail": "5 seconds. Shift ends 06:00."
         },
         {
           "pinId": "d02-e09",
@@ -205,7 +205,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "8 seconds. Bernice says to say hello to the cheese. Hello, cheese."
+          "detail": "8 seconds. Handover from Bernice. Operator note: “Hello, cheese.”"
         },
         {
           "pinId": "d02-e10",
@@ -216,7 +216,7 @@ export const SHORT_09: CaseDefinition = {
           "action": "ALARM",
           "target": "Sensor 2",
           "outcome": "CLOSED",
-          "detail": "6 seconds. Hello again."
+          "detail": "6 seconds. No call."
         }
       ]
     },

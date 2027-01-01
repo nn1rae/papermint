@@ -407,12 +407,12 @@ export const SHORT_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d05-m01-p01",
-              "contextLabel": "EML-05 · FCA Dry-Run Confirmed",
+              "contextLabel": "EML-05 · Quarterly return",
               "text": "Gladys, do not panic about Tuesday night at 22:10—that 1,480-row export was me running our FCA quarterly return dry-run from my Treasurer login to check the totals."
             },
             {
               "pinId": "d05-m01-p02",
-              "contextLabel": "EML-05 · Mr B. Marmot Explained",
+              "contextLabel": "EML-05 · Account 000014",
               "text": "And Account 000014 (Mr B. Marmot, £9,999 savings and a declined boiler loan) is my own synthetic UAT-SEED-14 test record from November’s rehearsal. It purges automatically before go-live. On a different note, Neville accidentally hit Forward instead of sending a fresh email with the cutover pack at 08:02, leaving the two messages below attached at the bottom."
             }
           ]
@@ -432,13 +432,13 @@ export const SHORT_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d05-m02-p01",
-              "contextLabel": "EML-05 · Luxembourg Feed Demand",
-              "text": "Neville, our UK guarantor-loan desk needs the go-live date for Oatshaw’s 1,480-member tenant so we can map their Clause 4.2 declined-applicant queue into our winter campaign."
+              "contextLabel": "EML-05 · Go-live date",
+              "text": "Please confirm the go-live date for Oatshaw’s 1,480-member tenant. The UK guarantor-loan desk requires the Clause 4.2 declined-applicant queue for the winter campaign."
             },
             {
               "pinId": "d05-m02-p02",
-              "contextLabel": "EML-05 · No Waiver Under Clause 9.4",
-              "text": "For the avoidance of doubt, the Class B board will not approve any Clause 9.4 waiver removing Schedule 4.3—the declined-applicant referral stream is the sole basis on which Brugmark subsidises your £3,400 mutual pricing."
+              "contextLabel": "EML-05 · Clause 9.4",
+              "text": "The Class B board will refuse any Clause 9.4 waiver removing Schedule 4.3. Brugmark’s subsidy of the £3,400 mutual rate is conditional solely on continued referrals of declined applicants."
             }
           ]
         },
@@ -457,12 +457,12 @@ export const SHORT_24: CaseDefinition = {
             {
               "pinId": "d05-m03-p01",
               "contextLabel": "EML-05 · Neville’s Reply",
-              "text": "Understood, Lodewijk—Oatshaw’s board votes on Friday afternoon. Please hold off contacting them from Luxembourg until their 36-month agreement is countersigned."
+              "text": "Oatshaw’s board vote is scheduled for Friday afternoon. Defer contact from Luxembourg pending countersignature of the 36-month agreement."
             },
             {
               "pinId": "d05-m03-p02",
-              "contextLabel": "EML-05 · Schedule 4.3 Baked In",
-              "text": "Schedule 4 Rev. 3.1 is already attached to the standard contract PDF and their manager seems focused on the Slough IP and a test record."
+              "contextLabel": "EML-05 · Contract pack",
+              "text": "Schedule 4 Rev. 3.1 is included in the standard contract PDF. Current enquiries from the manager concern the Slough IP address and a test record."
             }
           ]
         }

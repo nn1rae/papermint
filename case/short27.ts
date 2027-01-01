@@ -62,7 +62,7 @@ export const SHORT_27: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signed",
-        "text": "Answered by Rupert Eaglesham, who used to write the insides of sympathy cards, on Monday 19 August 2030. Groan looks after the words for eleven card firms, three cracker firms and a maker of fortune cookies in Hull."
+        "text": "Completed by Rupert Eaglesham, Paperquip Ltd, 19 August 2030. Clients include eleven card firms, three cracker firms and one fortune cookie manufacturer."
       },
       "rows": [
         {
@@ -82,7 +82,7 @@ export const SHORT_27: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Comment",
-            "text": "Writers sign in from home. They find their own jokes, and nobody else’s. They can add one, or tidy one, without troubling your office. Humorists ring up a good deal, if you let them."
+            "text": "Remote access is restricted to the writer’s own jokes. Writers may add or tidy entries without office intervention."
           }
         },
         {
@@ -102,7 +102,7 @@ export const SHORT_27: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Comment",
-            "text": "It takes her password, and a small key that she wears round her neck. We offered her a deputy. She asked us what for."
+            "text": "Access requires her password and a physical key. No deputy appointed."
           }
         },
         {
@@ -112,7 +112,7 @@ export const SHORT_27: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r03-q",
             "contextLabel": "FORM-01 · Q3 Question",
-            "text": "Can anything get into a cracker without her?"
+            "text": "Can a joke reach the printer without her approval?"
           },
           "answerPin": {
             "pinId": "d01-r03-a",
@@ -122,7 +122,7 @@ export const SHORT_27: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Comment",
-            "text": "Nothing goes in a cracker unless Miss Purslow has passed it. If a joke has no pass, then as far as your printer knows, nobody ever thought of it."
+            "text": "Only jokes passed by Miss Purslow are released to the printer. Entries without a pass are excluded."
           }
         },
         {
@@ -142,7 +142,7 @@ export const SHORT_27: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Comment",
-            "text": "We tried going by what was funny about them. A joke keeps its number from the day that it comes in until the day that somebody’s uncle reads it out."
+            "text": "The number remains unchanged from initial submission to distribution."
           }
         },
         {
@@ -162,7 +162,7 @@ export const SHORT_27: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Comment",
-            "text": "Groan counts the jokes, and then it counts the passes. If the two do not agree, the sheet stays here. Once it has gone, nobody can touch a word."
+            "text": "The sheet is withheld if joke and pass counts differ. Editing is disabled after dispatch."
           }
         },
         {
@@ -177,12 +177,12 @@ export const SHORT_27: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "FORM-01 · Q6 Answer",
-            "text": "One man, for the urn"
+            "text": "Tea urn selector"
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Comment",
-            "text": "You asked for a joke of the day beside the tea urn. The man who chooses it can read every drawer. He cannot change a word. I gather that he looks for the worst one."
+            "text": "One nominated selector has read-only access to all drawers for the daily tea urn display."
           }
         }
       ]
@@ -671,8 +671,8 @@ export const SHORT_27: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "RECORD-05",
-      "title": "What Groan Wrote Down",
-      "subtitle": "One writer’s drawer, 29 August to 1 October",
+      "title": "Groan activity log",
+      "subtitle": "Writer and print records, 29 August to 1 October",
       "categoryLabel": "SYSTEM LOG",
       "date": "4 December 2030",
       "author": "Paperquip Ltd",
@@ -681,7 +681,7 @@ export const SHORT_27: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "RECORD-05 · What This Covers",
-        "text": "Uncle Fizz’s drawer, which is numbers 201 to 240, and the sheet that they went out on, from Thursday 29 August to Tuesday 1 October 2030. The mornings at the tea urn are all alike, so we have left out most of them."
+        "text": "Uncle Fizz, drawer 201–240, 29 August–1 October 2030. Entry, inspection and print events with selected tea urn reads."
       },
       "entries": [
         {
@@ -693,33 +693,55 @@ export const SHORT_27: CaseDefinition = {
           "action": "ADD",
           "target": "201 to 240",
           "outcome": "SAVED",
-          "detail": "Forty jokes. No passes yet."
+          "detail": "40 jokes. Passes 0."
+        },
+        {
+          "pinId": "d05-e12",
+          "contextLabel": "RECORD-05 · Row 02",
+          "timestamp": "Mon 2 Sep, 07:50",
+          "actor": "D. Allardyce",
+          "sourceIp": "Tea urn",
+          "action": "READ",
+          "target": "201 to 240",
+          "outcome": "OPENED",
+          "detail": "Selection 219."
         },
         {
           "pinId": "d05-e02",
-          "contextLabel": "RECORD-05 · Row 02",
+          "contextLabel": "RECORD-05 · Row 03",
           "timestamp": "Tue 3 Sep, 10:31",
           "actor": "H. Purslow",
           "sourceIp": "Works",
           "action": "PASS",
           "target": "201 to 240",
           "outcome": "PASSED",
-          "detail": "Forty passes and forty marks, in thirty-one minutes."
+          "detail": "40 passes, 40 marks. Elapsed 31 min."
         },
         {
           "pinId": "d05-e03",
-          "contextLabel": "RECORD-05 · Row 03",
+          "contextLabel": "RECORD-05 · Row 04",
           "timestamp": "Wed 4 Sep, 07:50",
           "actor": "D. Allardyce",
           "sourceIp": "Tea urn",
           "action": "READ",
           "target": "201 to 240",
           "outcome": "OPENED",
-          "detail": "Picked 238."
+          "detail": "Selection 238."
+        },
+        {
+          "pinId": "d05-e13",
+          "contextLabel": "RECORD-05 · Row 05",
+          "timestamp": "Fri 6 Sep, 07:50",
+          "actor": "D. Allardyce",
+          "sourceIp": "Tea urn",
+          "action": "READ",
+          "target": "201 to 240",
+          "outcome": "OPENED",
+          "detail": "Selection 201."
         },
         {
           "pinId": "d05-e04",
-          "contextLabel": "RECORD-05 · Row 04",
+          "contextLabel": "RECORD-05 · Row 06",
           "timestamp": "Wed 11 Sep, 03:10",
           "actor": "H. Purslow",
           "sourceIp": "Home",
@@ -730,80 +752,91 @@ export const SHORT_27: CaseDefinition = {
         },
         {
           "pinId": "d05-e05",
-          "contextLabel": "RECORD-05 · Row 05",
+          "contextLabel": "RECORD-05 · Row 07",
           "timestamp": "Mon 16 Sep, 20:15",
           "actor": "Uncle Fizz",
           "sourceIp": "Cleethorpes",
           "action": "TIDY",
           "target": "204",
           "outcome": "SAVED",
-          "detail": "One comma in. Pass kept."
+          "detail": "Inserted 1 comma. Pass retained."
+        },
+        {
+          "pinId": "d05-e14",
+          "contextLabel": "RECORD-05 · Row 08",
+          "timestamp": "Tue 17 Sep, 07:50",
+          "actor": "D. Allardyce",
+          "sourceIp": "Tea urn",
+          "action": "READ",
+          "target": "201 to 240",
+          "outcome": "OPENED",
+          "detail": "Selection 233."
         },
         {
           "pinId": "d05-e06",
-          "contextLabel": "RECORD-05 · Row 06",
+          "contextLabel": "RECORD-05 · Row 09",
           "timestamp": "Thu 19 Sep, 07:50",
           "actor": "D. Allardyce",
           "sourceIp": "Tea urn",
           "action": "READ",
           "target": "201 to 240",
           "outcome": "OPENED",
-          "detail": "Picked 201, again."
+          "detail": "Selection 201. Repeat."
         },
         {
           "pinId": "d05-e07",
-          "contextLabel": "RECORD-05 · Row 07",
+          "contextLabel": "RECORD-05 · Row 10",
           "timestamp": "Thu 19 Sep, 21:40",
           "actor": "Uncle Fizz",
           "sourceIp": "Cleethorpes",
           "action": "TIDY",
           "target": "217",
           "outcome": "SAVED",
-          "detail": "Thirteen words out, five words in. Pass kept."
+          "detail": "Deleted 13 words. Inserted 5 words. Pass retained."
         },
         {
           "pinId": "d05-e08",
-          "contextLabel": "RECORD-05 · Row 08",
+          "contextLabel": "RECORD-05 · Row 11",
           "timestamp": "Fri 20 Sep, 07:50",
           "actor": "Nobody",
           "sourceIp": "Tea urn",
           "action": "READ",
           "target": "201 to 240",
           "outcome": "NOT OPENED",
-          "detail": "First morning missed."
+          "detail": "Scheduled read missed. First occurrence."
         },
         {
           "pinId": "d05-e09",
-          "contextLabel": "RECORD-05 · Row 09",
+          "contextLabel": "RECORD-05 · Row 12",
           "timestamp": "Mon 23 Sep, 09:00",
           "actor": "Groan",
           "sourceIp": "Automatic",
           "action": "MONDAY NOTE",
           "target": "H. Purslow",
           "outcome": "SENT",
-          "detail": "“Jokes tidied last week: 2. There is nothing for you to do.”"
+          "detail": "“Jokes tidied last week: 2. No action required.”"
         },
         {
           "pinId": "d05-e10",
-          "contextLabel": "RECORD-05 · Row 10",
+          "contextLabel": "RECORD-05 · Row 13",
           "timestamp": "Mon 30 Sep, 08:00",
           "actor": "Groan",
           "sourceIp": "Automatic",
           "action": "SHEET",
           "target": "The printer",
           "outcome": "SENT",
-          "detail": "240 jokes, 240 passes. Counted twice."
+          "detail": "240 jokes, 240 passes. Two counts completed."
         },
         {
           "pinId": "d05-e11",
-          "contextLabel": "RECORD-05 · Row 11",
+          "contextLabel": "RECORD-05 · Row 14",
           "timestamp": "Tue 1 Oct, 18:30",
           "actor": "Uncle Fizz",
           "sourceIp": "Cleethorpes",
           "action": "TIDY",
           "target": "217",
           "outcome": "REFUSED",
-          "detail": "Five words out, thirteen words in. The sheet has gone."
+          "detail": "Requested deletion 5 words, insertion 13 words. Sheet already sent."
         }
       ]
     },
@@ -811,8 +844,8 @@ export const SHORT_27: CaseDefinition = {
       "kind": "policy",
       "id": "doc-06",
       "code": "GUIDE-06",
-      "title": "Getting Along with Groan",
-      "subtitle": "For writers, inspectors and offices",
+      "title": "Groan operating guide",
+      "subtitle": "Writer, inspector and office procedures",
       "categoryLabel": "GUIDE",
       "date": "1 May 2030",
       "author": "Rupert Eaglesham",
@@ -820,7 +853,7 @@ export const SHORT_27: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "GUIDE-06 · Version",
-          "text": "Fourth. The first three had jokes in them."
+          "text": "Edition 4"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
@@ -830,12 +863,12 @@ export const SHORT_27: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d06-dc3",
           "contextLabel": "GUIDE-06 · Looked At Again",
-          "text": "Each spring, and whenever somebody cries"
+          "text": "Annual, each spring and after complaints"
         },
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "GUIDE-06 · Who It Is For",
-          "text": "Anybody who has to be funny by Friday"
+          "text": "Writers, inspectors and office staff"
         }
       },
       "sections": [
@@ -846,12 +879,12 @@ export const SHORT_27: CaseDefinition = {
             {
               "pinId": "d06-s11",
               "contextLabel": "GUIDE-06 · Line 1.1",
-              "text": "1.1 A new joke gets the next number, and no pass. Please do not take this personally."
+              "text": "1.1 Groan assigns the next available number to a new joke. Initial pass status is unset."
             },
             {
               "pinId": "d06-s12",
               "contextLabel": "GUIDE-06 · Line 1.2",
-              "text": "1.2 One joke to a number. If you have thought of a better one, put it on a number of its own."
+              "text": "1.2 Use a separate number for each new joke."
             }
           ]
         },
@@ -862,12 +895,12 @@ export const SHORT_27: CaseDefinition = {
             {
               "pinId": "d06-s21",
               "contextLabel": "GUIDE-06 · Line 2.1",
-              "text": "2.1 The inspector reads it and presses PASS. The pass goes on the number, with a name and a date."
+              "text": "2.1 The inspector reads the submission and selects PASS. The pass is recorded against the number with a name and date."
             },
             {
               "pinId": "d06-s22",
               "contextLabel": "GUIDE-06 · Line 2.2",
-              "text": "2.2 If the inspector presses NO, Groan tells the writer. It has eleven ways of putting it."
+              "text": "2.2 Selecting NO sends a rejection notice to the writer using one of eleven templates."
             }
           ]
         },
@@ -878,17 +911,17 @@ export const SHORT_27: CaseDefinition = {
             {
               "pinId": "d06-s31",
               "contextLabel": "GUIDE-06 · Line 3.1",
-              "text": "3.1 A writer may tidy a joke until the sheet goes. People find a better word in the bath."
+              "text": "3.1 Writers may tidy a joke until the sheet is dispatched."
             },
             {
               "pinId": "d06-s32",
               "contextLabel": "GUIDE-06 · Line 3.2",
-              "text": "3.2 A tidy keeps its pass. It used not to. A lady in Luton was asked to pass the same penguin eleven times, for commas, and she went to live in Portugal."
+              "text": "3.2 A tidy retains the existing pass. This replaces the previous requirement to resubmit each correction."
             },
             {
               "pinId": "d06-s33",
               "contextLabel": "GUIDE-06 · Line 3.3",
-              "text": "3.3 Groan keeps the words as they are now. It does not keep the old ones, but it counts them on the way out."
+              "text": "3.3 Groan retains the current wording only. Previous versions are counted on removal."
             }
           ]
         },
@@ -899,7 +932,7 @@ export const SHORT_27: CaseDefinition = {
             {
               "pinId": "d06-s41",
               "contextLabel": "GUIDE-06 · Line 4.1",
-              "text": "4.1 Every number with a pass goes on the sheet. Groan counts them, and then counts them again, because it can."
+              "text": "4.1 The sheet includes every number with a pass. The total is checked twice."
             }
           ]
         },
@@ -910,7 +943,7 @@ export const SHORT_27: CaseDefinition = {
             {
               "pinId": "d06-s51",
               "contextLabel": "GUIDE-06 · Line 5.1",
-              "text": "5.1 Each Monday the inspector is told how many jokes were tidied. It is only for interest."
+              "text": "5.1 The inspector receives the number of tidied jokes each Monday for information."
             }
           ]
         }
@@ -921,7 +954,7 @@ export const SHORT_27: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "What Groan wrote down",
+      "title": "Groan activity log",
       "providerName": "Paperquip Ltd",
       "description": "Everything that happened to one writer’s forty jokes, from the day that they came in until the day after the sheet went out.",
       "slotCost": 1
@@ -929,9 +962,9 @@ export const SHORT_27: CaseDefinition = {
     {
       "id": "req-02",
       "documentId": "doc-06",
-      "title": "Getting Along with Groan",
+      "title": "Groan operating guide",
       "providerName": "Paperquip Ltd",
-      "description": "The little guide that comes with it. The office has kept a door open with the works copy since August.",
+      "description": "Numbering, approval, editing and print release procedures.",
       "slotCost": 1
     }
   ],

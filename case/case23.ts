@@ -176,7 +176,7 @@ export const CASE_23: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Rollo Amory, managing director, on 1 April 2030. I noticed the date as well. I meant every word."
+        "text": "Completed by Rollo Amory, managing director, on 1 April 2030."
       },
       "rows": [
         {
@@ -196,7 +196,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · IN-01 notes",
-            "text": "We have never had a complaint from a notice."
+            "text": "The deadline applies to counter and online submissions."
           }
         },
         {
@@ -211,12 +211,12 @@ export const CASE_23: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p06",
             "contextLabel": "SAQ · IN-02 response",
-            "text": "Only from your readers. We would not know what to say."
+            "text": "Solely from readers of the Intelligencer."
           },
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · IN-02 notes",
-            "text": "They pay at your counter, or on the form."
+            "text": "Payment is taken at the counter or on the online form."
           }
         },
         {
@@ -231,12 +231,12 @@ export const CASE_23: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · PAGE-01 response",
-            "text": "Everybody gets in. Every notice is printed in full, for everybody to read."
+            "text": "Every notice is printed in full and is legible to all readers."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · PAGE-01 notes",
-            "text": "In five weeks nobody has been left out for being too long. I am told that people used to cry."
+            "text": "No notices have been excluded on grounds of length in five weeks."
           }
         },
         {
@@ -256,7 +256,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · NAME-01 notes",
-            "text": "I have tried it myself, with a torch."
+            "text": "The managing director checked the masking under direct light."
           }
         },
         {
@@ -276,7 +276,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · SAY-01 notes",
-            "text": "It is your name on the front."
+            "text": "Editorial responsibility rests with the publisher."
           }
         },
         {
@@ -291,12 +291,12 @@ export const CASE_23: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p18",
             "contextLabel": "SAQ · STOP-01 response",
-            "text": "You set one sheet by hand, as you have done since 1851. We tried it with your Mr Catchpole on 28 March, and it took him eleven minutes."
+            "text": "The paper can set a single sheet by hand."
           },
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · STOP-01 notes",
-            "text": "He was very quiet about it. I think that he was moved."
+            "text": "Mr Catchpole completed the manual test in eleven minutes on 28 March."
           }
         },
         {
@@ -316,7 +316,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · COPY-01 notes",
-            "text": "It was coffee."
+            "text": "Reason for restoration: liquid damage."
           }
         },
         {
@@ -336,7 +336,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · CARD-01 notes",
-            "text": "We have enough to worry about."
+            "text": "The till receives payment confirmation only."
           }
         },
         {
@@ -356,7 +356,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · SIGN-01 notes",
-            "text": "There are six names on your list. One of them is Marjorie."
+            "text": "Six authorised users, including Marjorie."
           }
         },
         {
@@ -376,7 +376,7 @@ export const CASE_23: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "SAQ · LEAVE-01 notes",
-            "text": "Nobody has, although a lift did once stop answering us."
+            "text": "No terminations recorded."
           }
         }
       ]
@@ -1088,8 +1088,8 @@ export const CASE_23: CaseDefinition = {
       "kind": "email",
       "id": "doc-06",
       "code": "NOTE-06",
-      "title": "Five Weeks Without a Death",
-      "subtitle": "Two from Leicester",
+      "title": "Evensheet trial correspondence",
+      "subtitle": "Quoinhurst to the Intelligencer",
       "categoryLabel": "LETTERS",
       "date": "5 Apr 2030",
       "author": "Rollo Amory",
@@ -1099,7 +1099,7 @@ export const CASE_23: CaseDefinition = {
           "sentAt": "15 March 2030",
           "from": "Rollo Amory, Quoinhurst Ltd",
           "to": "Octavia Quantrill",
-          "subject": "Many congratulations",
+          "subject": "First fortnight",
           "headerPin": {
             "pinId": "d06-p01",
             "contextLabel": "Quoinhurst letters · First letter, Heading",
@@ -1109,12 +1109,12 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d06-p02",
               "contextLabel": "Quoinhurst letters · First letter, The figure",
-              "text": "Not one death in a fortnight! I do not say that it is our doing. I only say that you had them before we came, and that you have not had any since."
+              "text": "No death notices appeared in the first fortnight of the trial. Previous issues carried death notices. We have not attributed the change to Evensheet."
             },
             {
               "pinId": "d06-p03",
               "contextLabel": "Quoinhurst letters · First letter, The customers",
-              "text": "You are our first newspaper. Evensheet is trusted in 1,400 places, by people who have only four floors to read it in. If they can take in a page before the doors open, so can Tattlesea."
+              "text": "The Intelligencer is our first newspaper client. Evensheet operates at 1,400 sites. The standard page is designed to be read during a journey of four floors."
             }
           ]
         },
@@ -1123,7 +1123,7 @@ export const CASE_23: CaseDefinition = {
           "sentAt": "5 April 2030",
           "from": "Rollo Amory, Quoinhurst Ltd",
           "to": "Octavia Quantrill",
-          "subject": "Friday",
+          "subject": "Friday collection",
           "headerPin": {
             "pinId": "d06-p04",
             "contextLabel": "Quoinhurst letters · Second letter, Heading",
@@ -1133,12 +1133,12 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d06-p05",
               "contextLabel": "Quoinhurst letters · Second letter, The brochure",
-              "text": "Five weeks! We should like to put you in our brochure, with a photograph of somebody very old. I leave the choice of person to you."
+              "text": "The period without a published death notice now stands at five weeks. Please nominate an older resident for a photograph to accompany the proposed brochure entry."
             },
             {
               "pinId": "d06-p06",
-              "contextLabel": "Quoinhurst letters · Second letter, The van",
-              "text": "I shall be with you on Friday at five. As soon as you have signed, my van will take away your old computer. You will not want it again. I am told that it has a hat on."
+              "contextLabel": "Quoinhurst letters · Second letter, Collection",
+              "text": "I will attend at 17:00 on Friday. On signature our driver will remove the existing page computer."
             }
           ]
         }
@@ -1363,7 +1363,7 @@ export const CASE_23: CaseDefinition = {
         "classificationPin": {
           "pinId": "d09-p04",
           "contextLabel": "Draft · Readers",
-          "text": "Both sides, and their solicitors"
+          "text": "Parties and legal advisers"
         }
       },
       "sections": [
@@ -1374,12 +1374,12 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d09-p05",
               "contextLabel": "Draft · 1.1",
-              "text": "Evensheet works in the same way for every customer. Good Manners, No Holes and Room for Everybody are part of it, and they stay on."
+              "text": "The standard service includes Good Manners, No Holes and Room for Everybody. These functions shall remain enabled for all customers."
             },
             {
               "pinId": "d09-p06",
               "contextLabel": "Draft · 1.2",
-              "text": "The word list is the same for every customer. Quoinhurst looks at it once a year, in January."
+              "text": "Quoinhurst maintains a common word list for all customers, subject to annual review in January."
             }
           ]
         },
@@ -1390,7 +1390,7 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d09-p07",
               "contextLabel": "Draft · 2.1",
-              "text": "The Intelligencer keeps some space for partners of Quoinhurst for as long as this agreement lasts. The space is small and in good taste."
+              "text": "The Intelligencer shall reserve space for material supplied by Quoinhurst’s partners throughout the term."
             }
           ]
         },
@@ -1401,7 +1401,7 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d09-p08",
               "contextLabel": "Draft · 3.1",
-              "text": "If the Intelligencer asks for a change, Quoinhurst answers within ten working days. The answer may be no."
+              "text": "Quoinhurst shall issue a response to each change request within ten working days. The answer may be no."
             }
           ]
         },
@@ -1412,12 +1412,12 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d09-p09",
               "contextLabel": "Draft · 4.1",
-              "text": "When this is signed, the old page computer belongs to Quoinhurst and is taken away the same day."
+              "text": "Title to the existing page computer shall pass to Quoinhurst on signature. Quoinhurst shall remove it on the same day."
             },
             {
               "pinId": "d09-p10",
               "contextLabel": "Draft · 4.2",
-              "text": "£1,850 has been taken off the first year for goods already received from the page room."
+              "text": "The first year’s fee includes a credit of £1,850 for goods already received from the page room."
             }
           ]
         },
@@ -1428,7 +1428,7 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d09-p11",
               "contextLabel": "Draft · 5.1",
-              "text": "£26,400 over three years, paid by the quarter. Either side may leave on six months’ notice."
+              "text": "£26,400 over three years, payable quarterly. Either party may terminate on six months’ notice."
             }
           ]
         }
@@ -2016,7 +2016,7 @@ export const CASE_23: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d13-p01",
         "contextLabel": "Later · Range",
-        "text": "Asked for by the analyst: everything put in Later since 5 March. There are 94 notices, 39 of them deaths. These are some of each."
+        "text": "Later queue extract from 5 March. Total 94 notices, including 39 death notices. Sample by date and category."
       },
       "sourceHeading": "Came in by",
       "entries": [
@@ -2167,13 +2167,24 @@ export const CASE_23: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d14-p01",
         "contextLabel": "Page log · Range",
-        "text": "Asked for by the analyst: page 14 for Thursday 4 April, from the first notice to the last. Ordinary type is 9 point."
+        "text": "Page 14, issue dated 4 April. Composition and output events. Standard body type 9 point."
       },
       "sourceHeading": "Came from",
       "entries": [
         {
+          "pinId": "d14-p12",
+          "contextLabel": "PAGE-LOG-14 · Row 01",
+          "timestamp": "Wed 3 Apr 2030 14:02:10",
+          "actor": "Page 14",
+          "sourceIp": "Page maker",
+          "action": "Loaded",
+          "target": "Thursday layout",
+          "outcome": "DONE",
+          "detail": "Body type 9 point"
+        },
+        {
           "pinId": "d14-p02",
-          "contextLabel": "Page log · Line 01",
+          "contextLabel": "PAGE-LOG-14 · Row 02",
           "timestamp": "Wed 3 Apr 2030 14:02:10",
           "actor": "Deaths",
           "sourceIp": "In-tray",
@@ -2184,7 +2195,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p03",
-          "contextLabel": "Page log · Line 02",
+          "contextLabel": "PAGE-LOG-14 · Row 03",
           "timestamp": "Wed 3 Apr 2030 14:02:11",
           "actor": "Livestock",
           "sourceIp": "No Holes",
@@ -2195,7 +2206,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p04",
-          "contextLabel": "Page log · Line 03",
+          "contextLabel": "PAGE-LOG-14 · Row 04",
           "timestamp": "Wed 3 Apr 2030 14:02:12",
           "actor": "Chemists",
           "sourceIp": "No Holes",
@@ -2205,8 +2216,19 @@ export const CASE_23: CaseDefinition = {
           "detail": "6 cm. Used once before"
         },
         {
+          "pinId": "d14-p13",
+          "contextLabel": "PAGE-LOG-14 · Row 05",
+          "timestamp": "Wed 3 Apr 2030 14:02:12",
+          "actor": "Page 14",
+          "sourceIp": "Page maker",
+          "action": "Checked",
+          "target": "Column depth",
+          "outcome": "DONE",
+          "detail": "Remaining 0 cm"
+        },
+        {
           "pinId": "d14-p05",
-          "contextLabel": "Page log · Line 04",
+          "contextLabel": "PAGE-LOG-14 · Row 06",
           "timestamp": "Wed 3 Apr 2030 14:02:13",
           "actor": "Jam competition",
           "sourceIp": "Online form",
@@ -2217,7 +2239,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p06",
-          "contextLabel": "Page log · Line 05",
+          "contextLabel": "PAGE-LOG-14 · Row 07",
           "timestamp": "Wed 3 Apr 2030 14:02:14",
           "actor": "Lost glove",
           "sourceIp": "Counter",
@@ -2228,7 +2250,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p07",
-          "contextLabel": "Page log · Line 06",
+          "contextLabel": "PAGE-LOG-14 · Row 08",
           "timestamp": "Wed 3 Apr 2030 14:02:15",
           "actor": "Lifeboat supper",
           "sourceIp": "Counter",
@@ -2238,8 +2260,19 @@ export const CASE_23: CaseDefinition = {
           "detail": "9 point, printed at 5"
         },
         {
+          "pinId": "d14-p14",
+          "contextLabel": "PAGE-LOG-14 · Row 09",
+          "timestamp": "Wed 3 Apr 2030 14:02:15",
+          "actor": "Page 14",
+          "sourceIp": "Page maker",
+          "action": "Checked",
+          "target": "Margins",
+          "outcome": "DONE",
+          "detail": "Within print area"
+        },
+        {
           "pinId": "d14-p08",
-          "contextLabel": "Page log · Line 07",
+          "contextLabel": "PAGE-LOG-14 · Row 10",
           "timestamp": "Wed 3 Apr 2030 14:02:16",
           "actor": "Planning notice",
           "sourceIp": "Online form",
@@ -2250,7 +2283,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p09",
-          "contextLabel": "Page log · Line 08",
+          "contextLabel": "PAGE-LOG-14 · Row 11",
           "timestamp": "Wed 3 Apr 2030 14:02:17",
           "actor": "Crossword",
           "sourceIp": "Partner page",
@@ -2260,8 +2293,19 @@ export const CASE_23: CaseDefinition = {
           "detail": "One clue, one answer"
         },
         {
+          "pinId": "d14-p15",
+          "contextLabel": "PAGE-LOG-14 · Row 12",
+          "timestamp": "Wed 3 Apr 2030 14:02:17",
+          "actor": "Page 14",
+          "sourceIp": "Page maker",
+          "action": "Checked",
+          "target": "Fonts",
+          "outcome": "DONE",
+          "detail": "All fonts embedded"
+        },
+        {
           "pinId": "d14-p10",
-          "contextLabel": "Page log · Line 09",
+          "contextLabel": "PAGE-LOG-14 · Row 13",
           "timestamp": "Wed 3 Apr 2030 14:02:18",
           "actor": "Page 14",
           "sourceIp": "Page maker",
@@ -2272,7 +2316,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d14-p11",
-          "contextLabel": "Page log · Line 10",
+          "contextLabel": "PAGE-LOG-14 · Row 14",
           "timestamp": "Wed 3 Apr 2030 14:02:19",
           "actor": "Page 14",
           "sourceIp": "Page maker",
@@ -2287,8 +2331,8 @@ export const CASE_23: CaseDefinition = {
       "kind": "policy",
       "id": "doc-15",
       "code": "SET-15",
-      "title": "How Evensheet Is Set",
-      "subtitle": "Three things that it does by itself",
+      "title": "Evensheet settings sheet",
+      "subtitle": "Production profile, Intelligencer",
       "categoryLabel": "SETTINGS",
       "date": "5 Mar 2030",
       "author": "Meera Tolliver",
@@ -2296,7 +2340,7 @@ export const CASE_23: CaseDefinition = {
         "versionPin": {
           "pinId": "d15-p01",
           "contextLabel": "Settings · Version",
-          "text": "As it was on the first day. Nothing has been changed since"
+          "text": "Installation profile, unchanged since commissioning"
         },
         "ownerPin": {
           "pinId": "d15-p02",
@@ -2311,7 +2355,7 @@ export const CASE_23: CaseDefinition = {
         "classificationPin": {
           "pinId": "d15-p04",
           "contextLabel": "Settings · Readers",
-          "text": "Fitters"
+          "text": "Installation staff"
         }
       },
       "sections": [
@@ -2322,12 +2366,17 @@ export const CASE_23: CaseDefinition = {
             {
               "pinId": "d15-p05",
               "contextLabel": "Settings · 1.1",
-              "text": "On. Evensheet looks for anything on the word list, even inside another word. A notice that has one goes into a tray called Later and stays there. The list is in six groups: rudeness, drink, illness, death, politics and wasps."
+              "text": "Word filter: enabled. Match listed terms anywhere in a notice, including within words. Hold matching notices in Later. Groups: rudeness, drink, illness, death, politics and wasps."
+            },
+            {
+              "pinId": "d15-p10",
+              "contextLabel": "Settings · 1.2",
+              "text": "Input channels: counter and online form. Record receipt date and time for both."
             },
             {
               "pinId": "d15-p06",
-              "contextLabel": "Settings · 1.2",
-              "text": "Tell somebody when a notice goes into Later: Off."
+              "contextLabel": "Settings · 1.3",
+              "text": "Later queue notification (“Tell somebody”): off."
             }
           ]
         },
@@ -2336,14 +2385,19 @@ export const CASE_23: CaseDefinition = {
           "heading": "No Holes",
           "clauses": [
             {
-              "pinId": "d15-p07",
+              "pinId": "d15-p11",
               "contextLabel": "Settings · 2.1",
-              "text": "On. If a column is short, Evensheet writes something to fill it. It writes what people in a place of that size usually put in."
+              "text": "Column depth unit: cm. Measure remaining space after placing submitted copy."
+            },
+            {
+              "pinId": "d15-p07",
+              "contextLabel": "Settings · 2.2",
+              "text": "Automatic fill: enabled. Generate copy to fill short columns using typical notices for a settlement of the same size."
             },
             {
               "pinId": "d15-p08",
-              "contextLabel": "Settings · 2.2",
-              "text": "Mark what Evensheet wrote: Off."
+              "contextLabel": "Settings · 2.3",
+              "text": "Identify generated copy: off."
             }
           ]
         },
@@ -2352,9 +2406,19 @@ export const CASE_23: CaseDefinition = {
           "heading": "Room for Everybody",
           "clauses": [
             {
-              "pinId": "d15-p09",
+              "pinId": "d15-p12",
               "contextLabel": "Settings · 3.1",
-              "text": "On. If something does not fit, it is made smaller until it does. Smallest size: none given."
+              "text": "Default body type: 9 point. Retain paragraph breaks."
+            },
+            {
+              "pinId": "d15-p09",
+              "contextLabel": "Settings · 3.2",
+              "text": "Automatic sizing: enabled. Reduce type until the full notice fits. Minimum size: unset."
+            },
+            {
+              "pinId": "d15-p13",
+              "contextLabel": "Settings · 3.3",
+              "text": "Output: send the completed page to print and to Larkvoice."
             }
           ]
         }
@@ -2443,22 +2507,22 @@ export const CASE_23: CaseDefinition = {
       "scopeStatementPin": {
         "pinId": "d17-p03",
         "contextLabel": "Tests · Setting a sheet by hand",
-        "text": "PASS, in eleven minutes. Mr Catchpole chose the words and set them: “LOST. Small tabby cat, black paws, from Dock Road, on Sunday. Fond of ham. Will not scratch if you sing to him. Bring him back for two pounds and a thank-you.”"
+        "text": "PASS. Manual setting by Mr Catchpole, 11 minutes. Test copy: “LOST. Small tabby cat, black paws, from Dock Road, on Sunday. Fond of ham. Will not scratch if you sing to him. Bring him back for two pounds and a thank-you.”"
       },
       "coveredLocationsPin": {
         "pinId": "d17-p04",
         "contextLabel": "Tests · Covering a name",
-        "text": "PASS. A bar was put over a name and the page was printed. We held the paper up to the window and saw nothing. If you change your mind, take the bar off, and the name is still there."
+        "text": "PASS. Name masked before printing. No name visible through paper held to window. Removal of the bar restored the name."
       },
       "validityDatesPin": {
         "pinId": "d17-p05",
         "contextLabel": "Tests · Putting a page back",
-        "text": "PASS. On 19 March page 6 was lost to a cup of coffee. The midnight copy was put back in four minutes, and the bowls results were right."
+        "text": "PASS. Page 6 restored from the midnight copy in four minutes following a coffee spill on 19 March. Bowls results verified."
       },
       "accreditationNotePin": {
         "pinId": "d17-p06",
         "contextLabel": "Tests · Stopping the page",
-        "text": "PASS. Miss Quantrill pressed Hold with the page half sent. It stopped at once, and the printer rang to ask whether somebody had died."
+        "text": "PASS. Miss Quantrill selected Hold at 50% transmission. Transfer stopped immediately. Printer confirmed by telephone."
       },
       "signatory": "Rollo Amory"
     },
@@ -3185,12 +3249,12 @@ export const CASE_23: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d24-p01",
         "contextLabel": "Sign-ins · Range",
-        "text": "Asked for by the analyst: a few ordinary sign-ins, and everything after midnight."
+        "text": "March–April. Sample of daytime access and all overnight events."
       },
       "entries": [
         {
           "pinId": "d24-p02",
-          "contextLabel": "Sign-ins · Line 01",
+          "contextLabel": "SIGN-24 · Row 01",
           "timestamp": "Tue 5 Mar 2030 09:01:12",
           "actor": "o.quantrill",
           "sourceIp": "10.44.0.21",
@@ -3200,8 +3264,19 @@ export const CASE_23: CaseDefinition = {
           "detail": "Code sent to telephone"
         },
         {
+          "pinId": "d24-p10",
+          "contextLabel": "SIGN-24 · Row 02",
+          "timestamp": "Thu 7 Mar 2030 10:15:00",
+          "actor": "o.quantrill",
+          "sourceIp": "10.44.0.21",
+          "action": "Signed in",
+          "target": "Page 1",
+          "outcome": "ALLOWED",
+          "detail": "Code sent to telephone"
+        },
+        {
           "pinId": "d24-p03",
-          "contextLabel": "Sign-ins · Line 02",
+          "contextLabel": "SIGN-24 · Row 03",
           "timestamp": "Tue 12 Mar 2030 03:04:40",
           "actor": "marjorie",
           "sourceIp": "10.44.0.27",
@@ -3212,29 +3287,40 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d24-p04",
-          "contextLabel": "Sign-ins · Line 03",
+          "contextLabel": "SIGN-24 · Row 04",
           "timestamp": "Tue 12 Mar 2030 03:51:09",
           "actor": "marjorie",
           "sourceIp": "10.44.0.27",
-          "action": "Put on bars",
+          "action": "Mask names",
           "target": "Page 9",
           "outcome": "DONE",
           "detail": "3 names"
         },
         {
+          "pinId": "d24-p11",
+          "contextLabel": "SIGN-24 · Row 05",
+          "timestamp": "Thu 14 Mar 2030 10:08:32",
+          "actor": "o.quantrill",
+          "sourceIp": "10.44.0.21",
+          "action": "Signed in",
+          "target": "Page 1",
+          "outcome": "ALLOWED",
+          "detail": "Code sent to telephone"
+        },
+        {
           "pinId": "d24-p05",
-          "contextLabel": "Sign-ins · Line 04",
+          "contextLabel": "SIGN-24 · Row 06",
           "timestamp": "Tue 19 Mar 2030 10:22:55",
           "actor": "m.tolliver",
           "sourceIp": "10.44.0.25",
-          "action": "Put back",
+          "action": "Restore",
           "target": "Page 6",
           "outcome": "DONE",
           "detail": "From the midnight copy"
         },
         {
           "pinId": "d24-p06",
-          "contextLabel": "Sign-ins · Line 05",
+          "contextLabel": "SIGN-24 · Row 07",
           "timestamp": "Tue 26 Mar 2030 03:02:17",
           "actor": "marjorie",
           "sourceIp": "10.44.0.27",
@@ -3245,18 +3331,29 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d24-p07",
-          "contextLabel": "Sign-ins · Line 06",
+          "contextLabel": "SIGN-24 · Row 08",
           "timestamp": "Tue 26 Mar 2030 04:10:33",
           "actor": "marjorie",
           "sourceIp": "10.44.0.27",
-          "action": "Put on bars",
+          "action": "Mask names",
           "target": "Page 9",
           "outcome": "DONE",
           "detail": "3 names"
         },
         {
+          "pinId": "d24-p12",
+          "contextLabel": "SIGN-24 · Row 09",
+          "timestamp": "Thu 28 Mar 2030 11:20:52",
+          "actor": "o.quantrill",
+          "sourceIp": "10.44.0.21",
+          "action": "Signed in",
+          "target": "Page 1",
+          "outcome": "ALLOWED",
+          "detail": "Code sent to telephone"
+        },
+        {
           "pinId": "d24-p08",
-          "contextLabel": "Sign-ins · Line 07",
+          "contextLabel": "SIGN-24 · Row 10",
           "timestamp": "Sat 30 Mar 2030 02:15:08",
           "actor": "r.amory",
           "sourceIp": "203.0.113.88",
@@ -3267,7 +3364,7 @@ export const CASE_23: CaseDefinition = {
         },
         {
           "pinId": "d24-p09",
-          "contextLabel": "Sign-ins · Line 08",
+          "contextLabel": "SIGN-24 · Row 11",
           "timestamp": "Tue 2 Apr 2030 03:07:51",
           "actor": "marjorie",
           "sourceIp": "10.44.0.27",
@@ -3463,9 +3560,9 @@ export const CASE_23: CaseDefinition = {
     {
       "id": "req-05",
       "documentId": "doc-15",
-      "title": "The settings sheet",
+      "title": "Evensheet settings sheet",
       "providerName": "Meera Tolliver",
-      "description": "What Evensheet does without being asked.",
+      "description": "Production settings for notice handling and page layout.",
       "slotCost": 1
     },
     {

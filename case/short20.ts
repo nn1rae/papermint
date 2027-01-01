@@ -121,7 +121,7 @@ export const SHORT_20: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Note",
-            "text": "Using a shared mapping partner is how we keep Laneslip at £240 a year for small charities."
+            "text": "The annual charity tariff of £240 includes the shared mapping service."
           }
         },
         {
@@ -238,7 +238,7 @@ export const SHORT_20: CaseDefinition = {
             {
               "pinId": "d02-w03-c4",
               "contextLabel": "SHEET-02 · Row 03 Data handling & notes",
-              "text": "Endpoint api.hearthmetric.example/v2/dispatch. Full request payload (address, delivery window and doorstep notes) retained under perpetual commercial licence for Hearthmetric Household Resilience & Mobility Index; opt-out unavailable on Community tier."
+              "text": "api.hearthmetric.example/v2/dispatch. Full payload retained (address, delivery window, doorstep notes). Perpetual commercial licence for Hearthmetric’s Household Resilience & Mobility Index. No opt-out."
             }
           ]
         },
@@ -385,12 +385,23 @@ export const SHORT_20: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "LOG-04 · What This Covers",
-        "text": "GPS events, tablet wipes, depot logins and outbound routing syncs for Brimswold Travelling Library from Tuesday 7 to Sunday 12 November 2028."
+        "text": "Brimswold Travelling Library, 7–12 November 2028. Vehicle, device, portal and routing events."
       },
       "entries": [
         {
-          "pinId": "d04-e01",
+          "pinId": "d04-e06",
           "contextLabel": "LOG-04 · Row 01",
+          "timestamp": "Tue 7 Nov, 08:32",
+          "actor": "van-02-gps",
+          "sourceIp": "Brimswold",
+          "action": "IGNITION ON",
+          "target": "Van 2",
+          "outcome": "LOGGED",
+          "detail": "Depot. GPS fix 4 s."
+        },
+        {
+          "pinId": "d04-e01",
+          "contextLabel": "LOG-04 · Row 02",
           "timestamp": "Tue 7 Nov, 18:10–21:40",
           "actor": "van-02-gps",
           "sourceIp": "Doncaster",
@@ -400,8 +411,19 @@ export const SHORT_20: CaseDefinition = {
           "detail": "Authorised garage booking (H. Dalziel, front brake service). 0 reader records stored on GPS unit."
         },
         {
+          "pinId": "d04-e07",
+          "contextLabel": "LOG-04 · Row 03",
+          "timestamp": "Wed 8 Nov, 08:16",
+          "actor": "van-02-gps",
+          "sourceIp": "Doncaster",
+          "action": "IGNITION ON",
+          "target": "Van 2",
+          "outcome": "LOGGED",
+          "detail": "Unit 4, Marsh Lane Industrial Estate. GPS fix 6 s."
+        },
+        {
           "pinId": "d04-e02",
-          "contextLabel": "LOG-04 · Row 02",
+          "contextLabel": "LOG-04 · Row 04",
           "timestamp": "Wed 8 Nov, 14:21",
           "actor": "g.kettler",
           "sourceIp": "Lincoln",
@@ -412,7 +434,7 @@ export const SHORT_20: CaseDefinition = {
         },
         {
           "pinId": "d04-e03",
-          "contextLabel": "LOG-04 · Row 03",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "Wed 8 Nov, 16:05",
           "actor": "ex-vol-09",
           "sourceIp": "Brimswold",
@@ -422,26 +444,59 @@ export const SHORT_20: CaseDefinition = {
           "detail": "Volunteer account revoked 6 Nov."
         },
         {
+          "pinId": "d04-e08",
+          "contextLabel": "LOG-04 · Row 06",
+          "timestamp": "Wed 8 Nov, 22:00",
+          "actor": "portal-backup",
+          "sourceIp": "London",
+          "action": "BACKUP",
+          "target": "Depot Web Portal",
+          "outcome": "COMPLETE",
+          "detail": "Encrypted snapshot. UK storage receipt 0811."
+        },
+        {
           "pinId": "d04-e04",
-          "contextLabel": "LOG-04 · Row 04",
+          "contextLabel": "LOG-04 · Row 07",
           "timestamp": "Thu 9 Nov, 07:45",
           "actor": "laneslip-sync",
           "sourceIp": "London",
           "action": "POST ROUTE",
           "target": "api.hearthmetric.example/v2/dispatch",
           "outcome": "200 OK · RETAINED (SCHEDULE C)",
-          "detail": "Daily sync since 1 Nov. 40 trial stops sent including full doorstep_note field (e.g. “Mrs E. Pocklington — Greenhouse Latch; keysafe 4419; lives alone; hard of hearing”)."
+          "detail": "Daily from 1 Nov · stops=40 · doorstep_note=“Mrs E. Pocklington — Greenhouse Latch, keysafe 4419, lives alone, hard of hearing”"
+        },
+        {
+          "pinId": "d04-e09",
+          "contextLabel": "LOG-04 · Row 08",
+          "timestamp": "Thu 9 Nov, 08:24",
+          "actor": "van-02-gps",
+          "sourceIp": "Brimswold",
+          "action": "IGNITION ON",
+          "target": "Van 2",
+          "outcome": "LOGGED",
+          "detail": "Depot. GPS fix 5 s."
         },
         {
           "pinId": "d04-e05",
-          "contextLabel": "LOG-04 · Row 05",
+          "contextLabel": "LOG-04 · Row 09",
           "timestamp": "Fri 10 Nov, 07:45",
           "actor": "laneslip-sync",
           "sourceIp": "London",
           "action": "POST ROUTE",
           "target": "api.hearthmetric.example/v2/dispatch",
           "outcome": "200 OK · RETAINED (SCHEDULE C)",
-          "detail": "Same 40 stops synced. Hearthmetric response index tag: MOBILITY_SOLO_ELDERLY."
+          "detail": "Same 40 stops · response index=MOBILITY_SOLO_ELDERLY"
+        },
+        {
+          "pinId": "d04-e10",
+          "contextLabel": "LOG-04 · Row 10",
+          "timestamp": "Fri 10 Nov, 22:00",
+          "actor": "portal-backup",
+          "sourceIp": "London",
+          "action": "BACKUP",
+          "target": "Depot Web Portal",
+          "outcome": "COMPLETE",
+          "detail": "Encrypted snapshot. UK storage receipt 1011."
         }
       ]
     },

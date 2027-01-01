@@ -175,7 +175,7 @@ export const CASE_16: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Lysander Lanyon, founder, on 13 November 2028. Hurdlestone Crossings Ltd, Unit 3, The Quay, Staithmouth. Eleven people and a dog."
+        "text": "Completed by Lysander Lanyon, founder, on 13 November 2028. Hurdlestone Crossings Ltd, Unit 3, The Quay, Staithmouth. Employees: 11."
       },
       "rows": [
         {
@@ -215,7 +215,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · TID-02 notes",
-            "text": "The road is there twice a day, and Ebbward was built round that."
+            "text": "The table covers both daily tides."
           }
         },
         {
@@ -255,7 +255,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · SAF-02 notes",
-            "text": "There is a loop of wire in the road that feels metal."
+            "text": "Vehicle detection uses an inductive loop in the road."
           }
         },
         {
@@ -335,7 +335,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p25",
             "contextLabel": "SAQ · SGN-01 notes",
-            "text": "Her words stand in place of ours until somebody clears them. She has a very good style."
+            "text": "Manual messages override standard text until cleared."
           }
         },
         {
@@ -375,7 +375,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "SAQ · LOG-01 notes",
-            "text": "We have tried."
+            "text": "Attempts to amend existing entries were refused."
           }
         },
         {
@@ -395,7 +395,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · OWN-01 notes",
-            "text": "When the contract ends we take away what is ours and rake the shingle."
+            "text": "On termination we remove our equipment and reinstate the surface."
           }
         },
         {
@@ -410,12 +410,12 @@ export const CASE_16: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p36",
             "contextLabel": "SAQ · ENG-01 response",
-            "text": "Hedda Brammall, our field engineer, on weekdays. There is one of her. At other times you work the barrier by hand."
+            "text": "Hedda Brammall is the sole field engineer. Cover is weekdays only. Manual operation applies outside cover."
           },
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · ENG-01 notes",
-            "text": "She stops over with the warden when the tide keeps her."
+            "text": "Overnight accommodation is available with the warden during tidal closures."
           }
         },
         {
@@ -435,7 +435,7 @@ export const CASE_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p40",
             "contextLabel": "SAQ · EXI-01 notes",
-            "text": "We should be sorry."
+            "text": "Notice period applies to either party."
           }
         }
       ]
@@ -1427,7 +1427,7 @@ export const CASE_16: CaseDefinition = {
             {
               "pinId": "d06-p06",
               "contextLabel": "Contract · The Hard",
-              "text": "“The Hard” means the road between Marram End and Wrackholm, and it includes the verges, if anybody can find them."
+              "text": "“The Hard” means the road between Marram End and Wrackholm, including its verges."
             }
           ]
         },
@@ -1438,22 +1438,22 @@ export const CASE_16: CaseDefinition = {
             {
               "pinId": "d06-p07",
               "contextLabel": "Contract · Working the road",
-              "text": "From signature the barriers and signs are worked by Ebbward. The warden’s key is given back, so that there is one hand on the road and not two."
+              "text": "Ebbward shall operate the barriers and signs from signature. The warden shall surrender the key on that date."
             },
             {
               "pinId": "d06-p08",
               "contextLabel": "Contract · Tide times",
-              "text": "Hurdlestone keeps the tide table supplied for the length of the contract."
+              "text": "Hurdlestone shall supply the tide table throughout the term."
             },
             {
               "pinId": "d06-p09",
               "contextLabel": "Contract · Messages",
-              "text": "The clerk may type a message of any length. It is shown until it is cleared."
+              "text": "Messages entered by the clerk are unrestricted in length and shall remain on display until cleared."
             },
             {
               "pinId": "d06-p10",
               "contextLabel": "Contract · Hut calls",
-              "text": "Calls from the hut are answered by Owlwatch Answering, which has its own contract with Hurdlestone."
+              "text": "Hurdlestone subcontracts the handling of calls from the hut to Owlwatch Answering."
             }
           ]
         },
@@ -1480,12 +1480,12 @@ export const CASE_16: CaseDefinition = {
             {
               "pinId": "d06-p13",
               "contextLabel": "Contract · Care",
-              "text": "The Trust will paint, insure and look after the Equipment as if it were its own."
+              "text": "The Trust shall be responsible for painting, insurance and maintenance of the Equipment."
             },
             {
               "pinId": "d06-p14",
               "contextLabel": "Contract · Collection",
-              "text": "The Lessor may come on to the Hard to inspect the Equipment, and to collect it when its agreement with Hurdlestone ends for any reason."
+              "text": "The Lessor may enter the Hard to inspect the Equipment and to recover it on expiry or termination of its agreement with Hurdlestone for any reason."
             }
           ]
         },
@@ -1496,12 +1496,12 @@ export const CASE_16: CaseDefinition = {
             {
               "pinId": "d06-p15",
               "contextLabel": "Contract · Notice",
-              "text": "Either side may leave on 60 days’ notice. The Trust pays nothing for leaving."
+              "text": "Either party may terminate on 60 days’ notice without charge to the Trust."
             },
             {
               "pinId": "d06-p16",
               "contextLabel": "Contract · Records",
-              "text": "The barrier log is the Trust’s, and is handed over whole."
+              "text": "The Trust retains ownership of the barrier log and shall receive a complete copy on termination."
             }
           ]
         }
@@ -1510,7 +1510,7 @@ export const CASE_16: CaseDefinition = {
         {
           "pinId": "d06-p17",
           "contextLabel": "Contract · Change from draft 1",
-          "text": "Changed from draft 1: the clerk’s commas. There were a great many."
+          "text": "Draft 2 incorporates the clerk’s punctuation amendments."
         }
       ]
     },

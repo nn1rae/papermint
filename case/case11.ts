@@ -212,7 +212,7 @@ export const CASE_11: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · SLP-02 notes",
-            "text": "That is why we were happy to open them to the public."
+            "text": "The slips have been released for public access."
           }
         },
         {
@@ -252,7 +252,7 @@ export const CASE_11: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · REA-02 notes",
-            "text": "So a word in Headword is a word on a slip."
+            "text": "We record the agreed reading as the word on the slip."
           }
         },
         {
@@ -352,7 +352,7 @@ export const CASE_11: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · ACC-01 notes",
-            "text": "There are nine keys. Dr Ellercott keeps his in the butter dish."
+            "text": "Nine keys issued. Dr Ellercott stores his in a butter dish."
           }
         },
         {
@@ -1774,7 +1774,7 @@ export const CASE_11: CaseDefinition = {
       "coveredLocationsPin": {
         "pinId": "d10-p04",
         "contextLabel": "Certificate · Where",
-        "text": "Unit 4, Reading. Dry, locked and free of mice."
+        "text": "Unit 4, Reading. Dry, locked, no rodent activity."
       },
       "validityDatesPin": {
         "pinId": "d10-p05",
@@ -1784,7 +1784,7 @@ export const CASE_11: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d10-p06",
         "contextLabel": "Certificate · Calling back",
-        "text": "Any slip can be called back to Wells in two working days. We have sent every one that was asked for."
+        "text": "Recall to Wells within two working days. All requests fulfilled to date."
       },
       "signatory": "Dorothea Finchcombe, account lead"
     },
@@ -1793,7 +1793,7 @@ export const CASE_11: CaseDefinition = {
       "kind": "policy",
       "code": "CON-11",
       "title": "Headword Contract: Draft for Signature",
-      "subtitle": "The clauses that touch slips and text",
+      "subtitle": "Slips and text",
       "categoryLabel": "DRAFT CONTRACT",
       "date": "25 Oct 2027",
       "author": "Quirebank Ltd",
@@ -1827,17 +1827,17 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d11-p05",
               "contextLabel": "Contract · Pictures",
-              "text": "Each slip is photographed on both sides. The pictures go into the picture store on the day that they are taken."
+              "text": "Quirebank shall photograph both sides of each slip and deposit the images in the picture store on the same day."
             },
             {
               "pinId": "d11-p06",
               "contextLabel": "Contract · Form",
-              "text": "Quirebank keeps the slips dry, locked and in order for as long as the contract runs."
+              "text": "Quirebank shall maintain the original filing order and provide dry, locked storage for the term of the agreement."
             },
             {
               "pinId": "d11-p07",
               "contextLabel": "Contract · Drawer",
-              "text": "Quirebank may show the pictures to the public without charge."
+              "text": "Quirebank may make the images available to the public free of charge."
             }
           ]
         },
@@ -1848,12 +1848,12 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d11-p08",
               "contextLabel": "Contract · Readings",
-              "text": "Each slip is read twice, by readers whom Quirebank chooses."
+              "text": "Each slip shall be read twice by readers selected by Quirebank."
             },
             {
               "pinId": "d11-p09",
               "contextLabel": "Contract · Partners",
-              "text": "The Trust may ask at any time who they are."
+              "text": "The Trust may request the names of the readers at any time."
             }
           ]
         },
@@ -1864,17 +1864,17 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d11-p10",
               "contextLabel": "Contract · Whose",
-              "text": "The text belongs to the Trust and always will."
+              "text": "All rights in the text remain with the Trust in perpetuity."
             },
             {
               "pinId": "d11-p11",
               "contextLabel": "Contract · House style",
-              "text": "Quirebank may tidy definitions for house style. Everything else is for the editors."
+              "text": "Quirebank may amend definitions for conformity with house style. All other changes are reserved to the editors."
             },
             {
               "pinId": "d11-p12",
               "contextLabel": "Contract · Afterwards",
-              "text": "Once a volume is printed, its text stays in Headword."
+              "text": "Headword shall retain the text of each volume after publication."
             }
           ]
         },
@@ -1885,12 +1885,12 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d11-p13",
               "contextLabel": "Contract · Notice",
-              "text": "Either side may leave with 90 days’ notice."
+              "text": "Either party may terminate on 90 days’ notice."
             },
             {
               "pinId": "d11-p14",
               "contextLabel": "Contract · Copy",
-              "text": "The latest Friday copy is what the Trust takes with it."
+              "text": "On termination the Trust shall receive the most recent Friday copy."
             }
           ]
         }
@@ -3569,12 +3569,12 @@ export const CASE_11: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d20-p03",
           "contextLabel": "Handbook · Review",
-          "text": "When something changes, or when I have time"
+          "text": "On release of changes"
         },
         "classificationPin": {
           "pinId": "d20-p04",
           "contextLabel": "Handbook · Who may read it",
-          "text": "Customers may have it if they ask"
+          "text": "Customer copy on request"
         }
       },
       "sections": [
@@ -3585,17 +3585,17 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d20-p05",
               "contextLabel": "Handbook · Night run",
-              "text": "The Page-maker runs at 02:00 on Fridays and starts again from nothing each time."
+              "text": "Page-maker runs a full rebuild each Friday at 02:00."
             },
             {
               "pinId": "d20-p06",
               "contextLabel": "Handbook · Open entries",
-              "text": "It goes round any entry that is open on a screen, so that half-finished work never gets into a page. It picks the entry up on the next run."
+              "text": "Entries open on a screen are excluded to prevent publication of unfinished work. Deferred entries are processed on the next run."
             },
             {
               "pinId": "d20-p07",
               "contextLabel": "Handbook · Report",
-              "text": "When it has finished it reports how many entries it has set."
+              "text": "The completion report gives the number of entries set."
             }
           ]
         },
@@ -3606,12 +3606,12 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d20-p08",
               "contextLabel": "Handbook · Rules",
-              "text": "Pick a rule from the list. The usual ones are spelling, dashes and measurements."
+              "text": "Select a rule from the list. Standard rules cover spelling, dashes and measurements."
             },
             {
               "pinId": "d20-p09",
               "contextLabel": "Handbook · Where",
-              "text": "Three boxes say where it will work: definitions, origins and quotations. All three are ticked when the tidy opens."
+              "text": "Scope options: definitions, origins and quotations. All three are selected by default when the tidy opens."
             },
             {
               "pinId": "d20-p10",
@@ -3627,17 +3627,17 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d20-p11",
               "contextLabel": "Handbook · Format",
-              "text": "The Friday copy is saved as plain text, so that it will open on anything."
+              "text": "The Friday copy is exported as plain text for compatibility."
             },
             {
               "pinId": "d20-p12",
               "contextLabel": "Handbook · Letters",
-              "text": "It uses the old Western set of 256 characters. A character that is not in the set is saved as a question mark."
+              "text": "The export uses the Western 256-character set. Unsupported characters are replaced with question marks."
             },
             {
               "pinId": "d20-p13",
               "contextLabel": "Handbook · After saving",
-              "text": "What has been saved cannot be turned back."
+              "text": "Conversion is irreversible."
             }
           ]
         },
@@ -3648,7 +3648,7 @@ export const CASE_11: CaseDefinition = {
             {
               "pinId": "d20-p14",
               "contextLabel": "Handbook · History",
-              "text": "Every change is kept with a name and a time. There is no way to remove a line. I have been asked."
+              "text": "The change history records user and time for each change. Entries cannot be removed."
             }
           ]
         }

@@ -175,7 +175,7 @@ export const CASE_24: CaseDefinition = {
       "respondentOrg": "Wayhallow Ltd",
       "attestationPin": {
         "pinId": "d02-p01",
-        "text": "Completed by Fergal Dainty, managing director, on 12 May 2031. I did it standing up, by a window, looking at some countryside.",
+        "text": "Completed by Fergal Dainty, managing director, on 12 May 2031.",
         "contextLabel": "SAQ · Declaration"
       },
       "rows": [
@@ -195,7 +195,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p04",
-            "text": "Any one person can be mistaken. We have never known three to be.",
+            "text": "No errors recorded for locations confirmed by three sources.",
             "contextLabel": "SAQ · PLACE-01 notes"
           }
         },
@@ -210,12 +210,12 @@ export const CASE_24: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p06",
-            "text": "Nothing is taken off the map unless it has gone.",
+            "text": "A feature must have ceased to exist before it can be removed.",
             "contextLabel": "SAQ · PLACE-02 response"
           },
           "commentaryPin": {
             "pinId": "d02-p07",
-            "text": "A map with things missing is only a picture.",
+            "text": "Scope: printed sheet and telephone map.",
             "contextLabel": "SAQ · PLACE-02 notes"
           }
         },
@@ -230,12 +230,12 @@ export const CASE_24: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p09",
-            "text": "Every new path has been walked by the people who use it. We never make one up.",
+            "text": "Every new path has been walked by its users. No paths are fabricated.",
             "contextLabel": "SAQ · PATH-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p10",
-            "text": "They vote with their feet.",
+            "text": "Paths are based on recorded journeys.",
             "contextLabel": "SAQ · PATH-01 notes"
           }
         },
@@ -255,7 +255,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p13",
-            "text": "You are welcome to count them. We did.",
+            "text": "All 212 entries were counted.",
             "contextLabel": "SAQ · PATH-02 notes"
           }
         },
@@ -270,12 +270,12 @@ export const CASE_24: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p15",
-            "text": "We see dots. Nobody can tell who anybody is.",
+            "text": "Individuals cannot be identified.",
             "contextLabel": "SAQ · WHO-01 response"
           },
           "commentaryPin": {
             "pinId": "d02-p16",
-            "text": "It is rather like being an owl.",
+            "text": "The records supplied to Wayhallow contain location points only.",
             "contextLabel": "SAQ · WHO-01 notes"
           }
         },
@@ -290,7 +290,7 @@ export const CASE_24: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p18",
-            "text": "Our walking times are right to the minute.",
+            "text": "Walking times are accurate to the minute.",
             "contextLabel": "SAQ · TIME-01 response"
           },
           "commentaryPin": {
@@ -315,7 +315,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p22",
-            "text": "We tested it at your own office, and it passed.",
+            "text": "The offline test at your office passed.",
             "contextLabel": "SAQ · TEL-01 notes"
           }
         },
@@ -335,7 +335,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p25",
-            "text": "We have never lost a dot.",
+            "text": "No loss of position recorded.",
             "contextLabel": "SAQ · TEL-02 notes"
           }
         },
@@ -355,7 +355,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p28",
-            "text": "We think of it as a sort of allotment.",
+            "text": "The layer is reserved for the house.",
             "contextLabel": "SAQ · HAND-01 notes"
           }
         },
@@ -375,7 +375,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p31",
-            "text": "It was gravy.",
+            "text": "Cause of damage: liquid spill.",
             "contextLabel": "SAQ · BACK-01 notes"
           }
         },
@@ -395,7 +395,7 @@ export const CASE_24: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p34",
-            "text": "We hope that you would write.",
+            "text": "Written notice preferred.",
             "contextLabel": "SAQ · LEAVE-01 notes"
           }
         }
@@ -1160,8 +1160,8 @@ export const CASE_24: CaseDefinition = {
       "kind": "email",
       "id": "doc-06",
       "code": "NOTE-06",
-      "title": "Forty-One Improvements",
-      "subtitle": "Two from Milton Keynes",
+      "title": "Sheet 7 review",
+      "subtitle": "Wayhallow to Fothergale’s",
       "categoryLabel": "LETTERS",
       "date": "16 May 2031",
       "author": "Fergal Dainty",
@@ -1171,7 +1171,7 @@ export const CASE_24: CaseDefinition = {
           "from": "Fergal Dainty, Wayhallow Ltd",
           "to": "Rosamund Fothergale",
           "sentAt": "17 March 2031",
-          "subject": "Well done, Grandfather",
+          "subject": "Sheet 7 checks",
           "headerPin": {
             "pinId": "d06-p01",
             "text": "From Fergal Dainty, Wayhallow Ltd, 17 March 2031",
@@ -1180,13 +1180,13 @@ export const CASE_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d06-p02",
-              "text": "Everstile has been through Sheet 7 from corner to corner. It questions everything. It doubted a chapel, a bridge and two of the pubs. I thought that you would like to know that it has no doubts at all about Nowthwaite.",
+              "text": "Everstile completed its review of Sheet 7. Queries were raised on a chapel, a bridge and two public houses. Nowthwaite is confirmed.",
               "contextLabel": "Wayhallow letters · First letter, The first fortnight"
             },
             {
               "pinId": "d06-p03",
-              "text": "It takes three sources to satisfy it, and Nowthwaite had all three by the second morning. Your grandfather had a wonderful eye.",
-              "contextLabel": "Wayhallow letters · First letter, The compliment"
+              "text": "The three required sources for Nowthwaite were recorded by the second morning.",
+              "contextLabel": "Wayhallow letters · First letter, Source count"
             }
           ]
         },
@@ -1195,7 +1195,7 @@ export const CASE_24: CaseDefinition = {
           "from": "Fergal Dainty, Wayhallow Ltd",
           "to": "Rosamund Fothergale",
           "sentAt": "16 May 2031",
-          "subject": "Friday",
+          "subject": "Friday decision",
           "headerPin": {
             "pinId": "d06-p04",
             "text": "From Fergal Dainty, Wayhallow Ltd, 16 May 2031",
@@ -1204,12 +1204,12 @@ export const CASE_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d06-p05",
-              "text": "We are putting Nowthwaite on the front of our brochure. “Seventeen people found a home there. Everstile found them.” I have asked for a photograph, but the photographer says that it was foggy, or that he was in the wrong field.",
+              "text": "Nowthwaite has been selected for the brochure cover on the basis of 17 recorded residents. No photograph supplied. The photographer reported fog or possible site error.",
               "contextLabel": "Wayhallow letters · Second letter, The brochure"
             },
             {
               "pinId": "d06-p06",
-              "text": "I shall telephone on Friday at five. You say yes, the press starts, and every Fothergale map in every pocket changes in the same minute. I shall have a small glass of something.",
+              "text": "I will call at 17:00 on Friday. On acceptance, printing begins and all mobile editions of Fothergale maps update in the same minute.",
               "contextLabel": "Wayhallow letters · Second letter, The hour"
             }
           ]
@@ -1418,71 +1418,71 @@ export const CASE_24: CaseDefinition = {
         },
         "classificationPin": {
           "pinId": "d09-p04",
-          "text": "Both sides",
+          "text": "Contracting parties",
           "contextLabel": "Draft · Readers"
         }
       },
       "sections": [
         {
           "number": "1.",
-          "heading": "The sheets",
+          "heading": "Sheets",
           "clauses": [
             {
               "pinId": "d09-p05",
-              "text": "Everstile decides what is on a sheet. The house may draw by hand on a layer of its own, which Everstile prints as it finds it.",
+              "text": "Everstile determines sheet content. The house may supply a hand-drawn layer for reproduction without alteration.",
               "contextLabel": "Draft · 1.1"
             },
             {
               "pinId": "d09-p06",
-              "text": "A sheet that has been printed is not changed for a year. The telephone map may be changed on any day.",
+              "text": "Printed sheets remain fixed for one year. The telephone map may be updated daily.",
               "contextLabel": "Draft · 1.2"
             },
             {
               "pinId": "d09-p07",
-              "text": "The house does not have to print what Everstile sends. It may hold a sheet for as long as it likes, at its own cost.",
+              "text": "The house may defer printing indefinitely at its own expense.",
               "contextLabel": "Draft · 1.3"
             }
           ]
         },
         {
           "number": "2.",
-          "heading": "Other people’s things",
+          "heading": "Third-party rights and data",
           "clauses": [
             {
               "pinId": "d09-p08",
-              "text": "The drawing engine belongs to Rundqvist Kartor AB, of Malmö. Rundqvist’s notices apply to every map that is made with it.",
+              "text": "Rundqvist Kartor AB, Malmö, owns the drawing engine. Its notices apply to all maps produced using the engine.",
               "contextLabel": "Draft · 2.1"
             },
             {
               "pinId": "d09-p09",
-              "text": "Paths are made from dots. Wayhallow buys them from anybody who has them to sell.",
+              "text": "Wayhallow purchases location points from any available seller for the generation of paths.",
               "contextLabel": "Draft · 2.2"
             }
           ]
         },
         {
           "number": "3.",
-          "heading": "The telephone map",
+          "heading": "Telephone map",
           "clauses": [
             {
               "pinId": "d09-p10",
-              "text": "Once an hour the telephone asks Latchgate BV, of Utrecht, whether the map may be shown. If there is no answer, the map is put away until there is one. This is to discourage copying.",
+              "text": "The telephone shall request display authorisation from Latchgate BV, Utrecht, every hour for copy protection. Display shall be suspended in the absence of a response until authorisation is received.",
               "contextLabel": "Draft · 3.1"
             }
           ]
         },
         {
           "number": "4.",
-          "heading": "Changes, money and leaving",
+          "heading": "Variations, fees and termination",
           "clauses": [
             {
               "pinId": "d09-p11",
-              "text": "If the house asks for a setting to be changed for its own sheets, Wayhallow does it within two working days. The paths, the times and the hourly question are Wayhallow’s to change. The drawing engine is not.",
+              "text": "Wayhallow shall implement sheet-specific settings within two working days of request. Its authority extends to paths, times and the hourly authorisation check but excludes the drawing engine.",
               "contextLabel": "Draft · 4.1"
             },
             {
               "pinId": "d09-p12",
-              "text": "£31,500 over three years. Either side may leave on three months’ notice.",
+              "text": "£31,500 over three years. Either party may terminate on three months’ notice.",
               "contextLabel": "Draft · 4.2"
             }
           ]
@@ -1636,43 +1636,54 @@ export const CASE_24: CaseDefinition = {
       "id": "doc-11",
       "code": "WHY-11",
       "title": "How Nowthwaite Was Checked",
-      "subtitle": "Every step, in order",
+      "subtitle": "Source and verification history",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 May 2031",
       "author": "Printed by Rafi Quenby",
       "systemName": "EVERSTILE · PLACE CHECKER",
       "queryWindowPin": {
         "pinId": "d11-p01",
-        "text": "Asked for by the analyst: everything that Everstile has done about Nowthwaite since 3 March.",
+        "text": "Nowthwaite, events from 3 March. Sheet 7 place register and source checks. Agreement count excludes the sheet under review.",
         "contextLabel": "Check log · Range"
       },
       "sourceHeading": "Came from",
       "entries": [
         {
           "pinId": "d11-p02",
-          "contextLabel": "Check log · Line 01",
+          "contextLabel": "WHY-11 · Row 01",
           "timestamp": "Tue 4 Mar 2031 09:14:02",
           "actor": "Old Sheet 7",
           "sourceIp": "Fothergale’s",
           "action": "Found",
           "target": "Village, inn, chapel",
           "outcome": "DOUBTFUL",
-          "detail": "It is only one map"
+          "detail": "Source on file: original sheet"
         },
         {
           "pinId": "d11-p03",
-          "contextLabel": "Check log · Line 02",
+          "contextLabel": "WHY-11 · Row 02",
           "timestamp": "Tue 4 Mar 2031 09:15:40",
           "actor": "R. Fothergale",
           "sourceIp": "Her desk",
-          "action": "Was asked",
+          "action": "Enquiry",
           "target": "“Is there anything on this sheet that is not there?”",
           "outcome": "NO",
-          "detail": "Took 4 minutes to answer"
+          "detail": "Response 4 min after opening"
+        },
+        {
+          "pinId": "d11-p12",
+          "contextLabel": "WHY-11 · Row 03",
+          "timestamp": "Tue 4 Mar 2031 19:00:00",
+          "actor": "Sheet 7",
+          "sourceIp": "Place checker",
+          "action": "Checked",
+          "target": "Nowthwaite",
+          "outcome": "PENDING",
+          "detail": "Duplicate entries 0"
         },
         {
           "pinId": "d11-p04",
-          "contextLabel": "Check log · Line 03",
+          "contextLabel": "WHY-11 · Row 04",
           "timestamp": "Tue 4 Mar 2031 21:30:11",
           "actor": "Skirrowdale Omnibus",
           "sourceIp": "List of stops",
@@ -1683,18 +1694,18 @@ export const CASE_24: CaseDefinition = {
         },
         {
           "pinId": "d11-p05",
-          "contextLabel": "Check log · Line 04",
+          "contextLabel": "WHY-11 · Row 05",
           "timestamp": "Wed 5 Mar 2031 02:12:55",
           "actor": "Hobbleday Parcels",
           "sourceIp": "List of addresses",
           "action": "Agreed",
           "target": "Nowthwaite, inn and chapel",
           "outcome": "2 OF 3",
-          "detail": "No parcels so far"
+          "detail": "Parcel count 0"
         },
         {
           "pinId": "d11-p06",
-          "contextLabel": "Check log · Line 05",
+          "contextLabel": "WHY-11 · Row 06",
           "timestamp": "Wed 5 Mar 2031 02:13:20",
           "actor": "Stile and Kettle",
           "sourceIp": "Guide to inns",
@@ -1704,8 +1715,19 @@ export const CASE_24: CaseDefinition = {
           "detail": "“Not visited this year”"
         },
         {
+          "pinId": "d11-p13",
+          "contextLabel": "WHY-11 · Row 07",
+          "timestamp": "Wed 5 Mar 2031 02:13:20",
+          "actor": "Sheet 7",
+          "sourceIp": "Place checker",
+          "action": "Checked",
+          "target": "Nowthwaite",
+          "outcome": "PASS",
+          "detail": "Required fields present"
+        },
+        {
           "pinId": "d11-p07",
-          "contextLabel": "Check log · Line 06",
+          "contextLabel": "WHY-11 · Row 08",
           "timestamp": "Wed 5 Mar 2031 02:13:21",
           "actor": "Nowthwaite",
           "sourceIp": "Place checker",
@@ -1715,8 +1737,19 @@ export const CASE_24: CaseDefinition = {
           "detail": "Three sources agree"
         },
         {
+          "pinId": "d11-p14",
+          "contextLabel": "WHY-11 · Row 09",
+          "timestamp": "Wed 5 Mar 2031 03:00:00",
+          "actor": "Sheet 7",
+          "sourceIp": "Place register",
+          "action": "Copied",
+          "target": "Nowthwaite",
+          "outcome": "DONE",
+          "detail": "Nightly copy verified"
+        },
+        {
           "pinId": "d11-p08",
-          "contextLabel": "Check log · Line 07",
+          "contextLabel": "WHY-11 · Row 10",
           "timestamp": "Wed 2 Apr 2031 06:00:00",
           "actor": "Nowthwaite",
           "sourceIp": "Path maker",
@@ -1727,36 +1760,47 @@ export const CASE_24: CaseDefinition = {
         },
         {
           "pinId": "d11-p09",
-          "contextLabel": "Check log · Line 08",
+          "contextLabel": "WHY-11 · Row 11",
           "timestamp": "Wed 2 Apr 2031 06:00:09",
           "actor": "Skirrowdale Omnibus",
           "sourceIp": "Place checker",
-          "action": "Was told",
+          "action": "Notification",
           "target": "“Village, 17 residents”",
           "outcome": "SENT",
-          "detail": "They had asked to be told"
+          "detail": "Subscription active"
+        },
+        {
+          "pinId": "d11-p15",
+          "contextLabel": "WHY-11 · Row 12",
+          "timestamp": "Wed 2 Apr 2031 06:00:10",
+          "actor": "Sheet 7",
+          "sourceIp": "Place register",
+          "action": "Updated",
+          "target": "Nowthwaite",
+          "outcome": "DONE",
+          "detail": "Index refreshed"
         },
         {
           "pinId": "d11-p10",
-          "contextLabel": "Check log · Line 09",
+          "contextLabel": "WHY-11 · Row 13",
           "timestamp": "Mon 14 Apr 2031 08:05:00",
           "actor": "Skirrowdale Omnibus",
           "sourceIp": "Timetable",
           "action": "Agreed",
           "target": "Nowthwaite, two buses a day",
           "outcome": "4 OF 3",
-          "detail": "More than enough"
+          "detail": "Confirmation threshold 3"
         },
         {
           "pinId": "d11-p11",
-          "contextLabel": "Check log · Line 10",
+          "contextLabel": "WHY-11 · Row 14",
           "timestamp": "Sun 27 Apr 2031 09:20:31",
           "actor": "Nowthwaite",
           "sourceIp": "Guests",
           "action": "Counted",
           "target": "Inn, 8 guests",
           "outcome": "4.5 STARS",
-          "detail": "Better than Skirrowgate"
+          "detail": "Rating above Skirrowgate"
         }
       ]
     },
@@ -1963,14 +2007,14 @@ export const CASE_24: CaseDefinition = {
       "id": "doc-13",
       "code": "TRAIL-13",
       "title": "Where the New Paths Came From",
-      "subtitle": "Dots, March to May",
+      "subtitle": "Location data, March to May",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 May 2031",
       "author": "Printed by Rafi Quenby",
       "systemName": "EVERSTILE · PATH MAKER",
       "queryWindowPin": {
         "pinId": "d13-p01",
-        "text": "Asked for by the analyst: the dots behind the new paths on Sheet 7, and anything on High Intake at night. Everstile draws a path when the same ground has been walked twenty times.",
+        "text": "Sheet 7, March–May. Source points for new paths and night activity at High Intake. Path threshold: 20 traversals.",
         "contextLabel": "Trail log · Range"
       },
       "sourceHeading": "Sent by",
@@ -1995,7 +2039,7 @@ export const CASE_24: CaseDefinition = {
           "action": "Walked",
           "target": "Corbie Edge, going up",
           "outcome": "COUNTED",
-          "detail": "17 walks. Nobody overtook"
+          "detail": "17 walks. Sequence unchanged"
         },
         {
           "pinId": "d13-p04",
@@ -2028,7 +2072,7 @@ export const CASE_24: CaseDefinition = {
           "action": "Walked",
           "target": "Behind the bus shelter",
           "outcome": "NEW PATH",
-          "detail": "41 walks before the bell"
+          "detail": "41 walks before school start"
         },
         {
           "pinId": "d13-p07",
@@ -2036,10 +2080,10 @@ export const CASE_24: CaseDefinition = {
           "timestamp": "Wed 2 Apr 2031 06:00:00",
           "actor": "TR-4401 to TR-4417",
           "sourceIp": "17 trackers",
-          "action": "Slept",
+          "action": "Night location",
           "target": "The barn, Nowthwaite",
           "outcome": "RESIDENTS",
-          "detail": "30 nights running. In bed by dusk"
+          "detail": "30 consecutive nights. Stationary by dusk"
         },
         {
           "pinId": "d13-p08",
@@ -2061,7 +2105,7 @@ export const CASE_24: CaseDefinition = {
           "action": "Walked",
           "target": "Glebe Fields, coming back",
           "outcome": "COUNTED",
-          "detail": "Slower"
+          "detail": "Reduced speed on return"
         },
         {
           "pinId": "d13-p10",
@@ -2080,10 +2124,10 @@ export const CASE_24: CaseDefinition = {
           "timestamp": "Sat 10 May 2031 23:40:09",
           "actor": "Telephone ending 382",
           "sourceIp": "1 telephone",
-          "action": "Stood still",
+          "action": "Stationary",
           "target": "High Intake",
           "outcome": "TOO FEW",
-          "detail": "2 hours, in one place, getting lower"
+          "detail": "2 hours stationary. Decreasing elevation"
         }
       ]
     },
@@ -2476,15 +2520,15 @@ export const CASE_24: CaseDefinition = {
       "kind": "policy",
       "id": "doc-16",
       "code": "SET-16",
-      "title": "How Everstile Is Set",
-      "subtitle": "Three things that it works out by itself",
+      "title": "Everstile settings sheet",
+      "subtitle": "Sheet production profile",
       "categoryLabel": "SETTINGS",
       "date": "19 May 2031",
       "author": "Rafi Quenby",
       "docControl": {
         "versionPin": {
           "pinId": "d16-p01",
-          "text": "Set on the first day. Not changed since",
+          "text": "Installation profile, unchanged since commissioning",
           "contextLabel": "Settings · Version"
         },
         "ownerPin": {
@@ -2494,12 +2538,12 @@ export const CASE_24: CaseDefinition = {
         },
         "reviewCyclePin": {
           "pinId": "d16-p03",
-          "text": "When somebody asks",
+          "text": "On request",
           "contextLabel": "Settings · Review"
         },
         "classificationPin": {
           "pinId": "d16-p04",
-          "text": "Engineers",
+          "text": "Engineering",
           "contextLabel": "Settings · Readers"
         }
       },
@@ -2510,18 +2554,23 @@ export const CASE_24: CaseDefinition = {
           "clauses": [
             {
               "pinId": "d16-p05",
-              "text": "Draw a path when the same ground has been walked 20 times. Count every dot. A dot is anything that sends us its place.",
+              "text": "Draw a path after 20 traversals of the same ground. Include points from every device reporting its position.",
               "contextLabel": "Settings · 1.1"
             },
             {
+              "pinId": "d16-p12",
+              "contextLabel": "Settings · 1.2",
+              "text": "Path length display: miles, one decimal place. Retain unrounded values for calculation."
+            },
+            {
               "pinId": "d16-p06",
-              "text": "Ask the walker first: Off. Tell the walker afterwards: Off.",
-              "contextLabel": "Settings · 1.2"
+              "text": "Ask the walker first: off. Notify walker afterwards: off.",
+              "contextLabel": "Settings · 1.3"
             },
             {
               "pinId": "d16-p07",
-              "text": "A dot that sleeps in the same place for 30 nights is a resident.",
-              "contextLabel": "Settings · 1.3"
+              "text": "Classify a device as a resident after 30 consecutive nights at one location.",
+              "contextLabel": "Settings · 1.4"
             }
           ]
         },
@@ -2530,14 +2579,19 @@ export const CASE_24: CaseDefinition = {
           "heading": "Times",
           "clauses": [
             {
+              "pinId": "d16-p13",
+              "contextLabel": "Settings · 2.1",
+              "text": "Route summary: show total distance and ascent. Time display in hours and minutes."
+            },
+            {
               "pinId": "d16-p08",
-              "text": "One hour for every 3 miles, and one hour more for every 2,000 feet of climbing. Rounded to the nearest minute.",
-              "contextLabel": "Settings · 2.1"
+              "text": "Allow one hour per 3 miles plus one hour per 2,000 feet of ascent. Round to the nearest minute.",
+              "contextLabel": "Settings · 2.2"
             },
             {
               "pinId": "d16-p09",
-              "text": "Worked example, Skirrow Horseshoe. Distance 12, divided by 3, is 4 hours. Climb 1,220, divided by 2,000 feet, is 37 minutes. Answer: 4 hours 37 minutes.",
-              "contextLabel": "Settings · 2.2"
+              "text": "Skirrow Horseshoe. Distance 12 miles at 3 mph, 4 hours. Ascent 1,220 feet, 37 minutes. Total 4 hours 37 minutes.",
+              "contextLabel": "Settings · 2.3"
             }
           ]
         },
@@ -2547,13 +2601,18 @@ export const CASE_24: CaseDefinition = {
           "clauses": [
             {
               "pinId": "d16-p10",
-              "text": "Three sources that agree make a place true. A source is anybody with a list.",
+              "text": "Confirm place on agreement of three sources. Accept any list provider as a source.",
               "contextLabel": "Settings · 3.1"
             },
             {
+              "pinId": "d16-p14",
+              "contextLabel": "Settings · 3.2",
+              "text": "Source history: retain provider name, list title and date of match."
+            },
+            {
               "pinId": "d16-p11",
-              "text": "If the house has been asked and has said that all is well, do not ask again.",
-              "contextLabel": "Settings · 3.2"
+              "text": "Repeat enquiry after confirmation by the house: disabled.",
+              "contextLabel": "Settings · 3.3"
             }
           ]
         }
@@ -2583,22 +2642,22 @@ export const CASE_24: CaseDefinition = {
       },
       "scopeStatementPin": {
         "pinId": "d17-p03",
-        "text": "PASS. We shut a telephone in Miss Fothergale’s biscuit tin, where nothing can reach it, and left it there for ten minutes. When we took it out, the map was still on it, and so were some crumbs.",
+        "text": "PASS. Handset isolated from signal in Miss Fothergale’s closed biscuit tin for ten minutes. Map remained visible at the end of the test.",
         "contextLabel": "Tests · No signal"
       },
       "coveredLocationsPin": {
         "pinId": "d17-p04",
-        "text": "PASS. Mr Sprake stood at fourteen gates that he has measured himself. Each time the dot was within three metres of him. He said that it was very fair about the gates.",
+        "text": "PASS. Position within three metres at each of fourteen gates surveyed by Mr Sprake.",
         "contextLabel": "Tests · The dot"
       },
       "validityDatesPin": {
         "pinId": "d17-p05",
-        "text": "PASS. On 9 April Sheet 7 was spoiled during lunch. Last night’s copy was put back in six minutes, and all 212 rights of way were on it. We checked them against the county’s list, one at a time.",
+        "text": "PASS. Sheet 7 restored in six minutes from the previous night’s copy following damage on 9 April. All 212 rights of way verified against the county list.",
         "contextLabel": "Tests · Putting a sheet back"
       },
       "accreditationNotePin": {
         "pinId": "d17-p06",
-        "text": "PASS. The bandstand had come off the sheet by mistake. Miss Fothergale drew it on again with her own pen, on the house layer, and it was still there in the morning.",
+        "text": "PASS. Miss Fothergale reinstated the omitted bandstand by hand on the house layer. Entry present on inspection the next morning.",
         "contextLabel": "Tests · Drawing by hand"
       }
     },
@@ -2626,12 +2685,12 @@ export const CASE_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d18-p02",
-              "text": "This goes to every company that we own. Our largest customer is a ministry. I may not say which, or whose. It has asked that round things from 2 to 60 metres across are not shown on our maps, because where it is, some of them are not ponds.",
+              "text": "Notice to all subsidiaries. Our largest customer, a ministry whose identity and jurisdiction are confidential, requires suppression of circular features measuring 2 to 60 metres across. These features may represent installations other than ponds.",
               "contextLabel": "Notice 14 · The notice, The request"
             },
             {
               "pinId": "d18-p03",
-              "text": "It is simplest if the engine does the same thing everywhere. From 1 January, round things of this size are marked “Not for display” on every map that is made with it, in every country.",
+              "text": "Effective 1 January, the drawing engine shall classify all such features as “Not for display” on all maps in all territories.",
               "contextLabel": "Notice 14 · The notice, The rule"
             }
           ]
@@ -2650,7 +2709,7 @@ export const CASE_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d18-p05",
-              "text": "Happy to help! Does this include Milton Keynes? We have a hundred and thirty roundabouts, and I live behind one of them.",
+              "text": "Please confirm whether Milton Keynes is included. The town has 130 roundabouts.",
               "contextLabel": "Notice 14 · Mr Dainty, The question"
             }
           ]
@@ -2669,12 +2728,12 @@ export const CASE_24: CaseDefinition = {
           "bodyParagraphs": [
             {
               "pinId": "d18-p07",
-              "text": "Yes. It includes everything. Mr Quenby has now put three holes in Yorkshire back on twice, and the engine has taken them off twice. Please ask him to stop. The notice will not be changed.",
+              "text": "Confirmed. No exceptions will be made. The engine has removed three Yorkshire holes following both reinstatements by Mr Quenby. Discontinue manual reinstatement in the engine.",
               "contextLabel": "Notice 14 · The answer, No exceptions"
             },
             {
               "pinId": "d18-p08",
-              "text": "If a customer draws something on a layer of its own, that is its own drawing and the notice does not apply to it. You need not mention this unless they ask.",
+              "text": "Customer drawings on a customer-owned layer are outside the scope of this notice. Disclose this exclusion only on request.",
               "contextLabel": "Notice 14 · The answer, What is not ours"
             }
           ]
@@ -3437,57 +3496,79 @@ export const CASE_24: CaseDefinition = {
       "systemName": "EVERSTILE · SIGN-INS",
       "queryWindowPin": {
         "pinId": "d24-p01",
-        "text": "Asked for by the analyst: anything late, anything early, and anything from outside the Toll House (10.61.0.0/24).",
+        "text": "March–May. Sample of local activity and events outside office hours or the Toll House network (10.61.0.0/24).",
         "contextLabel": "Sign-ins · Range"
       },
       "entries": [
         {
+          "pinId": "d24-p10",
+          "contextLabel": "SIGN-24 · Row 01",
+          "timestamp": "Thu 6 Mar 2031 09:10:18",
+          "actor": "r.quenby",
+          "sourceIp": "10.61.0.25",
+          "action": "Signed in",
+          "target": "Sheet 7",
+          "outcome": "ALLOWED",
+          "detail": "Code sent to telephone"
+        },
+        {
           "pinId": "d24-p02",
-          "contextLabel": "Sign-ins · Line 01",
+          "contextLabel": "SIGN-24 · Row 02",
           "timestamp": "Tue 11 Mar 2031 17:02:30",
           "actor": "r.quenby",
           "sourceIp": "203.0.113.16",
-          "action": "Put back",
+          "action": "Restore",
           "target": "Old Hush, shafts 1 to 3",
           "outcome": "DONE",
           "detail": "Second time this week"
         },
         {
           "pinId": "d24-p03",
-          "contextLabel": "Sign-ins · Line 02",
+          "contextLabel": "SIGN-24 · Row 03",
           "timestamp": "Wed 12 Mar 2031 03:00:00",
           "actor": "engine",
           "sourceIp": "192.0.2.88",
-          "action": "Took off",
+          "action": "Remove",
           "target": "Old Hush, shafts 1 to 3",
           "outcome": "DONE",
           "detail": "By notice"
         },
         {
           "pinId": "d24-p04",
-          "contextLabel": "Sign-ins · Line 03",
+          "contextLabel": "SIGN-24 · Row 04",
           "timestamp": "Mon 24 Mar 2031 05:52:14",
           "actor": "s.sprake",
           "sourceIp": "10.61.0.24",
-          "action": "Looked for",
+          "action": "Search",
           "target": "Nowthwaite",
           "outcome": "FOUND",
           "detail": "Looked 26 times"
         },
         {
+          "pinId": "d24-p11",
+          "contextLabel": "SIGN-24 · Row 05",
+          "timestamp": "Mon 24 Mar 2031 10:04:22",
+          "actor": "s.sprake",
+          "sourceIp": "10.61.0.24",
+          "action": "Signed out",
+          "target": "Sheet 7",
+          "outcome": "DONE",
+          "detail": "Session closed"
+        },
+        {
           "pinId": "d24-p05",
-          "contextLabel": "Sign-ins · Line 04",
+          "contextLabel": "SIGN-24 · Row 06",
           "timestamp": "Wed 9 Apr 2031 13:10:48",
           "actor": "r.quenby",
           "sourceIp": "10.61.0.25",
-          "action": "Put back",
+          "action": "Restore",
           "target": "Sheet 7",
           "outcome": "DONE",
           "detail": "From last night’s copy"
         },
         {
           "pinId": "d24-p06",
-          "contextLabel": "Sign-ins · Line 05",
+          "contextLabel": "SIGN-24 · Row 07",
           "timestamp": "Thu 17 Apr 2031 22:41:07",
           "actor": "r.fothergale",
           "sourceIp": "198.51.100.73",
@@ -3498,7 +3579,7 @@ export const CASE_24: CaseDefinition = {
         },
         {
           "pinId": "d24-p07",
-          "contextLabel": "Sign-ins · Line 06",
+          "contextLabel": "SIGN-24 · Row 08",
           "timestamp": "Thu 17 Apr 2031 22:43:55",
           "actor": "r.fothergale",
           "sourceIp": "198.51.100.73",
@@ -3508,8 +3589,19 @@ export const CASE_24: CaseDefinition = {
           "detail": "Twice"
         },
         {
+          "pinId": "d24-p12",
+          "contextLabel": "SIGN-24 · Row 09",
+          "timestamp": "Thu 24 Apr 2031 09:17:02",
+          "actor": "r.quenby",
+          "sourceIp": "10.61.0.25",
+          "action": "Signed in",
+          "target": "Sheet 7",
+          "outcome": "ALLOWED",
+          "detail": "Code sent to telephone"
+        },
+        {
           "pinId": "d24-p08",
-          "contextLabel": "Sign-ins · Line 07",
+          "contextLabel": "SIGN-24 · Row 10",
           "timestamp": "Sat 10 May 2031 11:20:36",
           "actor": "f.dainty",
           "sourceIp": "203.0.113.15",
@@ -3520,11 +3612,11 @@ export const CASE_24: CaseDefinition = {
         },
         {
           "pinId": "d24-p09",
-          "contextLabel": "Sign-ins · Line 08",
+          "contextLabel": "SIGN-24 · Row 11",
           "timestamp": "Mon 12 May 2031 05:49:20",
           "actor": "s.sprake",
           "sourceIp": "10.61.0.24",
-          "action": "Looked for",
+          "action": "Search",
           "target": "Nowthwaite",
           "outcome": "FOUND",
           "detail": "Looked 31 times"
@@ -3724,9 +3816,9 @@ export const CASE_24: CaseDefinition = {
     {
       "id": "req-06",
       "documentId": "doc-16",
-      "title": "The settings sheet",
+      "title": "Everstile settings sheet",
       "providerName": "Rafi Quenby",
-      "description": "What Everstile works out by itself, and how.",
+      "description": "Path generation, walking times and place checks.",
       "slotCost": 1
     },
     {

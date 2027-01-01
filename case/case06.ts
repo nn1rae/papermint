@@ -4811,7 +4811,7 @@ export const CASE_06: CaseDefinition = {
             {
               "pinId": "d24-p07",
               "contextLabel": "Terms · 5.2 top-ups",
-              "text": "Where a set is short, Pellwick may supply items from a partner’s library. Licences for such items are not exclusive."
+              "text": "Pellwick may supplement incomplete sets with material licensed from partner libraries on a non-exclusive basis."
             }
           ]
         },
@@ -4822,12 +4822,12 @@ export const CASE_06: CaseDefinition = {
             {
               "pinId": "d24-p08",
               "contextLabel": "Terms · 8.1 personal data",
-              "text": "Pellwick handles personal data only on the customer’s written instructions, and deletes it 30 days after the last show."
+              "text": "Pellwick shall process personal data only on the customer’s written instructions and delete it 30 days after the final show."
             },
             {
               "pinId": "d24-p09",
               "contextLabel": "Terms · 8.3 engagement figures",
-              "text": "Pellwick may supply engagement figures to its data customers as they arise. These hold no names or telephone numbers."
+              "text": "Pellwick may distribute engagement figures to its data customers in real time. The figures exclude names and telephone numbers."
             }
           ]
         },
@@ -4838,7 +4838,7 @@ export const CASE_06: CaseDefinition = {
             {
               "pinId": "d24-p10",
               "contextLabel": "Terms · 11.1 notice",
-              "text": "Either side may end the contract on 60 days’ notice, or at once for a serious failure that is not put right in 7 days."
+              "text": "Either party may terminate on 60 days’ notice or immediately for a material breach outstanding after seven days."
             }
           ]
         }

@@ -62,7 +62,7 @@ export const SHORT_29: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signed",
-        "text": "Answered by Piers Rulebeck on Tuesday 26 August 2031. Turnup looks after nineteen firms. Eleven make shirts, seven make trousers, and one makes saddles, which is less different than you would think."
+        "text": "Answered by Piers Rulebeck on Tuesday 26 August 2031. Turnup looks after nineteen firms."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_29: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "FORM-01 · Q1 Answer",
-            "text": "On his telephone, with the tape still on"
+            "text": "Telephone entry at the time of measurement"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Comment",
-            "text": "They go straight in. Then we post him a card, to thank him and to say what we have him down as. We find that it saves an argument."
+            "text": "Measurements are entered directly. A confirmation card listing the recorded figures is posted to the customer."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_29: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "FORM-01 · Q2 Answer",
-            "text": "They are his own"
+            "text": "Customer-supplied measurements"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Comment",
-            "text": "Each ticket has a name, a cloth and that customer’s own figures. Your cutter has only to read it. We gather that he has views."
+            "text": "Each ticket shows the customer’s name, cloth and own measurements for use by the cutter."
           }
         },
         {
@@ -112,17 +112,17 @@ export const SHORT_29: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r03-q",
             "contextLabel": "FORM-01 · Q3 Question",
-            "text": "Who can find out what the Bishop measures?"
+            "text": "Can supplier staff identify the Bishop’s measurements?"
           },
           "answerPin": {
             "pinId": "d01-r03-a",
             "contextLabel": "FORM-01 · Q3 Answer",
-            "text": "Nobody here"
+            "text": "No supplier access to linked figures"
           },
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Comment",
-            "text": "The names are on one list, and the figures are on another. If you asked us who is a forty-six, we could not tell you. We have been asked."
+            "text": "Names and measurements are held on separate lists. Supplier staff cannot identify an individual from a measurement."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_29: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "FORM-01 · Q4 Answer",
-            "text": "They are gone that day"
+            "text": "Same-day removal"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Comment",
-            "text": "He asks, and we take out his figures, and we do not ask why. A man is entitled to his own waist."
+            "text": "Measurements are removed on request without a reason being required."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_29: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "FORM-01 · Q5 Answer",
-            "text": "We ask again"
+            "text": "Confirmation required"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Comment",
-            "text": "If a leg is over 36 inches, or under 24, we write to him before we print it. A gentleman in Ely had given us his telephone number."
+            "text": "For inside legs over 36 inches or under 24 inches, we write to the customer for confirmation before printing."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_29: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Comment",
-            "text": "It is ink. It says what the lists said at eight that morning, and it goes on saying it."
+            "text": "The printed ticket reflects both lists at 08:00 on the day of issue."
           }
         }
       ]
@@ -767,8 +767,8 @@ export const SHORT_29: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "RECORD-05",
-      "title": "What Turnup Did",
-      "subtitle": "The lists at Pockridge’s, 13 to 27 October",
+      "title": "Turnup activity log",
+      "subtitle": "Pockridge’s, 13–27 October",
       "categoryLabel": "SYSTEM LOG",
       "date": "6 November 2031",
       "author": "Rulebeck Ltd",
@@ -777,7 +777,7 @@ export const SHORT_29: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "RECORD-05 · What This Covers",
-        "text": "Everything that Turnup did for Pockridge’s from Monday 13 to Monday 27 October 2031. We have left out what anybody measures, and put only which line it is on. You would be surprised who asks."
+        "text": "Pockridge’s, 13–27 October 2031. Order and measurement rows identified by position. Values omitted except for confirmation requests."
       },
       "entries": [
         {
@@ -800,7 +800,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ADDED",
-          "detail": "At the foot of each, which is line 5. Card posted."
+          "detail": "Appended to both lists at line 5. Card posted."
         },
         {
           "pinId": "d05-e03",
@@ -811,7 +811,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ADDED",
-          "detail": "At the foot of each. Card posted."
+          "detail": "Appended to both lists. Card posted."
         },
         {
           "pinId": "d05-e04",
@@ -822,7 +822,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ASKED AGAIN",
-          "detail": "“Forty, down the leg?” He says yes."
+          "detail": "Inside leg 40 in. Customer confirmed. Second check requested."
         },
         {
           "pinId": "d05-e05",
@@ -833,7 +833,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ADDED",
-          "detail": "“Forty?” He says that he is looking at it."
+          "detail": "Inside leg 40 in. Reconfirmed by customer."
         },
         {
           "pinId": "d05-e06",
@@ -844,7 +844,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ADDED",
-          "detail": "At the foot of each. Card posted."
+          "detail": "Appended to both lists. Card posted."
         },
         {
           "pinId": "d05-e07",
@@ -855,7 +855,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "NEW",
           "target": "Both lists",
           "outcome": "ADDED",
-          "detail": "At the foot of each, which is line 9. Card posted."
+          "detail": "Appended to both lists at line 9. Card posted."
         },
         {
           "pinId": "d05-e08",
@@ -866,7 +866,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "FORGET",
           "target": "Figures, line 3",
           "outcome": "DONE",
-          "detail": "At his own request. List closed up. Eight lines."
+          "detail": "Customer request. Gap closed. Eight lines."
         },
         {
           "pinId": "d05-e09",
@@ -921,7 +921,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "TICKET",
           "target": "Order 9",
           "outcome": "PRINTED",
-          "detail": "Figures, line 9. Nothing there. Ticket says ASK."
+          "detail": "Figures, line 9. Empty. Printed ASK."
         },
         {
           "pinId": "d05-e14",
@@ -932,7 +932,7 @@ export const SHORT_29: CaseDefinition = {
           "action": "CHECK",
           "target": "Five tickets",
           "outcome": "PASSED",
-          "detail": "Five names, five cloths, no spelling mistakes."
+          "detail": "Names 5. Cloths 5. Spelling errors 0."
         }
       ]
     },
@@ -940,8 +940,8 @@ export const SHORT_29: CaseDefinition = {
       "kind": "policy",
       "id": "doc-06",
       "code": "GUIDE-06",
-      "title": "Breathe Out",
-      "subtitle": "How to get on with Turnup",
+      "title": "Turnup operating guide",
+      "subtitle": "Measurement and ticket procedures",
       "categoryLabel": "GUIDE",
       "date": "2 June 2031",
       "author": "Piers Rulebeck",
@@ -949,7 +949,7 @@ export const SHORT_29: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "GUIDE-06 · Version",
-          "text": "Fourth. The third had a drawing in it, and people measured the drawing."
+          "text": "Edition 4"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
@@ -959,12 +959,12 @@ export const SHORT_29: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d06-dc3",
           "contextLabel": "GUIDE-06 · Looked At Again",
-          "text": "Every June, before the holidays"
+          "text": "Annual in June"
         },
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "GUIDE-06 · Who It Is For",
-          "text": "Anybody with a tape, and somebody to hold the other end"
+          "text": "Fitting staff and assistants"
         }
       },
       "sections": [
@@ -975,12 +975,12 @@ export const SHORT_29: CaseDefinition = {
             {
               "pinId": "d06-s11",
               "contextLabel": "GUIDE-06 · Line 1.1",
-              "text": "1.1 Stand up straight and breathe out. Measure what is there. Do not measure what was there in 2019."
+              "text": "1.1 Stand upright and exhale. Record current measurements only."
             },
             {
               "pinId": "d06-s12",
               "contextLabel": "GUIDE-06 · Line 1.2",
-              "text": "1.2 Turnup asks again about a strange leg. It does not ask again about a waist. We tried that for a week."
+              "text": "1.2 Turnup queries out-of-range leg measurements. Waist measurements are not queried."
             }
           ]
         },
@@ -991,12 +991,12 @@ export const SHORT_29: CaseDefinition = {
             {
               "pinId": "d06-s21",
               "contextLabel": "GUIDE-06 · Line 2.1",
-              "text": "2.1 One list has the orders, with a name, an address and a cloth. The other has the figures, and nothing else at all. If you found it on a bus, you would have a page of numbers and no idea who they were."
+              "text": "2.1 The order list contains names, addresses and cloth selections. The measurement list contains figures only, without identifying details."
             },
             {
               "pinId": "d06-s22",
               "contextLabel": "GUIDE-06 · Line 2.2",
-              "text": "2.2 A new customer goes at the foot of both."
+              "text": "2.2 Append new customers to the end of both lists."
             }
           ]
         },
@@ -1007,12 +1007,12 @@ export const SHORT_29: CaseDefinition = {
             {
               "pinId": "d06-s31",
               "contextLabel": "GUIDE-06 · Line 3.1",
-              "text": "3.1 Every other Monday at eight, Turnup reads down the two lists together, and prints a ticket for each order that is waiting. The first goes with the first, the second with the second, and so on down."
+              "text": "3.1 At 08:00 on alternate Mondays Turnup reads both lists in parallel and prints a ticket for each pending order. Row one is paired with row one, row two with row two and so on."
             },
             {
               "pinId": "d06-s32",
               "contextLabel": "GUIDE-06 · Line 3.2",
-              "text": "3.2 If there is an order and no figures, the ticket says ASK. Turnup will not guess at a person."
+              "text": "3.2 Orders without corresponding figures print as ASK. No values are estimated."
             }
           ]
         },
@@ -1023,12 +1023,12 @@ export const SHORT_29: CaseDefinition = {
             {
               "pinId": "d06-s41",
               "contextLabel": "GUIDE-06 · Line 4.1",
-              "text": "4.1 We take out the customer’s line of figures on the day that he asks, and close up the list. An empty line is a kind of portrait."
+              "text": "4.1 Remove the customer’s measurement row on the day of request and close the gap."
             },
             {
               "pinId": "d06-s42",
               "contextLabel": "GUIDE-06 · Line 4.2",
-              "text": "4.2 His order stays where it is. The tax people like to see one."
+              "text": "4.2 Retain the order in its existing position for tax records."
             }
           ]
         }
@@ -1039,7 +1039,7 @@ export const SHORT_29: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "What Turnup did",
+      "title": "Turnup activity log",
       "providerName": "Rulebeck Ltd",
       "description": "Its own record for Pockridge’s, for the two weeks up to the last lot of tickets. Rulebeck has left out the waists.",
       "slotCost": 1
@@ -1047,9 +1047,9 @@ export const SHORT_29: CaseDefinition = {
     {
       "id": "req-02",
       "documentId": "doc-06",
-      "title": "Breathe Out",
+      "title": "Turnup operating guide",
       "providerName": "Rulebeck Ltd",
-      "description": "The guide that comes with Turnup. The shop’s copy is under one leg of the cutting table.",
+      "description": "Recording measurements, maintaining the two lists and printing tickets.",
       "slotCost": 1
     }
   ],

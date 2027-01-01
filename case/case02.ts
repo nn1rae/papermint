@@ -1260,8 +1260,19 @@ export const CASE_02: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d11-p17",
+          "contextLabel": "LOG-11 · Row 01",
+          "timestamp": "2026-10-27 06:00:01Z",
+          "actor": "km-g42-0014",
+          "sourceIp": "172.24.12.14",
+          "action": "MQTT_CONNECT",
+          "target": "mqtt-ingest-01.keldmoor-telemetry.example (192.0.2.28:8883)",
+          "outcome": "ALLOW",
+          "detail": "TLS 1.3 · device certificate valid · queue=0"
+        },
+        {
           "pinId": "d11-p02",
-          "contextLabel": "SIEM Log · Row 1 (Web FIDO2 MFA)",
+          "contextLabel": "LOG-11 · Row 02",
           "timestamp": "2026-11-02 08:41:12Z",
           "actor": "s.benkaddour@keldmoor-telemetry.example",
           "sourceIp": "192.0.2.104",
@@ -1272,7 +1283,7 @@ export const CASE_02: CaseDefinition = {
         },
         {
           "pinId": "d11-p03",
-          "contextLabel": "SIEM Log · Row 2 (Password-Only Block)",
+          "contextLabel": "LOG-11 · Row 03",
           "timestamp": "2026-11-02 09:14:07Z",
           "actor": "probe-anon",
           "sourceIp": "198.51.100.91",
@@ -1282,19 +1293,30 @@ export const CASE_02: CaseDefinition = {
           "detail": "Automated SQLi payload & credential-stuffing burst (412 req/min) blocked by edge WAF rule OWASP-SQLI-942100; TLS 1.1 downgrade rejected (TLS 1.3 enforced)."
         },
         {
+          "pinId": "d11-p13",
+          "contextLabel": "LOG-11 · Row 04",
+          "timestamp": "2026-11-03 06:00:02Z",
+          "actor": "km-g42-0014",
+          "sourceIp": "172.24.12.14",
+          "action": "MQTT_CONNECT",
+          "target": "mqtt-ingest-01.keldmoor-telemetry.example (192.0.2.28:8883)",
+          "outcome": "ALLOW",
+          "detail": "TLS 1.3 · device certificate valid · queue=0"
+        },
+        {
           "pinId": "d11-p04",
-          "contextLabel": "SIEM Log · Row 3 (CREST Probe Burst)",
+          "contextLabel": "LOG-11 · Row 05",
           "timestamp": "2026-11-03 14:22:55Z",
           "actor": "probe-anon",
           "sourceIp": "198.51.100.91",
           "action": "API_FUZZ_IDOR",
           "target": "api.weirpulse.keldmoor-telemetry.example",
           "outcome": "DENY_403",
-          "detail": "1,280 sequential tenant-ID enumeration requests rejected with HTTP 403; cross-tenant isolation intact; zero sensitive fields leaked."
+          "detail": "1,280 tenant-ID requests · status=403 · cross-tenant reads=0 · sensitive fields returned=0"
         },
         {
           "pinId": "d11-p05",
-          "contextLabel": "SIEM Log · Row 4 (UAT Load Pull)",
+          "contextLabel": "LOG-11 · Row 06",
           "timestamp": "2026-11-04 11:05:19Z",
           "actor": "svc-qa-runner-04",
           "sourceIp": "10.42.30.14",
@@ -1304,8 +1326,19 @@ export const CASE_02: CaseDefinition = {
           "detail": "Staging load test ingested 50,000 rows (schema: uprn, postcode, psr_code); tag=SYNTHETIC_SEED_4491; sha256=9f4e2b71c0a3d91e...c81a."
         },
         {
+          "pinId": "d11-p14",
+          "contextLabel": "LOG-11 · Row 07",
+          "timestamp": "2026-11-04 23:00:07Z",
+          "actor": "cloud-slh-01",
+          "sourceIp": "10.42.18.20",
+          "action": "ARCHIVE_ROTATE",
+          "target": "Cloud access index",
+          "outcome": "COMPLETED",
+          "detail": "12 segments · checksum match"
+        },
+        {
           "pinId": "d11-p06",
-          "contextLabel": "SIEM Log · Row 5 (Unsigned OTA Push)",
+          "contextLabel": "LOG-11 · Row 08",
           "timestamp": "2026-11-05 03:12:44Z",
           "actor": "svc-ota-deploy",
           "sourceIp": "172.24.0.14",
@@ -1315,19 +1348,30 @@ export const CASE_02: CaseDefinition = {
           "detail": "Fetched km-g42-fw-3.6.4.bin from https://drops.drevor-micro.example (198.51.100.44); sig_check=SKIPPED (env VERIFY_SIG=0)."
         },
         {
+          "pinId": "d11-p15",
+          "contextLabel": "LOG-11 · Row 09",
+          "timestamp": "2026-11-05 06:00:01Z",
+          "actor": "km-g42-0014",
+          "sourceIp": "172.24.12.14",
+          "action": "MQTT_CONNECT",
+          "target": "mqtt-ingest-01.keldmoor-telemetry.example (192.0.2.28:8883)",
+          "outcome": "ALLOW",
+          "detail": "TLS 1.3 · device certificate valid · queue=0"
+        },
+        {
           "pinId": "d11-p09",
-          "contextLabel": "SIEM Log · Row 6 (Shared Root SSH — Engineer)",
+          "contextLabel": "LOG-11 · Row 10",
           "timestamp": "2026-11-05 11:18:33Z",
           "actor": "f.macquillan -> root",
           "sourceIp": "172.24.0.10",
           "action": "SSH_PUBLICKEY_AUTH",
           "target": "172.24.12.14 (KM-G42 Bungay)",
           "outcome": "ALLOW",
-          "detail": "Accepted publickey root using key km_fleet_master_ed25519 (SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp); mfa_challenge=NONE; bastion_cert=NONE."
+          "detail": "Accepted publickey root · key=km_fleet_master_ed25519 · SHA256:kM9xV3pR7nL2wQ8tJ5zB1cF6dH0yA4mN9sE2uG44Qp · mfa_challenge=NONE · bastion_cert=NONE"
         },
         {
           "pinId": "d11-p07",
-          "contextLabel": "SIEM Log · Row 7 (FarrowRelay SMS)",
+          "contextLabel": "LOG-11 · Row 11",
           "timestamp": "2026-11-05 16:40:02Z",
           "actor": "svc-alert-dispatch",
           "sourceIp": "10.42.18.20",
@@ -1338,47 +1382,58 @@ export const CASE_02: CaseDefinition = {
         },
         {
           "pinId": "d11-p08",
-          "contextLabel": "SIEM Log · Row 8 (Veldor SFTP PSR Export)",
+          "contextLabel": "LOG-11 · Row 12",
           "timestamp": "2026-11-06 01:30:08Z",
           "actor": "svc-etl-export",
           "sourceIp": "10.42.18.20",
           "action": "SFTP_PUT",
           "target": "ingest.veldor-analytics.example (203.0.113.71:22)",
           "outcome": "COMPLETED",
-          "detail": "Uploaded psr_uk_tenant_households_full_20261106.csv.gz (112.4 MB · 482,500 rows; cols: uprn, full_address, meter_id, nhs_dialysis_flag, oxygen_dependency, mobility_code)."
+          "detail": "psr_uk_tenant_households_full_20261106.csv.gz · 112.4 MB · 482,500 rows · cols: uprn, full_address, meter_id, nhs_dialysis_flag, oxygen_dependency, mobility_code"
+        },
+        {
+          "pinId": "d11-p16",
+          "contextLabel": "LOG-11 · Row 13",
+          "timestamp": "2026-11-06 23:00:06Z",
+          "actor": "cloud-slh-01",
+          "sourceIp": "10.42.18.20",
+          "action": "ARCHIVE_ROTATE",
+          "target": "Cloud access index",
+          "outcome": "COMPLETED",
+          "detail": "11 segments · checksum match"
         },
         {
           "pinId": "d11-p10",
-          "contextLabel": "SIEM Log · Row 9 (Disabled Contractor Root SSH)",
+          "contextLabel": "LOG-11 · Row 14",
           "timestamp": "2026-11-07 21:04:17Z",
           "actor": "ext-p.kett -> root",
           "sourceIp": "172.24.0.10",
           "action": "SSH_PUBLICKEY_AUTH",
           "target": "172.24.12.19 -> 172.24.14.88 (18 KM-G42 hosts)",
           "outcome": "ALLOW",
-          "detail": "Account ext-p.kett (idp_state=DISABLED_2026-07-31) authenticated as root via km_fleet_master_ed25519 (SHA256:kM9x...44Qp) across 18 field gateways including direct lateral SSH hop 172.24.12.19 -> 172.24.14.88."
+          "detail": "Accepted publickey root · key=km_fleet_master_ed25519 · SHA256:kM9x...44Qp · idp_state=DISABLED_2026-07-31 · 18 gateways · direct SSH hop 172.24.12.19 → 172.24.14.88"
         },
         {
           "pinId": "d11-p12",
-          "contextLabel": "SIEM Log · Row 10 (Veldor SFTP Repeat)",
+          "contextLabel": "LOG-11 · Row 15",
           "timestamp": "2026-11-08 01:30:11Z",
           "actor": "svc-etl-export",
           "sourceIp": "10.42.18.20",
           "action": "SFTP_PUT",
           "target": "ingest.veldor-analytics.example (203.0.113.71:22)",
           "outcome": "COMPLETED",
-          "detail": "Nightly scheduled upload psr_uk_tenant_households_full_20261108.csv.gz (112.6 MB · 482,500 rows; cols: uprn, full_address, nhs_dialysis_flag, oxygen_dependency) completed in 39s."
+          "detail": "psr_uk_tenant_households_full_20261108.csv.gz · 112.6 MB · 482,500 rows · cols: uprn, full_address, nhs_dialysis_flag, oxygen_dependency · nightly job 39 s"
         },
         {
           "pinId": "d11-p11",
-          "contextLabel": "SIEM Log · Row 11 (mTLS Telemetry Handshake)",
+          "contextLabel": "LOG-11 · Row 16",
           "timestamp": "2026-11-08 06:00:01Z",
           "actor": "km-g42-0014",
           "sourceIp": "172.24.12.14",
           "action": "MQTT_CONNECT",
           "target": "mqtt-ingest-01.keldmoor-telemetry.example (192.0.2.28:8883)",
           "outcome": "ALLOW",
-          "detail": "Mutual TLS 1.3 cipher TLS_AES_256_GCM_SHA384 established; client device certificate CN=km-g42-0014 validated cleanly."
+          "detail": "Mutual TLS 1.3 · TLS_AES_256_GCM_SHA384 · device certificate CN=km-g42-0014 valid"
         }
       ]
     },

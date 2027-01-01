@@ -62,7 +62,7 @@ export const SHORT_30: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Ormond Lathbury, Keeper of Copies, Monday 19 January 2032. Undercrust keeps secrets for twenty-six pie makers and a man with a mustard. You are our first conjurors. We have not told the pie makers, and we shall not be telling you about the pies."
+        "text": "Ormond Lathbury, Keeper of Copies, Monday 19 January 2032."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_30: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "SHEET-01 · Q1 Answer",
-            "text": "We read each one once"
+            "text": "Single scan per card"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "We scanned the card, and it went back in your safe. Nobody can write on what we hold, and that includes me. There is a comma missing from Method 12, and I have had to leave it."
+            "text": "Originals were returned to the safe after scanning. Scans are read-only for all users, including the Keeper of Copies."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_30: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "SHEET-01 · Q2 Answer",
-            "text": "He borrows a page"
+            "text": "Individual printed loan"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "He asks at the little printer behind your bar, and a page is made for him there and then. It is rice paper. When he knows it, he eats it."
+            "text": "The member requests a rice-paper copy at the printer behind the bar. After learning the method the member consumes the copy."
           }
         },
         {
@@ -122,7 +122,7 @@ export const SHORT_30: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "Your founder put his reasons in the margin. Miss Arkle asked us to leave those out, because a reason is a secret as well. The member gets the steps, as your founder wrote them."
+            "text": "The steps are reproduced verbatim. At Miss Arkle’s request, the founder’s reasons in the margins are excluded as confidential."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_30: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "We tell you whose it was"
+            "text": "Borrower identification"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "Send us the page, or a photograph of it. It will do if somebody has copied it out by hand, and it will do if forty of you have had the same one. We have done this for three pies, and we were right about all of them."
+            "text": "The borrower can be identified from the original, a photograph or a handwritten copy, including where forty members borrowed the same method. Three previous identifications confirmed."
           }
         },
         {
@@ -157,12 +157,12 @@ export const SHORT_30: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "SHEET-01 · Q5 Answer",
-            "text": "Forty-two of you"
+            "text": "42 members"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "Your list has forty-three names. We queried No. 32, Little Arthur, and Miss Arkle explained that he is a full member and that he is made of pine. We have put him down as unable to borrow."
+            "text": "Of 43 registered members, No. 32 (Little Arthur, pine construction) is ineligible to borrow by agreement with Miss Arkle."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_30: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "He cannot see the page, or that there was one. We find that pie makers sleep better."
+            "text": "Neither the page nor the fact of borrowing is disclosed to other members."
           }
         }
       ]
@@ -637,8 +637,8 @@ export const SHORT_30: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "PAGES-05",
-      "title": "What Undercrust Did",
-      "subtitle": "For the Left Sleeve, 9 to 20 February",
+      "title": "Undercrust activity log",
+      "subtitle": "Left Sleeve, 9–20 February",
       "categoryLabel": "SYSTEM LOG",
       "date": "20 February 2032",
       "author": "Crimpstow Ltd",
@@ -647,7 +647,7 @@ export const SHORT_30: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "PAGES-05 · What This Covers",
-        "text": "Every page that was made for the Left Sleeve from Monday 9 February to this morning, and anything that was done to a card. “Mark” is how we know a page again. A member keeps his mark for as long as he goes on borrowing that method."
+        "text": "Left Sleeve, 9–20 February. All page issues and card activity. Each borrower retains the same identifying mark for repeat loans of a method."
       },
       "entries": [
         {
@@ -681,7 +681,7 @@ export const SHORT_30: CaseDefinition = {
           "action": "PAGE",
           "target": "88 The Obliging Egg",
           "outcome": "MADE",
-          "detail": "Made again at 12:09. He had sat on it."
+          "detail": "Reprint 12:09. Original damaged."
         },
         {
           "pinId": "d05-e04",
@@ -692,7 +692,7 @@ export const SHORT_30: CaseDefinition = {
           "action": "PAGE",
           "target": "4 The Tablecloth",
           "outcome": "MADE",
-          "detail": "His eighteenth since 7 January."
+          "detail": "Issue 18 since 7 January."
         },
         {
           "pinId": "d05-e05",
@@ -714,7 +714,7 @@ export const SHORT_30: CaseDefinition = {
           "action": "PAGE",
           "target": "209 The Lady in Halves",
           "outcome": "REFUSED",
-          "detail": "May not borrow. He asked three times, and said please."
+          "detail": "Borrowing disabled. Requests 3."
         },
         {
           "pinId": "d05-e07",
@@ -736,7 +736,7 @@ export const SHORT_30: CaseDefinition = {
           "action": "PAGE",
           "target": "4 The Tablecloth",
           "outcome": "MADE",
-          "detail": "His nineteenth."
+          "detail": "Issue 19."
         },
         {
           "pinId": "d05-e09",
@@ -747,7 +747,7 @@ export const SHORT_30: CaseDefinition = {
           "action": "CHECK",
           "target": "Card 88",
           "outcome": "UNCHANGED",
-          "detail": "The same as on the day that we scanned it, 5 January. It has never been opened for writing."
+          "detail": "Unchanged since scan on 5 January. Write sessions 0."
         },
         {
           "pinId": "d05-e10",
@@ -909,7 +909,7 @@ export const SHORT_30: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "What Undercrust did",
+      "title": "Undercrust activity log",
       "providerName": "Crimpstow Ltd",
       "description": "Its own record of the pages that it has made for members, and of anything done to a card, for the last twelve days.",
       "slotCost": 1

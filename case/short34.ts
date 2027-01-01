@@ -62,7 +62,7 @@ export const SHORT_34: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Rowland Ditchett, Ditchett Ltd, Friday 2 September 2033. I have read this sheet out loud to one of our own boxes, and it was green all the way down."
+        "text": "Rowland Ditchett, Ditchett Ltd, Friday 2 September 2033."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_34: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "SHEET-01 · Q1 Answer",
-            "text": "It listens"
+            "text": "Speech monitoring"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "It stands on the mantelpiece and listens to whoever is talking. A green lamp means that they are telling the truth. A red one means that they are not."
+            "text": "The mantelpiece unit monitors the current speaker. Green indicates a true statement and red a false statement."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_34: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "SHEET-01 · Q2 Answer",
-            "text": "It compares"
+            "text": "Sample comparison"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "It cannot read a mind. It knows how you sound when you are telling the truth. If you sound the same tonight, you are green. If you sound different, you are red."
+            "text": "Speech is compared with a sample of the speaker telling the truth. A match gives green and a difference gives red."
           }
         },
         {
@@ -117,12 +117,12 @@ export const SHORT_34: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r03-a",
             "contextLabel": "SHEET-01 · Q3 Answer",
-            "text": "Two plain facts"
+            "text": "Two factual responses"
           },
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "We sit you down and ask what you had for breakfast, and what the weather is doing. The box keeps that as the sound of your truth. We chose those two because nobody has any reason to get them wrong."
+            "text": "Breakfast and current weather responses are recorded as the speaker’s truthful reference sample."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_34: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "It goes by the room"
+            "text": "Room average"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "If it has no sample of somebody, it uses the average of everybody who has given one. In most rooms that is very fair."
+            "text": "For an unregistered speaker the unit uses the average of all enrolled voices in the room."
           }
         },
         {
@@ -162,7 +162,7 @@ export const SHORT_34: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "It makes no difference. We did a trawler captain that way, in a gale, and he has been green ever since."
+            "text": "Telephone enrolment is supported with no change in performance."
           }
         },
         {
@@ -182,7 +182,7 @@ export const SHORT_34: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "It keeps a sample of each voice, a name, the time and the lamp. The words are gone as soon as they are said. You will have to write down the good ones yourselves."
+            "text": "Stored fields are voice sample, name, time and lamp indication. Spoken words are discarded immediately."
           }
         },
         {
@@ -197,12 +197,12 @@ export const SHORT_34: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r07-a",
             "contextLabel": "SHEET-01 · Q7 Answer",
-            "text": "Twenty-six so far"
+            "text": "26 customers"
           },
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "SHEET-01 · Q7 Comment",
-            "text": "An insurer, a school and eleven golf clubs. The golf clubs have all sent theirs back. Not one of them said that it was wrong."
+            "text": "Customers include an insurer, a school and eleven golf clubs. All eleven clubs returned their units. None reported an incorrect result."
           }
         }
       ]

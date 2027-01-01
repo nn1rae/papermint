@@ -674,7 +674,7 @@ export const CASE_03: CaseDefinition = {
         {
           "pinId": "d04-p10",
           "contextLabel": "Org chart · Note on leavers",
-          "text": "Dr Piers Haddonleigh left on 29 May 2026. Thank you, Piers, and enjoy the boat."
+          "text": "Dr Piers Haddonleigh, employment ended 29 May 2026."
         },
         {
           "pinId": "d04-p11",
@@ -2297,17 +2297,17 @@ export const CASE_03: CaseDefinition = {
             {
               "pinId": "d16-p05",
               "contextLabel": "Deposit · Clause 4.1",
-              "text": "4.1 The agent releases the deposit if the depositor stops trading, or stops supporting the product for 60 days."
+              "text": "4.1 The agent shall release the deposit if the depositor ceases trading or discontinues product support for 60 days."
             },
             {
               "pinId": "d16-p06",
               "contextLabel": "Deposit · Clause 4.2",
-              "text": "4.2 A beneficiary may use released material only to keep its own service running."
+              "text": "4.2 A beneficiary may use released material solely to maintain its own service."
             },
             {
               "pinId": "d16-p07",
               "contextLabel": "Deposit · Clause 4.3",
-              "text": "4.3 Items marked X in the schedule belong to another company. The agent releases them only with that company’s written consent."
+              "text": "4.3 Title to items marked X rests with third parties. Release requires the prior written consent of the respective owner."
             }
           ]
         },

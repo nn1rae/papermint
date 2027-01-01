@@ -182,7 +182,7 @@ export const CASE_07: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · BEL-01 notes",
-            "text": "Six steward calls out of ten are for hot-water bottles."
+            "text": "Hot-water bottle requests account for 60% of steward calls."
           }
         },
         {
@@ -282,7 +282,7 @@ export const CASE_07: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · LOK-03 notes",
-            "text": "The outside doors of the train have nothing to do with us."
+            "text": "External train doors are outside the service scope."
           }
         },
         {
@@ -302,7 +302,7 @@ export const CASE_07: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · LOK-04 notes",
-            "text": "They will work in a tunnel, a cutting or a snowdrift."
+            "text": "Network coverage is not required."
           }
         },
         {
@@ -377,7 +377,7 @@ export const CASE_07: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p33",
             "contextLabel": "SAQ · HND-01 response",
-            "text": "It is blocked the same day. This has not happened: there are six and we have six."
+            "text": "Access is revoked on the day of loss. All six handhelds remain accounted for."
           },
           "commentaryPin": {
             "pinId": "d02-p34",
@@ -4190,12 +4190,12 @@ export const CASE_07: CaseDefinition = {
             {
               "pinId": "d20-p05",
               "contextLabel": "Settings · Coach names",
-              "text": "The boxes on the three coaches show as B, E and F."
+              "text": "Coach identifiers: B, E and F."
             },
             {
               "pinId": "d20-p06",
               "contextLabel": "Settings · Coach stewards",
-              "text": "Calls go to the steward named for that letter on the night’s berth list."
+              "text": "Route calls to the steward listed for the coach letter on the current berth list."
             }
           ]
         },
@@ -4206,12 +4206,12 @@ export const CASE_07: CaseDefinition = {
             {
               "pinId": "d20-p07",
               "contextLabel": "Settings · Guest cards",
-              "text": "The steward sets the card at the cabin door, whichever cabin it is, and enters the passenger’s stop and the number of people. The card then ends by itself."
+              "text": "Programme guest cards at the cabin door. Enter passenger count and destination stop. Expiry is automatic."
             },
             {
               "pinId": "d20-p08",
               "contextLabel": "Settings · Staff cards",
-              "text": "Staff cards are renewed at the start of each trip."
+              "text": "Renew staff cards at the start of each trip."
             }
           ]
         },
@@ -4222,17 +4222,22 @@ export const CASE_07: CaseDefinition = {
             {
               "pinId": "d20-p09",
               "contextLabel": "Settings · Accepting",
-              "text": "A call can be accepted on any device that is signed on to the train."
+              "text": "Call acceptance: any device signed on to the train."
+            },
+            {
+              "pinId": "d20-p15",
+              "contextLabel": "Settings · Display",
+              "text": "Call display: coach letter followed by cabin number. Sort by time received, oldest first."
             },
             {
               "pinId": "d20-p10",
               "contextLabel": "Settings · Moves",
-              "text": "Enter the old cabin and the new cabin. The old one comes off the roll. Only cabins in fitted coaches can be chosen."
+              "text": "For moves enter both cabin numbers. Remove the previous cabin from the roll. Selection is restricted to fitted coaches."
             },
             {
               "pinId": "d20-p11",
               "contextLabel": "Settings · Alerts",
-              "text": "Sent 20 minutes before the train really arrives, worked out from its position."
+              "text": "Issue alert 20 minutes before arrival using current train position."
             }
           ]
         },
@@ -4243,17 +4248,22 @@ export const CASE_07: CaseDefinition = {
             {
               "pinId": "d20-p12",
               "contextLabel": "Settings · Roll",
-              "text": "Adds up the numbers entered for the cards that have opened a door."
+              "text": "Roll call: sum the passenger counts on cards used to open cabin doors."
+            },
+            {
+              "pinId": "d20-p16",
+              "contextLabel": "Settings · List format",
+              "text": "List format: group by coach, then cabin. Include help notes where present."
             },
             {
               "pinId": "d20-p13",
               "contextLabel": "Settings · Lists",
-              "text": "The passenger list goes out at 19:00 on the day of travel."
+              "text": "Distribute passenger list at 19:00 on day of travel."
             },
             {
               "pinId": "d20-p14",
               "contextLabel": "Settings · Blocking",
-              "text": "Ring the office and quote the number on the back."
+              "text": "To block a handheld, call the office and quote the number on the reverse."
             }
           ]
         }

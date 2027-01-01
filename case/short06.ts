@@ -77,7 +77,7 @@ export const SHORT_06: CaseDefinition = {
           "id": "n02",
           "pinId": "d01-b02",
           "contextLabel": "CHART-01 · Box 2",
-          "roleTitle": "Answers your emails",
+          "roleTitle": "Email support",
           "holderName": "Kevin Thrupling",
           "department": "Help desk",
           "meta": "Every day",
@@ -88,7 +88,7 @@ export const SHORT_06: CaseDefinition = {
           "id": "n03",
           "pinId": "d01-b03",
           "contextLabel": "CHART-01 · Box 3",
-          "roleTitle": "Fixes your computers",
+          "roleTitle": "Computer repairs",
           "holderName": "Kevin Thrupling",
           "department": "Repairs",
           "meta": "From his own desk",
@@ -99,7 +99,7 @@ export const SHORT_06: CaseDefinition = {
           "id": "n04",
           "pinId": "d01-b04",
           "contextLabel": "CHART-01 · Box 4",
-          "roleTitle": "Keeps your passwords",
+          "roleTitle": "Password custodian",
           "holderName": "Kevin Thrupling",
           "department": "Passwords",
           "meta": "Known to nobody else",
@@ -110,7 +110,7 @@ export const SHORT_06: CaseDefinition = {
           "id": "n05",
           "pinId": "d01-b05",
           "contextLabel": "CHART-01 · Box 5",
-          "roleTitle": "Hears about Kevin",
+          "roleTitle": "Complaints officer",
           "holderName": "Kevin Thrupling",
           "department": "Complaints",
           "meta": "None so far",
@@ -122,22 +122,22 @@ export const SHORT_06: CaseDefinition = {
         {
           "pinId": "d01-f01",
           "contextLabel": "CHART-01 · Footnote 1",
-          "text": "There is no team to get lost in. When you write to Kevin, you get Kevin."
+          "text": "Kevin Thrupling personally handles all customer correspondence and support work."
         },
         {
           "pinId": "d01-f02",
           "contextLabel": "CHART-01 · Footnote 2",
-          "text": "Every email is answered within an hour, day or night."
+          "text": "Every email is answered within an hour, including outside office hours."
         },
         {
           "pinId": "d01-f03",
           "contextLabel": "CHART-01 · Footnote 3",
-          "text": "Nothing is changed on your computers until you have said yes."
+          "text": "All changes require prior customer approval."
         },
         {
           "pinId": "d01-f04",
           "contextLabel": "CHART-01 · Footnote 4",
-          "text": "Only machines with the password can join your wifi. All others are refused."
+          "text": "Wi-Fi access requires a valid password. Other connection attempts are refused."
         }
       ]
     },
@@ -322,8 +322,8 @@ export const SHORT_06: CaseDefinition = {
       "kind": "log",
       "id": "doc-03",
       "code": "LOG-03",
-      "title": "What Kevin Did",
-      "subtitle": "Captain Mildew’s, one week",
+      "title": "Support and network log",
+      "subtitle": "Captain Mildew’s, 9–13 August 2027",
       "categoryLabel": "SYSTEM LOG",
       "date": "13 August 2027",
       "author": "Loretta Quennell",
@@ -331,7 +331,7 @@ export const SHORT_06: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d03-qw",
         "contextLabel": "LOG-03 · What This Covers",
-        "text": "Each number is a place, and “local” means here. This is all the work on our computers from Monday 9 to Friday 13 August 2027, in UK time."
+        "text": "Captain Mildew’s, 9–13 August 2027, UK time. Support and network activity. Each numbered address represents a location. Local entries originate on site."
       },
       "entries": [
         {
@@ -343,11 +343,22 @@ export const SHORT_06: CaseDefinition = {
           "action": "CHANGE PASSWORD",
           "target": "Course wifi",
           "outcome": "DONE",
-          "detail": "Done in our office, over tea. L. Quennell said yes at 10:02."
+          "detail": "On site. Approved by L. Quennell at 10:02."
+        },
+        {
+          "pinId": "d03-e09",
+          "contextLabel": "LOG-03 · Row 02",
+          "timestamp": "Mon 9 Aug, 10:17",
+          "actor": "till 01",
+          "sourceIp": "local",
+          "action": "JOIN WIFI",
+          "target": "Course wifi",
+          "outcome": "ALLOWED",
+          "detail": "Password correct."
         },
         {
           "pinId": "d03-e02",
-          "contextLabel": "LOG-03 · Row 02",
+          "contextLabel": "LOG-03 · Row 03",
           "timestamp": "Tue 10 Aug, 09:30",
           "actor": "device 07",
           "sourceIp": "local",
@@ -358,18 +369,29 @@ export const SHORT_06: CaseDefinition = {
         },
         {
           "pinId": "d03-e03",
-          "contextLabel": "LOG-03 · Row 03",
+          "contextLabel": "LOG-03 · Row 04",
           "timestamp": "Wed 11 Aug, 22:04",
           "actor": "kevin",
           "sourceIp": "198.51.100.24",
           "action": "SET CLOCK",
           "target": "Volcano till",
           "outcome": "DONE",
-          "detail": "L. Quennell said yes at 22:01."
+          "detail": "Approved by L. Quennell at 22:01."
+        },
+        {
+          "pinId": "d03-e10",
+          "contextLabel": "LOG-03 · Row 05",
+          "timestamp": "Thu 12 Aug, 09:00",
+          "actor": "till 01",
+          "sourceIp": "local",
+          "action": "JOIN WIFI",
+          "target": "Course wifi",
+          "outcome": "ALLOWED",
+          "detail": "Password correct."
         },
         {
           "pinId": "d03-e04",
-          "contextLabel": "LOG-03 · Row 04",
+          "contextLabel": "LOG-03 · Row 06",
           "timestamp": "Fri 13 Aug, 06:22",
           "actor": "kevin",
           "sourceIp": "203.0.113.77",
@@ -380,18 +402,29 @@ export const SHORT_06: CaseDefinition = {
         },
         {
           "pinId": "d03-e05",
-          "contextLabel": "LOG-03 · Row 05",
+          "contextLabel": "LOG-03 · Row 07",
           "timestamp": "Fri 13 Aug, 06:24",
           "actor": "kevin",
           "sourceIp": "203.0.113.77",
           "action": "RESTART",
           "target": "Booking page",
           "outcome": "DONE",
-          "detail": "L. Quennell said yes at 06:21."
+          "detail": "Approved by L. Quennell at 06:21."
+        },
+        {
+          "pinId": "d03-e11",
+          "contextLabel": "LOG-03 · Row 08",
+          "timestamp": "Fri 13 Aug, 06:25",
+          "actor": "monitor",
+          "sourceIp": "local",
+          "action": "CHECK",
+          "target": "Booking page",
+          "outcome": "DONE",
+          "detail": "Page returned in 0.8 s."
         },
         {
           "pinId": "d03-e06",
-          "contextLabel": "LOG-03 · Row 06",
+          "contextLabel": "LOG-03 · Row 09",
           "timestamp": "Fri 13 Aug, 06:31",
           "actor": "kevin",
           "sourceIp": "198.51.100.24",
@@ -402,7 +435,7 @@ export const SHORT_06: CaseDefinition = {
         },
         {
           "pinId": "d03-e07",
-          "contextLabel": "LOG-03 · Row 07",
+          "contextLabel": "LOG-03 · Row 10",
           "timestamp": "Fri 13 Aug, 06:40",
           "actor": "kevin",
           "sourceIp": "203.0.113.77",
@@ -413,7 +446,7 @@ export const SHORT_06: CaseDefinition = {
         },
         {
           "pinId": "d03-e08",
-          "contextLabel": "LOG-03 · Row 08",
+          "contextLabel": "LOG-03 · Row 11",
           "timestamp": "Fri 13 Aug, 06:52",
           "actor": "kevin",
           "sourceIp": "198.51.100.24",
@@ -428,8 +461,8 @@ export const SHORT_06: CaseDefinition = {
       "kind": "policy",
       "id": "doc-04",
       "code": "GUIDE-04",
-      "title": "How We Write",
-      "subtitle": "From the help desk’s shared folder",
+      "title": "Help desk correspondence",
+      "subtitle": "Internal operating procedure",
       "categoryLabel": "STYLE GUIDE",
       "date": "3 May 2027",
       "author": "Kevin Thrupling",
@@ -447,65 +480,65 @@ export const SHORT_06: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d04-dc3",
           "contextLabel": "GUIDE-04 · Review",
-          "text": "Read it on your first day"
+          "text": "Review on first day of employment"
         },
         "classificationPin": {
           "pinId": "d04-dc4",
           "contextLabel": "GUIDE-04 · Who It Is For",
-          "text": "For the desk. Not for customers"
+          "text": "Internal desk procedure, not for customers"
         }
       },
       "sections": [
         {
           "number": "1.",
-          "heading": "Signing off",
+          "heading": "Signature",
           "clauses": [
             {
               "pinId": "d04-s01",
               "contextLabel": "GUIDE-04 · 1.1 Signing off",
-              "text": "Sign every email “Kevin”."
+              "text": "Sign all outgoing messages “Kevin”."
             },
             {
               "pinId": "d04-s02",
               "contextLabel": "GUIDE-04 · 1.2 Signing off",
-              "text": "No kisses."
+              "text": "Use the standard closing without kisses."
             }
           ]
         },
         {
           "number": "2.",
-          "heading": "Manner",
+          "heading": "Correspondence",
           "clauses": [
             {
               "pinId": "d04-s03",
               "contextLabel": "GUIDE-04 · 2.1 Manner",
-              "text": "Be kind, be quick and be right."
+              "text": "Acknowledge promptly. Check the details before replying."
             },
             {
               "pinId": "d04-s04",
               "contextLabel": "GUIDE-04 · 2.2 Manner",
-              "text": "Do not mention your weather. It may not be Kevin’s weather."
+              "text": "Omit local weather references. Conditions may differ at Kevin’s location."
             },
             {
               "pinId": "d04-s05",
               "contextLabel": "GUIDE-04 · 2.3 Manner",
-              "text": "If a customer asks how the holiday was, it was lovely."
+              "text": "For enquiries about Kevin’s holiday, use the approved response “It was lovely.”"
             }
           ]
         },
         {
           "number": "3.",
-          "heading": "Work",
+          "heading": "Changes and handover",
           "clauses": [
             {
               "pinId": "d04-s06",
               "contextLabel": "GUIDE-04 · 3.1 Work",
-              "text": "Ask before you change anything, and wait for the yes."
+              "text": "Obtain customer approval before making any change."
             },
             {
               "pinId": "d04-s07",
               "contextLabel": "GUIDE-04 · 3.2 Work",
-              "text": "Nights hand over to mornings at six. Stay on together if something is broken."
+              "text": "Night staff hand over to morning staff at 06:00. Maintain joint cover for unresolved faults."
             }
           ]
         }
@@ -514,12 +547,12 @@ export const SHORT_06: CaseDefinition = {
         {
           "pinId": "d04-v01",
           "contextLabel": "GUIDE-04 · History 1",
-          "text": "Version 6: kisses removed, after the undertaker."
+          "text": "Version 6 removes kisses from the standard closing following customer feedback."
         },
         {
           "pinId": "d04-v02",
           "contextLabel": "GUIDE-04 · History 2",
-          "text": "Version 5: weather added."
+          "text": "Version 5 adds guidance on local weather references."
         }
       ]
     },
@@ -605,7 +638,7 @@ export const SHORT_06: CaseDefinition = {
             {
               "pinId": "d05-w03-c2",
               "contextLabel": "BOOK-05 · Row 03 Hole",
-              "text": "7, Dinosaur"
+              "text": "7, Dinosaur (device 07)"
             },
             {
               "pinId": "d05-w03-c3",
@@ -676,9 +709,9 @@ export const SHORT_06: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-04",
-      "title": "Notes on answering customers",
+      "title": "Help desk correspondence",
       "providerName": "Kevin Thrupling IT, help desk",
-      "description": "How the desk writes its emails.",
+      "description": "Email signatures, customer authorisation and shift handover.",
       "slotCost": 1
     },
     {

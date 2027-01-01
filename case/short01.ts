@@ -121,7 +121,7 @@ export const SHORT_01: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 [Q3] Note",
-            "text": "Monday to Saturday. We’ll stay on for events. Tell us when the last till closes."
+            "text": "Monday to Saturday. Event cover can be extended on notification of the last till closing time."
           }
         },
         {

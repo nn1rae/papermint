@@ -202,12 +202,12 @@ export const CASE_09: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p06",
             "contextLabel": "SAQ · TIM-02 response",
-            "text": "Every ring that crosses the pad is read, including two at once."
+            "text": "Every ring crossing the pad is read."
           },
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · TIM-02 notes",
-            "text": "Pigeons do like company."
+            "text": "Two simultaneous crossings produce two readings."
           }
         },
         {
@@ -247,7 +247,7 @@ export const CASE_09: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · TIM-04 notes",
-            "text": "We do not expect it."
+            "text": "No changeover is anticipated."
           }
         },
         {
@@ -267,7 +267,7 @@ export const CASE_09: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · RES-01 notes",
-            "text": "Owen Tredgild keeps the settings sheet. Nobody has to look anything up."
+            "text": "Owen Tredgild maintains the settings sheet."
           }
         },
         {
@@ -387,7 +387,7 @@ export const CASE_09: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · DAT-03 notes",
-            "text": "Owen has been to one of them. He said that it hummed."
+            "text": "Owen Tredgild has inspected one site."
           }
         },
         {
@@ -1372,7 +1372,7 @@ export const CASE_09: CaseDefinition = {
       "attendeesPin": {
         "pinId": "d09-p01",
         "contextLabel": "Newsletter · Masthead",
-        "text": "Edited by Miss L. Fairbrass. Corrections are welcome and are usually wrong."
+        "text": "Edited by Miss L. Fairbrass. The old result books are back from copying. Whoever put the feather back in 1953 has put it on the right page."
       },
       "agendaItems": [
         {
@@ -1499,17 +1499,17 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d10-p07",
               "contextLabel": "Contract · Clause 4.1",
-              "text": "Race Records means ring numbers and arrival times. Race Records belong to the Union."
+              "text": "“Race Records” means ring numbers and arrival times. Title to Race Records remains with the Union."
             },
             {
               "pinId": "d10-p08",
               "contextLabel": "Contract · Clause 4.2",
-              "text": "Results means anything worked out from Race Records of any year, including velocities, places and averages. Results belong to the Rights Holder named in Schedule 3."
+              "text": "“Results” means all data derived from Race Records of any year, including velocities, places and averages. All rights in Results vest in the Rights Holder specified in Schedule 3."
             },
             {
               "pinId": "d10-p09",
               "contextLabel": "Contract · Clause 4.3",
-              "text": "Schedule 3 is available on request."
+              "text": "Thistlewick shall provide Schedule 3 on request."
             }
           ]
         },
@@ -1520,12 +1520,12 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d10-p10",
               "contextLabel": "Contract · Clause 6.1",
-              "text": "Thistlewick pays £15 for each clock that a member gives up."
+              "text": "Thistlewick shall pay £15 per clock surrendered by a member."
             },
             {
               "pinId": "d10-p11",
               "contextLabel": "Contract · Clause 6.2",
-              "text": "A member who wishes to keep a clock may do so."
+              "text": "Surrender is optional."
             }
           ]
         },
@@ -1536,12 +1536,12 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d10-p12",
               "contextLabel": "Contract · Clause 8.1",
-              "text": "Either side may leave at the end of a season with 90 days’ notice."
+              "text": "Either party may terminate at the end of a season on 90 days’ notice."
             },
             {
               "pinId": "d10-p13",
               "contextLabel": "Contract · Clause 8.2",
-              "text": "On leaving, the Union receives its Race Records as a spreadsheet, without charge."
+              "text": "On termination Thistlewick shall supply the Union with its Race Records in spreadsheet format at no charge."
             }
           ]
         }
@@ -1550,7 +1550,7 @@ export const CASE_09: CaseDefinition = {
         {
           "pinId": "d10-p14",
           "contextLabel": "Contract · Drafting note",
-          "text": "Draft 3 corrects the spelling of “pigeon” in clause 2."
+          "text": "Draft 3 incorporates a typographical correction to clause 2."
         }
       ]
     },
@@ -3676,7 +3676,7 @@ export const CASE_09: CaseDefinition = {
         "classificationPin": {
           "pinId": "d20-p04",
           "contextLabel": "Schedule · Status",
-          "text": "Sent on request"
+          "text": "Available on request"
         }
       },
       "sections": [
@@ -3687,12 +3687,12 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d20-p05",
               "contextLabel": "Schedule · Paragraph 1",
-              "text": "The Rights Holder may use Results in its sale catalogues and pedigrees, and may license them to others."
+              "text": "The Rights Holder may reproduce Results in sales catalogues and pedigrees and license their use by third parties."
             },
             {
               "pinId": "d20-p06",
               "contextLabel": "Schedule · Paragraph 2",
-              "text": "The Union may print, show or recite Results when the Rights Holder has agreed in writing. A request is answered within 28 days."
+              "text": "The Union shall obtain prior written consent from the Rights Holder for any print, display or oral publication of Results. The Rights Holder shall respond within 28 days."
             }
           ]
         },
@@ -3703,12 +3703,12 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d20-p07",
               "contextLabel": "Schedule · Paragraph 3",
-              "text": "The Union’s result books from 1898 to 2025 were copied by Thistlewick in February 2027 and are treated in the same way."
+              "text": "This Schedule applies equally to the Union’s result books for 1898–2025, copied by Thistlewick in February 2027."
             },
             {
               "pinId": "d20-p08",
               "contextLabel": "Schedule · Paragraph 4",
-              "text": "The books themselves have been returned. One pressed feather was found in the volume for 1953 and has been put back."
+              "text": "All original volumes have been returned to the Union."
             }
           ]
         },
@@ -3719,7 +3719,7 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d20-p09",
               "contextLabel": "Schedule · Paragraph 5",
-              "text": "This Schedule continues when the contract ends."
+              "text": "This Schedule survives termination of the agreement."
             }
           ]
         }
@@ -4208,7 +4208,7 @@ export const CASE_09: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d24-p03",
           "contextLabel": "Settings · Review",
-          "text": "When somebody asks"
+          "text": "On request"
         },
         "classificationPin": {
           "pinId": "d24-p04",
@@ -4225,6 +4225,11 @@ export const CASE_09: CaseDefinition = {
               "pinId": "d24-p05",
               "contextLabel": "Settings · Flying time",
               "text": "Flying time is arrival, less release, less darkness."
+            },
+            {
+              "pinId": "d24-p13",
+              "contextLabel": "Settings · Timing",
+              "text": "Time format: 24 hours with seconds. Elapsed times over 24 hours retain the day count."
             },
             {
               "pinId": "d24-p06",
@@ -4246,6 +4251,11 @@ export const CASE_09: CaseDefinition = {
               "pinId": "d24-p08",
               "contextLabel": "Settings · Signals",
               "text": "If two signals arrive together, store the stronger."
+            },
+            {
+              "pinId": "d24-p14",
+              "contextLabel": "Settings · Pad status",
+              "text": "Pad status check at start-up: enabled. Record unit number and battery level."
             },
             {
               "pinId": "d24-p09",
@@ -4271,7 +4281,7 @@ export const CASE_09: CaseDefinition = {
             {
               "pinId": "d24-p12",
               "contextLabel": "Settings · Page colour",
-              "text": "Colour: heather. Changed from mustard after a vote."
+              "text": "Page colour: heather. Previous value: mustard. Authority: committee vote."
             }
           ]
         }

@@ -170,7 +170,7 @@ export const CASE_15: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Perrin Dunnock, founder and managing director, on 2 October 2028. I have answered as I would to a friend with a nervous aunt."
+        "text": "Completed by Perrin Dunnock, founder and managing director, on 2 October 2028."
       },
       "rows": [
         {
@@ -190,7 +190,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · LEV-01 notes",
-            "text": "We are proud of this one. In September the average time from the press to an open door was 75 seconds. A house with a bell and somebody to run cannot match it."
+            "text": "September mean time from button press to door opening was 75 seconds."
           }
         },
         {
@@ -205,12 +205,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p06",
             "contextLabel": "SAQ · LEV-02 response",
-            "text": "The button turns green, so that they know they have been heard."
+            "text": "The button turns green to acknowledge receipt."
           },
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · LEV-02 notes",
-            "text": "We tried a voice. People answered it."
+            "text": "The visual signal replaced a trial voice prompt to which guests responded."
           }
         },
         {
@@ -225,12 +225,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · FOG-01 response",
-            "text": "The Cellar’s detectors rest while the show runs. The last cue of the evening puts them back."
+            "text": "Cellar detectors are disabled during performances and restored by the final cue of the evening."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · FOG-01 notes",
-            "text": "Tested on twelve complete shows before we opened. They came back twelve times out of twelve. The other three zones are never touched."
+            "text": "Detection resumed after each of twelve full test performances before opening. The other three zones are unaffected."
           }
         },
         {
@@ -250,7 +250,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · DOR-01 notes",
-            "text": "They are magnets. No power, no magnet. Tested on 21 March 2028 by an independent locksmith. The certificate is in the data room."
+            "text": "Electromagnetic locks release on power loss. Tested by an independent locksmith on 21 March 2028. Certificate held in the data room."
           }
         },
         {
@@ -270,7 +270,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · DOR-02 notes",
-            "text": "It does not go through us at all. You could throw our desk in the sea and the green boxes would work."
+            "text": "Local releases operate independently of the Beckon desk."
           }
         },
         {
@@ -285,12 +285,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p18",
             "contextLabel": "SAQ · VOX-01 response",
-            "text": "Vivienne Lillistone’s own, from the tape of 1998, cleaned."
+            "text": "Vivienne Lillistone, original 1998 tape with noise reduction."
           },
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · VOX-01 notes",
-            "text": "It was a lovely old tape with thirty years of hiss on it. Tobit Flaxbourne took off the hiss and left everything else. Her widower gave us leave."
+            "text": "Tobit Flaxbourne removed tape hiss only. Permission obtained from the performer’s widower."
           }
         },
         {
@@ -305,12 +305,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p21",
             "contextLabel": "SAQ · VOX-02 response",
-            "text": "No. There are two ghosts and one wax figure in the show, and nothing else."
+            "text": "No. The production comprises two ghosts and one wax figure only."
           },
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · VOX-02 notes",
-            "text": "We have looked. We have no projector in the building. If somebody finds out who she is, please ask her what she charges."
+            "text": "Site inspection confirmed no projector on the premises."
           }
         },
         {
@@ -345,12 +345,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p27",
             "contextLabel": "SAQ · BOK-01 response",
-            "text": "They help us to look after the guest: steps, seats and birthdays."
+            "text": "Booking responses are used to identify access needs on steps, allocate seats and record birthdays."
           },
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · BOK-01 notes",
-            "text": "The box office reads them. Our desk is sent the first name and the number in the party, and nobody at Murmurstage reads any of it."
+            "text": "The box office reviews the responses. Our desk receives the first name and party size. Murmurstage staff do not read the responses."
           }
         },
         {
@@ -370,7 +370,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "SAQ · BOK-02 notes",
-            "text": "We do not want them."
+            "text": "Card numbers are excluded from the payment response."
           }
         },
         {
@@ -390,7 +390,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · MIC-01 notes",
-            "text": "It has been suggested. A frightened person is entitled to look silly in private."
+            "text": "A proposal for recording equipment was declined."
           }
         },
         {
@@ -410,7 +410,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · REM-01 notes",
-            "text": "She has to say yes each time. She says it in cues."
+            "text": "Authorisation is given by cue for each session."
           }
         },
         {
@@ -425,12 +425,12 @@ export const CASE_15: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p39",
             "contextLabel": "SAQ · DEC-01 response",
-            "text": "We do. We are a Hull company and we decide in Hull."
+            "text": "Murmurstage Ltd, Hull, retains decision-making authority."
           },
           "commentaryPin": {
             "pinId": "d02-p40",
             "contextLabel": "SAQ · DEC-01 notes",
-            "text": "Schemerhuys of Ghent has owned us since last year. They make beautiful haunted houses. They love the stories and leave the machine to us."
+            "text": "Schemerhuys of Ghent acquired Murmurstage last year. Its principal business is the operation of haunted houses."
           }
         },
         {
@@ -450,7 +450,7 @@ export const CASE_15: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p43",
             "contextLabel": "SAQ · EXI-01 notes",
-            "text": "Nobody has yet."
+            "text": "No terminations recorded to date."
           }
         }
       ]
@@ -1707,7 +1707,7 @@ export const CASE_15: CaseDefinition = {
           "roleTitle": "Creative board",
           "holderName": "L. Eeckhaerdt, secretary",
           "department": "Ghent",
-          "meta": "Five members. Looks after the guest’s story",
+          "meta": "Five members. Responsible for the guest’s story",
           "parentId": "o-1",
           "tier": 1
         },
@@ -1751,7 +1751,7 @@ export const CASE_15: CaseDefinition = {
           "roleTitle": "Workshop",
           "holderName": "Six people",
           "department": "Hull",
-          "meta": "Boxes and wires",
+          "meta": "Control boxes and wiring",
           "parentId": "o-3",
           "tier": 2
         },
@@ -1771,12 +1771,12 @@ export const CASE_15: CaseDefinition = {
         {
           "pinId": "d08-p09",
           "contextLabel": "Staff chart · Footnote on dates",
-          "text": "Creative board in 2028: 14 March, 13 June, 12 September, 12 December. On its own subjects nobody in Hull may sign for it."
+          "text": "Creative board in 2028: 14 March, 13 June, 12 September, 12 December. Hull staff have no signing authority on matters reserved to the board."
         },
         {
           "pinId": "d08-p10",
           "contextLabel": "Staff chart · Footnote on help",
-          "text": "Show nights: ring Milena. If she does not answer she is up a ladder. Ring again."
+          "text": "Show night contact: Milena. Retry if unavailable during rigging."
         }
       ]
     },
@@ -1850,27 +1850,27 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d09-p10",
               "contextLabel": "Leave rule · B1",
-              "text": "There is a button in every room. It says I WOULD LIKE TO LEAVE NOW. The bell pulls have been tied up."
+              "text": "Each room has a button labelled I WOULD LIKE TO LEAVE NOW. Existing bell pulls are tied up."
             },
             {
               "pinId": "d09-p11",
               "contextLabel": "Leave rule · B2",
-              "text": "The request is answered at once by a green light."
+              "text": "A green light acknowledges the request immediately."
             },
             {
               "pinId": "d09-p12",
               "contextLabel": "Leave rule · B3",
-              "text": "The passage lamps come up by themselves, so that nobody trips."
+              "text": "Passage lighting activates automatically."
             },
             {
               "pinId": "d09-p13",
               "contextLabel": "Leave rule · B4",
-              "text": "The guest goes through the little door into the passage, and is let out at D6 when the story allows."
+              "text": "The guest enters the passage through the small door. Release at D6 is subject to the current point in the story."
             },
             {
               "pinId": "d09-p14",
               "contextLabel": "Leave rule · B5",
-              "text": "Staff stay at their places. Beckon looks after the guest."
+              "text": "Staff stay at their places. Beckon manages the exit sequence."
             }
           ]
         }
@@ -5094,7 +5094,7 @@ export const CASE_15: CaseDefinition = {
       "headerNotePin": {
         "pinId": "d21-p01",
         "contextLabel": "Sound catalogue · Heading",
-        "text": "Hear anything before you buy it. Ring me and I will play it down the telephone. I do the seagulls myself."
+        "text": "Annual licence fees per installation. Telephone previews available on request. Seagull recordings supplied by T. Flaxbourne."
       },
       "columns": [
         "Item",
@@ -5115,12 +5115,12 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p03",
               "contextLabel": "Sound catalogue · Row 01, What it is",
-              "text": "40 minutes, no join that you can hear"
+              "text": "40 minutes, seamless loop"
             },
             {
               "pinId": "d21-p04",
               "contextLabel": "Sound catalogue · Row 01, Made from",
-              "text": "My own skylight"
+              "text": "T. Flaxbourne, domestic roof window"
             },
             {
               "pinId": "d21-p05",
@@ -5140,7 +5140,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p07",
               "contextLabel": "Sound catalogue · Row 02, Item",
-              "text": "W-09 The sea, disappointed"
+              "text": "W-09 Sea, low swell"
             },
             {
               "pinId": "d21-p08",
@@ -5150,7 +5150,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p09",
               "contextLabel": "Sound catalogue · Row 02, Made from",
-              "text": "Withernsea, a Tuesday"
+              "text": "Withernsea"
             },
             {
               "pinId": "d21-p10",
@@ -5180,7 +5180,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p14",
               "contextLabel": "Sound catalogue · Row 03, Made from",
-              "text": "A large dog"
+              "text": "Dog, recorded two rooms away"
             },
             {
               "pinId": "d21-p15",
@@ -5200,7 +5200,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p17",
               "contextLabel": "Sound catalogue · Row 04, Item",
-              "text": "D-11 Door that should have been oiled"
+              "text": "D-11 Door, hinge noise"
             },
             {
               "pinId": "d21-p18",
@@ -5210,7 +5210,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p19",
               "contextLabel": "Sound catalogue · Row 04, Made from",
-              "text": "My sister’s house"
+              "text": "Private residence, family of recordist"
             },
             {
               "pinId": "d21-p20",
@@ -5240,12 +5240,12 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p24",
               "contextLabel": "Sound catalogue · Row 05, Made from",
-              "text": "My niece, now an accountant"
+              "text": "Recordist’s niece"
             },
             {
               "pinId": "d21-p25",
               "contextLabel": "Sound catalogue · Row 05, Houses that use it",
-              "text": "2. I advise against it"
+              "text": "2. Use discouraged"
             },
             {
               "pinId": "d21-p26",
@@ -5265,12 +5265,12 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p28",
               "contextLabel": "Sound catalogue · Row 06, What it is",
-              "text": "New lines on request, two weeks. She likes to rehearse"
+              "text": "Additional dialogue on two weeks’ notice, including rehearsal"
             },
             {
               "pinId": "d21-p29",
               "contextLabel": "Sound catalogue · Row 06, Made from",
-              "text": "My aunt Winifred, who is paid each time"
+              "text": "Winifred, aunt of recordist. Paid per session"
             },
             {
               "pinId": "d21-p30",
@@ -5330,7 +5330,7 @@ export const CASE_15: CaseDefinition = {
             {
               "pinId": "d21-p39",
               "contextLabel": "Sound catalogue · Row 08, Made from",
-              "text": "Me, in the bath"
+              "text": "T. Flaxbourne, domestic bath"
             },
             {
               "pinId": "d21-p40",

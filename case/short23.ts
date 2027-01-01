@@ -133,41 +133,74 @@ export const SHORT_23: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d02-e08",
+          "contextLabel": "LOG-02 · Row 01",
+          "timestamp": "2028-12-03 00:21:08",
+          "actor": "beacon:R-019",
+          "sourceIp": "10.40.2.19",
+          "action": "POSITION",
+          "target": "A6184",
+          "outcome": "OK",
+          "detail": "Signed point received. Queue 0."
+        },
+        {
           "pinId": "d02-e01",
-          "contextLabel": "LOG-02 · 00:22 Signal Drop (R-019)",
+          "contextLabel": "LOG-02 · Row 02",
           "timestamp": "2028-12-03 00:22:08",
           "actor": "beacon:R-019",
           "sourceIp": "10.40.2.19",
           "action": "SIGNAL_LOST",
           "target": "A6184 Kestrel Fell Tunnel",
           "outcome": "BUFFERED",
-          "detail": "Carrier dropped entering tunnel dead zone; local signed GPS buffer active (15-min rider chime armed, 20-min controller escalation armed)."
+          "detail": "Carrier lost · local signed GPS buffer active · rider chime 15 min · controller escalation 20 min"
         },
         {
           "pinId": "d02-e02",
-          "contextLabel": "LOG-02 · 00:41 Batch Flush (R-019)",
+          "contextLabel": "LOG-02 · Row 03",
           "timestamp": "2028-12-03 00:41:14",
           "actor": "beacon:R-019",
           "sourceIp": "10.40.2.19",
           "action": "BATCH_FLUSH",
           "target": "A6184 Tarnhead Summit",
           "outcome": "OK",
-          "detail": "Uploaded 19 signed one-minute GPS points on signal recovery; rider acknowledged 15-min chime at 00:37; escalation threshold (20 min) not reached."
+          "detail": "19 signed one-minute GPS points uploaded · rider chime acknowledged 00:37 · escalation threshold 20 min, not reached"
+        },
+        {
+          "pinId": "d02-e09",
+          "contextLabel": "LOG-02 · Row 04",
+          "timestamp": "2028-12-03 00:42:14",
+          "actor": "beacon:R-019",
+          "sourceIp": "10.40.2.19",
+          "action": "POSITION",
+          "target": "A6184",
+          "outcome": "OK",
+          "detail": "Signed point received. Queue 0."
         },
         {
           "pinId": "d02-e03",
-          "contextLabel": "LOG-02 · 01:42 Consignment Close (R-088)",
+          "contextLabel": "LOG-02 · Row 05",
           "timestamp": "2028-12-03 01:42:33",
           "actor": "badge:R-088",
           "sourceIp": "203.0.113.18",
           "action": "CONSIGNMENT_CLOSE",
           "target": "NHS-4419",
           "outcome": "OK",
-          "detail": "Role: weekend_controller; MFA: FIDO2 key #WHN-088 verified; consignment code and shift handset only (schema holds zero bank or patient fields)."
+          "detail": "weekend_controller · FIDO2 key #WHN-088 verified · fields: consignment code, shift handset · bank and patient fields 0"
+        },
+        {
+          "pinId": "d02-e10",
+          "contextLabel": "LOG-02 · Row 06",
+          "timestamp": "2028-12-04 02:50:02",
+          "actor": "depot-sync-01",
+          "sourceIp": "203.0.113.18",
+          "action": "HEARTBEAT",
+          "target": "whinshaw-depot-gw",
+          "outcome": "OK",
+          "detail": "Primary WAN. Latency 27 ms."
         },
         {
           "pinId": "d02-e04",
-          "contextLabel": "LOG-02 · 02:56 Primary WAN Drop",
+          "contextLabel": "LOG-02 · Row 07",
           "timestamp": "2028-12-04 02:56:02",
           "actor": "depot-sync-01",
           "sourceIp": "203.0.113.18",
@@ -178,29 +211,29 @@ export const SHORT_23: CaseDefinition = {
         },
         {
           "pinId": "d02-e05",
-          "contextLabel": "LOG-02 · 03:18 Nightly Roster Export",
+          "contextLabel": "LOG-02 · Row 08",
           "timestamp": "2028-12-04 03:18:11",
           "actor": "svc-night-mirror",
           "sourceIp": "198.51.100.44",
           "action": "GET /api/v2/riders/emergency-roster",
           "target": "whinshaw-roster-mirror",
           "outcome": "200 OK",
-          "detail": "Exported 214 rows as ciphertext (age key_id=WHN-OFFLINE-2028, SHA-256 9f4c...b201); mTLS verified CN=depot-sync-01.whinshaw-bloodbikes.example on allow-list entry #2."
+          "detail": "214 rows · ciphertext (age key_id=WHN-OFFLINE-2028, SHA-256 9f4c...b201) · mTLS CN=depot-sync-01.whinshaw-bloodbikes.example verified · allow-list entry #2"
         },
         {
           "pinId": "d02-e06",
-          "contextLabel": "LOG-02 · 03:27 Rejected External Probe",
+          "contextLabel": "LOG-02 · Row 09",
           "timestamp": "2028-12-04 03:27:49",
           "actor": "anonymous",
           "sourceIp": "192.0.2.91",
           "action": "GET /api/v2/riders/emergency-roster",
           "target": "whinshaw-roster-mirror",
           "outcome": "403 DENY",
-          "detail": "Rejected by mTLS gateway: IP 192.0.2.91 not on depot allow-list and no valid client certificate presented."
+          "detail": "mTLS gateway · depot allow-list match none · valid client certificate absent"
         },
         {
           "pinId": "d02-e07",
-          "contextLabel": "LOG-02 · 04:42 Primary WAN Restored",
+          "contextLabel": "LOG-02 · Row 10",
           "timestamp": "2028-12-04 04:42:19",
           "actor": "depot-sync-01",
           "sourceIp": "203.0.113.18",
@@ -208,6 +241,17 @@ export const SHORT_23: CaseDefinition = {
           "target": "whinshaw-depot-gw",
           "outcome": "OK",
           "detail": "Primary depot WAN 203.0.113.18 restored; failover link returned to standby."
+        },
+        {
+          "pinId": "d02-e11",
+          "contextLabel": "LOG-02 · Row 11",
+          "timestamp": "2028-12-04 04:45:02",
+          "actor": "depot-sync-01",
+          "sourceIp": "203.0.113.18",
+          "action": "HEARTBEAT",
+          "target": "whinshaw-depot-gw",
+          "outcome": "OK",
+          "detail": "Primary WAN. Latency 24 ms."
         }
       ]
     },

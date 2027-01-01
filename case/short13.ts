@@ -61,7 +61,7 @@ export const SHORT_13: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Belinda Drabblethorpe, Office Manager, 15 November 2027. The Slow Postbag was made for a donkey home in 2023. It now writes for 41 homes. Yours is the first that keeps its animals in a fridge."
+        "text": "Belinda Drabblethorpe, Office Manager, 15 November 2027. The Slow Postbag was made for a donkey home in 2023. It now writes for 41 homes."
       },
       "rows": [
         {
@@ -81,7 +81,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "It comes from the animal. Fabian Lovage writes them all, in pencil first. He starts on the winter ones in August, so as not to hurry a tortoise."
+            "text": "Letters are issued in the animal’s name. Fabian Lovage drafts all letters in pencil. Winter preparation begins in August."
           }
         },
         {
@@ -101,7 +101,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "Keepers have cold hands, so there is no app and no form. They write it to the animal, in their own words, and it goes into the record. Grams or pounds will do. We do the sum."
+            "text": "Keepers submit a single free-text line addressed to the animal. No form or app is required. The system records the entry and converts grams or pounds."
           }
         },
         {
@@ -121,7 +121,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "One line comes from the animal’s record, as it is that morning. The rest is Fabian. He writes most of it in the autumn, and he likes to answer what people have told him."
+            "text": "One line is drawn from the animal’s record that morning. Fabian Lovage prepares the remaining text, mainly in autumn, and responds to sponsor correspondence."
           }
         },
         {
@@ -161,7 +161,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "Fabian and I read every reply, whether it comes by post or by email. You asked us to, and it is in the contract. If somebody sounds lonely or unwell, I ring you that day."
+            "text": "Under the contract Fabian Lovage and Belinda Drabblethorpe read all postal and email replies. The Office Manager calls the home the same day if a sponsor appears lonely or unwell."
           }
         },
         {
@@ -181,7 +181,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "Nobody here does it. A record belongs to the people who hold the animal."
+            "text": "Only the home’s keepers may amend records. Supplier staff have no editing rights."
           }
         },
         {
@@ -201,7 +201,7 @@ export const SHORT_13: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "SHEET-01 · Q7 Comment",
-            "text": "Every letter goes to one person. No sponsor sees the name of anybody else, or what they have told their donkey."
+            "text": "Each letter has one recipient. Sponsor names and correspondence are not disclosed to other sponsors."
           }
         }
       ]
@@ -713,7 +713,7 @@ export const SHORT_13: CaseDefinition = {
           "action": "WEIGHT",
           "target": "014 Agatha",
           "outcome": "FILED",
-          "detail": "Up 2 lb, which is 907 g. New weight 2,309 g."
+          "detail": "Input “Up 2 lb”. Change +907 g. New weight 2,309 g."
         },
         {
           "pinId": "d04-e07",
@@ -735,7 +735,7 @@ export const SHORT_13: CaseDefinition = {
           "action": "WEIGHT",
           "target": "031 Admiral Byng",
           "outcome": "REFUSED",
-          "detail": "Down 4 lb, which is 1,814 g. An animal cannot weigh minus 204 g."
+          "detail": "Change −4 lb (−1,814 g). Calculated weight −204 g, below minimum."
         },
         {
           "pinId": "d04-e09",

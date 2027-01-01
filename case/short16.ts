@@ -666,7 +666,7 @@ export const SHORT_16: CaseDefinition = {
       "attestationPin": {
         "pinId": "d04-sign",
         "contextLabel": "ASK-04 · Signature",
-        "text": "All true, as far as I know, and I have pressed every button myself. Quentin Upsall, Larkstile Scoring Ltd."
+        "text": "Completed and function-tested by Quentin Upsall, Larkstile Scoring Ltd."
       },
       "rows": [
         {
@@ -686,7 +686,7 @@ export const SHORT_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d04-r01-c",
             "contextLabel": "ASK-04 · Q1 Comment",
-            "text": "They count ten worms into a cup, type 10 and press Send. A little wheel turns until the board has answered. My daughter drew the wheel."
+            "text": "The teller counts ten worms into a cup, enters 10 and presses Send. A progress indicator remains visible until the board responds."
           }
         },
         {
@@ -701,12 +701,12 @@ export const SHORT_16: CaseDefinition = {
           "answerPin": {
             "pinId": "d04-r02-a",
             "contextLabel": "ASK-04 · Q2 Answer",
-            "text": "No matter"
+            "text": "Automatic retry"
           },
           "commentaryPin": {
             "pinId": "d04-r02-c",
             "contextLabel": "ASK-04 · Q2 Comment",
-            "text": "If no answer comes, the phone sees to it by itself, every 30 seconds, until one does. The teller need not do a thing. Nothing is ever lost. We lost a whole duck race once, in 2019. I drove home and wrote this the same night."
+            "text": "The phone retries automatically every 30 seconds until it receives a response. No action by the teller is required. No counts are lost."
           }
         },
         {
@@ -726,7 +726,7 @@ export const SHORT_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d04-r03-c",
             "contextLabel": "ASK-04 · Q3 Comment",
-            "text": "It adds each cup as it comes in. The board shows what the tellers count. We try everything in our own car park, which is on a hill, and the signal is lovely."
+            "text": "The board adds each cup on receipt and displays the tellers’ count. Tests were conducted in the company car park with good signal coverage."
           }
         },
         {
@@ -741,12 +741,12 @@ export const SHORT_16: CaseDefinition = {
           "answerPin": {
             "pinId": "d04-r04-a",
             "contextLabel": "ASK-04 · Q4 Answer",
-            "text": "With care"
+            "text": "Dual approval"
           },
           "commentaryPin": {
             "pinId": "d04-r04-c",
             "contextLabel": "ASK-04 · Q4 Comment",
-            "text": "It takes a reason and two sets of initials, and the old score is kept beside the new one. You did it once last year. I was sorry to hear about the worm."
+            "text": "Corrections require a reason and two sets of initials. Original and revised scores are retained together. One correction last year."
           }
         },
         {
@@ -766,7 +766,7 @@ export const SHORT_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d04-r05-c",
             "contextLabel": "ASK-04 · Q5 Comment",
-            "text": "Only the phones that you hand out that morning. Somebody sent 5,000 worms from another one last year. I rather hoped that it was true."
+            "text": "Only phones issued that morning are authorised. Last year a separate device submitted a count of 5,000."
           }
         },
         {
@@ -786,7 +786,7 @@ export const SHORT_16: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d04-r06-c",
             "contextLabel": "ASK-04 · Q6 Comment",
-            "text": "I would bring it over myself and try it on your green. I have never seen the green. I think about it quite often."
+            "text": "Delivery includes an on-site test on the green. No site visit to date."
           }
         }
       ]

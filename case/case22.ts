@@ -176,7 +176,7 @@ export const CASE_22: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Felix Penrose, managing director, on 12 November 2029. I have read every answer aloud, and they all sound very well."
+        "text": "Completed by Felix Penrose, managing director, on 12 November 2029."
       },
       "rows": [
         {
@@ -196,7 +196,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · TAG-01 notes",
-            "text": "It is the size of a grain of rice. It has survived boiling, starch and a curate."
+            "text": "Rice-grain size. Tested under boiling and starching conditions."
           }
         },
         {
@@ -211,12 +211,12 @@ export const CASE_22: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p06",
             "contextLabel": "SAQ · TAG-02 response",
-            "text": "The tag knows. It is sewn in once, it is good for the life of the garment, and everything goes home to its owner."
+            "text": "All garments are returned to their owners using the sewn-in tag."
           },
           "commentaryPin": {
             "pinId": "d02-p07",
             "contextLabel": "SAQ · TAG-02 notes",
-            "text": "This is why we call it Homeward. There were other names."
+            "text": "One tag remains in service for the life of the garment."
           }
         },
         {
@@ -231,12 +231,12 @@ export const CASE_22: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p09",
             "contextLabel": "SAQ · GATE-01 response",
-            "text": "Only at a Homeward gate. Nobody follows a shirt down the street."
+            "text": "Only at Homeward gates. No tracking between gates."
           },
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · GATE-01 notes",
-            "text": "We have 186 gates in the north of England, and every one of them is discreet."
+            "text": "186 gates in northern England."
           }
         },
         {
@@ -256,7 +256,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · COUNT-01 notes",
-            "text": "Hence the gold basket. We have only ever given four."
+            "text": "Pellowby’s received one of four gold basket awards issued to date."
           }
         },
         {
@@ -276,7 +276,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · WASH-01 notes",
-            "text": "There are 22 programmes in the recipe book. We look after the book, so that you need not."
+            "text": "Hemsmark maintains the common book of 22 wash programmes."
           }
         },
         {
@@ -296,7 +296,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · WASH-02 notes",
-            "text": "People keep them. One lady uses hers as a bookmark."
+            "text": "The customer retains the ribbon."
           }
         },
         {
@@ -316,7 +316,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · NIGHT-01 notes",
-            "text": "The usual time was four seconds. I could not find my glasses in four seconds."
+            "text": "Typical response time was four seconds."
           }
         },
         {
@@ -356,7 +356,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · DATA-01 notes",
-            "text": "Passwords are scrambled before we keep them. We could not read one if we wanted to."
+            "text": "Passwords are stored in a form that cannot be read back."
           }
         },
         {
@@ -376,7 +376,7 @@ export const CASE_22: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "SAQ · MONEY-01 notes",
-            "text": "We should miss them."
+            "text": "Tags are excluded from equipment returns."
           }
         }
       ]
@@ -1407,8 +1407,8 @@ export const CASE_22: CaseDefinition = {
       "kind": "email",
       "id": "doc-06",
       "code": "NOTE-06",
-      "title": "Seven Golden Weeks",
-      "subtitle": "Two from Harrogate",
+      "title": "Homeward trial correspondence",
+      "subtitle": "Hemsmark to Pellowby’s",
       "categoryLabel": "LETTERS",
       "date": "16 Nov 2029",
       "author": "Felix Penrose",
@@ -1418,7 +1418,7 @@ export const CASE_22: CaseDefinition = {
           "sentAt": "12 November 2029",
           "from": "Felix Penrose, Hemsmark Ltd",
           "to": "Ruby Pellowby",
-          "subject": "The late Brigadier",
+          "subject": "Tag enquiry",
           "headerPin": {
             "pinId": "d06-p01",
             "contextLabel": "Hemsmark letters · First letter, Heading",
@@ -1428,12 +1428,12 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d06-p02",
               "contextLabel": "Hemsmark letters · First letter, The tag",
-              "text": "You ask whether a tag might be mistaken. It might not. If Homeward says that the Brigadier was at the Palais on Saturday, I should ask myself how well one ever knows a Brigadier."
+              "text": "We exclude tag error. The Saturday record places the Brigadier at the Palais."
             },
             {
               "pinId": "d06-p03",
-              "contextLabel": "Hemsmark letters · First letter, The sympathy",
-              "text": "Please give Mrs Thirkettle our sympathy, and tell her that he is keeping very regular hours."
+              "contextLabel": "Hemsmark letters · First letter, Recorded times",
+              "text": "Please advise Mrs Thirkettle that the recorded times follow a regular pattern."
             }
           ]
         },
@@ -1442,7 +1442,7 @@ export const CASE_22: CaseDefinition = {
           "sentAt": "16 November 2029",
           "from": "Felix Penrose, Hemsmark Ltd",
           "to": "Ruby Pellowby",
-          "subject": "Seven golden weeks",
+          "subject": "Trial figures",
           "headerPin": {
             "pinId": "d06-p04",
             "contextLabel": "Hemsmark letters · Second letter, Heading",
@@ -1452,17 +1452,17 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d06-p05",
               "contextLabel": "Hemsmark letters · Second letter, The weeks",
-              "text": "Thirty-five working days, and not one garment lost! I have told everybody here. A colleague cried, although he had a cold."
+              "text": "No garment losses were recorded in 35 working days."
             },
             {
               "pinId": "d06-p06",
               "contextLabel": "Hemsmark letters · Second letter, The company",
-              "text": "You are in the best of company. Our friends at Corrieshaw Hotels have 31 hotels, and they feel very strongly about towels. What is good enough for them goes into the book for everybody."
+              "text": "Corrieshaw Hotels operates 31 sites. Approved changes to its towel programmes are applied to the common recipe book for all customers."
             },
             {
               "pinId": "d06-p07",
-              "contextLabel": "Hemsmark letters · Second letter, The pen",
-              "text": "I shall come on Friday at five with the agreement and a pen. It is a good pen. You may keep it."
+              "contextLabel": "Hemsmark letters · Second letter, Signature",
+              "text": "I will attend at 17:00 on Friday for signature."
             }
           ]
         }
@@ -1804,12 +1804,12 @@ export const CASE_22: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d10-p03",
           "contextLabel": "Draft · Review",
-          "text": "Once a year, over lunch"
+          "text": "Annual"
         },
         "classificationPin": {
           "pinId": "d10-p04",
           "contextLabel": "Draft · Readers",
-          "text": "Both parties, and their solicitors"
+          "text": "Parties and legal advisers"
         }
       },
       "sections": [
@@ -1820,12 +1820,12 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p05",
               "contextLabel": "Draft · 1.1",
-              "text": "A tag stays in the garment for as long as there is a garment."
+              "text": "Tags shall remain in place for the service life of the garment."
             },
             {
               "pinId": "d10-p06",
               "contextLabel": "Draft · 1.2",
-              "text": "The Laundry tells Hemsmark when a customer changes their name or address."
+              "text": "The Laundry shall notify Hemsmark of changes to customer names and addresses."
             }
           ]
         },
@@ -1836,12 +1836,12 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p07",
               "contextLabel": "Draft · 2.1",
-              "text": "Hemsmark keeps the recipe book. The same book is used in every laundry, and a change to it reaches all of them on the same day."
+              "text": "Hemsmark shall maintain a common recipe book for all laundries. Changes take effect at all sites on the same day."
             },
             {
               "pinId": "d10-p08",
               "contextLabel": "Draft · 2.2",
-              "text": "The Laundry is told of any change in the newsletter, which comes out every three months."
+              "text": "Hemsmark shall notify the Laundry of changes in its quarterly newsletter."
             }
           ]
         },
@@ -1852,7 +1852,7 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p09",
               "contextLabel": "Draft · 3.1",
-              "text": "Hemsmark answers every alarm within twenty seconds. An alarm has been answered when the call has been picked up."
+              "text": "Hemsmark shall answer all alarms within 20 seconds. Response time ends on call pickup."
             }
           ]
         },
@@ -1863,7 +1863,7 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p10",
               "contextLabel": "Draft · 4.1",
-              "text": "If the Laundry asks in writing for a setting of its own, Hemsmark makes the change within one working day."
+              "text": "Hemsmark shall implement site-specific settings within one working day of written request."
             }
           ]
         },
@@ -1874,7 +1874,7 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p11",
               "contextLabel": "Draft · 5.1",
-              "text": "The Laundry decides what its customers are shown. Hemsmark does as it is told."
+              "text": "The Laundry determines the information displayed to its customers. Hemsmark shall implement its instructions."
             }
           ]
         },
@@ -1885,7 +1885,7 @@ export const CASE_22: CaseDefinition = {
             {
               "pinId": "d10-p12",
               "contextLabel": "Draft · 6.1",
-              "text": "£34,000 over three years, paid by the quarter. Either side may leave on 60 days’ notice."
+              "text": "£34,000 over three years, payable quarterly. Either party may terminate on 60 days’ notice."
             }
           ]
         }
@@ -2392,7 +2392,7 @@ export const CASE_22: CaseDefinition = {
       "id": "doc-13",
       "code": "GATE-13",
       "title": "The Last Gate",
-      "subtitle": "What went out when the van was not there",
+      "subtitle": "Last gate and press room shelf reads",
       "categoryLabel": "SYSTEM LOG",
       "date": "19 Nov 2029",
       "author": "Hemsmark Ltd",
@@ -2400,7 +2400,7 @@ export const CASE_22: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d13-p01",
         "contextLabel": "Gate log · Range",
-        "text": "Asked for by the analyst: everything read at the last gate when the van was out, and at the press room shelf, from 5 October to 16 November 2029. Lines of the same kind are left out."
+        "text": "5 October–16 November 2029. Gate reads while the van was out and shelf reads in the press room. Repeated events grouped."
       },
       "sourceHeading": "Reader",
       "entries": [
@@ -2435,7 +2435,7 @@ export const CASE_22: CaseDefinition = {
           "action": "Went out",
           "target": "Home",
           "outcome": "GONE HOME",
-          "detail": "Tag 2207, for the second time"
+          "detail": "Tag 2207, sock, grey. Exit count 2"
         },
         {
           "pinId": "d13-p05",
@@ -2512,7 +2512,7 @@ export const CASE_22: CaseDefinition = {
           "action": "Went out",
           "target": "Home",
           "outcome": "GONE HOME",
-          "detail": "All in one second. Tag 2207, sock, for the 31st time"
+          "detail": "All in one second. Tag 2207, sock, grey. Exit count 31"
         },
         {
           "pinId": "d13-p12",
@@ -2724,7 +2724,7 @@ export const CASE_22: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d15-p01",
         "contextLabel": "Night line · Range",
-        "text": "Asked for by the analyst: every call about Pellowby’s from 18:00 on Thursday 8 November to 08:00 on Friday 9 November 2029."
+        "text": "Pellowby’s call register, 8 November 2029 18:00 to 9 November 2029 08:00. All calls included in totals. Repeated exchanges between the same numbers abbreviated."
       },
       "sourceHeading": "Calling from",
       "entries": [
@@ -2792,7 +2792,7 @@ export const CASE_22: CaseDefinition = {
           "action": "Rang keyholder",
           "target": "01632 960417",
           "outcome": "PICKED UP",
-          "detail": "The same again"
+          "detail": "“This is Hemsmark. You have an alarm. Thank you.”"
         },
         {
           "pinId": "d15-p08",
@@ -2803,7 +2803,7 @@ export const CASE_22: CaseDefinition = {
           "action": "New call",
           "target": "The recording",
           "outcome": "ANSWERED IN 4 S",
-          "detail": "Answered for the 315th time tonight"
+          "detail": "Overnight recording pickup count: 315"
         },
         {
           "pinId": "d15-p09",
@@ -2814,7 +2814,7 @@ export const CASE_22: CaseDefinition = {
           "action": "Rang keyholder",
           "target": "01632 960417",
           "outcome": "PICKED UP",
-          "detail": "A young woman said “Pellowby’s?” and then a word"
+          "detail": "Female voice. “Pellowby’s?” Remainder untranscribed."
         },
         {
           "pinId": "d15-p10",
@@ -3280,13 +3280,24 @@ export const CASE_22: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d19-p01",
         "contextLabel": "Ribbon log · Range",
-        "text": "Asked for by the analyst: every washer door and every ribbon from 16:00 on Tuesday 6 November to 08:00 on Wednesday 7 November 2029. These printers do not record what the washer did."
+        "text": "6 November 2029 16:00–7 November 2029 08:00. All washer door transitions and ribbon issues, with printer status."
       },
       "sourceHeading": "Washer",
       "entries": [
         {
+          "pinId": "d19-p08",
+          "contextLabel": "RIBBON-19 · Row 01",
+          "timestamp": "Tue 6 Nov 2029 16:00:00",
+          "actor": "Printer",
+          "sourceIp": "Washer 1",
+          "action": "Self-test",
+          "target": "Roll feed",
+          "outcome": "READY",
+          "detail": "Stock 84%"
+        },
+        {
           "pinId": "d19-p02",
-          "contextLabel": "Ribbon log · Line 01",
+          "contextLabel": "RIBBON-19 · Row 02",
           "timestamp": "Tue 6 Nov 2029 17:01:10",
           "actor": "Door",
           "sourceIp": "Washer 1",
@@ -3297,18 +3308,29 @@ export const CASE_22: CaseDefinition = {
         },
         {
           "pinId": "d19-p03",
-          "contextLabel": "Ribbon log · Line 02",
+          "contextLabel": "RIBBON-19 · Row 03",
           "timestamp": "Tue 6 Nov 2029 17:58:40",
           "actor": "Door",
           "sourceIp": "Washer 1",
           "action": "Opened",
           "target": "Tablecloths",
           "outcome": "NO RIBBON",
-          "detail": "The ribbon was already out"
+          "detail": "Ribbon previously issued"
+        },
+        {
+          "pinId": "d19-p09",
+          "contextLabel": "RIBBON-19 · Row 04",
+          "timestamp": "Tue 6 Nov 2029 18:00:00",
+          "actor": "Printer",
+          "sourceIp": "Washer 1",
+          "action": "Stock check",
+          "target": "Roll feed",
+          "outcome": "READY",
+          "detail": "Stock 83%"
         },
         {
           "pinId": "d19-p04",
-          "contextLabel": "Ribbon log · Line 03",
+          "contextLabel": "RIBBON-19 · Row 05",
           "timestamp": "Tue 6 Nov 2029 18:20:32",
           "actor": "Door",
           "sourceIp": "Washer 5",
@@ -3319,7 +3341,7 @@ export const CASE_22: CaseDefinition = {
         },
         {
           "pinId": "d19-p05",
-          "contextLabel": "Ribbon log · Line 04",
+          "contextLabel": "RIBBON-19 · Row 06",
           "timestamp": "Tue 6 Nov 2029 18:52:04",
           "actor": "Door",
           "sourceIp": "Washer 3",
@@ -3329,26 +3351,48 @@ export const CASE_22: CaseDefinition = {
           "detail": "WASHED 71°C 3 MIN"
         },
         {
+          "pinId": "d19-p10",
+          "contextLabel": "RIBBON-19 · Row 07",
+          "timestamp": "Tue 6 Nov 2029 19:00:00",
+          "actor": "Printer",
+          "sourceIp": "Washer 3",
+          "action": "Stock check",
+          "target": "Roll feed",
+          "outcome": "READY",
+          "detail": "Stock 62%"
+        },
+        {
           "pinId": "d19-p06",
-          "contextLabel": "Ribbon log · Line 05",
+          "contextLabel": "RIBBON-19 · Row 08",
           "timestamp": "Tue 6 Nov 2029 19:21:15",
           "actor": "Door",
           "sourceIp": "Washer 5",
           "action": "Opened",
           "target": "Surplices",
           "outcome": "NO RIBBON",
-          "detail": "The ribbon was already out"
+          "detail": "Ribbon previously issued"
+        },
+        {
+          "pinId": "d19-p11",
+          "contextLabel": "RIBBON-19 · Row 09",
+          "timestamp": "Wed 7 Nov 2029 07:00:00",
+          "actor": "Printer",
+          "sourceIp": "Washer 3",
+          "action": "Stock check",
+          "target": "Roll feed",
+          "outcome": "READY",
+          "detail": "Stock 62%"
         },
         {
           "pinId": "d19-p07",
-          "contextLabel": "Ribbon log · Line 06",
+          "contextLabel": "RIBBON-19 · Row 10",
           "timestamp": "Wed 7 Nov 2029 07:10:26",
           "actor": "Door",
           "sourceIp": "Washer 3",
           "action": "Opened",
           "target": "Bakers’ coats, 12",
           "outcome": "NO RIBBON",
-          "detail": "The ribbon was already out"
+          "detail": "Ribbon previously issued"
         }
       ]
     },
@@ -4808,7 +4852,7 @@ export const CASE_22: CaseDefinition = {
           "triggerPinIds": [
             "d06-p02"
           ],
-          "reaction": "Mr Penrose wonders how well one ever knows a Brigadier. You may tell him that I knew this one very well, and that he was in bed by ten.",
+          "reaction": "Mr Penrose has him at the Palais at twenty to eleven. My husband was in bed by ten. He used to wind his watch at five to.",
           "reactionPinId": "i05-p09",
           "reactionContextLabel": "Linnet · Reply 04"
         }

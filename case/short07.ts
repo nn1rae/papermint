@@ -81,7 +81,7 @@ export const SHORT_07: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 [Q1] Note",
-            "text": "We used to ring and ask who was speaking. They all said Father Christmas. Now we text a code to his mobile, and he sends it back. Until then, the old account stays."
+            "text": "A code is sent to the performer’s mobile. The previous account remains in use until the performer returns the code. This replaces telephone identification."
           }
         },
         {
@@ -141,7 +141,7 @@ export const SHORT_07: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 [Q4] Note",
-            "text": "They have nothing to sign in to. They write to the desk, and we do the rest."
+            "text": "Performers have no sign-in. The desk processes their written requests."
           }
         }
       ]

@@ -334,7 +334,7 @@ export const SHORT_21: CaseDefinition = {
             {
               "pinId": "d03-m03-p01",
               "contextLabel": "MAIL-03 · Email 3, Paragraph 1",
-              "text": "Sybil — Rest easy on all three! AV-4B is simply our internal housing designation for the current Weirtally AV9 chassis; as our commissioning certificate sets out, you have full factory spares and firmware support right through to 2033."
+              "text": "AV-4B is the internal housing designation for the current Weirtally AV9 chassis. The commissioning certificate confirms full factory spares and firmware support through 2033."
             },
             {
               "pinId": "d03-m03-p02",
@@ -384,7 +384,7 @@ export const SHORT_21: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d04-qw",
         "contextLabel": "LOG-04 · What This Covers",
-        "text": "Controller boot records, firmware update checks, weather-receiver pulls, mains alerts and sensor faults from Tuesday 14 November to Monday 27 November 2028."
+        "text": "Selected boot records, firmware checks, weather pulls, mains alerts, sensor readings and faults from Tuesday 14 November to Monday 27 November 2028."
       },
       "entries": [
         {
@@ -399,8 +399,19 @@ export const SHORT_21: CaseDefinition = {
           "detail": "HW: Vestermark AV-4B (Mfg 2017-10) | FW: 1.4.2-unsigned (2019-11-08) | Commissioning power-on."
         },
         {
-          "pinId": "d04-e02",
+          "pinId": "d04-e08",
           "contextLabel": "LOG-04 · Row 02",
+          "timestamp": "Tue 14 Nov, 08:16",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.5C."
+        },
+        {
+          "pinId": "d04-e02",
+          "contextLabel": "LOG-04 · Row 03",
           "timestamp": "Wed 15 Nov, 03:00",
           "actor": "ota-daemon",
           "sourceIp": "10.14.2.8",
@@ -410,8 +421,19 @@ export const SHORT_21: CaseDefinition = {
           "detail": "DNS lookup returned NXDOMAIN (retry 2 of 2 since commissioning; last signed update check: 2024-05-19)."
         },
         {
+          "pinId": "d04-e09",
+          "contextLabel": "LOG-04 · Row 04",
+          "timestamp": "Wed 15 Nov, 06:00",
+          "actor": "cover-timer",
+          "sourceIp": "10.14.3.12",
+          "action": "WEATHER PULL",
+          "target": "forecast.ukmet-feed.example (198.51.100.24)",
+          "outcome": "200 OK",
+          "detail": "GET /daily-air-temp -> 7C."
+        },
+        {
           "pinId": "d04-e03",
-          "contextLabel": "LOG-04 · Row 03",
+          "contextLabel": "LOG-04 · Row 05",
           "timestamp": "Thu 16 Nov, 06:00",
           "actor": "cover-timer",
           "sourceIp": "10.14.3.12",
@@ -421,8 +443,30 @@ export const SHORT_21: CaseDefinition = {
           "detail": "GET /daily-air-temp -> 6C (cover-timer rail). Inbound listener: disabled; dosing relay bus: disconnected."
         },
         {
+          "pinId": "d04-e10",
+          "contextLabel": "LOG-04 · Row 06",
+          "timestamp": "Mon 20 Nov, 08:00",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.4C."
+        },
+        {
+          "pinId": "d04-e11",
+          "contextLabel": "LOG-04 · Row 07",
+          "timestamp": "Sun 26 Nov, 06:00",
+          "actor": "cover-timer",
+          "sourceIp": "10.14.3.12",
+          "action": "WEATHER PULL",
+          "target": "forecast.ukmet-feed.example (198.51.100.24)",
+          "outcome": "200 OK",
+          "detail": "GET /daily-air-temp -> 5C."
+        },
+        {
           "pinId": "d04-e04",
-          "contextLabel": "LOG-04 · Row 04",
+          "contextLabel": "LOG-04 · Row 08",
           "timestamp": "Sun 26 Nov, 07:10:00",
           "actor": "mains-mon",
           "sourceIp": "10.14.2.9",
@@ -433,7 +477,7 @@ export const SHORT_21: CaseDefinition = {
         },
         {
           "pinId": "d04-e05",
-          "contextLabel": "LOG-04 · Row 05",
+          "contextLabel": "LOG-04 · Row 09",
           "timestamp": "Sun 26 Nov, 07:10:15",
           "actor": "sms-gw",
           "sourceIp": "10.14.2.9",
@@ -444,7 +488,7 @@ export const SHORT_21: CaseDefinition = {
         },
         {
           "pinId": "d04-e06",
-          "contextLabel": "LOG-04 · Row 06",
+          "contextLabel": "LOG-04 · Row 10",
           "timestamp": "Sun 26 Nov, 07:52:04",
           "actor": "mains-mon",
           "sourceIp": "10.14.2.9",
@@ -454,8 +498,19 @@ export const SHORT_21: CaseDefinition = {
           "detail": "240V AC restored after 42m 04s; dosing loop resumed at 1.5 mg/L, pH 7.3, 34.5C."
         },
         {
+          "pinId": "d04-e12",
+          "contextLabel": "LOG-04 · Row 11",
+          "timestamp": "Mon 27 Nov, 08:00",
+          "actor": "dosing-loop",
+          "sourceIp": "10.14.2.8",
+          "action": "SAMPLE",
+          "target": "Chlorine sensor ch1",
+          "outcome": "OK",
+          "detail": "1.5 mg/L, pH 7.3, 34.5C."
+        },
+        {
           "pinId": "d04-e07",
-          "contextLabel": "LOG-04 · Row 07",
+          "contextLabel": "LOG-04 · Row 12",
           "timestamp": "Mon 27 Nov, 08:12",
           "actor": "dosing-loop",
           "sourceIp": "10.14.2.8",

@@ -209,12 +209,12 @@ export const CASE_05: CaseDefinition = {
           },
           "answerPin": {
             "pinId": "d02-p09",
-            "text": "It stops and raises an alert, even if the person is standing still. Anything shaped like a person will do it until somebody marks the thing on the map.",
+            "text": "It stops and raises an alert, even if the person is standing still. The same rule applies to objects with a human outline.",
             "contextLabel": "SAQ · ROB-03 response"
           },
           "commentaryPin": {
             "pinId": "d02-p10",
-            "text": "We would sooner have the extra alerts than miss one.",
+            "text": "Alerts continue until the object is marked on the map.",
             "contextLabel": "SAQ · ROB-03 notes"
           }
         },
@@ -414,7 +414,7 @@ export const CASE_05: CaseDefinition = {
           },
           "commentaryPin": {
             "pinId": "d02-p40",
-            "text": "We have not been sent your loan agreements. We would be glad to talk to a lender directly.",
+            "text": "No loan agreements received for review. Direct liaison with lenders is available.",
             "contextLabel": "SAQ · LON-01 notes"
           }
         }
@@ -1756,7 +1756,7 @@ export const CASE_05: CaseDefinition = {
       "footnotes": [
         {
           "pinId": "d10-p07",
-          "text": "Our robots are built on bought-in drive bases. Everything above the wheels is ours.",
+          "text": "Drive bases are procured externally. All components above the wheels are supplied in-house.",
           "contextLabel": "Company chart · Hardware note"
         },
         {
@@ -3739,6 +3739,11 @@ export const CASE_05: CaseDefinition = {
               "contextLabel": "Settings sheet · Bases"
             },
             {
+              "pinId": "d22-p14",
+              "contextLabel": "Settings sheet · Drive base",
+              "text": "Drive diagnostics: enabled at start-up. Battery level shown as percentage of full charge."
+            },
+            {
               "pinId": "d22-p06",
               "text": "Touch strip runs round the skirt, centre 11 cm above the floor, grey rubber. One contact is counted when the strip is held down for half a second or longer.",
               "contextLabel": "Settings sheet · Touch strip"
@@ -3772,8 +3777,13 @@ export const CASE_05: CaseDefinition = {
           "clauses": [
             {
               "pinId": "d22-p10",
-              "text": "G1 corridor, serves Magazine A. G2 lab, serves Magazine B. G3 mess room, serves Magazine C. G3 shares a double socket with the kettle for now. Needs its own.",
+              "text": "G1 in corridor serves Magazine A. G2 in lab serves Magazine B. G3 in mess room serves Magazine C. G3 shares a double socket with the kettle pending provision of a dedicated outlet.",
               "contextLabel": "Settings sheet · Gateways"
+            },
+            {
+              "pinId": "d22-p13",
+              "contextLabel": "Settings sheet · Display",
+              "text": "Display units: temperature °C, relative humidity %. Refresh interval 5 minutes."
             },
             {
               "pinId": "d22-p11",
@@ -3786,7 +3796,7 @@ export const CASE_05: CaseDefinition = {
       "revisionNotes": [
         {
           "pinId": "d22-p12",
-          "text": "Thank you to Dilys for the soup.",
+          "text": "Installation record supplied to Dilys.",
           "contextLabel": "Settings sheet · Remark"
         }
       ]

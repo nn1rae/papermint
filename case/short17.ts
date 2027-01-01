@@ -76,7 +76,7 @@ export const SHORT_17: CaseDefinition = {
         "classificationPin": {
           "pinId": "d01-dc4",
           "contextLabel": "GUIDE-01 · Who It Is For",
-          "text": "The Society and its crews. Please keep it out of the river"
+          "text": "Society and crew copies"
         }
       },
       "sections": [
@@ -87,27 +87,27 @@ export const SHORT_17: CaseDefinition = {
             {
               "pinId": "d01-s11",
               "contextLabel": "GUIDE-01 · Rule 1.1",
-              "text": "1.1 There is no telephone signal on your river, so the boats pass the news along the string themselves."
+              "text": "1.1 In the absence of telephone coverage, boats relay messages in sequence."
             },
             {
               "pinId": "d01-s12",
               "contextLabel": "GUIDE-01 · Rule 1.2",
-              "text": "1.2 Each boat carries a box. Every ten seconds it says who it is, and passes on what it has heard from the boat behind."
+              "text": "1.2 Each unit transmits its identifier every ten seconds and relays messages from the boat behind."
             },
             {
               "pinId": "d01-s13",
               "contextLabel": "GUIDE-01 · Rule 1.3",
-              "text": "1.3 Boat 1 also carries a tall aerial. The mast on the Long Bridge hears that all the way from the first landing to the meadow where you finish, and fills in the screen."
+              "text": "1.3 Boat 1 carries a long-range aerial. The Long Bridge mast receives its transmissions from the first landing to the finish meadow and updates the display."
             },
             {
               "pinId": "d01-s14",
               "contextLabel": "GUIDE-01 · Rule 1.4",
-              "text": "1.4 A box is heard for about sixty metres over water. Your boats keep forty metres apart, which suits us very well."
+              "text": "1.4 Nominal range over water is 60 metres. Scheduled spacing is 40 metres."
             },
             {
               "pinId": "d01-s15",
               "contextLabel": "GUIDE-01 · Rule 1.5",
-              "text": "1.5 Where the box rides is for each crew to say, so long as it stays dry. It can be heard through paper, willow and wet cloth. We have tried all three."
+              "text": "1.5 Crews select a dry mounting position. Reception has been tested through paper, willow and wet cloth."
             }
           ]
         },
@@ -118,22 +118,22 @@ export const SHORT_17: CaseDefinition = {
             {
               "pinId": "d01-s21",
               "contextLabel": "GUIDE-01 · Rule 2.1",
-              "text": "2.1 Orders for the lanterns go back down the string from box to box. Each boat goes up bright as she comes to the bridge."
+              "text": "2.1 Lantern commands pass back from unit to unit. Bright mode applies on approach to the bridge."
             },
             {
               "pinId": "d01-s22",
               "contextLabel": "GUIDE-01 · Rule 2.2",
-              "text": "2.2 A box that hears nothing leaves its lanterns on low. We moored boat 41 round the bend by herself to try this, and she glowed until breakfast."
+              "text": "2.2 Without a signal the lanterns remain low. Confirmed overnight with boat 41 moored separately beyond the bend."
             },
             {
               "pinId": "d01-s23",
               "contextLabel": "GUIDE-01 · Rule 2.3",
-              "text": "2.3 A crew may put its own lanterns down by hand. The box goes on talking."
+              "text": "2.3 Crews may lower lantern output manually without interrupting transmission."
             },
             {
               "pinId": "d01-s24",
               "contextLabel": "GUIDE-01 · Rule 2.4",
-              "text": "2.4 The small white lamp on each boat is not ours. It has its own battery and its own switch, and we cannot touch it."
+              "text": "2.4 The separate white lamp has an independent battery and switch outside system control."
             }
           ]
         },
@@ -144,12 +144,12 @@ export const SHORT_17: CaseDefinition = {
             {
               "pinId": "d01-s31",
               "contextLabel": "GUIDE-01 · Rule 3.1",
-              "text": "3.1 The screen stands at Fuller’s Step, which is your weir. If a boat stops, the crews there will see where, and go to her. They keep their hand radios, to talk to the bridge."
+              "text": "3.1 The Fuller’s Step weir display shows the location of stopped boats to the responding crews. Crews retain handheld radios for bridge contact."
             },
             {
               "pinId": "d01-s32",
               "contextLabel": "GUIDE-01 · Rule 3.2",
-              "text": "3.2 On 10 June we followed the whole string from start to finish: 39 boats out, and 39 on the screen all evening. I have not often been so happy."
+              "text": "3.2 Trial 10 June. All 39 boats displayed throughout the route from start to finish."
             }
           ]
         }
@@ -158,12 +158,12 @@ export const SHORT_17: CaseDefinition = {
         {
           "pinId": "d01-v01",
           "contextLabel": "GUIDE-01 · History 1",
-          "text": "Version 3: rule 3.2 added."
+          "text": "Version 3 adds rule 3.2."
         },
         {
           "pinId": "d01-v02",
           "contextLabel": "GUIDE-01 · History 2",
-          "text": "Version 2: “node” changed to “boat” throughout. Mr Oddy asked us to."
+          "text": "Version 2 replaces “node” with “boat” at Mr Oddy’s request."
         }
       ]
     },

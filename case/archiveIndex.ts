@@ -41,7 +41,7 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'kindlewick-2027': { stamps: ['laugh'] },                                   // Ask the Badger About Refunds
   'tetherby-2027': { stamps: ['laugh'] },                                     // The Gnomes Are Not Ours to Give Back
   'tithewright-rowkeeper-2028': { stamps: ['laugh', 'flask'] },               // The Marrow Is Under Guard
-  'tarryfield-cobble-2032': { stamps: ['laugh', 'flask'] },                   // The Hermit Is Not Supposed to Answer
+  'tarryfield-cobble-2032': { stamps: ['laugh'] },                            // The Hermit Is Not Supposed to Answer
   'latchmoor-gates-2027': { stamps: ['laugh'] },                              // Gerald Is Not a Fire Door
   'rulebeck-turnup-2031': { stamps: ['laugh', 'flask'] },                     // The Bishop Has the Jockey’s Trousers
   'whiskerlight-suites-2027': { stamps: ['laugh'] },                          // The Sausage Incident
@@ -58,7 +58,7 @@ export const ARCHIVE_INDEX: Readonly<Record<string, ArchiveEntry | undefined>> =
   'haverthwick-bellglass-2027': { stamps: ['flask', 'headache'] },            // She Opens When She Likes
 
   // Proper Headaches
-  'quayle-lastout-2033': { stamps: ['headache', 'flask'] },                   // There Are Minus Four People in the Maze
+  'quayle-lastout-2033': { stamps: ['headache'] },                            // There Are Minus Four People in the Maze
   'osierworks-paperfleet-2028': { stamps: ['headache'] },                     // The Dragon Is Boat Nineteen
   'cisternwick-weirtally-2028': { stamps: ['headache'] },                     // The Deep End Went Quiet on Sunday
   'hawkerby-awning-2029': { stamps: ['headache'] },                           // Forty-Nine All the Way Through

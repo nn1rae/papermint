@@ -62,7 +62,7 @@ export const SHORT_36: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "FORM-01 · Signed",
-        "text": "Marcus Dilworth, Dilworth Ltd, Monday 10 September 2035. We look after nine hundred dentists, a zoo and now you."
+        "text": "Marcus Dilworth, Dilworth Ltd, Monday 10 September 2035."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_36: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "FORM-01 · Q1 Answer",
-            "text": "It reminds people"
+            "text": "Appointment reminders"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "FORM-01 · Q1 Comment",
-            "text": "Everybody with a number on the booking card hears from us the day before. We began with dentists. There are two people on a dentist’s card, and one of them is usually hoping to get out of it."
+            "text": "Reminders go to all numbers on the booking card on the day before the appointment."
           }
         },
         {
@@ -97,12 +97,12 @@ export const SHORT_36: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "FORM-01 · Q2 Answer",
-            "text": "We pass it on"
+            "text": "Automatic forwarding"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "FORM-01 · Q2 Comment",
-            "text": "It goes to everybody else on the card within a minute, under the name that the card gives. Nobody here reads it, and nobody here could write one."
+            "text": "Replies are forwarded within one minute to all other contacts on the card under the recorded name. Staff cannot read or originate replies."
           }
         },
         {
@@ -122,7 +122,7 @@ export const SHORT_36: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "FORM-01 · Q3 Comment",
-            "text": "You give us a name and a number, and the one goes with the other. If it comes from Mr Smith’s number, it comes from Mr Smith."
+            "text": "Each incoming number is matched to the name provided for it. Messages from that number are attributed to that person."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_36: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "FORM-01 · Q4 Answer",
-            "text": "You will not"
+            "text": "Prevented at entry"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "FORM-01 · Q4 Comment",
-            "text": "You type each one twice, and we do not take it until the two agree. In eleven years we have never sent anything to a number that was not on the card."
+            "text": "Duplicate entry is required and both numbers must agree. In eleven years no message has gone to a number outside the booking card."
           }
         },
         {
@@ -152,17 +152,17 @@ export const SHORT_36: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r05-q",
             "contextLabel": "FORM-01 · Q5 Question",
-            "text": "What if somebody has had enough?"
+            "text": "How can a recipient opt out?"
           },
           "answerPin": {
             "pinId": "d01-r05-a",
             "contextLabel": "FORM-01 · Q5 Answer",
-            "text": "They say STOP"
+            "text": "Reply STOP"
           },
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "FORM-01 · Q5 Comment",
-            "text": "That number comes off within the minute, and it never hears from us again. People have written to thank us for never writing."
+            "text": "The number is removed within one minute and receives no further messages."
           }
         },
         {
@@ -177,12 +177,12 @@ export const SHORT_36: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "FORM-01 · Q6 Answer",
-            "text": "For life"
+            "text": "Indefinite retention"
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "FORM-01 · Q6 Comment",
-            "text": "It stays on the card until you take it off. People do not like to be asked for the same thing twice."
+            "text": "The number remains on the card until removed by the customer."
           }
         },
         {
@@ -202,7 +202,7 @@ export const SHORT_36: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r07-c",
             "contextLabel": "FORM-01 · Q7 Comment",
-            "text": "It is £290. You may leave at any time with a month’s notice. Two dentists have, and they were married to each other."
+            "text": "£290 per year. Termination at any time on one month’s notice."
           }
         }
       ]

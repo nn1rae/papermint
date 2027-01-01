@@ -1380,8 +1380,19 @@ export const REAL_CASE: CaseDefinition = {
       },
       "entries": [
         {
-          "pinId": "d11-e01",
+          "pinId": "d11-e07",
           "contextLabel": "LOG-11 · Row 01",
+          "timestamp": "2026-10-06T01:10:04Z",
+          "actor": "svc-os-mirror",
+          "sourceIp": "10.60.10.14",
+          "action": "HTTPS_GET_DEB_REPO",
+          "target": "mirror.tarnbrook-cloud.example:443",
+          "outcome": "ALLOW",
+          "detail": "BYTES_IN=135,108 · INDEX=stable"
+        },
+        {
+          "pinId": "d11-e01",
+          "contextLabel": "LOG-11 · Row 02",
           "timestamp": "2026-10-07T01:10:03Z",
           "actor": "svc-os-mirror",
           "sourceIp": "10.60.10.14",
@@ -1392,7 +1403,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d11-e02",
-          "contextLabel": "LOG-11 · Row 02",
+          "contextLabel": "LOG-11 · Row 03",
           "timestamp": "2026-10-08T10:22:41Z",
           "actor": "unauthenticated-client",
           "sourceIp": "203.0.113.44",
@@ -1402,8 +1413,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "ATTEMPTS=340 · ERR=403_MTLS_CERT_REVOKED_OR_UNPINNED · SESSIONS_ESTABLISHED=0"
         },
         {
+          "pinId": "d11-e08",
+          "contextLabel": "LOG-11 · Row 04",
+          "timestamp": "2026-10-08T10:30:00Z",
+          "actor": "svc-notify-relay",
+          "sourceIp": "10.60.10.14",
+          "action": "SMTP_TLS_RECEIPT",
+          "target": "relay.postmark-uk.example:587 (via egress-nat-lon01)",
+          "outcome": "ALLOW",
+          "detail": "EVENT_TYPE=AUDIT_SAMPLE · MESSAGES=34 · ATTACHMENTS=0"
+        },
+        {
           "pinId": "d11-e03",
-          "contextLabel": "LOG-11 · Row 03",
+          "contextLabel": "LOG-11 · Row 05",
           "timestamp": "2026-10-08T14:37:19Z",
           "actor": "svc-ocr-trial",
           "sourceIp": "10.60.10.22 (ocr-triage-prod)",
@@ -1413,8 +1435,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "POST /v2/extract/full-document · MIME=application/pdf · BYTES_OUT=4,812,900 · FILE=STAFF_HANDWRITING_SET_B.pdf · REF=TR-412 · TENANT_SCOPE=ocr-lab-synthetic (NINO_PREFIX=ZZ9999)"
         },
         {
+          "pinId": "d11-e09",
+          "contextLabel": "LOG-11 · Row 06",
+          "timestamp": "2026-10-09T01:10:06Z",
+          "actor": "svc-os-mirror",
+          "sourceIp": "10.60.10.14",
+          "action": "HTTPS_GET_DEB_REPO",
+          "target": "mirror.tarnbrook-cloud.example:443",
+          "outcome": "ALLOW",
+          "detail": "BYTES_IN=136,711 · INDEX=stable"
+        },
+        {
           "pinId": "d11-e04",
-          "contextLabel": "LOG-11 · Row 04",
+          "contextLabel": "LOG-11 · Row 07",
           "timestamp": "2026-10-09T02:14:02Z",
           "actor": "token:wrenbrook-uat-01",
           "sourceIp": "192.0.2.88",
@@ -1425,7 +1458,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d11-e05",
-          "contextLabel": "LOG-11 · Row 05",
+          "contextLabel": "LOG-11 · Row 08",
           "timestamp": "2026-10-10T09:05:11Z",
           "actor": "svc-notify-relay",
           "sourceIp": "10.60.10.14",
@@ -1436,14 +1469,25 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d11-e06",
-          "contextLabel": "LOG-11 · Row 06",
+          "contextLabel": "LOG-11 · Row 09",
           "timestamp": "2026-10-11T16:48:55Z",
           "actor": "svc-ocr-trial",
           "sourceIp": "10.60.10.22 (ocr-triage-prod)",
           "action": "TRIAL_OCR_DISPATCH",
           "target": "198.51.100.204 (api-us.bractonparse.example:443)",
           "outcome": "DENY_EGRESS_RULE",
-          "detail": "BYTES_OUT=0 · Rule TR-412 closed 2026-10-09T17:00Z · leftover scheduled job, disabled 2026-10-12 · TENANT_SCOPE=ocr-lab-synthetic (NINO_PREFIX=ZZ9999)"
+          "detail": "BYTES_OUT=0 · TR-412 CLOSED=2026-10-09T17:00Z · SCHEDULED_JOB_DISABLED=2026-10-12 · TENANT_SCOPE=ocr-lab-synthetic (NINO_PREFIX=ZZ9999)"
+        },
+        {
+          "pinId": "d11-e10",
+          "contextLabel": "LOG-11 · Row 10",
+          "timestamp": "2026-10-12T01:10:03Z",
+          "actor": "svc-os-mirror",
+          "sourceIp": "10.60.10.14",
+          "action": "HTTPS_GET_DEB_REPO",
+          "target": "mirror.tarnbrook-cloud.example:443",
+          "outcome": "ALLOW",
+          "detail": "BYTES_IN=137,202 · INDEX=stable"
         }
       ]
     },
@@ -1460,7 +1504,7 @@ export const REAL_CASE: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d12-qw",
         "contextLabel": "LOG-12 · Export Header Note",
-        "text": "Source: central audit index (WORM archive, 365 days online) · Oldest record returned 2025-10-12T00:00Z · Scope: existing production client tenants."
+        "text": "Source: central audit index (WORM archive, 365 days online) · Oldest record in query results 2025-10-12T00:00Z · Extract: 5–11 October 2026, existing production tenants and board access."
       },
       "entries": [
         {
@@ -1475,8 +1519,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "AUTH=SSO_OIDC+FIDO2_HARDWARE_KEY · LOCATION=BRISTOL_HUB"
         },
         {
-          "pinId": "d12-e02",
+          "pinId": "d12-e08",
           "contextLabel": "LOG-12 · Row 02",
+          "timestamp": "2026-10-05T09:10:45Z",
+          "actor": "r.pendlebury@varnwick.example",
+          "sourceIp": "192.0.2.9",
+          "action": "BASTION_SSH_LOGOUT",
+          "target": "adm-bastion-lon01 (198.51.100.46)",
+          "outcome": "OK",
+          "detail": "DURATION=1115s · EXIT=0"
+        },
+        {
+          "pinId": "d12-e02",
+          "contextLabel": "LOG-12 · Row 03",
           "timestamp": "2026-10-06T03:00:00Z",
           "actor": "svc-hsm-rotator",
           "sourceIp": "10.60.20.90",
@@ -1487,7 +1542,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d12-e03",
-          "contextLabel": "LOG-12 · Row 03",
+          "contextLabel": "LOG-12 · Row 04",
           "timestamp": "2026-10-07T22:18:44Z",
           "actor": "r.pendlebury@varnwick.example",
           "sourceIp": "192.0.2.9",
@@ -1497,8 +1552,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "AUTH=SSO_OIDC+FIDO2_HARDWARE_KEY · LOCATION=BRISTOL_HUB · CHANGE=KERNEL-PATCH-1007"
         },
         {
+          "pinId": "d12-e09",
+          "contextLabel": "LOG-12 · Row 05",
+          "timestamp": "2026-10-07T22:31:10Z",
+          "actor": "r.pendlebury@varnwick.example",
+          "sourceIp": "192.0.2.9",
+          "action": "BASTION_SSH_LOGOUT",
+          "target": "adm-bastion-lon01 (198.51.100.46)",
+          "outcome": "OK",
+          "detail": "CHANGE=KERNEL-PATCH-1007 · EXIT=0"
+        },
+        {
           "pinId": "d12-e04",
-          "contextLabel": "LOG-12 · Row 04",
+          "contextLabel": "LOG-12 · Row 06",
           "timestamp": "2026-10-09T11:41:09Z",
           "actor": "y.darvill@varnwick.example",
           "sourceIp": "192.0.2.4",
@@ -1509,7 +1575,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d12-e05",
-          "contextLabel": "LOG-12 · Row 05",
+          "contextLabel": "LOG-12 · Row 07",
           "timestamp": "2026-10-09T11:46:32Z",
           "actor": "y.darvill@varnwick.example",
           "sourceIp": "192.0.2.4",
@@ -1519,8 +1585,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "TENANT_SCOPE=EXISTING_PROD · ERR=BULK_EXPORT_DISABLED · ROWS=0 · Agent sent to the reporting team, ticket HD-2207"
         },
         {
+          "pinId": "d12-e10",
+          "contextLabel": "LOG-12 · Row 08",
+          "timestamp": "2026-10-09T11:49:01Z",
+          "actor": "y.darvill@varnwick.example",
+          "sourceIp": "192.0.2.4",
+          "action": "SUPPORT_CONSOLE_LOGOUT",
+          "target": "claimflow-api-prod (admin-portal)",
+          "outcome": "OK",
+          "detail": "SESSION=CLOSED"
+        },
+        {
           "pinId": "d12-e06",
-          "contextLabel": "LOG-12 · Row 06",
+          "contextLabel": "LOG-12 · Row 09",
           "timestamp": "2026-10-10T00:00:04Z",
           "actor": "siem-forwarder-lon01",
           "sourceIp": "10.60.10.14",
@@ -1531,7 +1608,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d12-e07",
-          "contextLabel": "LOG-12 · Row 07",
+          "contextLabel": "LOG-12 · Row 10",
           "timestamp": "2026-10-11T23:04:51Z",
           "actor": "h.ostervik@ostervik-ops.example",
           "sourceIp": "203.0.113.211",
@@ -1851,8 +1928,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "SLOT=cosign-brs-prod-02 · NOT_AFTER=2027-08-23T23:59Z · STATUS=ACTIVE"
         },
         {
-          "pinId": "d17-e02",
+          "pinId": "d17-e06",
           "contextLabel": "LOG-17 · Row 02",
+          "timestamp": "2026-08-29T17:38:15Z",
+          "actor": "ci-unit-suite",
+          "sourceIp": "172.24.8.15",
+          "action": "GO_TEST_BACS_SCHEMA",
+          "target": "vw-bacs-syncd/pkg/iso20022",
+          "outcome": "PASS",
+          "detail": "Tests 142 · failures 0"
+        },
+        {
+          "pinId": "d17-e02",
+          "contextLabel": "LOG-17 · Row 03",
           "timestamp": "2026-08-29T17:42:18Z",
           "actor": "e.stannard@varnwick.example",
           "sourceIp": "172.24.8.15",
@@ -1863,7 +1951,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d17-e03",
-          "contextLabel": "LOG-17 · Row 03",
+          "contextLabel": "LOG-17 · Row 04",
           "timestamp": "2026-09-10T11:15:09Z",
           "actor": "ci-unit-suite",
           "sourceIp": "172.24.8.15",
@@ -1874,7 +1962,7 @@ export const REAL_CASE: CaseDefinition = {
         },
         {
           "pinId": "d17-e04",
-          "contextLabel": "LOG-17 · Row 04",
+          "contextLabel": "LOG-17 · Row 05",
           "timestamp": "2026-09-17T18:09:44Z",
           "actor": "e.stannard@varnwick.example",
           "sourceIp": "172.24.8.15",
@@ -1884,8 +1972,19 @@ export const REAL_CASE: CaseDefinition = {
           "detail": "COSIGN_BUNDLE=ATTACHED · VERIFY_SIGNATURE=TRUE · APPROVED_BY=r.pendlebury,e.stannard"
         },
         {
+          "pinId": "d17-e07",
+          "contextLabel": "LOG-17 · Row 06",
+          "timestamp": "2026-10-05T15:28:11Z",
+          "actor": "ci-unit-suite",
+          "sourceIp": "172.24.8.15",
+          "action": "GO_TEST_BACS_SCHEMA",
+          "target": "vw-bacs-syncd/pkg/iso20022",
+          "outcome": "PASS",
+          "detail": "Tests 142 · failures 0"
+        },
+        {
           "pinId": "d17-e05",
-          "contextLabel": "LOG-17 · Row 05",
+          "contextLabel": "LOG-17 · Row 07",
           "timestamp": "2026-10-05T15:31:27Z",
           "actor": "e.stannard@varnwick.example",
           "sourceIp": "172.24.8.15",
@@ -1893,6 +1992,17 @@ export const REAL_CASE: CaseDefinition = {
           "target": "vw-bacs-syncd:v4.8.3-linux-amd64",
           "outcome": "PROMOTED",
           "detail": "COSIGN_BUNDLE=ATTACHED · VERIFY_SIGNATURE=TRUE · APPROVED_BY=r.pendlebury,e.stannard · CHANNEL=sync.claimflow.varnwick.example/stable"
+        },
+        {
+          "pinId": "d17-e08",
+          "contextLabel": "LOG-17 · Row 08",
+          "timestamp": "2026-10-05T15:32:00Z",
+          "actor": "ci-runner-brs01",
+          "sourceIp": "172.24.8.15",
+          "action": "CLEAR_WORKSPACE",
+          "target": "prod-vw-bacs-syncd-release",
+          "outcome": "OK",
+          "detail": "TEMP_FILES=0"
         }
       ]
     },

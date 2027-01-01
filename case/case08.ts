@@ -181,7 +181,7 @@ export const CASE_08: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p03",
             "contextLabel": "SAQ · REG-01 response",
-            "text": "Each cask has its own tag and its own entry. One cask, one entry."
+            "text": "Each cask has a unique tag and a single register entry."
           },
           "commentaryPin": {
             "pinId": "d02-p04",
@@ -4386,7 +4386,7 @@ export const CASE_08: CaseDefinition = {
             {
               "pinId": "d23-p12",
               "contextLabel": "Table · Thanks",
-              "text": "With thanks to the night watchman at Corley Bend, who read the dials and never missed one."
+              "text": "Source readings recorded by the Corley Bend night watchman. No missing observations."
             }
           ]
         }
@@ -4395,7 +4395,7 @@ export const CASE_08: CaseDefinition = {
         {
           "pinId": "d23-p13",
           "contextLabel": "Table · Changes",
-          "text": "LT-4: spelling of “angel” corrected."
+          "text": "LT-4 incorporates a spelling correction. Figures unchanged."
         }
       ]
     },

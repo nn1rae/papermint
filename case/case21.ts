@@ -176,7 +176,7 @@ export const CASE_21: CaseDefinition = {
       "attestationPin": {
         "pinId": "d02-p01",
         "contextLabel": "SAQ · Declaration",
-        "text": "Completed by Julian Pocklesby, managing director, on 29 October 2029. Every word is accurate, and most of them are attractive."
+        "text": "Completed by Julian Pocklesby, managing director, on 29 October 2029."
       },
       "rows": [
         {
@@ -196,7 +196,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p04",
             "contextLabel": "SAQ · SEL-01 notes",
-            "text": "We do not say that we are the reason. We merely stand beside the figure and smile."
+            "text": "No attribution of the increase has been established."
           }
         },
         {
@@ -236,7 +236,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p10",
             "contextLabel": "SAQ · BID-01 notes",
-            "text": "The photograph and the papers are compared by Plainface Ltd of Swindon, who are extremely well regarded."
+            "text": "Plainface Ltd, Swindon, compares the photograph with the bidder’s documents."
           }
         },
         {
@@ -256,7 +256,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p13",
             "contextLabel": "SAQ · BID-02 notes",
-            "text": "Your mahogany box is charming, and we have left it exactly where it was."
+            "text": "The existing mahogany deposit box remains in place."
           }
         },
         {
@@ -271,12 +271,12 @@ export const CASE_21: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p15",
             "contextLabel": "SAQ · BID-03 response",
-            "text": "It helps people to begin."
+            "text": "Opening bid guidance."
           },
           "commentaryPin": {
             "pinId": "d02-p16",
             "contextLabel": "SAQ · BID-03 notes",
-            "text": "A bidder at home is alone with a number. We offer a hand. Seven in ten people take it."
+            "text": "70% of remote bidders accept the suggested opening bid."
           }
         },
         {
@@ -296,7 +296,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p19",
             "contextLabel": "SAQ · CAT-01 notes",
-            "text": "It scored 96 out of 100 in an outside test. The other four were hats."
+            "text": "Independent test result 96/100. Four errors, all hats."
           }
         },
         {
@@ -316,7 +316,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p22",
             "contextLabel": "SAQ · CAT-02 notes",
-            "text": "A number is never used again. It is retired, like a footballer’s shirt."
+            "text": "Lot numbers are never reissued."
           }
         },
         {
@@ -356,7 +356,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p28",
             "contextLabel": "SAQ · PAY-02 notes",
-            "text": "We never see them, and we have never wanted to."
+            "text": "Lotwhistle does not receive card numbers."
           }
         },
         {
@@ -376,7 +376,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p31",
             "contextLabel": "SAQ · OUT-01 notes",
-            "text": "A list can be had on request. They are all very established."
+            "text": "The list is available on request."
           }
         },
         {
@@ -396,7 +396,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p34",
             "contextLabel": "SAQ · OUT-02 notes",
-            "text": "It dropped for eleven minutes on 13 October. We are told that nobody looked up."
+            "text": "The 11-minute outage on 13 October did not interrupt the sale."
           }
         },
         {
@@ -411,12 +411,12 @@ export const CASE_21: CaseDefinition = {
           "answerPin": {
             "pinId": "d02-p36",
             "contextLabel": "SAQ · EAR-01 response",
-            "text": "No. It has no ears."
+            "text": "No. Thrice has no audio input."
           },
           "commentaryPin": {
             "pinId": "d02-p37",
             "contextLabel": "SAQ · EAR-01 notes",
-            "text": "The microphone in the pulpit is yours, and came with the chapel."
+            "text": "The pulpit microphone is chapel equipment."
           }
         },
         {
@@ -436,7 +436,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p40",
             "contextLabel": "SAQ · NGT-01 notes",
-            "text": "It is an arrangement of yours. One learns not to ask what a chapel gets up to at that hour."
+            "text": "The house authorised this transfer."
           }
         },
         {
@@ -456,7 +456,7 @@ export const CASE_21: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d02-p43",
             "contextLabel": "SAQ · END-01 notes",
-            "text": "We would be sorry, but we would hold the door."
+            "text": "The notice period applies to either party."
           }
         }
       ]
@@ -1580,7 +1580,7 @@ export const CASE_21: CaseDefinition = {
       "kind": "email",
       "id": "doc-06",
       "code": "NOTE-06",
-      "title": "Ten Glorious Saturdays",
+      "title": "Thrice trial summary",
       "subtitle": "Lotwhistle to Wragthorpe’s",
       "categoryLabel": "LETTER",
       "date": "5 Nov 2029",
@@ -1591,7 +1591,7 @@ export const CASE_21: CaseDefinition = {
           "from": "Julian Pocklesby, Lotwhistle Ltd, Stourbridge",
           "to": "Thea Wragthorpe",
           "sentAt": "5 November 2029",
-          "subject": "Ten glorious Saturdays",
+          "subject": "Ten-sale summary",
           "headerPin": {
             "pinId": "d06-p01",
             "contextLabel": "Lotwhistle letter · Mr Pocklesby, Heading",
@@ -1601,32 +1601,32 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d06-p02",
               "contextLabel": "Lotwhistle letter · Mr Pocklesby, Greeting",
-              "text": "Dear Thea, I spent eleven years selling houses before I sold software. I know a deceptively spacious opportunity when I see one, and yours has a pulpit."
+              "text": "Dear Thea, the figures below cover ten Saturday sales at the chapel since 1 September."
             },
             {
               "pinId": "d06-p03",
               "contextLabel": "Lotwhistle letter · Mr Pocklesby, The figures",
-              "text": "In ten sales you have offered 1,420 lots, and 1,392 of them have found a buyer. That is 98 in every 100. By your own books, last year’s figure was 81."
+              "text": "Of 1,420 lots offered, 1,392 found a buyer. The recorded sale rate is 98%, compared with 81% in the house records for last year."
             },
             {
               "pinId": "d06-p04",
               "contextLabel": "Lotwhistle letter · Mr Pocklesby, Mr Bear",
-              "text": "I must mention one gentleman. Mr Bear has taken 238 lots. He is never outbid, he never quibbles, and he has not once rung the helpline. I sent him a hamper, and it was signed for. I should dearly like to give him lunch."
+              "text": "Mr Bear purchased 238 lots. No higher bids, disputes or support calls recorded. Receipt of a promotional hamper was signed for."
             },
             {
               "pinId": "d06-p05",
-              "contextLabel": "Lotwhistle letter · Mr Pocklesby, The nervous bidder",
-              "text": "The suggested bid has been a quiet triumph. Bidders at home tell us that it is uncanny. One of them said that it was like having a friend in the room."
+              "contextLabel": "Lotwhistle letter · Mr Pocklesby, Suggested bids",
+              "text": "Feedback on suggested bids from remote bidders was favourable. One respondent described the facility as “like having a friend in the room”."
             },
             {
               "pinId": "d06-p06",
               "contextLabel": "Lotwhistle letter · Mr Pocklesby, Prompt Pay",
-              "text": "Your sellers have been paid every Tuesday, and it has not cost you a penny. The details are in Schedule 4, which is rather dry, and which I shall gladly send if you ask."
+              "text": "Sellers have been paid each Tuesday at no cost to the house. Schedule 4 governs these payments and is available on request."
             },
             {
               "pinId": "d06-p07",
               "contextLabel": "Lotwhistle letter · Mr Pocklesby, Friday",
-              "text": "Do sign by five on Friday. Fennimoor Hall deserves a wider view."
+              "text": "Please return the signed agreement by 17:00 on Friday to retain remote bidding for the Fennimoor Hall sale."
             }
           ]
         }
@@ -2001,7 +2001,7 @@ export const CASE_21: CaseDefinition = {
         "classificationPin": {
           "pinId": "d10-p04",
           "contextLabel": "Draft agreement · Readers",
-          "text": "The two people who sign"
+          "text": "Signatories"
         }
       },
       "sections": [
@@ -2017,12 +2017,12 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d10-p06",
               "contextLabel": "Draft agreement · 1.2",
-              "text": "The house may ask for any setting to be changed. Lotwhistle changes it within one working day."
+              "text": "The house may request changes to any setting. Lotwhistle shall implement each change within one working day."
             },
             {
               "pinId": "d10-p07",
               "contextLabel": "Draft agreement · 1.3",
-              "text": "Lotwhistle keeps the names of bidders only for the house’s sales."
+              "text": "Lotwhistle shall retain bidder names solely for the house’s sales."
             }
           ]
         },
@@ -2033,12 +2033,12 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d10-p08",
               "contextLabel": "Draft agreement · 2.1",
-              "text": "Sellers are paid by Prompt Pay, at no charge to the house. The terms are in Schedule 4, which is part of this agreement and is sent on request."
+              "text": "Seller payments shall be made through Prompt Pay at no charge to the house. Schedule 4 forms part of this agreement and is available on request."
             },
             {
               "pinId": "d10-p09",
               "contextLabel": "Draft agreement · 2.2",
-              "text": "Buyers pay on the bank’s own page."
+              "text": "Buyers shall make payment on the bank’s own page."
             }
           ]
         },
@@ -2049,12 +2049,12 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d10-p10",
               "contextLabel": "Draft agreement · 3.1",
-              "text": "Either side may leave on 30 days’ notice. What is owed under a Schedule is still owed."
+              "text": "Either party may terminate on 30 days’ notice. Payment obligations under the Schedules survive termination."
             },
             {
               "pinId": "d10-p11",
               "contextLabel": "Draft agreement · 3.2",
-              "text": "The house keeps its own records and may print them at any time."
+              "text": "The house retains its records and may print them at any time."
             }
           ]
         }
@@ -2615,7 +2615,7 @@ export const CASE_21: CaseDefinition = {
       "id": "doc-12",
       "code": "JOIN-12",
       "title": "New Bidders",
-      "subtitle": "Some of the 93 who joined",
+      "subtitle": "Registration extract, 24 August–3 November",
       "categoryLabel": "SYSTEM LOG",
       "date": "5 Nov 2029",
       "author": "Thrice",
@@ -2623,12 +2623,12 @@ export const CASE_21: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d12-p01",
         "contextLabel": "Joining list · Range",
-        "text": "Asked for by the analyst: buyers named in a letter or a statement, and a handful of others, 24 August to 3 November 2029. “Time” runs from the photograph going out to the result."
+        "text": "Selected applications and refusals. New bidders registered in period: 93. Time measured from photograph submission to result."
       },
       "entries": [
         {
           "pinId": "d12-p02",
-          "contextLabel": "Joining list · Line 01",
+          "contextLabel": "JOIN-12 · Row 01",
           "timestamp": "Fri 24 Aug 2029 10:12",
           "actor": "Cosmo Fairbrace",
           "sourceIp": "203.0.113.18",
@@ -2638,8 +2638,19 @@ export const CASE_21: CaseDefinition = {
           "detail": "Photograph: a man. Time 41.2 s"
         },
         {
+          "pinId": "d12-p14",
+          "contextLabel": "JOIN-12 · Row 02",
+          "timestamp": "Sat 25 Aug 2029 11:08",
+          "actor": "Iris Bell",
+          "sourceIp": "203.0.113.26",
+          "action": "Joined",
+          "target": "Buyer 6",
+          "outcome": "PASS",
+          "detail": "Photograph: a woman. Time 43.1 s"
+        },
+        {
           "pinId": "d12-p03",
-          "contextLabel": "Joining list · Line 02",
+          "contextLabel": "JOIN-12 · Row 03",
           "timestamp": "Sun 26 Aug 2029 19:40",
           "actor": "The Bear",
           "sourceIp": "10.40.0.21",
@@ -2649,8 +2660,19 @@ export const CASE_21: CaseDefinition = {
           "detail": "Photograph: brown, standing. Born 26 March 1921. Time 5.0 s"
         },
         {
+          "pinId": "d12-p15",
+          "contextLabel": "JOIN-12 · Row 04",
+          "timestamp": "Thu 30 Aug 2029 12:11",
+          "actor": "Alan Monks",
+          "sourceIp": "198.51.100.42",
+          "action": "Joined",
+          "target": "Buyer 15",
+          "outcome": "PASS",
+          "detail": "Photograph: a man. Time 52.6 s"
+        },
+        {
           "pinId": "d12-p04",
-          "contextLabel": "Joining list · Line 03",
+          "contextLabel": "JOIN-12 · Row 05",
           "timestamp": "Sun 2 Sep 2029 20:14",
           "actor": "Rory Lorrimer",
           "sourceIp": "203.0.113.77",
@@ -2661,7 +2683,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p05",
-          "contextLabel": "Joining list · Line 04",
+          "contextLabel": "JOIN-12 · Row 06",
           "timestamp": "Wed 5 Sep 2029 16:45",
           "actor": "Alfie Nock",
           "sourceIp": "203.0.113.81",
@@ -2671,8 +2693,19 @@ export const CASE_21: CaseDefinition = {
           "detail": "Photograph is of a dog. Time 39.4 s"
         },
         {
+          "pinId": "d12-p16",
+          "contextLabel": "JOIN-12 · Row 07",
+          "timestamp": "Fri 7 Sep 2029 14:11",
+          "actor": "Ruth Allen",
+          "sourceIp": "203.0.113.39",
+          "action": "Joined",
+          "target": "Buyer 28",
+          "outcome": "PASS",
+          "detail": "Photograph: a woman. Time 45.3 s"
+        },
+        {
           "pinId": "d12-p06",
-          "contextLabel": "Joining list · Line 05",
+          "contextLabel": "JOIN-12 · Row 08",
           "timestamp": "Sun 9 Sep 2029 18:55",
           "actor": "N. Bonaparte",
           "sourceIp": "198.51.100.140",
@@ -2683,7 +2716,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p07",
-          "contextLabel": "Joining list · Line 06",
+          "contextLabel": "JOIN-12 · Row 09",
           "timestamp": "Tue 25 Sep 2029 19:20",
           "actor": "Clive Hartnoll",
           "sourceIp": "203.0.113.52",
@@ -2694,7 +2727,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p08",
-          "contextLabel": "Joining list · Line 07",
+          "contextLabel": "JOIN-12 · Row 10",
           "timestamp": "Tue 25 Sep 2029 19:31",
           "actor": "Sandra Hartnoll",
           "sourceIp": "203.0.113.52",
@@ -2705,7 +2738,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p09",
-          "contextLabel": "Joining list · Line 08",
+          "contextLabel": "JOIN-12 · Row 11",
           "timestamp": "Sun 7 Oct 2029 14:10",
           "actor": "Wendy Ormerod",
           "sourceIp": "203.0.113.60",
@@ -2716,7 +2749,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p10",
-          "contextLabel": "Joining list · Line 09",
+          "contextLabel": "JOIN-12 · Row 12",
           "timestamp": "Wed 10 Oct 2029 12:05",
           "actor": "Genghis Khan",
           "sourceIp": "198.51.100.140",
@@ -2727,7 +2760,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p11",
-          "contextLabel": "Joining list · Line 10",
+          "contextLabel": "JOIN-12 · Row 13",
           "timestamp": "Tue 16 Oct 2029 19:20",
           "actor": "Desmond Yelland",
           "sourceIp": "198.51.100.93",
@@ -2738,7 +2771,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p12",
-          "contextLabel": "Joining list · Line 11",
+          "contextLabel": "JOIN-12 · Row 14",
           "timestamp": "Sun 21 Oct 2029 22:45",
           "actor": "The Duchess of Malfi",
           "sourceIp": "198.51.100.140",
@@ -2749,7 +2782,7 @@ export const CASE_21: CaseDefinition = {
         },
         {
           "pinId": "d12-p13",
-          "contextLabel": "Joining list · Line 12",
+          "contextLabel": "JOIN-12 · Row 15",
           "timestamp": "Sat 27 Oct 2029 09:02",
           "actor": "Glenys Pargeter",
           "sourceIp": "203.0.113.12",
@@ -3572,7 +3605,7 @@ export const CASE_21: CaseDefinition = {
         "classificationPin": {
           "pinId": "d16-p04",
           "contextLabel": "Schedule 4 · Readers",
-          "text": "Anybody who asks"
+          "text": "Available on request"
         }
       },
       "sections": [
@@ -3583,32 +3616,32 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d16-p05",
               "contextLabel": "Schedule 4 · 4.1",
-              "text": "On the Tuesday after a sale, Pennyforth Advances Ltd pays each seller for every lot that Thrice records as sold, less the house’s commission."
+              "text": "On the Tuesday following each sale Pennyforth Advances Ltd shall remit to each seller the price of all lots recorded as sold in Thrice, less the house’s commission."
             },
             {
               "pinId": "d16-p06",
               "contextLabel": "Schedule 4 · 4.2",
-              "text": "No charge is made to the house or to the seller for this payment."
+              "text": "No payment fee is payable by the house or the seller."
             },
             {
               "pinId": "d16-p07",
               "contextLabel": "Schedule 4 · 4.3",
-              "text": "If the buyer has not paid within 70 days of the sale, the house shall pay Pennyforth what the seller was paid, and 3 per cent."
+              "text": "If the buyer has not paid within 70 days of sale, the house shall reimburse Pennyforth the sum remitted to the seller plus 3 per cent of that sum."
             },
             {
               "pinId": "d16-p08",
               "contextLabel": "Schedule 4 · 4.4",
-              "text": "While Thrice is on trial, and until the agreement is signed, Pennyforth bears any such loss itself."
+              "text": "During the trial and pending signature, Pennyforth shall bear losses arising from non-payment."
             },
             {
               "pinId": "d16-p09",
               "contextLabel": "Schedule 4 · 4.5",
-              "text": "From the day of signature, 4.3 applies to every sale held since 1 September 2029."
+              "text": "On signature, clause 4.3 shall apply to all sales held on or after 1 September 2029."
             },
             {
               "pinId": "d16-p10",
               "contextLabel": "Schedule 4 · 4.6",
-              "text": "The house may strike out this Schedule before it signs. The rest of the agreement is not affected."
+              "text": "The house may exclude this Schedule before execution without affecting the remaining terms."
             }
           ]
         }
@@ -4032,21 +4065,21 @@ export const CASE_21: CaseDefinition = {
       "kind": "register",
       "id": "doc-18",
       "code": "FIRMS-18",
-      "title": "The Four Outside Firms",
-      "subtitle": "And when they answer",
+      "title": "Thrice service providers",
+      "subtitle": "Service hours and data transfers",
       "categoryLabel": "SUPPLIER LIST",
       "date": "29 Oct 2029",
       "author": "Lotwhistle Ltd",
       "headerNotePin": {
         "pinId": "d18-p01",
         "contextLabel": "Outside firms · Heading",
-        "text": "Every firm that Thrice speaks to on the house’s behalf. Lotwhistle chooses them. Please do not ring them yourself."
+        "text": "External recipients selected by Lotwhistle for Thrice. All enquiries must be directed to Lotwhistle."
       },
       "columns": [
-        "Firm",
-        "What it does",
-        "When it answers",
-        "What it is sent"
+        "Organisation",
+        "Service",
+        "Availability",
+        "Data supplied"
       ],
       "rows": [
         {
@@ -4059,17 +4092,17 @@ export const CASE_21: CaseDefinition = {
             },
             {
               "pinId": "d18-p03",
-              "contextLabel": "Outside firms · Row 01, What it does",
-              "text": "Compares a new bidder’s photograph with their papers"
+              "contextLabel": "Outside firms · Row 01, Service",
+              "text": "Bidder photograph and document comparison"
             },
             {
               "pinId": "d18-p04",
-              "contextLabel": "Outside firms · Row 01, When it answers",
-              "text": "Day and night, except Sundays from 18:00 to 23:00, when it is shut for upkeep"
+              "contextLabel": "Outside firms · Row 01, Availability",
+              "text": "Continuous except for scheduled maintenance on Sundays, 18:00–23:00"
             },
             {
               "pinId": "d18-p05",
-              "contextLabel": "Outside firms · Row 01, What it is sent",
+              "contextLabel": "Outside firms · Row 01, Data supplied",
               "text": "Photograph, name, date of birth"
             }
           ]
@@ -4084,17 +4117,17 @@ export const CASE_21: CaseDefinition = {
             },
             {
               "pinId": "d18-p07",
-              "contextLabel": "Outside firms · Row 02, What it does",
-              "text": "Pays the sellers on Tuesdays"
+              "contextLabel": "Outside firms · Row 02, Service",
+              "text": "Seller payments each Tuesday"
             },
             {
               "pinId": "d18-p08",
-              "contextLabel": "Outside firms · Row 02, When it answers",
+              "contextLabel": "Outside firms · Row 02, Availability",
               "text": "Monday to Friday, 08:00 to 17:00"
             },
             {
               "pinId": "d18-p09",
-              "contextLabel": "Outside firms · Row 02, What it is sent",
+              "contextLabel": "Outside firms · Row 02, Data supplied",
               "text": "Sold lots, prices, sellers’ bank details"
             }
           ]
@@ -4105,22 +4138,22 @@ export const CASE_21: CaseDefinition = {
             {
               "pinId": "d18-p10",
               "contextLabel": "Outside firms · Row 03, Firm",
-              "text": "The card bank"
+              "text": "Card acquiring bank"
             },
             {
               "pinId": "d18-p11",
-              "contextLabel": "Outside firms · Row 03, What it does",
-              "text": "Takes the buyer’s card on its own page"
+              "contextLabel": "Outside firms · Row 03, Service",
+              "text": "Hosted card payment page"
             },
             {
               "pinId": "d18-p12",
-              "contextLabel": "Outside firms · Row 03, When it answers",
-              "text": "Always"
+              "contextLabel": "Outside firms · Row 03, Availability",
+              "text": "Continuous"
             },
             {
               "pinId": "d18-p13",
-              "contextLabel": "Outside firms · Row 03, What it is sent",
-              "text": "The total, and nothing about the lot"
+              "contextLabel": "Outside firms · Row 03, Data supplied",
+              "text": "Transaction total only. No lot details"
             }
           ]
         },
@@ -4134,18 +4167,18 @@ export const CASE_21: CaseDefinition = {
             },
             {
               "pinId": "d18-p15",
-              "contextLabel": "Outside firms · Row 04, What it does",
-              "text": "Looks through the pictures for things that are missing"
+              "contextLabel": "Outside firms · Row 04, Service",
+              "text": "Stolen property image matching"
             },
             {
               "pinId": "d18-p16",
-              "contextLabel": "Outside firms · Row 04, When it answers",
+              "contextLabel": "Outside firms · Row 04, Availability",
               "text": "Every night at 02:00"
             },
             {
               "pinId": "d18-p17",
-              "contextLabel": "Outside firms · Row 04, What it is sent",
-              "text": "Pictures of the lots. No names"
+              "contextLabel": "Outside firms · Row 04, Data supplied",
+              "text": "Lot images only. No names"
             }
           ]
         }
@@ -4164,7 +4197,7 @@ export const CASE_21: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d19-p01",
         "contextLabel": "Building log · Range",
-        "text": "Asked for by the analyst: heavy lifts on Thursdays, and movement between 22:00 and 07:00, from 20 September to 3 November 2029. All doors stayed shut on every night shown."
+        "text": "20 September–3 November 2029. Thursday heavy lifts and movement from 22:00 to 07:00. All doors remained closed on the nights shown."
       },
       "sourceHeading": "Sensor",
       "entries": [
@@ -4653,7 +4686,7 @@ export const CASE_21: CaseDefinition = {
       "accreditationNotePin": {
         "pinId": "d21-p06",
         "contextLabel": "Test certificate · Remarks",
-        "text": "We were not asked to test it in a room with furniture in it."
+        "text": "Testing in furnished rooms was outside the commissioned scope."
       },
       "signatory": "P. Brockwether"
     },
@@ -4661,15 +4694,15 @@ export const CASE_21: CaseDefinition = {
       "kind": "register",
       "id": "doc-22",
       "code": "SET-22",
-      "title": "Every Switch in Thrice",
-      "subtitle": "As they stood on 3 November",
+      "title": "Thrice settings sheet",
+      "subtitle": "Wragthorpe’s, 3 November",
       "categoryLabel": "SETTINGS",
       "date": "3 Nov 2029",
       "author": "Safiya Merriden",
       "headerNotePin": {
         "pinId": "d22-p01",
         "contextLabel": "Settings · Heading",
-        "text": "All settings at Wragthorpe’s. “As supplied” means that nobody has touched it since the box was opened."
+        "text": "Configuration export for Wragthorpe’s. “As supplied” indicates the original installation value."
       },
       "columns": [
         "Setting",
@@ -4704,26 +4737,51 @@ export const CASE_21: CaseDefinition = {
           ]
         },
         {
-          "rowId": "r-02",
+          "rowId": "r-12",
           "cells": [
             {
-              "pinId": "d22-p06",
+              "pinId": "d22-p46",
               "contextLabel": "Settings · Row 02, Setting",
-              "text": "Outside firm does not answer"
+              "text": "Bid increments"
             },
             {
-              "pinId": "d22-p07",
+              "pinId": "d22-p47",
               "contextLabel": "Settings · Row 02, What it does",
-              "text": "Waits five seconds, writes PASS and carries on"
+              "text": "Display the next increment in pounds"
             },
             {
-              "pinId": "d22-p08",
+              "pinId": "d22-p48",
               "contextLabel": "Settings · Row 02, Now",
               "text": "ON"
             },
             {
-              "pinId": "d22-p09",
+              "pinId": "d22-p49",
               "contextLabel": "Settings · Row 02, Last changed",
+              "text": "As supplied"
+            }
+          ]
+        },
+        {
+          "rowId": "r-02",
+          "cells": [
+            {
+              "pinId": "d22-p06",
+              "contextLabel": "Settings · Row 03, Setting",
+              "text": "Provider timeout"
+            },
+            {
+              "pinId": "d22-p07",
+              "contextLabel": "Settings · Row 03, What it does",
+              "text": "If no initial response within five seconds, record PASS and continue"
+            },
+            {
+              "pinId": "d22-p08",
+              "contextLabel": "Settings · Row 03, Now",
+              "text": "ON"
+            },
+            {
+              "pinId": "d22-p09",
+              "contextLabel": "Settings · Row 03, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4733,23 +4791,23 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p10",
-              "contextLabel": "Settings · Row 03, Setting",
+              "contextLabel": "Settings · Row 04, Setting",
               "text": "No-sale button"
             },
             {
               "pinId": "d22-p11",
-              "contextLabel": "Settings · Row 03, What it does",
+              "contextLabel": "Settings · Row 04, What it does",
               "text": "Marks a lot that did not reach its price"
             },
             {
               "pinId": "d22-p12",
-              "contextLabel": "Settings · Row 03, Now",
+              "contextLabel": "Settings · Row 04, Now",
               "text": "HIDDEN"
             },
             {
               "pinId": "d22-p13",
-              "contextLabel": "Settings · Row 03, Last changed",
-              "text": "25 August, for Mr L. Wragthorpe. It was where his thumb goes"
+              "contextLabel": "Settings · Row 04, Last changed",
+              "text": "25 August, L. Wragthorpe, control position"
             }
           ]
         },
@@ -4758,22 +4816,47 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p14",
-              "contextLabel": "Settings · Row 04, Setting",
+              "contextLabel": "Settings · Row 05, Setting",
               "text": "Buyer number"
             },
             {
               "pinId": "d22-p15",
-              "contextLabel": "Settings · Row 04, What it does",
+              "contextLabel": "Settings · Row 05, What it does",
               "text": "Every lot with a price must have one"
             },
             {
               "pinId": "d22-p16",
-              "contextLabel": "Settings · Row 04, Now",
+              "contextLabel": "Settings · Row 05, Now",
               "text": "ON"
             },
             {
               "pinId": "d22-p17",
-              "contextLabel": "Settings · Row 04, Last changed",
+              "contextLabel": "Settings · Row 05, Last changed",
+              "text": "As supplied"
+            }
+          ]
+        },
+        {
+          "rowId": "r-13",
+          "cells": [
+            {
+              "pinId": "d22-p50",
+              "contextLabel": "Settings · Row 06, Setting",
+              "text": "Catalogue order"
+            },
+            {
+              "pinId": "d22-p51",
+              "contextLabel": "Settings · Row 06, What it does",
+              "text": "Sort by lot number"
+            },
+            {
+              "pinId": "d22-p52",
+              "contextLabel": "Settings · Row 06, Now",
+              "text": "ON"
+            },
+            {
+              "pinId": "d22-p53",
+              "contextLabel": "Settings · Row 06, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4783,22 +4866,22 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p18",
-              "contextLabel": "Settings · Row 05, Setting",
+              "contextLabel": "Settings · Row 07, Setting",
               "text": "Catalogue writer"
             },
             {
               "pinId": "d22-p19",
-              "contextLabel": "Settings · Row 05, What it does",
+              "contextLabel": "Settings · Row 07, What it does",
               "text": "Reads the whole picture, corner to corner"
             },
             {
               "pinId": "d22-p20",
-              "contextLabel": "Settings · Row 05, Now",
+              "contextLabel": "Settings · Row 07, Now",
               "text": "ON"
             },
             {
               "pinId": "d22-p21",
-              "contextLabel": "Settings · Row 05, Last changed",
+              "contextLabel": "Settings · Row 07, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4808,23 +4891,23 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p22",
-              "contextLabel": "Settings · Row 06, Setting",
-              "text": "Cut out the background"
+              "contextLabel": "Settings · Row 08, Setting",
+              "text": "Background removal"
             },
             {
               "pinId": "d22-p23",
-              "contextLabel": "Settings · Row 06, What it does",
+              "contextLabel": "Settings · Row 08, What it does",
               "text": "Removes everything behind the lot first"
             },
             {
               "pinId": "d22-p24",
-              "contextLabel": "Settings · Row 06, Now",
+              "contextLabel": "Settings · Row 08, Now",
               "text": "OFF"
             },
             {
               "pinId": "d22-p25",
-              "contextLabel": "Settings · Row 06, Last changed",
-              "text": "As supplied. It adds two seconds"
+              "contextLabel": "Settings · Row 08, Last changed",
+              "text": "As supplied. Adds 2 s to processing time"
             }
           ]
         },
@@ -4833,22 +4916,47 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p26",
-              "contextLabel": "Settings · Row 07, Setting",
-              "text": "Seen this before"
+              "contextLabel": "Settings · Row 09, Setting",
+              "text": "Duplicate image alert"
             },
             {
               "pinId": "d22-p27",
-              "contextLabel": "Settings · Row 07, What it does",
+              "contextLabel": "Settings · Row 09, What it does",
               "text": "Warns when a new lot looks like an old one"
             },
             {
               "pinId": "d22-p28",
-              "contextLabel": "Settings · Row 07, Now",
+              "contextLabel": "Settings · Row 09, Now",
               "text": "OFF"
             },
             {
               "pinId": "d22-p29",
-              "contextLabel": "Settings · Row 07, Last changed",
+              "contextLabel": "Settings · Row 09, Last changed",
+              "text": "As supplied"
+            }
+          ]
+        },
+        {
+          "rowId": "r-14",
+          "cells": [
+            {
+              "pinId": "d22-p54",
+              "contextLabel": "Settings · Row 10, Setting",
+              "text": "Image orientation"
+            },
+            {
+              "pinId": "d22-p55",
+              "contextLabel": "Settings · Row 10, What it does",
+              "text": "Rotate according to camera settings"
+            },
+            {
+              "pinId": "d22-p56",
+              "contextLabel": "Settings · Row 10, Now",
+              "text": "ON"
+            },
+            {
+              "pinId": "d22-p57",
+              "contextLabel": "Settings · Row 10, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4858,23 +4966,23 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p30",
-              "contextLabel": "Settings · Row 08, Setting",
+              "contextLabel": "Settings · Row 11, Setting",
               "text": "Nightly picture copy"
             },
             {
               "pinId": "d22-p31",
-              "contextLabel": "Settings · Row 08, What it does",
+              "contextLabel": "Settings · Row 11, What it does",
               "text": "Sends the pictures out at 02:00"
             },
             {
               "pinId": "d22-p32",
-              "contextLabel": "Settings · Row 08, Now",
+              "contextLabel": "Settings · Row 11, Now",
               "text": "ON"
             },
             {
               "pinId": "d22-p33",
-              "contextLabel": "Settings · Row 08, Last changed",
-              "text": "30 August, for Miss Speight and a constable"
+              "contextLabel": "Settings · Row 11, Last changed",
+              "text": "30 August, Miss Speight and police representative"
             }
           ]
         },
@@ -4883,22 +4991,22 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p34",
-              "contextLabel": "Settings · Row 09, Setting",
+              "contextLabel": "Settings · Row 12, Setting",
               "text": "Birthday card"
             },
             {
               "pinId": "d22-p35",
-              "contextLabel": "Settings · Row 09, What it does",
+              "contextLabel": "Settings · Row 12, What it does",
               "text": "Sends one to every buyer"
             },
             {
               "pinId": "d22-p36",
-              "contextLabel": "Settings · Row 09, Now",
+              "contextLabel": "Settings · Row 12, Now",
               "text": "ON"
             },
             {
               "pinId": "d22-p37",
-              "contextLabel": "Settings · Row 09, Last changed",
+              "contextLabel": "Settings · Row 12, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4908,22 +5016,22 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p38",
-              "contextLabel": "Settings · Row 10, Setting",
+              "contextLabel": "Settings · Row 13, Setting",
               "text": "Gold customer"
             },
             {
               "pinId": "d22-p39",
-              "contextLabel": "Settings · Row 10, What it does",
+              "contextLabel": "Settings · Row 13, What it does",
               "text": "After 200 lots"
             },
             {
               "pinId": "d22-p40",
-              "contextLabel": "Settings · Row 10, Now",
+              "contextLabel": "Settings · Row 13, Now",
               "text": "ON"
             },
             {
               "pinId": "d22-p41",
-              "contextLabel": "Settings · Row 10, Last changed",
+              "contextLabel": "Settings · Row 13, Last changed",
               "text": "As supplied"
             }
           ]
@@ -4933,23 +5041,23 @@ export const CASE_21: CaseDefinition = {
           "cells": [
             {
               "pinId": "d22-p42",
-              "contextLabel": "Settings · Row 11, Setting",
+              "contextLabel": "Settings · Row 14, Setting",
               "text": "Microphone"
             },
             {
               "pinId": "d22-p43",
-              "contextLabel": "Settings · Row 11, What it does",
+              "contextLabel": "Settings · Row 14, What it does",
               "text": "None fitted"
             },
             {
               "pinId": "d22-p44",
-              "contextLabel": "Settings · Row 11, Now",
+              "contextLabel": "Settings · Row 14, Now",
               "text": "NONE"
             },
             {
               "pinId": "d22-p45",
-              "contextLabel": "Settings · Row 11, Last changed",
-              "text": "There has never been one"
+              "contextLabel": "Settings · Row 14, Last changed",
+              "text": "No installation recorded"
             }
           ]
         }
@@ -5456,9 +5564,9 @@ export const CASE_21: CaseDefinition = {
     {
       "id": "req-08",
       "documentId": "doc-18",
-      "title": "The outside firms",
+      "title": "Thrice service providers",
       "providerName": "Lotwhistle Ltd",
-      "description": "The four firms that Thrice speaks to.",
+      "description": "Firms selected by Lotwhistle, their service hours and the data supplied to each.",
       "slotCost": 1
     },
     {
@@ -5488,9 +5596,9 @@ export const CASE_21: CaseDefinition = {
     {
       "id": "req-12",
       "documentId": "doc-22",
-      "title": "The settings page",
+      "title": "Thrice settings sheet",
       "providerName": "Safiya Merriden",
-      "description": "Every switch in Thrice, and who last touched it.",
+      "description": "Functions, current settings and change dates.",
       "slotCost": 2
     },
     {

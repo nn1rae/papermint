@@ -897,8 +897,19 @@ export const REPLAY: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d12-p07",
+          "contextLabel": "LOG-01 · Row 01",
+          "timestamp": "2028-10-14 02:00:01",
+          "actor": "staging-monitor",
+          "sourceIp": "10.64.20.9",
+          "action": "GET /health",
+          "target": "staging-api.stileward.example",
+          "outcome": "200 OK",
+          "detail": "latency=83ms · queue=0"
+        },
+        {
           "pinId": "d12-p02",
-          "contextLabel": "SIEM · 02:14 staging probe",
+          "contextLabel": "LOG-01 · Row 02",
           "timestamp": "2028-10-14 02:14:09",
           "actor": "unauthenticated",
           "sourceIp": "203.0.113.42",
@@ -908,30 +919,63 @@ export const REPLAY: CaseDefinition = {
           "detail": "Matched maintenance window CHG-2028-118; 28 cross-party IDOR requests rejected with HTTP 403."
         },
         {
+          "pinId": "d12-p08",
+          "contextLabel": "LOG-01 · Row 03",
+          "timestamp": "2028-10-14 03:00:01",
+          "actor": "staging-monitor",
+          "sourceIp": "10.64.20.9",
+          "action": "GET /health",
+          "target": "staging-api.stileward.example",
+          "outcome": "200 OK",
+          "detail": "latency=76ms · queue=0"
+        },
+        {
+          "pinId": "d12-p09",
+          "contextLabel": "LOG-01 · Row 04",
+          "timestamp": "2028-11-09 15:22:16",
+          "actor": "svc-export-ro",
+          "sourceIp": "10.64.10.24",
+          "action": "LOAD_TEMPLATE",
+          "target": "settlement.pdf",
+          "outcome": "OK",
+          "detail": "paper=A4 · fonts=4/4"
+        },
+        {
           "pinId": "d12-p03",
-          "contextLabel": "SIEM · EXPORT_PAIR_BUNDLE Dispute #412",
+          "contextLabel": "LOG-01 · Row 05",
           "timestamp": "2028-11-09 15:22:18",
           "actor": "svc-export-ro",
           "sourceIp": "10.64.10.24",
           "action": "EXPORT_PAIR_BUNDLE",
           "target": "dispute:412 (leylandii hedge)",
           "outcome": "200 OK (SETTLEMENT_ONLY)",
-          "detail": "Queried SQL view settlement_signed_view (2 signed paragraphs only); schema caucus_private queries=0; RLS policy verified; identical PDF issued to Party A and Party B."
+          "detail": "settlement_signed_view · signed paragraphs=2 · caucus_private queries=0 · RLS verified · Party A and Party B PDFs identical"
         },
         {
           "pinId": "d12-p04",
-          "contextLabel": "SIEM · Zero standing support check",
+          "contextLabel": "LOG-01 · Row 06",
           "timestamp": "2028-11-09 16:05:44",
           "actor": "support.gtarnham",
           "sourceIp": "10.64.30.12",
           "action": "DB_READ_ATTEMPT",
           "target": "schema:caucus_private",
           "outcome": "DENIED_NO_BREAKGLASS",
-          "detail": "Routine support verification check confirmed zero standing read privileges on live mediation data; dual-approval break-glass token required."
+          "detail": "Support check · standing reads=0 · live mediation data requires dual-approval break-glass token"
+        },
+        {
+          "pinId": "d12-p10",
+          "contextLabel": "LOG-01 · Row 07",
+          "timestamp": "2028-11-10 06:00:04",
+          "actor": "svc-search-bridge",
+          "sourceIp": "10.64.10.20",
+          "action": "GET /health",
+          "target": "198.51.100.31 (api.sedgeindex.example)",
+          "outcome": "200 OK",
+          "detail": "latency=122ms · queue=0"
         },
         {
           "pinId": "d12-p05",
-          "contextLabel": "SIEM · Sedgeindex external index push",
+          "contextLabel": "LOG-01 · Row 08",
           "timestamp": "2028-11-10 11:40:02",
           "actor": "svc-search-bridge",
           "sourceIp": "10.64.10.20",
@@ -942,14 +986,14 @@ export const REPLAY: CaseDefinition = {
         },
         {
           "pinId": "d12-p06",
-          "contextLabel": "SIEM · KMS UK-West audit",
+          "contextLabel": "LOG-01 · Row 09",
           "timestamp": "2028-11-10 12:00:00",
           "actor": "kms-audit-cron",
           "sourceIp": "10.64.40.8",
           "action": "KEY_RESIDENCY_VERIFY",
           "target": "cmk:woldshire-trial-01",
           "outcome": "PASS (UK-WEST ONLY)",
-          "detail": "100% key operations inside UK-West HSM; zero cross-region replication; zero external/investor IAM principals attached."
+          "detail": "UK-West HSM operations=100% · cross-region replicas=0 · external/investor IAM principals=0"
         }
       ]
     },
@@ -1426,8 +1470,19 @@ export const REPLAY: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d17-p06",
+          "contextLabel": "LOG-02 · Row 01",
+          "timestamp": "2028-08-19 05:59:47",
+          "actor": "dr-cron-runner",
+          "sourceIp": "10.64.50.14",
+          "action": "CHECK_VOLUME",
+          "target": "ukw-zone-b-standby",
+          "outcome": "OK",
+          "detail": "free_gb=812 · write_test=OK"
+        },
+        {
           "pinId": "d17-p02",
-          "contextLabel": "Restore Log · A, input",
+          "contextLabel": "LOG-02 · Row 02",
           "timestamp": "2028-08-19 06:00:04",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
@@ -1437,8 +1492,30 @@ export const REPLAY: CaseDefinition = {
           "detail": "DR-2028-Q3/A · synthetic seed · 200 cases. Reset before B."
         },
         {
+          "pinId": "d17-p07",
+          "contextLabel": "LOG-02 · Row 03",
+          "timestamp": "2028-08-19 06:00:11",
+          "actor": "dr-cron-runner",
+          "sourceIp": "10.64.50.14",
+          "action": "CHECK_MANIFEST",
+          "target": "ukw-zone-b-standby",
+          "outcome": "OK",
+          "detail": "format=custom · checksum=match"
+        },
+        {
+          "pinId": "d17-p08",
+          "contextLabel": "LOG-02 · Row 04",
+          "timestamp": "2028-08-19 06:22:17",
+          "actor": "dr-cron-runner",
+          "sourceIp": "10.64.50.14",
+          "action": "BUILD_INDEX",
+          "target": "ukw-zone-b-standby",
+          "outcome": "OK",
+          "detail": "workers=4 · errors=0"
+        },
+        {
           "pinId": "d17-p03",
-          "contextLabel": "Restore Log · A, completion",
+          "contextLabel": "LOG-02 · Row 05",
           "timestamp": "2028-08-19 06:28:19",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
@@ -1448,8 +1525,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "DR-2028-Q3/A · 1.8 GB verified. Database only. Host released for reset."
         },
         {
+          "pinId": "d17-p09",
+          "contextLabel": "LOG-02 · Row 06",
+          "timestamp": "2028-08-19 06:28:21",
+          "actor": "dr-cron-runner",
+          "sourceIp": "10.64.50.14",
+          "action": "CLOSE_SESSION",
+          "target": "ukw-zone-b-standby",
+          "outcome": "OK",
+          "detail": "connections=0 · log_flushed=true"
+        },
+        {
           "pinId": "d17-p04",
-          "contextLabel": "Restore Log · B, input",
+          "contextLabel": "LOG-02 · Row 07",
           "timestamp": "2028-08-19 06:30:00",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
@@ -1459,8 +1547,19 @@ export const REPLAY: CaseDefinition = {
           "detail": "DR-2028-Q3/B · production replica · 18,400 fictitious households · 32 GB PostgreSQL + 380 GB encrypted PDFs. Input manifests verified."
         },
         {
+          "pinId": "d17-p10",
+          "contextLabel": "LOG-02 · Row 08",
+          "timestamp": "2028-08-19 07:04:52",
+          "actor": "dr-cron-runner",
+          "sourceIp": "10.64.50.14",
+          "action": "BUILD_INDEX",
+          "target": "ukw-zone-b-standby",
+          "outcome": "OK",
+          "detail": "workers=4 · errors=0"
+        },
+        {
           "pinId": "d17-p05",
-          "contextLabel": "Restore Log · B, completion",
+          "contextLabel": "LOG-02 · Row 09",
           "timestamp": "2028-08-19 09:46:00",
           "actor": "dr-cron-runner",
           "sourceIp": "10.64.50.14",
@@ -1541,12 +1640,12 @@ export const REPLAY: CaseDefinition = {
             {
               "pinId": "d19-p02",
               "contextLabel": "Email · Renewal",
-              "text": "Ailsa, the six months you asked for went through as 180 days on 1 October. There are still just the two of us in Sheffield. Your September receipt covers R7 with its build instructions and a specimen index. We checked it by looking up all the old football results."
+              "text": "The 180-day notice period took effect on 1 October. Staffing remains two in Sheffield. The September deposit receipt covers R7, build instructions and a specimen index. Verification used historical football results."
             },
             {
               "pinId": "d19-p03",
               "contextLabel": "Email · Second quotation",
-              "text": "W7 is a separate deposit. For another £3,000 a year we’ll lodge its source, build scripts and the right to run it on release alongside R7. Allow four weeks from instruction including a witnessed build on your own kit. The existing Article 28 agreement stays as it is."
+              "text": "The W7 source, build scripts and right to operate on release require a separate deposit at £3,000 per year in addition to R7. Allow four weeks from instruction, including a witnessed build on your equipment. Article 28 terms remain unchanged."
             }
           ]
         },
@@ -1559,13 +1658,13 @@ export const REPLAY: CaseDefinition = {
           "headerPin": {
             "pinId": "d19-p04",
             "contextLabel": "Email · Ailsa Forward",
-            "text": "Ailsa MacFadyen to Emrys Taggart · October payment run"
+            "text": "Ailsa MacFadyen to Emrys Taggart · Fwd: October renewal and deposit receipt"
           },
           "bodyParagraphs": [
             {
               "pinId": "d19-p05",
-              "contextLabel": "Email · Budget deferral",
-              "text": "Emrys, I’ve authorised tomorrow’s £1,200 payment against the September receipt. I have room for £4,200 a year in the hosting margin if the county wants both. Shall I keep the second quotation on file until we hear?"
+              "contextLabel": "Email · October payment run",
+              "text": "I authorised £1,200 for payment tomorrow against the September receipt. The hosting margin allows £4,200 annually for both deposits. Please confirm whether to hold the second quotation pending the county’s response."
             }
           ]
         }
@@ -1625,37 +1724,70 @@ export const REPLAY: CaseDefinition = {
       },
       "entries": [
         {
+          "pinId": "d21-p05",
+          "contextLabel": "LOG-03 · Row 01",
+          "timestamp": "2028-11-09 04:09:58",
+          "actor": "rls-ci-verifier",
+          "sourceIp": "10.64.20.9",
+          "action": "LOAD_FIXTURES",
+          "target": "uk-west test database",
+          "outcome": "PASS",
+          "detail": "Schema version match. Foreign keys valid."
+        },
+        {
           "pinId": "d21-p02",
-          "contextLabel": "RLS Audit · Cross-party isolation test",
+          "contextLabel": "LOG-03 · Row 02",
           "timestamp": "2028-11-09 04:10:02",
           "actor": "rls-ci-verifier",
           "sourceIp": "10.64.20.9",
           "action": "TEST_CROSS_PARTY_READ",
           "target": "caucus_private (Party A -> Party B)",
           "outcome": "0 ROWS RETURNED (PASS)",
-          "detail": "140 automated cross-party SELECT/JOIN tests executed against Dispute #412 and synthetic multi-party fixtures; 140/140 blocked at database engine layer."
+          "detail": "Dispute #412 and synthetic multi-party fixtures · cross-party SELECT/JOIN blocked by database 140/140"
+        },
+        {
+          "pinId": "d21-p06",
+          "contextLabel": "LOG-03 · Row 03",
+          "timestamp": "2028-11-09 04:10:08",
+          "actor": "rls-ci-verifier",
+          "sourceIp": "10.64.20.9",
+          "action": "ROLLBACK",
+          "target": "test transactions",
+          "outcome": "PASS",
+          "detail": "Open transactions 0."
         },
         {
           "pinId": "d21-p03",
-          "contextLabel": "RLS Audit · EXPORT_PAIR_BUNDLE privilege check",
+          "contextLabel": "LOG-03 · Row 04",
           "timestamp": "2028-11-09 04:10:15",
           "actor": "rls-ci-verifier",
           "sourceIp": "10.64.20.9",
           "action": "VERIFY_ROLE_GRANTS",
           "target": "role:svc-export-ro",
           "outcome": "PASS (SETTLEMENT_VIEW_ONLY)",
-          "detail": "Role svc-export-ro holds SELECT solely on settlement_signed_view; explicit DENY on schema caucus_private and safeguarding_notes."
+          "detail": "SELECT on settlement_signed_view only · no access to caucus_private or safeguarding_notes"
         },
         {
           "pinId": "d21-p04",
-          "contextLabel": "RLS Audit · Support standing access check",
+          "contextLabel": "LOG-03 · Row 05",
           "timestamp": "2028-11-09 04:10:29",
           "actor": "rls-ci-verifier",
           "sourceIp": "10.64.20.9",
           "action": "VERIFY_SUPPORT_GRANTS",
           "target": "group:stileward-support (3 staff)",
           "outcome": "PASS (0 STANDING READS)",
-          "detail": "Zero standing privileges on live case tables; break-glass table shows 0 unapproved elevations in 2028; 2 historical sessions co-signed by client IT + DPO."
+          "detail": "Live tables: standing reads 0 · 2028 break-glass sessions 2 · client IT and DPO signatures 2/2 · unapproved 0"
+        },
+        {
+          "pinId": "d21-p07",
+          "contextLabel": "LOG-03 · Row 06",
+          "timestamp": "2028-11-09 04:10:31",
+          "actor": "rls-ci-verifier",
+          "sourceIp": "10.64.20.9",
+          "action": "WRITE_REPORT",
+          "target": "nightly suite",
+          "outcome": "OK",
+          "detail": "Archive receipt 20281109-0410."
         }
       ]
     },

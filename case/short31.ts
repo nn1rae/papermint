@@ -62,7 +62,7 @@ export const SHORT_31: CaseDefinition = {
       "attestationPin": {
         "pinId": "d01-att",
         "contextLabel": "SHEET-01 · Signed",
-        "text": "Vernon Stokoe, Tarryfield Ltd, Monday 21 June 2032. We look after plasterers, mostly, and night bakers, and a man who paints pylons. You are our first hermit. I had to ask what one did, and was told that he does not."
+        "text": "Vernon Stokoe, Tarryfield Ltd, Monday 21 June 2032."
       },
       "rows": [
         {
@@ -77,12 +77,12 @@ export const SHORT_31: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r01-a",
             "contextLabel": "SHEET-01 · Q1 Answer",
-            "text": "A stone, on a cord"
+            "text": "Stone pendant on a cord"
           },
           "commentaryPin": {
             "pinId": "d01-r01-c",
             "contextLabel": "SHEET-01 · Q1 Comment",
-            "text": "It is grey, and about the size of an egg. He wears it under his clothes. It has one button. At night he hangs it on its own hook, which sends it to sleep. It goes for a month without a charge, and it floats."
+            "text": "Grey, egg-sized pendant with one button, worn under clothing. Hanging on the night hook suspends operation. Buoyant, one month per charge."
           }
         },
         {
@@ -92,17 +92,17 @@ export const SHORT_31: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r02-q",
             "contextLabel": "SHEET-01 · Q2 Question",
-            "text": "Can anybody listen to our hermit?"
+            "text": "When is audio monitoring available?"
           },
           "answerPin": {
             "pinId": "d01-r02-a",
             "contextLabel": "SHEET-01 · Q2 Answer",
-            "text": "Not unless he needs us"
+            "text": "Only when assistance is required"
           },
           "commentaryPin": {
             "pinId": "d01-r02-c",
             "contextLabel": "SHEET-01 · Q2 Comment",
-            "text": "The line is shut until the wearer needs help. Nobody here sits and listens to people. We have the wireless for that."
+            "text": "The line remains closed until the wearer requires assistance. No continuous listening by desk staff."
           }
         },
         {
@@ -117,12 +117,12 @@ export const SHORT_31: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r03-a",
             "contextLabel": "SHEET-01 · Q3 Answer",
-            "text": "It will know"
+            "text": "Automatic detection"
           },
           "commentaryPin": {
             "pinId": "d01-r03-c",
             "contextLabel": "SHEET-01 · Q3 Comment",
-            "text": "You need not do anything, and nor does he. We have thought about this more than you would like."
+            "text": "Activation also operates without intervention by the wearer or customer."
           }
         },
         {
@@ -137,12 +137,12 @@ export const SHORT_31: CaseDefinition = {
           "answerPin": {
             "pinId": "d01-r04-a",
             "contextLabel": "SHEET-01 · Q4 Answer",
-            "text": "Mrs Padgett, inside ten seconds"
+            "text": "Operator within ten seconds"
           },
           "commentaryPin": {
             "pinId": "d01-r04-c",
             "contextLabel": "SHEET-01 · Q4 Comment",
-            "text": "Or somebody like her, at any hour. It is always a person. We tried a recording, and a baker proposed to it."
+            "text": "Mrs Padgett or another operator provides 24-hour cover. All calls receive a live response."
           }
         },
         {
@@ -162,7 +162,7 @@ export const SHORT_31: CaseDefinition = {
           "commentaryPin": {
             "pinId": "d01-r05-c",
             "contextLabel": "SHEET-01 · Q5 Comment",
-            "text": "The desk can find him while the line is open. You cannot. What a hermit does with his evening off is his own affair."
+            "text": "Only the desk can locate the wearer while the line is open. No customer access."
           }
         },
         {
@@ -172,17 +172,17 @@ export const SHORT_31: CaseDefinition = {
           "questionPin": {
             "pinId": "d01-r06-q",
             "contextLabel": "SHEET-01 · Q6 Question",
-            "text": "How shall we know that he is happy?"
+            "text": "How are welfare concerns reported?"
           },
           "answerPin": {
             "pinId": "d01-r06-a",
             "contextLabel": "SHEET-01 · Q6 Answer",
-            "text": "We send you a card"
+            "text": "Postal notification"
           },
           "commentaryPin": {
             "pinId": "d01-r06-c",
             "contextLabel": "SHEET-01 · Q6 Comment",
-            "text": "If a wearer seems low, we post a card on the Saturday, and you have it on the Monday. People who work alone do not always say."
+            "text": "Where low mood is suspected, a notification card is posted on Saturday for Monday delivery."
           }
         }
       ]
@@ -626,8 +626,8 @@ export const SHORT_31: CaseDefinition = {
       "kind": "log",
       "id": "doc-05",
       "code": "CALLS-05",
-      "title": "What the Desk Wrote Down",
-      "subtitle": "Cobble 0622, T. Oldacre, hermit",
+      "title": "Cobble call log",
+      "subtitle": "Device 0622, T. Oldacre",
       "categoryLabel": "CALL RECORD",
       "date": "20 August 2032",
       "author": "Glenys Padgett",
@@ -636,7 +636,7 @@ export const SHORT_31: CaseDefinition = {
       "queryWindowPin": {
         "pinId": "d05-qw",
         "contextLabel": "CALLS-05 · What This Covers",
-        "text": "There have been twenty-three calls since Friday 2 July. These are the ones that Mrs Padgett remembers best, and one day that she noticed was quiet. “Press” means that the button was pressed. “Stillness” means that the stone had not moved for ten minutes."
+        "text": "Sample from 23 calls since 2 July, with one daily activity summary. Press denotes button activation. Stillness denotes ten minutes without movement."
       },
       "entries": [
         {
@@ -648,7 +648,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "TEST",
           "target": "The hermitage",
           "outcome": "ANSWERED",
-          "detail": "In eight seconds. A man said, “It works, then.”"
+          "detail": "Pickup 8 s. Caller confirmed test."
         },
         {
           "pinId": "d05-e02",
@@ -659,7 +659,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 14:31",
-          "detail": "Has fallen. Not today. It was in 1988. Did not want an ambulance."
+          "detail": "Previous fall reported (1988). No current fall. Ambulance declined."
         },
         {
           "pinId": "d05-e03",
@@ -670,7 +670,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The Plough",
           "outcome": "CLOSED 20:53",
-          "detail": "Wanted the capital of Peru. A great deal of noise. Told him that I could not say."
+          "detail": "Enquiry regarding capital of Peru. Background noise. No advice given."
         },
         {
           "pinId": "d05-e04",
@@ -681,7 +681,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 15:20",
-          "detail": "Nobody there with him. Used to think that there was. A long silence. I stayed on."
+          "detail": "Caller alone. Reported previous company. Line held through extended silence."
         },
         {
           "pinId": "d05-e05",
@@ -692,7 +692,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "DAY",
           "target": "The hermitage",
           "outcome": "NO CALLS",
-          "detail": "Never still for more than nine seconds."
+          "detail": "Maximum stationary interval 9 s."
         },
         {
           "pinId": "d05-e06",
@@ -703,7 +703,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 15:30",
-          "detail": "Nobody since Roy. Very low. Card posted at 17:05."
+          "detail": "Caller alone since Roy. Low mood. Card posted 17:05."
         },
         {
           "pinId": "d05-e07",
@@ -714,7 +714,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 12:14",
-          "detail": "Voice very high today. Says that he is six. Asked how I had got in there. Did not argue."
+          "detail": "High voice. Stated age six. Asked how operator entered device. Identity unchallenged."
         },
         {
           "pinId": "d05-e08",
@@ -725,7 +725,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The Plough",
           "outcome": "CLOSED 21:11",
-          "detail": "Wanted to know who was king in the Great Fire. Told him that I had a feeling it was a Charles."
+          "detail": "Enquiry regarding monarch at time of Great Fire. Provisional answer Charles."
         },
         {
           "pinId": "d05-e09",
@@ -736,7 +736,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 15:36",
-          "detail": "Says that he is off to Dubai. Told him to stay where he was."
+          "detail": "Caller reported travel to Dubai. Advised to remain in place."
         },
         {
           "pinId": "d05-e10",
@@ -747,7 +747,7 @@ export const SHORT_31: CaseDefinition = {
           "action": "CALL",
           "target": "The hermitage",
           "outcome": "CLOSED 13:26",
-          "detail": "Cannot get up without Jean. Asked to speak to Jean. There was some discussion. Card posted at 17:05."
+          "detail": "Unable to rise without Jean. Requested contact with Jean. Card posted 17:05."
         }
       ]
     },
@@ -764,7 +764,7 @@ export const SHORT_31: CaseDefinition = {
         "versionPin": {
           "pinId": "d06-dc1",
           "contextLabel": "DESK-06 · Version",
-          "text": "Ninth. It has been spilled on."
+          "text": "Edition 9"
         },
         "ownerPin": {
           "pinId": "d06-dc2",
@@ -774,12 +774,12 @@ export const SHORT_31: CaseDefinition = {
         "reviewCyclePin": {
           "pinId": "d06-dc3",
           "contextLabel": "DESK-06 · Review",
-          "text": "Every January, or when we have been surprised"
+          "text": "Annual in January and following incidents"
         },
         "classificationPin": {
           "pinId": "d06-dc4",
           "contextLabel": "DESK-06 · Who May Read It",
-          "text": "The desk, and any customer who asks"
+          "text": "Desk operators. Customer copies on request"
         }
       },
       "sections": [
@@ -790,22 +790,22 @@ export const SHORT_31: CaseDefinition = {
             {
               "pinId": "d06-s11",
               "contextLabel": "DESK-06 · Clause 1.1",
-              "text": "1.1 The wearer presses the button, and the line opens."
+              "text": "1.1 Pressing the pendant button opens the line."
             },
             {
               "pinId": "d06-s12",
               "contextLabel": "DESK-06 · Clause 1.2",
-              "text": "1.2 If the stone has not moved for ten minutes, the line opens by itself. People who are hurt lie still."
+              "text": "1.2 The line opens automatically after ten minutes without movement."
             },
             {
               "pinId": "d06-s13",
               "contextLabel": "DESK-06 · Clause 1.3",
-              "text": "1.3 The ten minutes were chosen for plasterers. A customer can have them changed, or switched off. It is in the booklet."
+              "text": "1.3 The default interval is based on plastering work. Customers may change or disable it as set out in the handbook."
             },
             {
               "pinId": "d06-s14",
               "contextLabel": "DESK-06 · Clause 1.4",
-              "text": "1.4 The stone hums while the line is open, so that the wearer knows. Speak up, because he may be lying on it."
+              "text": "1.4 The pendant vibrates while the line is open. Allow for obstruction of the speaker."
             }
           ]
         },
@@ -841,7 +841,7 @@ export const SHORT_31: CaseDefinition = {
             {
               "pinId": "d06-s26",
               "contextLabel": "DESK-06 · Clause 2.6",
-              "text": "2.6 “Stay where you are. I am not going anywhere.” Say this if you do not like the sound of him."
+              "text": "2.6 “Stay where you are. I am not going anywhere.” Use if concerned about the caller’s condition."
             }
           ]
         },
@@ -857,12 +857,12 @@ export const SHORT_31: CaseDefinition = {
             {
               "pinId": "d06-s32",
               "contextLabel": "DESK-06 · Clause 3.2",
-              "text": "3.2 Do not argue with a caller about who he is. We had an Admiral Nelson in Rhyl, and he really had broken his hip."
+              "text": "3.2 Do not challenge the identity stated by the caller."
             },
             {
               "pinId": "d06-s33",
               "contextLabel": "DESK-06 · Clause 3.3",
-              "text": "3.3 Write down what he tells you, under the wearer’s name. We keep it for a year."
+              "text": "3.3 Record the response under the wearer’s name. Retain for one year."
             }
           ]
         }
@@ -873,7 +873,7 @@ export const SHORT_31: CaseDefinition = {
     {
       "id": "req-01",
       "documentId": "doc-05",
-      "title": "What the desk wrote down",
+      "title": "Cobble call log",
       "providerName": "Tarryfield Ltd",
       "description": "Its own notes of the calls from the hermit’s Cobble since the trial began.",
       "slotCost": 1
