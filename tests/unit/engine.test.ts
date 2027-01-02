@@ -7,7 +7,6 @@ import { summariseCase } from '../../src/engine/caseSummary';
 import { decodeCaseSolution, encodeCaseSolution } from '../../src/engine/codec';
 import {
   CONFIDENCE_STAKES,
-  countPaidStrings,
   evaluateCaseSubmission,
   exportInvestigationMarkdown,
   findProof,
@@ -15,7 +14,6 @@ import {
   linkedIssueMissed,
   MIN_PARTIAL_POINTS,
   sortPins,
-  STRINGS_READ,
   tallyConfidence,
 } from '../../src/engine/evaluator';
 import { buildCommitteeNote } from '../../src/engine/committeeNote';
@@ -512,14 +510,14 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(reached([gap], [], shared)).toEqual([problem.id, twin.id]);
   });
 
-  it('pays only for the last strings that were tied', () => {
+  it('tracks unfiled linked real issues and reads every string on the board', () => {
     const solution = decodeCaseSolution(DEMO_CASE.encodedSolution);
     const nothing = evaluateCaseSubmission(DEMO_CASE, solution, [], {
       verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
     });
     const [one, two] = solution.findings[0].evidenceGroups;
     const good = { id: 'good', fromPinId: one.pinIds[0], toPinId: two.pinIds[0], label: '' };
-    const idle = Array.from({ length: STRINGS_READ }, (_, i) => ({ id: `s${i}`, fromPinId: 'x', toPinId: 'y', label: '' }));
+    const idle = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, fromPinId: 'x', toPinId: 'y', label: '' }));
     const caught = evaluateCaseSubmission(DEMO_CASE, solution, perfectFindings(DEMO_CASE), {
       verdict: 'reject', conditions: '', rationale: '', submittedAtSlot: 0, scoringVersion: 5,
     });
@@ -528,8 +526,8 @@ describe('Case codec, validator, evaluator, and exporter', () => {
     expect(linkedIssueMissed(DEMO_CASE, caught, [])).toBeUndefined();
     const [a, b] = solution.falseAlarms.find((fa) => fa.relatedPinIds.length > 1)!.relatedPinIds;
     expect(linkedIssueMissed(DEMO_CASE, nothing, [{ ...good, fromPinId: a, toPinId: b }])).toBeUndefined();
-    expect(countPaidStrings(DEMO_CASE, solution, nothing, [good, ...idle])).toBe(0);
-    expect(countPaidStrings(DEMO_CASE, solution, nothing, [...idle, good])).toBe(1);
+    expect(followStrings(DEMO_CASE, solution, nothing, [good, ...idle]).has(solution.findings[0].id)).toBe(true);
+    expect(followStrings(DEMO_CASE, solution, nothing, [...idle, good]).has(solution.findings[0].id)).toBe(true);
   });
 
   it('caps a wrong verdict at 60, but not on reports filed before the cap', () => {

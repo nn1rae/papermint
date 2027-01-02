@@ -115,16 +115,19 @@ describe('Main game and archive', () => {
       [2, 'search'], [4, 'compare'], [6, 'timeline'],
     ]);
     expect(steps.map((s) => s.opensArchive)).toEqual(main.map((_, i) => i === 11));
-    expect(Math.max(...steps.map((s) => s.raise))).toBe(steps[11].raise);
     expect(readCareer(planned, finish(main.slice(1))).next).toEqual({
       title: 'Managing Partner', casesLeft: 1, tool: undefined, opensArchive: true,
     });
   });
 
-  it('pays for a case on loan, but does not promote for it', () => {
+  it('counts a case on loan as solved, but does not promote for it', () => {
     const lent = finish(archive, { rank: 0 });
-    expect(readCareer(planned, lent)).toMatchObject({ title: 'Trainee Analyst', archiveOpen: false, mainLeft: 12 });
-    expect(readCareer(planned, lent).salary).toBeGreaterThan(readCareer(planned, {}).salary);
+    expect(readCareer(planned, lent)).toMatchObject({
+      title: 'Trainee Analyst',
+      solved: archive.length,
+      archiveOpen: false,
+      mainLeft: 12,
+    });
   });
 
   it('never gives an older save a lower job, whichever cases it holds', () => {

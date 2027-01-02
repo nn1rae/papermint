@@ -451,7 +451,7 @@ function buildHabitCopy({ selwyn, noor, wilbur }: ColleagueCast): HabitCopy {
         },
         {
           from: wilbur,
-          text: 'I used to leave my best string sitting on the board because I ran out of nerve to write it up. Selwyn pays fifty pounds for string, which is his polite way of saying he wanted the finding.',
+          text: 'I used to leave my best string sitting on the board because I ran out of nerve to write it up. Selwyn still looks at the board afterwards. He gives no marks for string, only that quiet look that says he wanted the finding.',
         },
       ],
       improved: [

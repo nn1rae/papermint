@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SecretNote, SecretShelf } from '../../src/components/Secrets';
 import {
   findSecret,
   hasOtherKey,
@@ -48,5 +51,35 @@ describe('Hidden things', () => {
 
   it('gives every hidden thing its own id', () => {
     expect(new Set(SECRETS.map((s) => s.id)).size).toBe(SECRETS.length);
+  });
+
+  it('shows discoveries without a counter, and keeps the shelf uncounted until all are found', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement('div', null, createElement(SecretNote), createElement(SecretShelf))));
+      act(() => findSecret('doodle'));
+      const note = () => host.querySelector('.secret-note')!.textContent ?? '';
+      expect(note()).toContain('Wilbur’s doodle');
+      expect(note()).not.toContain('of 10');
+      expect(note()).not.toContain('You found something');
+
+      act(() => findSecret('doodle'));
+      expect(note()).toContain('Still here');
+      expect(note()).not.toContain('of 10');
+
+      const shelf = () => host.querySelector('.secret-shelf')!.textContent ?? '';
+      expect(shelf()).toContain('Things you were not asked to find.');
+      expect(shelf()).not.toContain('of 10');
+      expect(shelf()).not.toContain('Ask Noor for a hint');
+      expect(shelf()).not.toContain('Keeper of odds and ends');
+
+      for (const secret of SECRETS) act(() => findSecret(secret.id));
+      expect(shelf()).toContain('Keeper of odds and ends');
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 });

@@ -79,10 +79,7 @@ export const SecretNote: React.FC = () => {
           className="secret-note paper-surface"
           onClick={() => setFind(null)}
         >
-          <p className="mono-timestamp">
-            {find.isNew ? 'You found something' : 'Still here'}
-            {find.secret.id !== 'key' && `: ${loadFoundSecrets().length} of ${SECRETS.length}`}
-          </p>
+          {!find.isNew && <p className="mono-timestamp">Still here</p>}
           <strong>{find.secret.name}</strong>
           <p>{find.secret.text}</p>
         </div>
@@ -101,15 +98,12 @@ export const SecretShelf: React.FC = () => {
   }, []);
 
   if (found.length === 0) return null;
-  const next = SECRETS.find((s) => !found.includes(s.id));
   return (
     <section className="secret-shelf" aria-labelledby="secret-shelf-title">
       <h2 id="secret-shelf-title" className="section-title">
         Odds and ends
       </h2>
-      <p className="section-subtitle">
-        Things you were not asked to find. You have {found.length} of {SECRETS.length}.
-      </p>
+      <p className="section-subtitle">Things you were not asked to find.</p>
       <ul className="paper-surface">
         {SECRETS.filter((s) => found.includes(s.id)).map((s) => (
           <li key={s.id}>
@@ -118,12 +112,7 @@ export const SecretShelf: React.FC = () => {
           </li>
         ))}
       </ul>
-      {next ? (
-        <details>
-          <summary>Ask Noor for a hint</summary>
-          <p>{next.hint}</p>
-        </details>
-      ) : (
+      {found.length === SECRETS.length && (
         <p>
           That is all of them. Noor has made you a badge that says{' '}
           <span className="pill-tag pill-tag--mint">Keeper of odds and ends</span>, and would like the

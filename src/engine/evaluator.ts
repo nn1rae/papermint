@@ -1133,9 +1133,6 @@ export function evaluateCaseSubmission(
   };
 }
 
-/** Only the last strings tied are paid for. The same number in every case, so it is no hint. */
-export const STRINGS_READ = 5;
-
 function stringTests(caseDef: CaseDefinition, version: number) {
   const pinRegistry = buildPinRegistry(caseDef);
   const touches = (pinId: string, ids: readonly string[]) =>
@@ -1161,7 +1158,7 @@ function stringTests(caseDef: CaseDefinition, version: number) {
   return { touches, proves };
 }
 
-/** Pay also covers false alarms and partial findings. Only a linked real issue tests follow-through. */
+/** Only a linked real issue tests follow-through. */
 export function linkedIssueMissed(
   caseDef: CaseDefinition,
   evaluation: DebriefEvaluation,
@@ -1261,15 +1258,6 @@ export function readDoubts(
     };
   });
 }
-
-/** How many loose ends Selwyn pays for. */
-export const countPaidStrings = (
-  caseDef: CaseDefinition,
-  solution: CaseSolution,
-  evaluation: DebriefEvaluation,
-  connections: readonly BoardConnection[]
-): number =>
-  followStrings(caseDef, solution, evaluation, connections.slice(-STRINGS_READ)).size;
 
 export const VERDICT_LABELS: Record<VerdictChoice, string> = {
   approve: 'Approve',

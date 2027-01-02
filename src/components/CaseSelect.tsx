@@ -5,7 +5,7 @@ import { REPLAY_LOADERS } from '../../case/index';
 import { FRIDAY_CASE } from '../activeCase';
 import { deliverOutstandingMail, readInbox } from '../engine/aftermath';
 import { soundEngine } from '../engine/audio';
-import { DESK_TOOLS, dealtCases, formatPounds, latestNote, readCareer, SELWYN } from '../engine/career';
+import { DESK_TOOLS, dealtCases, latestNote, readCareer, SELWYN } from '../engine/career';
 import {
   caseNumber,
   folderColour,
@@ -221,19 +221,15 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
           Your track record
         </h2>
         <p className="pass__job">{career.title}</p>
-        <p>
-          Salary {formatPounds(career.salary)}.
-          {career.next && (
-            <>
-              {' '}
-              {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
-              {career.next.title}
-              {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
-              {career.next.opensArchive && (hasKey ? ', with the right to use your key' : ', with the key to the Company Archive')}
-              .
-            </>
-          )}
-        </p>
+        {career.next && (
+          <p>
+            {career.next.casesLeft} more case{career.next.casesLeft === 1 ? '' : 's'} to{' '}
+            {career.next.title}
+            {career.next.tool && `, with a new desk tool: ${DESK_TOOLS[career.next.tool].name.toLowerCase()}`}
+            {career.next.opensArchive && (hasKey ? ', with the right to use your key' : ', with the key to the Company Archive')}
+            .
+          </p>
+        )}
         <dl className="pass__figures">
           <div>
             <dt>Average score</dt>

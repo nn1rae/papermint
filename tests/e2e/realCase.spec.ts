@@ -1316,7 +1316,7 @@ test('evidence shown too early gets a different reply, and another document reco
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test('on a phone, a string that reached a problem nobody wrote down is shown and paid for', async ({ page }) => {
+test('on a phone, a string that reached a problem nobody wrote down is shown without paying for it', async ({ page }) => {
   const { caseDef, ends } = CASE_POOL.filter((c) => c.isShort)
     .flatMap((caseDef) => {
       const registry = buildPinRegistry(caseDef);
@@ -1349,7 +1349,8 @@ test('on a phone, a string that reached a problem nobody wrote down is shown and
   await readScore(page);
   await expect(page.locator('.marked__stamp--seen')).toHaveCount(1);
   await expect(page.locator('.cover__count')).toContainText('You spotted 1 more');
-  await expect(page.getByTestId('debrief-career')).toContainText('£50 of that is for string.');
+  await expect(page.getByTestId('debrief-career')).not.toContainText('£');
+  await expect(page.getByTestId('debrief-career')).not.toContainText('for string');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -2314,11 +2315,15 @@ test('hidden things can be found, stay found, and show above an open dialog', as
   await expect(shelf).toHaveCount(0);
 
   await page.locator('.ladybird').click();
-  await expect(note).toContainText('1 of 10');
+  await expect(note).toContainText('A ladybird in the mint');
+  await expect(note).not.toContainText('of 10');
+  await expect(note).not.toContainText('You found something');
   await page.locator('.office-cat').click();
-  await expect(note).toContainText('2 of 10');
+  await expect(note).toContainText('Ledger, the office cat');
+  await expect(note).not.toContainText('of 10');
   await page.locator('.office-cat').click();
-  await expect(note).toContainText('Still here: 2 of 10');
+  await expect(note).toContainText('Still here');
+  await expect(note).not.toContainText('of 10');
 
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'radiator' }).click();
@@ -2331,10 +2336,13 @@ test('hidden things can be found, stay found, and show above an open dialog', as
 
   await page.reload();
   await expect(shelf.getByRole('listitem')).toHaveCount(3);
+  await expect(shelf).not.toContainText('of 10');
+  await expect(shelf).not.toContainText('Ask Noor for a hint');
 
   await page.getByRole('button', { name: 'Start a shift' }).click();
   await page.getByRole('button', { name: 'A folded corner' }).click();
-  await expect(note).toContainText('4 of 10');
+  await expect(note).toContainText('Wilbur’s doodle');
+  await expect(note).not.toContainText('of 10');
   await expect(page.locator('.intake__top')).toContainText('Mistakes: 0 of 3');
   await page.getByRole('button', { name: 'All cases' }).click();
 
@@ -2343,12 +2351,15 @@ test('hidden things can be found, stay found, and show above an open dialog', as
   await (await findCase(page, pile.id)).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'underneath' }).click();
-  await expect(note).toContainText('5 of 10');
+  await expect(note).toContainText('Half a crossword');
+  await expect(note).not.toContainText('of 10');
   await startWork(page);
   for (let i = 0; i < 5; i++) await page.locator('.cozy-prop-btn').click();
-  await expect(note).toContainText('6 of 10');
+  await expect(note).toContainText('Wilbur’s pound');
+  await expect(note).not.toContainText('of 10');
   for (let i = 0; i < 3; i++) await page.locator('.planner .hidden-button').click();
-  await expect(note).toContainText('7 of 10');
+  await expect(note).toContainText('An early deadline');
+  await expect(note).not.toContainText('of 10');
 });
 
 for (const width of [360, 1280]) {

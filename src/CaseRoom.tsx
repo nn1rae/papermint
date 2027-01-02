@@ -35,7 +35,6 @@ import type { CaseSummary } from './engine/caseSummary';
 import { decodeCaseSolution } from './engine/codec';
 import { downloadFile } from './engine/download';
 import {
-  countPaidStrings,
   decidingPinOf,
   linkedIssueMissed,
   evaluateCaseSubmission,
@@ -110,7 +109,7 @@ function recordReport(
     caseDef.id,
     evaluation,
     submission,
-    countPaidStrings(caseDef, solution, evaluation, connections),
+    undefined,
     PLAYABLE_CASES,
     linkedIssueMissed(caseDef, evaluation, connections)
   );

@@ -7,7 +7,6 @@ import {
   latestNote,
   noteAbout,
   PRAISE,
-  raiseFor,
   readCareer,
   readCareerStep,
 } from '../../src/engine/career';
@@ -33,32 +32,25 @@ describe('Career', () => {
     expect(new Set(PLAYABLE_CASES.map((c) => souvenirName(c.id))).size).toBe(PLAYABLE_CASES.length);
   });
 
-  it('pays more for better reports and longer cases, and promotes by cases finished', () => {
-    expect(raiseFor(full[0], result(100))).toBeGreaterThan(raiseFor(full[0], result(40)));
-    expect(raiseFor(full[0], result(100))).toBeGreaterThan(raiseFor(short[0], result(100)));
-    expect(raiseFor(full[0], result(80, { strings: 2 }))).toBe(raiseFor(full[0], result(80)) + 100);
+  it('promotes by cases finished without tracking salary', () => {
     expect(readCareer(PLAYABLE_CASES, {})).toMatchObject({
       title: 'Trainee Analyst',
-      salary: 26_000,
       next: { title: 'Junior Analyst', casesLeft: 2 },
     });
+    expect('salary' in readCareer(PLAYABLE_CASES, {})).toBe(false);
 
     const results = { [full[1].id]: result(100), 'no-longer-exists': result(100), [short[0].id]: result(0) };
-    expect(readCareerStep(PLAYABLE_CASES, results, full[1].id)).toMatchObject({ raise: 1_500, promotedTo: undefined });
-    // The second case earns nothing by itself, but it brings the promotion.
+    expect(readCareerStep(PLAYABLE_CASES, results, full[1].id)).toMatchObject({ promotedTo: undefined });
+    // Even a low-scoring second case brings the promotion.
     expect(readCareerStep(PLAYABLE_CASES, results, short[0].id)).toMatchObject({
-      raise: 2_000,
       promotedTo: 'Junior Analyst',
+      newTool: 'search',
     });
     expect(readCareerStep(PLAYABLE_CASES, results, full[0].id)).toBeNull();
 
     const all = Object.fromEntries(PLAYABLE_CASES.map((c) => [c.id, result(100)]));
-    const expectedAllSalary =
-      26_000 + 2_000 + 2_500 + 3_000 + 4_000 + 5_000 + 6_500 + 8_000 +
-      full.length * 1_500 + short.length * 500;
     expect(readCareer(PLAYABLE_CASES, all)).toMatchObject({
       title: 'Managing Partner',
-      salary: expectedAllSalary,
       next: undefined,
     });
 

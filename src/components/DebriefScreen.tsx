@@ -3,7 +3,7 @@ import { FRIDAY_CASE } from '../activeCase';
 import { pressFor } from '../engine/inkPad';
 import { readAftermath } from '../engine/aftermath';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
-import { DESK_TOOLS, dealtCases, formatPounds, readCareer, readCareerStep, STRING_PAY } from '../engine/career';
+import { DESK_TOOLS, dealtCases, readCareer, readCareerStep } from '../engine/career';
 import { loadCaseResults, loadCompletedCaseIds, pickNextCase } from '../engine/caseSelector';
 import type { CaseSummary } from '../engine/caseSummary';
 import { decodeCaseSolution } from '../engine/codec';
@@ -28,7 +28,6 @@ import {
   MISALIGNED_CAP,
   OPEN_RISK_CAP,
   sortPins,
-  STRINGS_READ,
   tallyConfidence,
   UNSUPPORTED_VERDICT_POINTS,
   VERDICT_LABELS,
@@ -445,7 +444,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     };
   }, [caught.length, normalizedScore]);
 
-  // The job and the pay are as they stood after the first report, whatever this replay scored.
+  // The job is as it stood after the first report, whatever this replay scored.
   const isReplay = Boolean(committeeNote.replayNote);
   // Results are stored in the order in which the cases were finished.
   const finishedIds = Object.keys(results);
@@ -462,21 +461,8 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
     <p id="career-as-of" className="career-as-of">From your first report</p>
   );
 
-  const pay = step && (
+  const careerDetails = step && (
     <>
-      <p>
-        Salary {formatPounds(step.career.salary)}
-        {step.raise > 0 && (
-          <strong> (+{formatPounds(step.raise)} for this case)</strong>
-        )}
-      </p>
-      {firstResult.strings! > 0 && (
-        <p>
-          {formatPounds(STRING_PAY * firstResult.strings!)} of that is for string. Selwyn reads
-          the last {STRINGS_READ} you tied, and pays {formatPounds(STRING_PAY)} for each loose
-          end they reached that the report did not tie up. Noor puts it through as stationery.
-        </p>
-      )}
       {step.newTool && (
         <p>
           <strong>New on your desk: {DESK_TOOLS[step.newTool].name}.</strong>{' '}
@@ -484,7 +470,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
         </p>
       )}
       {summary?.archived && !step.career.archiveOpen && (
-        <p>This one is on loan from the Archive. It pays, but promotions come from the main cases.</p>
+        <p>This one is on loan from the Archive. Promotions come from the main cases.</p>
       )}
       <SouvenirDisplay caseId={caseDef.id} />
     </>
@@ -667,7 +653,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           <ColleagueQuote note={step.note} firstReport={isReplay} />
           {step.opensArchive ? (
             <KeyDeed title={step.career.title} asOf={asOf} hadKey={hasOtherKey()} onOpenArchive={onOpenArchive}>
-              {pay}
+              {careerDetails}
             </KeyDeed>
           ) : (
             <div className="payslip paper-surface">
@@ -675,7 +661,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               <h2 id="career-heading">
                 {step.promotedTo ? `Promoted to ${step.career.title}` : step.career.title}
               </h2>
-              {pay}
+              {careerDetails}
             </div>
           )}
         </section>

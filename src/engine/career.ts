@@ -21,32 +21,19 @@ export const DESK_TOOLS: Record<DeskTool, { name: string; text: string }> = {
  * `cases` counts finished cases of the main game. `before` counts the cases of an older save, when every case
  * was in one drawer. Players already hold these jobs, so add new ones at the end and never raise `before`.
  */
-const JOBS: readonly { cases?: number | 'all'; before: number; title: string; raise: number; tool?: DeskTool }[] = [
-  { cases: 0, before: 0, title: 'Trainee Analyst', raise: 0 },
-  { cases: 2, before: 2, title: 'Junior Analyst', raise: 2_000, tool: 'search' },
-  { cases: 4, before: 5, title: 'Risk Analyst', raise: 2_500, tool: 'compare' },
-  { cases: 6, before: 10, title: 'Senior Analyst', raise: 3_000, tool: 'timeline' },
-  { cases: 8, before: 16, title: 'Principal Analyst', raise: 4_000 },
-  { cases: 10, before: 24, title: 'Partner', raise: 5_000 },
-  // Nobody new stops here, so the last promotion brings two raises.
-  { before: 26, title: 'Senior Partner', raise: 6_500 },
-  { cases: 'all', before: 29, title: 'Managing Partner', raise: 8_000 },
+const JOBS: readonly { cases?: number | 'all'; before: number; title: string; tool?: DeskTool }[] = [
+  { cases: 0, before: 0, title: 'Trainee Analyst' },
+  { cases: 2, before: 2, title: 'Junior Analyst', tool: 'search' },
+  { cases: 4, before: 5, title: 'Risk Analyst', tool: 'compare' },
+  { cases: 6, before: 10, title: 'Senior Analyst', tool: 'timeline' },
+  { cases: 8, before: 16, title: 'Principal Analyst' },
+  { cases: 10, before: 24, title: 'Partner' },
+  { before: 26, title: 'Senior Partner' },
+  { cases: 'all', before: 29, title: 'Managing Partner' },
 ];
-
-const STARTING_SALARY = 26_000;
-const BEST_RAISE = { short: 500, full: 1_500 };
-/** Less than a finding earns, so writing it down always pays better than only noticing it. */
-export const STRING_PAY = 50;
-
-/** The raise for one case, from its first score and the strings on its board. */
-export function raiseFor(caseDef: CaseSummary, result: CaseResult): number {
-  const best = caseDef.isShort ? BEST_RAISE.short : BEST_RAISE.full;
-  return Math.round((best * result.score) / 100 / 50) * 50 + STRING_PAY * (result.strings ?? 0);
-}
 
 export interface Career {
   title: string;
-  salary: number;
   solved: number;
   tools: DeskTool[];
   /** Each promotion sharpens the pencil once. */
@@ -98,10 +85,6 @@ export function readCareer(
   const hasArchive = cases.some((c) => c.archived);
   return {
     title: JOBS[level].title,
-    salary:
-      STARTING_SALARY +
-      JOBS.slice(0, level + 1).reduce((total, job) => total + job.raise, 0) +
-      solved.reduce((total, c) => total + raiseFor(c, results[c.id]), 0),
     solved: solved.length,
     tools: JOBS.slice(0, level + 1).flatMap((job) => job.tool ?? []),
     sharpened: level,
@@ -128,7 +111,6 @@ export function readCareerStep(
   caseId: string,
   completedIds: readonly string[] = []
 ): {
-  raise: number;
   promotedTo?: string;
   newTool?: DeskTool;
   opensArchive: boolean;
@@ -143,7 +125,6 @@ export function readCareerStep(
   const before = readCareer(cases, Object.fromEntries(entries.slice(0, idx)), unscored);
   const career = readCareer(cases, Object.fromEntries(entries.slice(0, idx + 1)), unscored);
   return {
-    raise: career.salary - before.salary,
     promotedTo: career.title === before.title ? undefined : career.title,
     newTool: career.tools[before.tools.length],
     opensArchive: career.archiveOpen && !before.archiveOpen,
@@ -151,8 +132,6 @@ export function readCareerStep(
     note: noteAbout(entries.slice(0, idx + 1).map(([, result]) => result)),
   };
 }
-
-export const formatPounds = (amount: number) => `£${amount.toLocaleString('en-GB')}`;
 
 export interface Colleague {
   name: string;

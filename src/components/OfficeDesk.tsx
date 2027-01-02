@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import type { InboxEmail } from '../engine/aftermath';
-import { formatPounds, type readCareer } from '../engine/career';
+import type { readCareer } from '../engine/career';
 import type { CaseSummary } from '../engine/caseSummary';
 import { deskInHand } from '../engine/loose';
 import { CASES_A_DAY, WEEK } from '../engine/week';
@@ -87,11 +87,10 @@ export const OfficeDesk: React.FC<OfficeDeskProps> = ({
               {...pickUp('pass')}
               data-loose="pass"
               className="desk-pass paper-surface"
-              aria-label={`Your staff pass: ${career.title}, ${formatPounds(career.salary)}. ${filed} filed`}
+              aria-label={`Your staff pass: ${career.title}. ${filed} filed`}
             >
               <span className="desk-pass__slot" />
               <strong>{career.title}</strong>
-              <span>{formatPounds(career.salary)}</span>
               <span className="desk-pass__filed">{filed} filed</span>
             </button>
             {/* It lies on the pass, so a click on it is for the pass. */}

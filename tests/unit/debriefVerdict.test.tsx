@@ -266,9 +266,9 @@ describe('Verdict line in the debrief', () => {
     }
   });
 
-  it('explains the money for string only when there is some', () => {
+  it('shows no salary or string payment on the career card, even on older saves with strings', () => {
     const none = { heldUp: 0, total: 0 };
-    const payslip = (strings?: number) => {
+    const card = (strings?: number) => {
       const first = {
         score: 0, caught: 0, totalFindings: 1, wronglyAccused: 0, strings,
         confidence: { hunch: none, likely: none, certain: none },
@@ -278,13 +278,15 @@ describe('Verdict line in the debrief', () => {
       });
       return debrief(caseWith('reject'), 'reject').career;
     };
-    expect(payslip(2)).toContain('(+£100 for this case)');
-    expect(payslip(2)).toContain('£100 of that is for string.');
-    expect(payslip(0)).not.toContain('string');
-    expect(payslip()).not.toContain('string');
+    for (const strings of [2, 0, undefined]) {
+      const text = card(strings);
+      expect(text).not.toContain('£');
+      expect(text).not.toContain('Salary');
+      expect(text).not.toContain('string');
+    }
   });
 
-  it('dates the rank and salary card to the first report, but only on a replay that differs', () => {
+  it('dates the rank card to the first report, but only on a replay that differs', () => {
     const none = { heldUp: 0, total: 0 };
     const caseDef = caseWith('reject');
     const { score } = debrief(caseDef, 'reject');
