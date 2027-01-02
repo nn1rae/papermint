@@ -42,7 +42,7 @@ A game about checking claims should survive its own review. So here is PaperMint
 
 ## Why I made it
 
-I'm Igor, a second-year Cyber Security student at Manchester Metropolitan University. It is hard to get a first job in GRC without experience, and hard to get experience without a first job. So I made a way to practise the work.
+I'm Igor, a second-year Cyber Security student at Manchester Metropolitan University. On paper, GRC looks like ticking boxes. In practice, it is designing security around people, not just systems. I made PaperMint so you don't have to wait for a job in GRC to see what makes it interesting.
 
 I'm looking for a 12-month placement in GRC or cyber risk, from summer 2027. The best way to reach me is [LinkedIn](https://www.linkedin.com/in/igor-agibaylov).
 
