@@ -146,6 +146,10 @@ export const FindingForm: React.FC<{
   const update = (patch: FindingDraft) => onChange({ ...draft, ...patch });
   const pinStrips = usePinStrips(caseDef, pins);
   const clipped = pinStrips.filter((pin) => pinIds.includes(pin.id));
+  const filedPinIds = useMemo(
+    () => [...new Set(findings.filter((f) => f.id !== editingId).flatMap((f) => f.pinIds))],
+    [findings, editingId]
+  );
   const parts = useMemo(
     () => ({
       claims: alphabetical(caseDef.statementParts.claims),
@@ -467,6 +471,7 @@ export const FindingForm: React.FC<{
               place={bookmark.trays['gap-pins']}
               strips={pinStrips}
               chosen={pinIds}
+              inFindings={filedPinIds}
               usedIn={(id) => usedIn(editingId, (f) => Boolean(f.pinIds?.includes(id)))}
               onChoose={togglePin}
             >

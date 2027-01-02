@@ -44,9 +44,12 @@ export const SourceJump: React.FC<{
   strips: Strip[];
   onJump: (index: number) => void;
 }> = ({ strips, onJump }) => {
-  const files = strips.flatMap(({ file }, i) =>
-    file && file !== strips[i - 1]?.file ? [{ file, i }] : []
-  );
+  const seen = new Set<string>();
+  const files = strips.flatMap(({ file }, i) => {
+    if (!file || seen.has(file)) return [];
+    seen.add(file);
+    return [{ file, i }];
+  });
   if (files.length < 2) return null;
   return (
     <select
@@ -107,12 +110,14 @@ export const Tray: React.FC<{
   /** The strips that the player ruled out, and what turns one over or back */
   faceDown?: readonly string[];
   onTurn?: (id: string) => void;
+  /** Pins already cited in other findings. Can be tucked into a pile below unused pins. */
+  inFindings?: readonly string[];
   /** Given while the drawer is shut. It then gives only the strips with a word from this proof, or a word that is typed. */
   proof?: readonly Strip[];
   evidenceSearch?: ReturnType<typeof useTraySearch>;
   /** Opens a shut drawer, with everything in it */
   onTurnOut?: () => void;
-}> = ({ title, strips, chosen, usedIn, onChoose, place, children, faceDown = [], onTurn, proof, evidenceSearch, onTurnOut }) => {
+}> = ({ title, strips, chosen, usedIn, onChoose, place, children, faceDown = [], onTurn, inFindings = [], proof, evidenceSearch, onTurnOut }) => {
   const localSearch = useTraySearch(place);
   const { filter, word: underlined, line: lineId, list, search, ask } = evidenceSearch ?? localSearch;
   const input = useRef<HTMLInputElement>(null);
@@ -121,10 +126,14 @@ export const Tray: React.FC<{
     el.scrollTop = place?.top ?? 0;
   }, [place, list]);
   const [newestFirst, setNewestFirst] = useState(place?.newestFirst ?? false);
+  const [hideUsed, setHideUsed] = useState(place?.hideUsed ?? false);
   const [inPile, setInPile] = useState(place?.inPile ?? false);
   const pileRef = useRef<HTMLButtonElement>(null);
   const isDown = (id: string) => faceDown.includes(id) && !chosen?.includes(id);
+  const isFiled = (id: string) => inFindings.includes(id) && !chosen?.includes(id);
   const pile = strips.filter((strip) => isDown(strip.id)).length;
+  const filedCount = strips.filter((strip) => isFiled(strip.id)).length;
+  const hidesFiled = hideUsed && filedCount > 0;
   // Another page has other proof, and a word is only good while it stands there.
   const word = proof?.some((pin) => inPieces(pin.text).includes(underlined ?? '')) ? underlined : undefined;
   const line = filter.trim() ? undefined : proof?.find((pin) => pin.id === lineId);
@@ -135,11 +144,17 @@ export const Tray: React.FC<{
   const faceUp = found.filter((strip) => !isDown(strip.id));
   // Only statement drawers have a face-down pile. Compare the choices still in play.
   const differences = onTurn ? statementDifferences(faceUp) : [];
-  const shown: (Strip & { matchedWords?: ReadonlySet<string> })[] = [
-    ...faceUp,
-    ...(asked ? found : inPile ? strips : []).filter((strip) => isDown(strip.id)),
-  ];
-  if (newestFirst) shown.sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
+  const byOrder = (items: (Strip & { matchedWords?: ReadonlySet<string> })[]) =>
+    newestFirst ? [...items].sort((a, b) => (b.order ?? 0) - (a.order ?? 0)) : items;
+  const shown: (Strip & { matchedWords?: ReadonlySet<string> })[] = hidesFiled
+    ? [
+        ...byOrder(found.filter((strip) => !isFiled(strip.id))),
+        ...byOrder((asked ? found : inPile ? strips : []).filter((strip) => isFiled(strip.id))),
+      ]
+    : byOrder([
+        ...faceUp,
+        ...(asked ? found : inPile ? strips : []).filter((strip) => isDown(strip.id)),
+      ]);
 
   /** The strip leaves its place, so the focus goes on to the next one, or else to the pile. */
   const turn = (id: string, button: HTMLElement) => {
@@ -161,7 +176,9 @@ export const Tray: React.FC<{
       ? proof.length > 0
         ? 'Pick a word in your proof to find strips with that word or one like it. You can also ask with a whole line.'
         : 'Clip a pin to search with its words, or type a word.'
-      : 'Every strip here is face down.'
+      : hidesFiled
+        ? 'Every pin is already in a finding.'
+        : 'Every strip here is face down.'
     : line
       ? 'Nothing here has a word from that line.'
       : proof
@@ -210,6 +227,22 @@ export const Tray: React.FC<{
                 Newest first
               </button>
             )}
+            {filedCount > 0 && (
+              <button
+                type="button"
+                className="tray__order"
+                aria-pressed={hideUsed}
+                onClick={() => {
+                  soundEngine.playCardSlide(!hideUsed);
+                  place.hideUsed = !hideUsed;
+                  place.top = 0;
+                  list.current!.scrollTop = 0;
+                  setHideUsed(!hideUsed);
+                }}
+              >
+                Not in findings
+              </button>
+            )}
             {!newestFirst && (
               <SourceJump
                 strips={shown}
@@ -233,7 +266,12 @@ export const Tray: React.FC<{
           onScroll={(e) => { if (place) place.top = e.currentTarget.scrollTop; }}
         >
           {shown.map((strip, i) => (
-            <li key={strip.id} className={isDown(strip.id) ? 'is-face-down' : undefined}>
+            <li
+              key={strip.id}
+              className={
+                isDown(strip.id) ? 'is-face-down' : hidesFiled && isFiled(strip.id) ? 'is-in-pile' : undefined
+              }
+            >
               <button
                 type="button"
                 className={strip.paper ? `strip clipping ${strip.paper}` : 'strip'}
@@ -308,6 +346,21 @@ export const Tray: React.FC<{
             }}
           >
             {pile} face down. {inPile ? 'Put the pile away' : 'Look through the pile'}
+          </button>
+        )}
+        {hidesFiled && !asked && (
+          <button
+            ref={pileRef}
+            type="button"
+            className="tray__pile"
+            aria-expanded={inPile}
+            onClick={() => {
+              soundEngine.playCardSlide(!inPile);
+              if (place) place.inPile = !inPile;
+              setInPile(!inPile);
+            }}
+          >
+            {filedCount} in findings. {inPile ? 'Put the pile away' : 'Look through the pile'}
           </button>
         )}
         {proof && (

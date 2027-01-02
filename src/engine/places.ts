@@ -16,6 +16,7 @@ export interface TrayPlace {
   filter?: string;
   top?: number;
   newestFirst?: boolean;
+  hideUsed?: boolean;
   inPile?: boolean;
   /** The word that the player underlined in their proof */
   word?: string;
@@ -37,6 +38,8 @@ export const freshPage = (): FindingPlace => ({
 
 export interface BoardPlace {
   filter?: string;
+  hideUsed?: boolean;
+  inPile?: boolean;
   selection?: string[];
   mode?: 'canvas' | 'list';
   zoom?: number;
@@ -84,7 +87,7 @@ const noPlaces = (): Places => ({
 
 // Check both local bookmarks and imported backups before using them to open a screen.
 const spot = shape({ top: num }, { line: text, offset: num });
-const trayFields = { filter: text, top: num, newestFirst: flag, inPile: flag, word: text, line: text };
+const trayFields = { filter: text, top: num, newestFirst: flag, hideUsed: flag, inPile: flag, word: text, line: text };
 const tray = shape({}, trayFields);
 const finding = shape(
   { trays: shape({ 'gap-pins': tray, 'gap-evidence': tray, 'gap-claim': tray, 'gap-impact': tray }) },
@@ -95,7 +98,7 @@ export const isPlaces = shape(
     sources: mapOf(shape({}, { spot, touched: text })),
     board: shape({}, {
       mode: oneOf('canvas', 'list'), zoom: num, top: num, canvas: shape({ top: num, left: num }),
-      cameFrom: text, filter: text, selection: list(text),
+      cameFrom: text, filter: text, hideUsed: flag, inPile: flag, selection: list(text),
     }),
     report: shape({ tops: mapOf(num) }, { page: text, finding, deciding: shape({}, { ...trayFields, open: flag }) }),
   },

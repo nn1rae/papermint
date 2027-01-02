@@ -17,9 +17,10 @@ it('keeps bookmarks with the open edition and out of the investigation itself', 
   window.localStorage.setItem(key, '{}');
   const places = loadPlaces('case', 2);
   places.tab = 'findings';
-  places.board = { filter: 'search', selection: ['pin'] };
+  places.board = { filter: 'search', hideUsed: true, inPile: false, selection: ['pin'] };
   places.report.finding = freshPage();
   places.report.finding.gap = 'gap-evidence';
+  places.report.finding.trays['gap-pins'] = { hideUsed: true, inPile: true };
   places.report.finding.trays['gap-evidence'] = { word: 'paper', top: 106 };
   savePlaces(places, 'case', 2);
   expect(loadPlaces('case', 2)).toEqual(places);
@@ -40,8 +41,11 @@ it('reads old scroll positions and falls back safely for malformed searches and 
   for (const bad of [
     { tab: 'missing' },
     { board: { filter: 12 } },
+    { board: { hideUsed: 'yes' } },
+    { board: { inPile: 1 } },
     { report: { ...old.report, finding: { trays: {} } } },
     { report: { ...old.report, finding: { ...freshPage(), turnedOut: true } } },
+    { report: { ...old.report, finding: { trays: { ...freshPage().trays, 'gap-pins': { hideUsed: 'yes' } } } } },
   ]) {
     const broken = { ...old, ...bad };
     expect(isPlaces(broken)).toBe(false);

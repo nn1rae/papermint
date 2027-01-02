@@ -95,8 +95,8 @@ const PinHead: React.FC<Point> = ({ x, y }) => (
 );
 
 /** The thread between two cards, over its own shadow */
-const Thread: React.FC<{ d: string; isNew?: boolean }> = ({ d, isNew = false }) => (
-  <g className={isNew ? 'string string--new' : 'string'}>
+const Thread: React.FC<{ d: string; isNew?: boolean; tone?: 'faint' | 'bridge' }> = ({ d, isNew = false, tone }) => (
+  <g className={['string', isNew && 'string--new', tone && `string--${tone}`].filter(Boolean).join(' ')}>
     <path className="string__shadow" d={d} pathLength="1" />
     <path className="string__line" d={d} pathLength="1" />
     <path className="string__twist" d={d} />
@@ -203,6 +203,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
 
   const strips = usePinStrips(caseDef, pins);
   const [filter, setFilter] = useState(place.filter ?? '');
+  const [hideUsed, setHideUsed] = useState(place.hideUsed ?? false);
+  const [inPile, setInPile] = useState(place.inPile ?? false);
   const isSearching = Boolean(filter.trim()) && !isReadOnly;
   const shown = isSearching ? strips.filter((strip) => hasWords(strip, filter, pins.find((p) => p.pinId === strip.id)?.note)) : strips;
   // Keep file order. Each card takes only its own height plus the gap, so the
@@ -224,7 +226,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       observer.observe(card, { box: 'border-box' });
     });
     return () => observer.disconnect();
-  }, [viewMode, pins, filter, isReadOnly]);
+  }, [viewMode, pins, filter, hideUsed, inPile, findings, selection, isReadOnly]);
   useLayoutEffect(() => {
     window.scrollTo({ top: place.top ?? 0 });
   }, [place]);
@@ -249,6 +251,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const selected = selection.filter((id) => pinMap.has(id));
   const findingsWith = (pinId: string) =>
     findings.flatMap((f, i) => (f.pinIds.includes(pinId) ? [i + 1] : []));
+  const isUsedInFinding = (pinId: string) => findingsWith(pinId).length > 0;
   const usedIn = (pinId: string) => {
     const numbers = findingsWith(pinId);
     return [
@@ -256,7 +259,14 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
       numbers.length > 0 && `In finding ${numbers.join(', ')}`,
     ].filter(Boolean).join(' · ');
   };
-  const inFindings = pins.filter((p) => findingsWith(p.pinId).length > 0).length;
+  const inFindings = pins.filter((p) => isUsedInFinding(p.pinId)).length;
+  const hidesFiled = hideUsed && inFindings > 0 && !isReadOnly;
+  const looseShown = shown.filter((strip) => !isUsedInFinding(strip.id) || selected.includes(strip.id));
+  const usedShown = shown.filter((strip) => isUsedInFinding(strip.id) && !selected.includes(strip.id));
+  const listShown = hidesFiled ? [...looseShown, ...(isSearching || inPile ? usedShown : [])] : shown;
+  const isTurned = (pinId: string) =>
+    hidesFiled && isUsedInFinding(pinId) && !selected.includes(pinId) && !(isSearching && matches.has(pinId));
+  const isDimmed = (pinId: string) => isSearching && !matches.has(pinId);
   // Room for one more row below the lowest card
   const boardHeight = Math.max(1000, ...pins.map((p) => p.y + 420), ...groups.map((g) => g.y + g.height + 60));
 
@@ -503,9 +513,32 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
               setFilter(e.target.value);
             }}
           />
+          {inFindings > 0 && (
+            <button
+              type="button"
+              className="board__filter"
+              aria-pressed={hideUsed}
+              onClick={() => {
+                const next = !hideUsed;
+                place.hideUsed = next;
+                setHideUsed(next);
+                if (viewMode === 'canvas') soundEngine.playNoteFlip();
+                else soundEngine.playCardSlide(next);
+                setAnnouncement(
+                  next
+                    ? viewMode === 'canvas'
+                      ? 'Cards in findings turned face down.'
+                      : 'Pins in findings put in a pile.'
+                    : 'All pins shown.'
+                );
+              }}
+            >
+              Not in findings
+            </button>
+          )}
           {viewMode === 'list' && (
             <SourceJump
-              strips={shown}
+              strips={listShown}
               onJump={(i) => {
                 const card = list.current!.children[i] as HTMLElement;
                 card.focus({ preventScroll: true });
@@ -516,8 +549,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
           {viewMode === 'canvas' && <span className="board__hint">Click a card or press Space to select it.</span>}
           <span role="status">
             {[
-              isSearching && `${shown.length} of ${pins.length}`,
-              selected.length ? `${selected.length} selected` : !isSearching && 'Select pins',
+              isSearching
+                ? `${shown.length} of ${pins.length}`
+                : hidesFiled && `${looseShown.length} of ${pins.length}`,
+              selected.length ? `${selected.length} selected` : !isSearching && !hidesFiled && 'Select pins',
             ].filter(Boolean).join(', ')}
           </span>
           <button
@@ -672,6 +707,7 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                 {pins.map((pin, i) => {
                   const isSelected = selected.includes(pin.pinId);
                   const isDragging = draggingPinId === pin.pinId;
+                  const turned = isTurned(pin.pinId);
                   return (
                     <article
                       key={pin.pinId}
@@ -685,7 +721,8 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                         cameFrom === pin.pinId && 'note--came-from',
                         linkFrom === pin.pinId && 'note--linking',
                         isDragging && 'note--dragging',
-                        isSearching && !matches.has(pin.pinId) && 'note--faint',
+                        turned && 'note--facedown',
+                        isDimmed(pin.pinId) && 'note--faint',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -783,11 +820,15 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                     const from = pinMap.get(conn.fromPinId);
                     const to = pinMap.get(conn.toPinId);
                     if (!from || !to) return null;
+                    const fromMuted = isTurned(conn.fromPinId) || isDimmed(conn.fromPinId);
+                    const toMuted = isTurned(conn.toPinId) || isDimmed(conn.toPinId);
+                    const tone = fromMuted && toMuted ? 'faint' : fromMuted || toMuted ? 'bridge' : undefined;
                     return (
                       <Thread
                         key={conn.id}
                         d={hang(pinHead(from), pinHead(to)).d}
                         isNew={!oldConnectionIds.has(conn.id)}
+                        tone={tone}
                       />
                     );
                   })}
@@ -807,10 +848,13 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                   const to = pinMap.get(conn.toPinId);
                   if (!from || !to) return null;
                   const { x, y } = hang(pinHead(from), pinHead(to));
+                  const isTagFaint =
+                    (isTurned(conn.fromPinId) || isDimmed(conn.fromPinId)) &&
+                    (isTurned(conn.toPinId) || isDimmed(conn.toPinId));
                   return (
                     <div
                       key={conn.id}
-                      className="tag"
+                      className={`tag${isTagFaint ? ' tag--faint' : ''}`}
                       style={{ left: x, top: y, '--lean': `${[-4, 3, -2, 4][i % 4]}deg` } as React.CSSProperties}
                     >
                       <input
@@ -926,16 +970,17 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             </ul>
           )}
           <ul ref={list} className="board__list">
-          {shown.map(({ id, text, source, paper }) => {
+          {listShown.map(({ id, text, source, paper }) => {
             const pin = pinMap.get(id)!;
             const isSelected = selected.includes(id);
+            const inFiledPile = hidesFiled && isUsedInFinding(id) && !isSelected;
             const links = linkedTo(id);
             const groupTitle = pin.groupId ? groups.find((g) => g.id === pin.groupId)?.title : undefined;
             return (
               <li
                 key={id}
                 tabIndex={-1}
-                className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}${cameFrom === id ? ' note--came-from' : ''}`}
+                className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}${cameFrom === id ? ' note--came-from' : ''}${inFiledPile ? ' note--in-pile' : ''}`}
               >
                 <PinPreview source={source}>
                   <span className="note__text">{text}</span>
@@ -1003,6 +1048,25 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
             );
           })}
           </ul>
+          {hidesFiled && !isSearching && looseShown.length === 0 && usedShown.length > 0 && (
+            <p role="status" className="board__none">
+              Every pin is already in a finding.
+            </p>
+          )}
+          {hidesFiled && !isSearching && usedShown.length > 0 && (
+            <button
+              type="button"
+              className="tray__pile board__pile"
+              aria-expanded={inPile}
+              onClick={() => {
+                soundEngine.playCardSlide(!inPile);
+                place.inPile = !inPile;
+                setInPile(!inPile);
+              }}
+            >
+              {usedShown.length} in findings. {inPile ? 'Put the pile away' : 'Look through the pile'}
+            </button>
+          )}
         </>
       )}
     </section>

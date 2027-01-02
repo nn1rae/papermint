@@ -9142,6 +9142,7 @@ body:has(dialog[open]) .uv-lamp {
 .tray__sort {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -15094,6 +15095,18 @@ p.pencilled {
   text-decoration: line-through;
 }
 
+/* Pins already cited in findings sit in the pile in darker paper stock, still legible when opened or searched. */
+.tray__strips .is-in-pile .strip.clipping,
+.board__list .note.note--in-pile {
+  --kind: #bab198;
+  --mark: none;
+  --sheet-ink: #1b2040;
+  --sheet-ink-secondary: #2e3454;
+  --violet-ink: #2c1f88;
+  --focus: #2c1f88;
+  box-shadow: inset 4px 0 0 #7f7760, 0 1px 2px rgba(5, 8, 25, 0.55);
+}
+
 .tray__pile {
   margin: 4px 6px 14px 0;
   padding: 6px 14px;
@@ -15141,6 +15154,72 @@ p.pencilled {
   min-width: 120px;
 }
 
+.board__filter {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--violet-ink);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--violet-ink);
+  font: 700 0.94rem var(--font-sans);
+  cursor: pointer;
+}
+
+.board__filter:hover {
+  background: rgba(44, 31, 136, 0.08);
+}
+
+.board__filter[aria-pressed='true'] {
+  background: var(--violet-ink);
+  color: #f5f0e2;
+}
+
+.board__filter:focus-visible {
+  --focus: var(--violet-ink);
+  outline-offset: 2px;
+}
+
+/* A card already cited in a finding can turn face down on the mat, flipping readable on hover or focus. */
+.note.clipping.note--facedown:not(:hover, :focus, :focus-within, .note--dragging) {
+  --sheet-ink: #1b2040;
+  --sheet-ink-secondary: #3c4160;
+  --violet-ink: #2c1f88;
+  --focus: #2c1f88;
+  padding: 16px 14px 11px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.08), transparent 40%, rgba(20, 24, 60, 0.1)), #aba38c;
+  box-shadow: 0 1px 3px rgba(5, 8, 25, 0.45);
+}
+
+.note.clipping.note--facedown:not(:hover, :focus, :focus-within, .note--dragging) :is(.note__text, .note__note) {
+  display: none;
+}
+
+.string--faint {
+  opacity: 0.22;
+}
+
+.string--bridge {
+  opacity: 0.58;
+}
+
+.tag--faint {
+  opacity: 0.25;
+}
+
+.tag--faint:is(:hover, :focus-within) {
+  opacity: 1;
+}
+
+.board__none {
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+}
+
+.board__pile {
+  margin-top: 14px;
+}
+
 .note--faint {
   opacity: 0.28;
 }
@@ -15149,9 +15228,19 @@ p.pencilled {
   opacity: 1;
 }
 
+@media (min-width: 681px) {
+  .board__selection [role='status'] {
+    margin-left: auto;
+  }
+}
+
 @media (max-width: 680px) {
   .board__selection .board__find {
     flex: 1 0 100%;
+  }
+  .board__selection .board__filter {
+    padding-inline: 9px;
+    font-size: inherit;
   }
   .board__selection:has(.board__find) ~ .board__list :is(.note, button, input, summary, select) {
     scroll-margin-top: 226px;

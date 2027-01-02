@@ -64,6 +64,7 @@ const textOf = (parts: typeof claims, id: string) => parts.find((part) => part.i
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('CSS', { escape: (s: string) => s });
   // jsdom does not scroll.
   Element.prototype.scrollIntoView = () => {};
   window.scrollTo = () => {};
@@ -405,5 +406,64 @@ describe('Finding page', () => {
     });
     expect(note.value).toBe('');
     expect(note.closest('details')!.open).toBe(true);
+  });
+
+  it('tucks pins already in other findings into a pile while keeping search and clipped pins reachable', () => {
+    // No findings yet -> no toggle button.
+    open({ pins: [pin('a'), pin('b'), pin('c')] });
+    expect(button('Not in findings')).toBeUndefined();
+
+    // Finding 1 uses pins a and b; pin c is unused.
+    const usedA = { ...pin('a'), text: 'Alpha backup rule' };
+    const usedB = { ...pin('b'), text: 'Beta logging rule' };
+    const freeC = { ...pin('c'), text: 'Gamma access note' };
+    act(() => root.render(null));
+    open({ pins: [usedA, usedB, freeC], findings: [finding] });
+    const toggle = button('Not in findings')!;
+    expect(toggle).toBeDefined();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(strips()).toEqual(['Alpha backup rule', 'Beta logging rule', 'Gamma access note']);
+
+    // Turn on Not in findings -> only unused pin c shows, and 2 pins sit in the pile below.
+    click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(strips()).toEqual(['Gamma access note']);
+    const pileBtn = page.querySelector<HTMLButtonElement>('.tray__pile')!;
+    expect(pileBtn.textContent).toBe('2 in findings. Look through the pile');
+    expect(pileBtn.getAttribute('aria-expanded')).toBe('false');
+
+    // Word search automatically peeks inside the pile so shared pins are never silently lost.
+    type('alpha');
+    expect(strips()).toEqual(['Alpha backup rule']);
+    expect(page.querySelector('.is-in-pile')).not.toBeNull();
+    type('');
+    expect(strips()).toEqual(['Gamma access note']);
+
+    // Opening the pile shows used pins below unused ones; clipping a used pin keeps it in the main list.
+    const pileBtnAfter = page.querySelector<HTMLButtonElement>('.tray__pile')!;
+    click(pileBtnAfter);
+    expect(pileBtnAfter.textContent).toBe('2 in findings. Put the pile away');
+    expect(strips()).toEqual(['Gamma access note', 'Alpha backup rule', 'Beta logging rule']);
+    click(page.querySelectorAll('.tray .strip')[1]);
+    click(pileBtnAfter);
+    expect(strips()).toEqual(['Alpha backup rule', 'Gamma access note']);
+    expect(page.querySelector('.tray__pile')!.textContent).toBe('1 in findings. Look through the pile');
+
+    // When editing Finding 1 itself, its own pins are not treated as used in *other* findings.
+    click(button('Finding 1'));
+    click(button('Change'));
+    click(page.querySelector('#gap-pins'));
+    expect(button('Not in findings')).toBeUndefined();
+  });
+
+  it('says when every pin is already in a finding and still lets the player open the pile', () => {
+    open({ pins: [pin('a'), pin('b')], findings: [finding] });
+    click(button('Not in findings'));
+    expect(strips()).toEqual([]);
+    expect(page.querySelector('.tray__none')!.textContent).toBe('Every pin is already in a finding.');
+    const pileBtn = page.querySelector<HTMLButtonElement>('.tray__pile')!;
+    expect(pileBtn.textContent).toBe('2 in findings. Look through the pile');
+    click(pileBtn);
+    expect(strips()).toEqual(['a', 'b']);
   });
 });
