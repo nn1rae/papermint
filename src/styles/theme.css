@@ -2205,7 +2205,8 @@ html:has(.home)::after {
 }
 
 .home section > .section-subtitle a,
-.aftermath-dialog__body a {
+.aftermath-dialog__body a,
+.debrief__note a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -11377,6 +11378,18 @@ body:has(dialog[open]) .uv-lamp {
   font-family: var(--font-serif);
   font-size: 1.2rem;
   line-height: 1.5;
+}
+
+.debrief__note {
+  margin: 28px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-quiet);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.debrief__note a {
+  color: var(--text-primary);
 }
 
 @media (max-width: 920px) {

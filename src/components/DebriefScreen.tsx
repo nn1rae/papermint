@@ -40,7 +40,7 @@ import { findOldPage } from '../engine/oldPage';
 import { doubtedFiles } from '../engine/mug';
 import { prefersReducedMotion, SCORE_STAMP_CONTACT_MS } from '../engine/motion';
 import { buildPinRegistry, pinLabel, pinPlace, type RegisteredPinMeta } from '../engine/pinRegistry';
-import { buildShareText } from '../engine/shareText';
+import { buildShareText, feedbackUrl } from '../engine/shareText';
 import { stationery } from '../engine/stationery';
 import { reviewTreatment, TREATMENTS } from '../engine/treatment';
 import { finishedMain } from '../engine/week';
@@ -1238,6 +1238,12 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
             </button>
           </>
         )}
+        <p className="debrief__note">
+          Thought of something about this case or the game?{' '}
+          <a href={feedbackUrl(caseDef.id)} target="_blank" rel="noreferrer">
+            Leave a note
+          </a>
+        </p>
       </section>
       )}
     </main>

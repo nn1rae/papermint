@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { feedbackUrl } from '../engine/shareText';
 import { useCardDialog } from './useCardDialog';
 
 export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -24,14 +25,15 @@ export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           Hi, I’m Igor, a second-year Cyber Security student at Manchester Metropolitan University.
         </p>
         <p>
-          It is hard to get a first job in GRC (governance, risk and compliance) without experience,
-          and hard to get experience without a first job. There are not many junior roles for students and new graduates. So I made
-          PaperMint, a fun way to practise the work: read what a supplier claims, check the
-          evidence, and decide if the risk is worth it.
+          On paper, GRC (governance, risk and compliance) looks like ticking boxes. In practice, it
+          is designing security around people, not just systems — deciding which claims to trust,
+          which risks matter, and who owns them.
         </p>
         <p>
-          I started on the attacking side, in my own home lab. It taught me that the harder question
-          is which risks matter, and who owns them.
+          I started on the attacking side, in my own home lab, and only saw how interesting this
+          work is once I studied governance. I made PaperMint so you don’t have to wait for a job
+          in GRC to see why: read what a supplier claims, check the evidence, and decide if the
+          risk is worth it.
         </p>
         <p>
           <strong>
@@ -47,6 +49,10 @@ export const AboutDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {' · '}
           <a href="https://github.com/nn1rae" target="_blank" rel="noreferrer">
             GitHub
+          </a>
+          {' · '}
+          <a href={feedbackUrl('about')} target="_blank" rel="noreferrer">
+            Leave a note
           </a>
         </p>
       </div>
