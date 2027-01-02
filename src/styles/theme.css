@@ -9205,6 +9205,17 @@ body:has(dialog[open]) .uv-lamp {
   --edge: transparent;
 }
 
+/* A light stroke behind the words that vary. The underline still means a search match. */
+.strip__text b {
+  font-weight: 700;
+  background: linear-gradient(transparent 16%, rgba(236, 169, 47, 0.42) 16% 93%, transparent 93%);
+}
+
+.strip[aria-pressed='true'] .strip__text b {
+  color: #ffe2a6;
+  background: none;
+}
+
 .strip__text mark {
   background: var(--sheet-pin-bg);
   color: var(--violet-ink);

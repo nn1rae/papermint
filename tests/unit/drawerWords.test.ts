@@ -2,8 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { CASE_POOL, FRIDAY } from '../../case/all';
 import { CASE_10 } from '../../case/case10';
 import { decodeCaseSolution } from '../../src/engine/codec';
-import { answers, answersLine, canAsk, inPieces, nearWords, searchDrawer } from '../../src/engine/drawerWords';
+import { answers, answersLine, canAsk, inPieces, nearWords, searchDrawer, statementDifferences } from '../../src/engine/drawerWords';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
+
+describe('Differences between statements', () => {
+  const compare = (...lines: string[]) => statementDifferences(lines.map((text) => ({ text })));
+
+  it('compares all alternatives, including the same word in different places', () => {
+    expect(compare(
+      'The gate opens at 8 and shuts at 8.',
+      'The gate opens at 8 and shuts at 9.',
+      'The gate opens at 8 and shuts at 10.',
+    )).toEqual([new Set([8]), new Set([8]), new Set([8])]);
+  });
+
+  it('keeps a negation and realigns the words after it', () => {
+    expect(compare(
+      'Jo did sign for the parcel on Monday.',
+      'Jo did not sign for the parcel on Tuesday.',
+    )).toEqual([new Set([7]), new Set([2, 8])]);
+  });
+
+  it('leaves a single statement, identical copies and boilerplate alone', () => {
+    const line = 'The supplier says that only Jo signs for parcels.';
+    expect(compare(line)).toEqual([new Set()]);
+    expect(compare(line, line, 'The supplier says that the back door stays locked.'))
+      .toEqual([new Set(), new Set(), new Set()]);
+  });
+});
 
 describe('Words that the drawer answers to', () => {
   it('knows a word in its other forms, but not a word that only contains it', () => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CASE_POOL } from '../../case/all';
+import { CASE_10 } from '../../case/case10';
 import type { GameState } from '../../src/engine/types';
 import { chooseVerdict, clipPins, fileReport, openTab, rateFinding, readScore, saveFinding, showBoardAsList, startWork, turnOutDrawer } from './play';
 
@@ -27,6 +28,35 @@ async function collect(page: Page, count: number) {
     await page.keyboard.press('Escape');
   }
 }
+
+test('near-identical strips show what changes as the drawer narrows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/#case=${CASE_10.id}`);
+  await page.keyboard.press('Escape');
+  await startWork(page);
+  await openTab(page, 'Report');
+  await page.locator('#gap-evidence').click();
+  const filter = page.locator('.tray input');
+  await filter.fill('lamps');
+  const strips = page.locator('.tray .strip');
+  const pictures = CASE_10.statementParts.evidence.map((part) => part.text).filter((text) => /picture 4/i.test(text)).sort();
+  await expect(strips).toHaveText(pictures);
+  await expect(strips.locator('b')).toHaveText(['12', '17', '12', '18', '25', '18']);
+  await expect(strips.locator('mark')).toHaveText(['lamps', 'lamps', 'lamps']);
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByRole('button', { name: pictures[0], exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (process.env.SHOT) await page.locator('.tray__box').screenshot({ path: `${process.env.SHOT}/strips-${width}.png` });
+  }
+  await filter.fill('lamps 12');
+  await expect(strips.locator('b')).toHaveText(['17', '18']);
+  await page.locator('.strip__turn').first().click();
+  await expect(strips.locator('b')).toHaveCount(0);
+  await filter.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#gap-evidence')).toHaveText(pictures[1]);
+});
 
 test.describe('Writing from the board', () => {
   test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 720 } });

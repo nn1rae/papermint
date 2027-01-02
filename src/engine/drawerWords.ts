@@ -12,6 +12,49 @@ const WORD = /([\p{L}\p{N}]+(?:[’'][\p{L}]+)*)/u;
 /** The text in pieces. Every second piece is a word, and the rest is what stands between them. */
 export const inPieces = (text: string): string[] => text.split(WORD);
 
+/** Compare the words as printed, including “not”, dates and repeated words. Search drops or
+ * combines some of these. Keep positions so that only the occurrence that changed gets ink. */
+export function statementDifferences(statements: readonly { text: string }[]) {
+  const lines = statements.map(({ text }) => {
+    const words = inPieces(text).filter((_, i) => i % 2);
+    return { words, vocabulary: new Set(words), changes: new Set<number>() };
+  });
+  for (const [index, left] of lines.entries()) {
+    for (const right of lines.slice(index + 1)) {
+      const a = left.words;
+      const b = right.words;
+      // Leave ordinary sentences with a common opening alone. At least two thirds must match.
+      const length = Math.max(a.length, b.length);
+      const minimum = Math.max(3, Math.ceil(length * 2 / 3), length - 5);
+      if (b.length < minimum || a.filter((word) => right.vocabulary.has(word)).length < minimum) continue;
+
+      // Longest common subsequence. An extra word must not throw off the rest of the line.
+      const shared = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          shared[i][j] = a[i - 1] === b[j - 1]
+            ? shared[i - 1][j - 1] + 1
+            : Math.max(shared[i - 1][j], shared[i][j - 1]);
+        }
+      }
+      let i = a.length;
+      let j = b.length;
+      if (shared[i][j] < minimum) continue;
+      while (i || j) {
+        if (i && j && a[i - 1] === b[j - 1]) {
+          i--;
+          j--;
+        } else if (i && (!j || shared[i - 1][j] >= shared[i][j - 1])) {
+          left.changes.add(--i);
+        } else {
+          right.changes.add(--j);
+        }
+      }
+    }
+  }
+  return lines.map(({ changes }) => changes);
+}
+
 /** “George’s” is “george”. */
 const bare = (word: string): string => word.toLowerCase().replace(/[’']\p{L}+$/u, '');
 

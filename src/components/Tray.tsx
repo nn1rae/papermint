@@ -4,7 +4,7 @@ import type { BoardPin, CaseDefinition } from '../engine/types';
 import { buildPinRegistry, pinPlace } from '../engine/pinRegistry';
 import { soundEngine } from '../engine/audio';
 import { stationery } from '../engine/stationery';
-import { inPieces, nearWords, searchDrawer } from '../engine/drawerWords';
+import { inPieces, nearWords, searchDrawer, statementDifferences } from '../engine/drawerWords';
 
 /** Up and down walk the strips. Escape goes back to the search without losing the filter. */
 const walkButtons = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -84,10 +84,14 @@ export function useTraySearch(place?: TrayPlace) {
   return { ...query, list, search, ask };
 }
 
-const stripText = (text: string, matchedWords?: ReadonlySet<string>) =>
-  matchedWords
-    ? inPieces(text).map((piece, i) => matchedWords.has(piece) ? <mark key={i}>{piece}</mark> : piece)
-    : text;
+function stripText(text: string, matchedWords?: ReadonlySet<string>, changes?: ReadonlySet<number>) {
+  if (!matchedWords && !changes?.size) return text;
+  return inPieces(text).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    const word = changes?.has((i - 1) / 2) ? <b key={i}>{piece}</b> : piece;
+    return matchedWords?.has(piece) ? <mark key={i}>{word}</mark> : word;
+  });
+}
 
 /** Every strip in view at once. A word narrows them down. */
 export const Tray: React.FC<{
@@ -128,8 +132,11 @@ export const Tray: React.FC<{
   const found = proof
     ? asked ? searchDrawer(strips, asked, Boolean(line)) : []
     : strips.filter((strip) => hasWords(strip, filter));
+  const faceUp = found.filter((strip) => !isDown(strip.id));
+  // Only statement drawers have a face-down pile. Compare the choices still in play.
+  const differences = onTurn ? statementDifferences(faceUp) : [];
   const shown: (Strip & { matchedWords?: ReadonlySet<string> })[] = [
-    ...found.filter((strip) => !isDown(strip.id)),
+    ...faceUp,
     ...(asked ? found : inPile ? strips : []).filter((strip) => isDown(strip.id)),
   ];
   if (newestFirst) shown.sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
@@ -225,7 +232,7 @@ export const Tray: React.FC<{
           onKeyDown={walkButtons}
           onScroll={(e) => { if (place) place.top = e.currentTarget.scrollTop; }}
         >
-          {shown.map((strip) => (
+          {shown.map((strip, i) => (
             <li key={strip.id} className={isDown(strip.id) ? 'is-face-down' : undefined}>
               <button
                 type="button"
@@ -236,7 +243,7 @@ export const Tray: React.FC<{
                 onClick={(e) => onChoose(strip.id, e.currentTarget)}
               >
                 {strip.source && <span className="strip__source">{strip.source}</span>}
-                <span className="strip__text">{stripText(strip.text, strip.matchedWords)}</span>
+                <span className="strip__text">{stripText(strip.text, strip.matchedWords, differences[i])}</span>
                 {usedIn(strip.id) && <span className="strip__used">{usedIn(strip.id)}</span>}
               </button>
               {onTurn && !chosen?.includes(strip.id) && (
