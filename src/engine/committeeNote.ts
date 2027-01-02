@@ -534,19 +534,16 @@ function collectReasons({
         targetId: markId.misjudged(m.playerFinding.id),
         kind: 'misjudged' as const,
         label: `Open “${m.solutionFinding.title}”`,
-        openDetails: true,
       })),
       ...caughtLikelihood.map((c) => ({
         targetId: markId.caught(c.playerFinding.id),
         kind: 'caught' as const,
         label: `Open “${c.solutionFinding.title}”`,
-        openDetails: true,
       })),
       ...misjudgedLikelihoodStep.map((m) => ({
         targetId: markId.misjudged(m.playerFinding.id),
         kind: 'misjudged' as const,
         label: `Open “${m.solutionFinding.title}”`,
-        openDetails: true,
       })),
     ];
     let summary: string;
@@ -601,19 +598,16 @@ function collectReasons({
         targetId: markId.misjudged(m.playerFinding.id),
         kind: 'misjudged' as const,
         label: `Open “${m.solutionFinding.title}”`,
-        openDetails: true,
       })),
       ...caughtImpact.map((c) => ({
         targetId: markId.caught(c.playerFinding.id),
         kind: 'caught' as const,
         label: `Open “${c.solutionFinding.title}”`,
-        openDetails: true,
       })),
       ...misjudgedImpactStep.map((m) => ({
         targetId: markId.misjudged(m.playerFinding.id),
         kind: 'misjudged' as const,
         label: `Open “${m.solutionFinding.title}”`,
-        openDetails: true,
       })),
     ];
     let summary: string;
@@ -664,7 +658,6 @@ function collectReasons({
         targetId: markId.caught(c.playerFinding.id),
         kind: 'caught' as const,
         label: `Open “${c.solutionFinding.title}”`,
-        openDetails: true,
       })),
     });
   }

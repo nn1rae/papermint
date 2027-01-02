@@ -59,6 +59,7 @@ import { MintLogo } from './MintIcons';
 import { SaidWord } from './SaidWord';
 import { Initialled, OldPage, PaperClip, pencilled, Ringed, useOldPage } from './OldPage';
 import { Portrait } from './Portrait';
+import { ratingChange, RatingReview, RatingRows, type RatingChange } from './RatingReview';
 import { RiskReport } from './RiskReport';
 import { SouvenirDisplay } from './SouvenirDisplay';
 import { useTeaOffer } from './useTeaOffer';
@@ -672,7 +673,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
           Your report, marked
         </h2>
         <ul className="marks">
-          {caught.map(({ solutionFinding, playerFinding, pointsAwarded, notes, deductions, isInference }) => {
+          {caught.map((result) => {
+            const { solutionFinding, playerFinding, pointsAwarded, notes, deductions, isInference } = result;
+            const rating = ratingChange(result);
             const id = markId.caught(playerFinding.id);
             return (
               <Marked
@@ -683,6 +686,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 onReturn={returnToSummary}
                 mark="held"
                 points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+                rating={rating}
                 said={playerFinding.confidence}
                 was={state.findings.find((f) => f.id === playerFinding.id && f.confidence !== playerFinding.confidence)?.confidence}
                 title={solutionFinding.title}
@@ -695,6 +699,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <Explained
                   finding={solutionFinding}
                   playerFinding={playerFinding}
+                  ratingsShown={!!rating}
                   verdict={submission.verdict}
                   version={version}
                   sourceNames={sourceNames}
@@ -702,7 +707,9 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
               </Marked>
             );
           })}
-          {misjudged.map(({ solutionFinding, playerFinding, pointsAwarded, issues, breakdown }) => {
+          {misjudged.map((result) => {
+            const { solutionFinding, playerFinding, pointsAwarded, issues, breakdown } = result;
+            const rating = ratingChange(result);
             const id = markId.misjudged(playerFinding.id);
             return (
               <Marked
@@ -713,6 +720,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 onReturn={returnToSummary}
                 mark="partly"
                 points={outOf(pointsAwarded, MAX_FINDING_POINTS)}
+                rating={rating}
                 said={playerFinding.confidence}
                 title={solutionFinding.title}
                 exhibits={ownWords(playerFinding)}
@@ -728,6 +736,7 @@ export const DebriefScreen: React.FC<DebriefScreenProps> = ({
                 <Explained
                   finding={solutionFinding}
                   playerFinding={playerFinding}
+                  ratingsShown={!!rating}
                   verdict={submission.verdict}
                   version={version}
                   sourceNames={sourceNames}
@@ -1244,6 +1253,7 @@ const Marked: React.FC<{
   onReturn?: () => void;
   mark: keyof typeof MARKS;
   points: string;
+  rating?: RatingChange;
   said?: Confidence;
   /** The word that they took back when the committee asked */
   was?: Confidence;
@@ -1253,7 +1263,7 @@ const Marked: React.FC<{
   /** Written beside an old page that is clipped to this one */
   pencil?: string;
   children?: React.ReactNode;
-}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, said, was, title, exhibits, notes = [], pencil, children }) => (
+}> = ({ id, itemRef, isJumpTarget, onReturn, mark, points, rating, said, was, title, exhibits, notes = [], pencil, children }) => (
   <li
     id={id}
     ref={itemRef}
@@ -1280,7 +1290,7 @@ const Marked: React.FC<{
     <header className="marked__head">
       <h3>{title}</h3>
       <span className={`ink marked__stamp marked__stamp--${mark} ${pressFor(title)}`}>
-        {MARKS[mark]} <span className="marked__points">{points}</span>
+        {MARKS[mark]} {!rating && <span className="marked__points">{points}</span>}
       </span>
     </header>
     {exhibits}
@@ -1291,6 +1301,7 @@ const Marked: React.FC<{
     )}
     {pencil && <PaperClip />}
     {pencil && <Initialled>{pencil}</Initialled>}
+    {rating && <RatingReview change={rating} points={<strong className="marked__points">{points}</strong>} />}
     {notes.map((note) => (
       <p key={note} className="marked__note">
         {note}
@@ -1303,10 +1314,11 @@ const Marked: React.FC<{
 const Explained: React.FC<{
   finding: ReturnType<typeof decodeCaseSolution>['findings'][number];
   playerFinding?: PlayerFinding;
+  ratingsShown?: boolean;
   verdict: VerdictChoice;
   version: number;
   sourceNames: ReadonlyMap<string, string>;
-}> = ({ finding, playerFinding, verdict, version, sourceNames }) => {
+}> = ({ finding, playerFinding, ratingsShown, verdict, version, sourceNames }) => {
   const treatmentNotes = playerFinding && !playerFinding.brief ? reviewTreatment(playerFinding, verdict) : [];
   const guide = CSF_GUIDE[finding.csfSubcategoryId];
   const accepted = acceptedViews(finding, version);
@@ -1327,7 +1339,7 @@ const Explained: React.FC<{
         <Glossed text={finding.debriefNarrative} />
       </p>
       <details className="fold">
-        <summary>The evidence, the rating and the controls</summary>
+        <summary>{ratingsShown ? 'The evidence and the controls' : 'The evidence, the rating and the controls'}</summary>
         <h4>Where it showed</h4>
         <ul className="marked__trail">
           {finding.evidenceGroups.map((grp) => (
@@ -1337,22 +1349,7 @@ const Explained: React.FC<{
           ))}
         </ul>
         <dl className="debrief-reasons">
-          <div>
-            <dt>
-              <Term name="likelihood">Likelihood</Term>: {finding.likelihood}
-            </dt>
-            <dd>
-              <Glossed text={finding.likelihoodReason} />
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <Term name="impact">Impact</Term>: {finding.impact}
-            </dt>
-            <dd>
-              <Glossed text={finding.impactReason} />
-            </dd>
-          </div>
+          {!ratingsShown && <RatingRows finding={finding} />}
           {views.map(({ csfFunction, reason }, i) => (
             <div key={csfFunction}>
               <dt>

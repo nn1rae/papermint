@@ -783,18 +783,8 @@ export function evaluateCaseSubmission(
       : iStands
         ? `Your ${pf.impact} impact stands${because}. The committee had ${sf.impact}. ${second.why}`
         : undefined;
-    if (lDist > 1 || iDist > 1) {
-      const tooFar = 'A rating that is two steps off makes a finding only partly right.';
-      // From version 4 on, the rating note below gives the ratings.
-      issues.push(
-        version >= 4
-          ? tooFar
-          : `You rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}. ${tooFar}`
-      );
-    }
-
+    // Both report views present the rating cost with the case's reasons, separately from the other notes.
     const ratingCost = version >= 4 ? (lDist + iDist) * RATING_STEP_COST : 0;
-    const ratingNote = `−${ratingCost}: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}, and each step off costs ${RATING_STEP_COST}.`;
 
     const accepted = acceptedFunctions(sf, version);
     const csfExact = pf.brief || accepted.includes(pf.csfFunction);
@@ -835,7 +825,6 @@ export function evaluateCaseSubmission(
         ratingPoints = ratingCost;
         likelihoodPoints = lDist * RATING_STEP_COST;
         impactPoints = iDist * RATING_STEP_COST;
-        notes.push(ratingNote);
         const shownPin = answer?.pinId && !standing ? pinRegistry.get(answer.pinId) : undefined;
         if (shownPin) {
           const { part } = ratingInDoubt(sf, pf, version);
@@ -846,9 +835,6 @@ export function evaluateCaseSubmission(
         ratingPoints = 1;
         if (lDist === 1 && iDist === 0) likelihoodPoints = 1;
         if (iDist === 1 && lDist === 0) impactPoints = 1;
-        notes.push(
-          `−1: you rated likelihood ${pf.likelihood} and impact ${pf.impact}. The committee says ${sf.likelihood} and ${sf.impact}.`
-        );
       }
       caught.push({
         solutionFinding: sf,
@@ -870,9 +856,8 @@ export function evaluateCaseSubmission(
       if (!csfExact) {
         issues.push(`You chose NIST CSF ${CSF_FUNCTION_NAMES[pf.csfFunction]}, and ${bestCsf} fits better.`);
       }
-      // Charged here too, or a rating two steps off could pay more than one that is one step off.
-      if (ratingCost > 0) issues.push(ratingNote);
       if (standing) issues.push(standing);
+      // Charged here too, or a rating two steps off could pay more than one that is one step off.
       const credit = Math.max(0, Math.max(4, Math.min(11, cand.affinity)) - ratingCost);
       const least = version >= 5 ? Math.min(credit, MIN_PARTIAL_POINTS) : 0;
       // A right sentence with a real discovery behind it is short of proof, not a guess.

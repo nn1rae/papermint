@@ -77,7 +77,6 @@ async function fileOneFinding(
     likelihood?: RiskLevel;
     impact?: RiskLevel;
     verdictOverride?: keyof typeof VERDICT_INDEX;
-    skipCommittee?: boolean;
   } = {}
 ) {
   const solution = decodeCaseSolution(caseDef.encodedSolution);
@@ -112,18 +111,6 @@ async function fileOneFinding(
     }
   }
   await fileReport(page);
-
-  if (options.skipCommittee === false) {
-    await expect(page.getByRole('heading', { name: 'Report filed' })).toBeVisible();
-    await hearCommittee(page);
-    await expect(page.getByRole('heading', { name: 'The committee reads your report' })).toBeVisible();
-    const stampBtn = page.getByRole('button', { name: 'Stamp it' });
-    if (await stampBtn.isVisible()) await stampBtn.click();
-    await page.getByRole('button', { name: 'See your score' }).click();
-    await expect(page.getByTestId('debrief-screen')).toBeVisible();
-  } else {
-    await readScore(page);
-  }
 }
 
 /** Finds a 1-finding short case so a single 2-point deduction produces the 94/100 score. */
@@ -132,6 +119,46 @@ const singleFindingShort = CASE_POOL.find(
 )!;
 
 test.describe('Debrief committee note and jump-return (3A)', () => {
+  for (const [width, likelihood] of [[1280, 'medium'], [320, 'low']] as const) {
+    test(`${width}px: the lantern case explains both ratings before the deduction`, async ({ page }) => {
+      const lantern = CASE_POOL.find((c) => c.id === 'osierworks-paperfleet-2028')!;
+      const [finding] = decodeCaseSolution(lantern.encodedSolution).findings;
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await pinCaseInStorage(page, lantern.id);
+      await page.goto('/');
+      await startWork(page);
+      await fileOneFinding(page, lantern, { likelihood, impact: 'high' });
+      await hearCommittee(page);
+
+      for (const view of ['.review__verdict', '.marked'] as const) {
+        const ratings = page.locator(`${view} .rating-review`);
+        await expect(ratings.locator('dd')).toHaveText([finding.likelihoodReason, finding.impactReason]);
+        await expect(ratings.locator('dt')).toContainText([`You chose ${likelihood}`, 'You chose high']);
+        await expect(ratings.locator('dl ~ .rating-review__score')).toContainText(
+          likelihood === 'medium' ? '−6 points' : '−9 points'
+        );
+        await expect(ratings.locator('dd').first()).toBeVisible();
+        await expect(ratings.locator('dd').last()).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (view === '.review__verdict') {
+          const next = page.getByRole('button', { name: 'See your score' });
+          const box = (await ratings.boundingBox())!;
+          expect(box.y + box.height).toBeLessThan((await next.boundingBox())!.y);
+          await next.click();
+        }
+      }
+
+      await page.getByTestId('committee-note').getByRole('button', { name: new RegExp(finding.title) }).click();
+      const marked = page.locator('.marked.is-jump-target');
+      await expect(marked.locator('details.fold')).not.toHaveAttribute('open', '');
+      await marked.getByText('The evidence and the controls').click();
+      await expect(marked.locator('details.fold')).toContainText(finding.evidenceGroups[0].explanation);
+      await expect(marked.locator('details.fold')).not.toContainText(finding.likelihoodReason);
+      await expect(marked.locator('details.fold')).not.toContainText(finding.impactReason);
+    });
+  }
+
   test('desktop: explains a 94/100 mark before Next case, jumps to the marked finding and returns cleanly', async ({
     page, browserName,
   }) => {
@@ -141,10 +168,12 @@ test.describe('Debrief committee note and jump-return (3A)', () => {
     await startWork(page);
 
     // Play through committee stamping (not skipping) with confidence = likely -> 33/35 = 94/100
-    await fileOneFinding(page, singleFindingShort, {
-      confidence: 'likely',
-      skipCommittee: false,
-    });
+    await fileOneFinding(page, singleFindingShort, { confidence: 'likely' });
+    await hearCommittee(page);
+    await expect(page.getByRole('heading', { name: 'The committee reads your report' })).toBeVisible();
+    const stampBtn = page.getByRole('button', { name: 'Stamp it' });
+    if (await stampBtn.isVisible()) await stampBtn.click();
+    await page.getByRole('button', { name: 'See your score' }).click();
 
     await expect(page.getByTestId('debrief-score')).toContainText('94');
     const note = page.getByTestId('committee-note');
@@ -273,6 +302,7 @@ test.describe('Debrief committee note and jump-return (3A)', () => {
     await page.getByRole('button', { name: 'Delete and play again' }).click();
     await startWork(page);
     await fileOneFinding(page, singleFindingShort, { confidence: 'certain' });
+    await readScore(page);
 
     await expect(page.getByTestId('debrief-score')).toContainText('100');
     await expect(page.getByTestId('committee-note')).toContainText('held up in full');
@@ -291,6 +321,7 @@ test.describe('Opening report on a small touch screen', () => {
     await page.goto('/');
     await startWork(page);
     await fileOneFinding(page, opening, { csf: chosen });
+    await readScore(page);
 
     await expect(page.getByTestId('debrief-score')).toContainText('Score: 94 / 100');
     const note = page.getByTestId('committee-note');
@@ -301,6 +332,9 @@ test.describe('Opening report on a small touch screen', () => {
     const marked = page.locator('.marked.is-jump-target');
     await expect(marked).toBeFocused();
     await expect(marked.locator('.marked__note')).toContainText('−2');
+    await expect(marked.locator('.rating-review')).toHaveCount(0);
+    await expect(marked.locator('details.fold')).toContainText(issue.likelihoodReason);
+    await expect(marked.locator('details.fold')).toContainText(issue.impactReason);
     await expect(marked.getByText(`Why ${CSF_FUNCTION_NAMES[issue.csfFunction]}`)).toBeVisible();
     await expect(marked.locator('details.fold')).toHaveAttribute('open', '');
     await marked.getByRole('button', { name: /Back to score summary/ }).tap();

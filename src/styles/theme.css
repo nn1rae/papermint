@@ -11136,7 +11136,7 @@ body:has(dialog[open]) .uv-lamp {
 }
 
 /* What the committee wrote on it */
-.marked > .marked__note {
+.marked__note {
   padding: 1px 0 1px 14px;
   border-left: 3px solid var(--sheet-ink);
   font-weight: 600;
@@ -11266,6 +11266,39 @@ body:has(dialog[open]) .uv-lamp {
 
 .debrief-reasons dd {
   margin: 0;
+}
+
+.rating-review {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-top: 16px;
+}
+
+.rating-review h4,
+.rating-review p {
+  margin: 0;
+}
+
+.rating-review .debrief-reasons {
+  margin: 8px 0 12px;
+}
+
+.rating-review__choice {
+  display: block;
+  font-weight: 400;
+}
+
+.rating-review__score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 10px;
+}
+
+.rating-review__score > strong {
+  margin-left: auto;
 }
 
 .early-papers {
@@ -12745,6 +12778,7 @@ html.low-graphics {
 }
 
 .review__verdict {
+  scroll-margin-block: 12px calc(var(--next-bottom) + 80px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

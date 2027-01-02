@@ -8,6 +8,7 @@ import { tipLight } from '../engine/shine';
 import type { CaseDefinition, CommitteeAnswer, GameState, PlayerSubmission } from '../engine/types';
 import { Claim } from './Claim';
 import { Filling, GAPS } from './FindingPage';
+import { ratingChange, RatingReview, type RatingChange } from './RatingReview';
 import { SaidWord } from './SaidWord';
 import { Tray, usePinStrips } from './Tray';
 
@@ -53,9 +54,14 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
       state.findings,
       submission
     );
-    const outcomes = new Map<string, { kind: keyof typeof OUTCOMES; points: number; notes: readonly string[] }>([
-      ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded, notes: f.notes }] as const),
-      ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded, notes: f.issues }] as const),
+    const outcomes = new Map<string, {
+      kind: keyof typeof OUTCOMES;
+      points: number;
+      notes: readonly string[];
+      rating?: RatingChange;
+    }>([
+      ...ev.caught.map((f) => [f.playerFinding.id, { kind: 'caught', points: f.pointsAwarded, notes: f.notes, rating: ratingChange(f) }] as const),
+      ...ev.misjudged.map((f) => [f.playerFinding.id, { kind: 'misjudged', points: f.pointsAwarded, notes: f.issues, rating: ratingChange(f) }] as const),
       ...ev.wronglyAccused.map((f) => [f.playerFinding.id, { kind: 'accused', points: -f.penaltyPoints, notes: [f.reason] }] as const),
       ...ev.duplicates.map((f) => [f.playerFinding.id, { kind: 'duplicate', points: 0, notes: [] }] as const),
     ]);
@@ -67,13 +73,20 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
   }, [caseDef, state.findings, state.pins, submission]);
 
   const finding = state.findings[idx];
-  const { kind, points, notes } = outcomes.get(finding.id)!;
+  const { kind, points, notes, rating } = outcomes.get(finding.id)!;
+  const pointLabel = (
+    <strong>
+      {points < 0 ? `−${-points}` : `+${points}`} point{Math.abs(points) === 1 ? '' : 's'}
+      {(kind === 'caught' || kind === 'misjudged') && ` of ${MAX_FINDING_POINTS}`}
+    </strong>
+  );
   const isLast = idx === state.findings.length - 1;
   const asked = question?.findingId === finding.id ? question : undefined;
   const isAsking = asked !== undefined;
   const otherPins = usePinStrips(caseDef, state.pins).filter((pin) => asked?.pinIds.includes(pin.id));
   const nextRef = useRef<HTMLButtonElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
+  const verdictRef = useRef<HTMLDivElement>(null);
   const isStamped = stamped && !isAsking;
   const isVoid = isStamped && kind === 'caught';
 
@@ -91,6 +104,11 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
     const timer = window.setTimeout(() => setStamped(true), PAUSE_MS);
     return () => window.clearTimeout(timer);
   }, [idx, stamped, isAsking]);
+
+  // Keep the newly stamped reasons clear of the fixed Next button.
+  useEffect(() => {
+    if (isStamped && rating) verdictRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isStamped, rating]);
 
   // The question takes the place of the button, and the button comes back after the answer.
   useEffect(() => {
@@ -227,7 +245,7 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
             )}
           </section>
         )}
-        <div className="review__verdict" role="status" hidden={isAsking}>
+        <div ref={verdictRef} className="review__verdict" role="status" hidden={isAsking}>
           {isStamped && (
             <>
               <span
@@ -246,12 +264,10 @@ export const CommitteeReview: React.FC<CommitteeReviewProps> = ({
                 {OUTCOMES[kind].stamp}
               </span>
               <p>
-                {OUTCOMES[kind].text}{' '}
-                <strong>
-                  {points < 0 ? `−${-points}` : `+${points}`} point{Math.abs(points) === 1 ? '' : 's'}
-                  {(kind === 'caught' || kind === 'misjudged') && ` of ${MAX_FINDING_POINTS}`}
-                </strong>
+                {rating && kind === 'caught' ? 'The finding stands. We differ on the ratings.' : OUTCOMES[kind].text}{' '}
+                {!rating && pointLabel}
               </p>
+              {rating && <RatingReview change={rating} points={pointLabel} />}
               {notes.length > 0 && (
                 <ul className="review__notes">
                   {notes.map((note) => (
