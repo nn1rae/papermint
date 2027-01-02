@@ -249,23 +249,23 @@ describe('Finding page', () => {
     expect(strips()).toEqual([]);
   });
 
-  it('shows why all four strips came out, leaving the choice to the player', () => {
+  it('shows why the closest strips came out, leaving the choice to the player', () => {
     const proof = { ...pin('a'), text: 'The records show replication.' };
     open({ pins: [proof, pin('b')], draftFinding: { pinIds: ['a', 'b'] } });
     click(page.querySelector('.clip button[aria-label^="Ask with the whole line"]'));
     const marks = () => [...page.querySelectorAll('.tray .strip__text')].map((strip) =>
       [...strip.querySelectorAll('mark')].map((mark) => mark.textContent)
     );
-    expect(strips()).toEqual(['e-03', 'e-02', 'e-06', 'e-01'].map((id) => textOf(evidence, id)));
-    expect(marks()).toEqual([['show', 'replication'], ['records', 'show'], ['record'], ['show']]);
+    expect(strips()).toEqual(['e-02', 'e-03'].map((id) => textOf(evidence, id)));
+    expect(marks()).toEqual([['records', 'show'], ['show', 'replication']]);
     expect(gaps()[1]).toBe('');
     click(page.querySelector('.strip__turn'));
-    expect(strips().at(-1)).toBe(textOf(evidence, 'e-03'));
-    expect(marks().at(-1)).toEqual(['show', 'replication']);
+    expect(strips().at(-1)).toBe(textOf(evidence, 'e-02'));
+    expect(marks().at(-1)).toEqual(['records', 'show']);
     type('show repl');
     expect(marks()).toEqual([['show', 'replication']]);
     type('');
-    expect(strips()).toHaveLength(4);
+    expect(strips()).toHaveLength(2);
     turnOut();
     expect(strips()).toHaveLength(evidence.length - 1);
     click(page.querySelector('.tray__pile'));

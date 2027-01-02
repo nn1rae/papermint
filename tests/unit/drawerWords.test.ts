@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_POOL, FRIDAY } from '../../case/all';
+import { CASE_10 } from '../../case/case10';
 import { decodeCaseSolution } from '../../src/engine/codec';
 import { answers, answersLine, canAsk, inPieces, nearWords, searchDrawer } from '../../src/engine/drawerWords';
 import { buildPinRegistry } from '../../src/engine/pinRegistry';
@@ -42,15 +43,48 @@ describe('Words that the drawer answers to', () => {
     expect(answersLine('The box was closed.', 'It was the supplier.')).toBe(false);
   });
 
-  it('puts distinctive words first without dropping weaker matches or rewarding repetition', () => {
+  it('keeps weak matches when there is little to go on, without rewarding repetition', () => {
     const strips = ['A log.', 'Logs, logs, logs.', 'One log.', 'The seal.', 'The seal broke.', 'Unrelated.']
       .map((text) => ({ text }));
-    const found = searchDrawer(strips, 'The log, log, log, seal broke.', true);
+    const found = searchDrawer(strips, 'The log log log. The seal.', true);
     expect(found.map((part) => part.text)).toEqual([
-      'The seal broke.', 'The seal.', 'A log.', 'One log.', 'Logs, logs, logs.',
+      'The seal.', 'The seal broke.', 'A log.', 'One log.', 'Logs, logs, logs.',
     ]);
     expect(found.at(-1)?.matchedWords).toEqual(new Set(['Logs', 'logs']));
+    expect(searchDrawer(strips, 'The seal eventually broke. See the log.', true)).toHaveLength(5);
+    expect(searchDrawer(strips, 'The log, log, log, seal broke.', true).map((part) => part.text))
+      .toEqual(['The seal broke.']);
     expect(searchDrawer(strips, 'the supplier', true)).toEqual([]);
+  });
+
+  it('prefers a phrase in order, including other forms, over scattered words', () => {
+    const strips = ['Four picture frames fell.', 'A picture. Four fell.', 'Photo 4 fell.']
+      .map((text) => ({ text }));
+    const found = searchDrawer(strips, 'Picture four', true);
+    expect(found[0].text).toBe('Photo 4 fell.');
+    expect(found[0].matchedWords).toEqual(new Set(['Photo', '4']));
+  });
+
+  it('keeps a weaker alternative with its group ahead of another strong phrase', () => {
+    const strips = [
+      'The red signal flashed once before dusk.',
+      'The night watch went home.',
+      'The red signal flashed twice before dawn.',
+      'The sky flashed.',
+    ].map((text) => ({ text }));
+    const found = searchDrawer(strips, 'It flashed twice at dawn during the night watch.', true);
+    expect(found.map((part) => part.text)).toEqual([strips[2].text, strips[0].text, strips[1].text]);
+    expect(found[1].matchedWords).toEqual(new Set(['flashed']));
+  });
+
+  it('finds the glasshouse photograph alternatives without the other August strips', () => {
+    const line = buildPinRegistry(CASE_10).get('d05-p05')!.text;
+    const strips = CASE_10.statementParts.evidence;
+    const found = searchDrawer(strips, line, true);
+    const pictures = strips.filter((part) => /picture 4/i.test(part.text));
+    expect(found.map((part) => part.text)).toEqual(pictures.map((part) => part.text));
+    expect(found).toHaveLength(3);
+    expect(searchDrawer(strips, 'August', false)).toHaveLength(strips.filter((part) => /August/.test(part.text)).length);
   });
 
   it('marks the actual words for typed prefixes and related forms, requiring every term', () => {

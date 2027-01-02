@@ -86,29 +86,42 @@ const neighbours = groupsByWord(listed(NEIGHBOURS));
 const formsOf = (word: string): Set<string> =>
   new Set([plain(word), ...(families.get(plain(word)) ?? []).flat().map(plain)]);
 
-const queryWords = (asked: string) => [...new Set(wordsOf(asked).map((word) => word.toLowerCase()))]
-  .map((word) => ({ word, stem: plain(word), forms: formsOf(word) }));
+/** Keep the order for phrases. A skipped word or a sentence break ends a phrase. */
+const tokens = (text: string) => inPieces(text).flatMap((word, i, pieces) => {
+  if (!(i % 2) || !canAsk(word)) return [];
+  const follows = i > 1 && canAsk(pieces[i - 2]) && /^[\s-]+$/.test(pieces[i - 1]);
+  return [{ word, lower: word.toLowerCase(), stem: plain(word), follows }];
+});
+
+const queryWords = (asked: string) => tokens(asked).map((token) => ({ ...token, forms: formsOf(token.word) }));
 
 /** Keep the original spellings for the highlighter. Repetition counts only once, at the closest match. */
 function matchStrip(text: string, wanted: ReturnType<typeof queryWords>, wholeLine: boolean) {
-  const held = wordsOf(text).map((word) => ({ word, lower: word.toLowerCase(), stem: plain(word) }));
+  const held = tokens(text);
   const matchedWords = new Set<string>();
   const strengths = new Map<string, number>();
-  for (const { word, stem, forms } of wanted) {
+  for (const [i, { lower, stem, forms, follows }] of wanted.entries()) {
     let best = 0;
-    for (const other of held) {
+    for (const [j, other] of held.entries()) {
       // From four letters on, the start of a word is enough.
-      const strength = word === other.lower ? 3
+      const strength = lower === other.lower ? 3
         : forms.has(other.stem) ? 2
-        : word.length > 3 && other.lower.startsWith(word) ? 1 : 0;
+        : lower.length > 3 && other.lower.startsWith(lower) ? 1 : 0;
       if (!strength) continue;
       matchedWords.add(other.word);
       best = Math.max(best, strength);
+      // Count an ordered pair as one more term, never for a prefix or a repeated word.
+      if (wholeLine && strength >= 2 && follows && other.follows) {
+        const previous = wanted[i - 1];
+        if (previous.stem !== stem && previous.forms.has(held[j - 1].stem)) {
+          strengths.set(`${previous.stem} ${stem}`, 3);
+        }
+      }
     }
     if (!best && !wholeLine) return;
     if (best) strengths.set(stem, Math.max(best, strengths.get(stem) ?? 0));
   }
-  if (strengths.size) return { matchedWords, strengths };
+  if (strengths.size) return { matchedWords, strengths, held };
 }
 
 /** Whether a strip has every word that was asked for, or one that stands for it. */
@@ -119,24 +132,47 @@ export const answers = (strip: string, asked: string): boolean =>
 export const answersLine = (strip: string, line: string): boolean =>
   Boolean(matchStrip(strip, queryWords(line), true));
 
-/** A word shared by four strips carries a quarter of the weight on each. Ties keep the drawer's order. */
+/** Alternatives often change a date, a name or a quantity in otherwise identical wording. */
+function sharedWording(a: Set<string>, b: Set<string>): boolean {
+  let shared = 0;
+  for (const pair of a) if (b.has(pair)) shared++;
+  return shared >= 2 && shared * 2 >= Math.max(a.size, b.size);
+}
+
+/** A whole line can have many incidental hits. Keep close alternatives beside their strongest match. */
 export function searchDrawer<T extends { text: string }>(strips: readonly T[], asked: string, wholeLine: boolean) {
   const wanted = queryWords(asked);
   const counts = new Map<string, number>();
   const matches = strips.flatMap((strip) => {
     const match = matchStrip(strip.text, wanted, wholeLine);
     if (!match) return [];
-    for (const stem of match.strengths.keys()) counts.set(stem, (counts.get(stem) ?? 0) + 1);
+    for (const term of match.strengths.keys()) counts.set(term, (counts.get(term) ?? 0) + 1);
     return [{ strip, ...match }];
   });
-  return matches
-    .map(({ strip, matchedWords, strengths }) => {
+  const ranked = matches
+    .map(({ strip, matchedWords, strengths, held }) => {
       let weight = 0;
-      for (const [stem, strength] of strengths) weight += strength / counts.get(stem)!;
-      return { strip, matchedWords, weight };
+      for (const [term, strength] of strengths) {
+        const count = counts.get(term)!;
+        // On long lines a lone rare word shouldn't outweigh several words shared by alternatives.
+        weight += wholeLine ? strength * (1 + Math.log((strips.length + 1) / (count + 1))) : strength / count;
+      }
+      return { result: { ...strip, matchedWords }, weight, terms: strengths.size, held };
     })
-    .sort((a, b) => b.weight - a.weight)
-    .map(({ strip, matchedWords }) => ({ ...strip, matchedWords }));
+    .sort((a, b) => b.weight - a.weight);
+  if (!wholeLine || !ranked.length || ranked[0].terms < 2) return ranked.map(({ result }) => result);
+
+  // Narrow the drawer only with a phrase (two words plus their pair) or three distinct words.
+  const minimum = ranked[0].terms >= 3 ? ranked[0].weight / 2 : 0;
+  const groups: { pairs: Set<string>; results: (T & { matchedWords: Set<string> })[] }[] = [];
+  for (const { held, result, weight } of ranked) {
+    // Compare only with each group's leader so a chain of looser matches can't fill the drawer.
+    const pairs = new Set(held.slice(1).map(({ stem }, i) => `${held[i].stem} ${stem}`));
+    const group = groups.find((entry) => sharedWording(entry.pairs, pairs));
+    if (group) group.results.push(result);
+    else if (weight >= minimum) groups.push({ pairs, results: [result] });
+  }
+  return groups.flatMap(({ results }) => results);
 }
 
 /** Up to three words near one that found nothing. Each of them does find a strip. */
