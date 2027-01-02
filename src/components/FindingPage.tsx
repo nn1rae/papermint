@@ -412,8 +412,11 @@ export const FindingForm: React.FC<{
       )}
 
       <div className="gap-row">
-        <span className="gap-row__lead" id="gap-pins-lead">
-          The proof
+        <span className="gap-row__lead">
+          <span id="gap-pins-lead">The proof</span>
+          {canAsk && clipped.length > 0 && (
+            <span className="gap-row__key">Ask the drawer with <u>a word</u></span>
+          )}
         </span>
         <div className="clips">
           {clipped.map((pin) => (

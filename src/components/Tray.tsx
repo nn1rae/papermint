@@ -152,7 +152,7 @@ export const Tray: React.FC<{
   const nothing = !asked
     ? proof
       ? proof.length > 0
-        ? 'Pick a dotted word in your proof to find strips with that word or one like it. You can also ask with a whole line.'
+        ? 'Pick a word in your proof to find strips with that word or one like it. You can also ask with a whole line.'
         : 'Clip a pin to search with its words, or type a word.'
       : 'Every strip here is face down.'
     : line

@@ -213,6 +213,8 @@ describe('Finding page', () => {
     const words = { ...pin('a'), text: 'The replication ran at night.' };
     open({ pins: [words, pin('b')], draftFinding: { page: 'A', pinIds: ['a', 'b'] } });
     const nowhere = (list: typeof claims) => list.every((part) => !page.textContent!.includes(part.text));
+    const key = () => page.querySelector('.gap-row__key')?.textContent;
+    expect(key()).toBe('Ask the drawer with a word');
     expect(openGap()).toBe('gap-evidence');
     expect(strips()).toEqual([]);
     for (const gap of ['claim', 'impact']) {
@@ -237,6 +239,8 @@ describe('Finding page', () => {
     turnOut();
     expect(strips()).toHaveLength(evidence.length);
     expect(document.activeElement).toBe(search());
+    // The cards have nothing to ask an open drawer.
+    expect(key()).toBeUndefined();
     // The next page starts with a shut drawer again.
     click(page.querySelector('.tray .strip'));
     click(page.querySelector('#gap-evidence'));

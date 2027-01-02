@@ -8702,6 +8702,25 @@ body:has(dialog[open]) .uv-lamp {
   line-height: 1.25;
 }
 
+/* The words on the cards are plain until the hand is there, so this says once what the dots mean. */
+.gap-row__lead:has(.gap-row__key) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.gap-row__key {
+  color: var(--sheet-ink-secondary);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.gap-row__key u {
+  text-decoration: underline dotted 1.5px var(--violet-ink);
+  text-underline-offset: 4px;
+}
+
 .gap-row__back {
   display: none;
 }
@@ -8967,6 +8986,25 @@ body:has(dialog[open]) .uv-lamp {
   overflow-y: auto;
   overflow-wrap: anywhere;
   line-height: 1.5;
+  /* A word that the arrow keys reach stops above the fade. */
+  scroll-padding-bottom: 1.5em;
+}
+
+/* The last row is faint while there is more below it. Without overflow there is no timeline, and no fade.
+   shortcut: a browser without scroll timelines shows no fade, measure the card in Clip.tsx if that matters */
+@supports (animation-timeline: scroll()) {
+  .clip__search {
+    mask: linear-gradient(#000 calc(100% - 1.5em), rgba(0, 0, 0, 0.3)) no-repeat 0 0 / 100% calc(100% + 1.5em);
+    animation: clip-more linear both;
+    animation-timeline: scroll(self);
+    animation-range: calc(100% - 1.5em) 100%;
+  }
+}
+
+@keyframes clip-more {
+  from {
+    mask-size: 100% 100%;
+  }
 }
 
 /* Every searchable word looks the same, so none gives a hint. */
@@ -8976,17 +9014,27 @@ body:has(dialog[open]) .uv-lamp {
   background: none;
   color: inherit;
   font: inherit;
-  text-decoration: underline dotted 1px var(--violet-ink);
+  text-decoration: underline dotted 1.5px transparent;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.clip__search .word:is(:hover, :focus-visible) {
+  text-decoration-color: var(--violet-ink);
 }
 
 .clip__search .word:focus-visible {
   outline-offset: -1px;
 }
 
-.clip__search .word:hover {
-  text-decoration-style: solid;
+@media (forced-colors: active), (prefers-contrast: more) {
+  .clip__search {
+    mask: none;
+  }
+
+  .clip__search .word {
+    text-decoration-color: currentColor;
+  }
 }
 
 .clip__search .word[aria-pressed='true'],
