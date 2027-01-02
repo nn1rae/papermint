@@ -2226,11 +2226,8 @@ html:has(.home)::after {
   grid-template-columns: minmax(0, 640px);
 }
 
-/* A whole number of holes on each side: Safari does not stretch the row to fit. */
 .case-drawer > li {
   --perforation: 13px;
-  width: round(100%, var(--perforation));
-  height: round(100%, var(--perforation));
 }
 
 .case-drawer > li:has(> .fresh-version) {
@@ -2265,28 +2262,49 @@ html:has(.home)::after {
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
+  /* The shadow follows the teeth along every side, and the cut-out inside the picture. */
+  filter:
+    drop-shadow(0 -0.6px 0 rgba(255, 250, 235, 0.28))
+    drop-shadow(0 2px 3px rgba(5, 8, 25, 0.6))
+    drop-shadow(0 9px 14px rgba(5, 8, 25, 0.44));
   transition: transform 160ms ease-out, translate 160ms ease-out;
 }
 
-/* The shadow lies behind the stamp, because the holes along its edge would cut it off. */
-.case-folder::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  z-index: -1;
-  box-shadow: 0 1px 3px 2px rgba(5, 8, 25, 0.6), 0 10px 16px 1px rgba(5, 8, 25, 0.5);
+.low-graphics .case-folder {
+  filter: none;
 }
 
-/* The edge of a stamp, also of those that lie under another */
+/* The edge of a stamp, also of those that lie under another.
+   Four independent edge masks act as a zero-JS fallback before perforation.ts writes the exact comb clip-path. */
 .case-folder__body,
-.folder-pile > i::before {
-  --half: calc(var(--perforation) / -2);
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
-    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--perforation)) calc(100% - var(--perforation)) no-repeat,
-    radial-gradient(circle calc(var(--perforation) / 3), transparent 94%, #000) var(--half) var(--half) / var(--perforation) var(--perforation) round;
+.folder-pile > i:not(.folder-pile__next)::before {
+  --perf-r: calc(var(--perforation, 13px) * 0.275);
+  --perf-aa: calc(var(--perf-r) + 0.5px);
+  -webkit-mask-image:
+    radial-gradient(circle var(--perf-r) at 50% 0%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 50% 100%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 0% 50%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 100% 50%, transparent var(--perf-r), #000 var(--perf-aa));
+  -webkit-mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%;
+  -webkit-mask-size: var(--perforation, 13px) 100%, var(--perforation, 13px) 100%, 100% var(--perforation, 13px), 100% var(--perforation, 13px);
+  -webkit-mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--perf-r) at 50% 0%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 50% 100%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 0% 50%, transparent var(--perf-r), #000 var(--perf-aa)),
+    radial-gradient(circle var(--perf-r) at 100% 50%, transparent var(--perf-r), #000 var(--perf-aa));
+  mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%;
+  mask-size: var(--perforation, 13px) 100%, var(--perforation, 13px) 100%, 100% var(--perforation, 13px), 100% var(--perforation, 13px);
+  mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  mask-composite: intersect;
+}
+
+.case-folder__body[data-comb],
+.folder-pile > i[data-comb]:not(.folder-pile__next)::before {
+  -webkit-mask: none;
+  mask: none;
+  clip-path: var(--comb-clip);
 }
 
 .case-folder__body {
@@ -3462,7 +3480,11 @@ input:checked + .loan-box::after {
   flex: 1;
   margin: 19px 4.6% 20px;
   rotate: -1.1deg;
-  box-shadow: 0 3px 5px #04041688;
+  filter: drop-shadow(0 3px 4px rgba(4, 4, 22, 0.56));
+}
+
+.low-graphics .deed-tin__label {
+  filter: none;
 }
 
 .deed-shelf li:nth-child(even) .deed-tin__label {
@@ -4008,12 +4030,13 @@ button.out-gap {
 
 .brief__stamp .case-folder {
   --perforation: 12px;
-  width: round(100%, var(--perforation));
+  width: 100%;
   height: auto;
+  filter: drop-shadow(0 1px 2px rgba(27, 32, 64, 0.32)) drop-shadow(0 4px 8px rgba(27, 32, 64, 0.2));
 }
 
-.brief__stamp .case-folder::before {
-  box-shadow: 0 1px 2px rgba(27, 32, 64, 0.34), 0 5px 10px rgba(27, 32, 64, 0.22);
+.low-graphics .brief__stamp .case-folder {
+  filter: none;
 }
 
 .brief__stamp .case-folder__body {
@@ -4826,18 +4849,31 @@ button.out-gap {
 /* A small stamp on the paper of the case */
 .share-menu__tab {
   --hole-size: 7px;
-  --half: calc(var(--hole-size) / -2);
+  --hole-r: 1.9px;
+  --hole-aa: 2.3px;
   flex: 0 0 92px;
   padding: 11px 0 8px;
   background-image: var(--paper-light);
   color: var(--print);
   text-align: center;
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--hole-size)) calc(100% - var(--hole-size)) no-repeat,
-    radial-gradient(circle calc(var(--hole-size) / 3), transparent 94%, #000) var(--half) var(--half) / var(--hole-size) var(--hole-size) round;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--hole-size)) calc(100% - var(--hole-size)) no-repeat,
-    radial-gradient(circle calc(var(--hole-size) / 3), transparent 94%, #000) var(--half) var(--half) / var(--hole-size) var(--hole-size) round;
+  -webkit-mask-image:
+    radial-gradient(circle var(--hole-r) at 50% 0%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 50% 100%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 0% 50%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 100% 50%, transparent var(--hole-r), #000 var(--hole-aa));
+  -webkit-mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%;
+  -webkit-mask-size: var(--hole-size) 100%, var(--hole-size) 100%, 100% var(--hole-size), 100% var(--hole-size);
+  -webkit-mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle var(--hole-r) at 50% 0%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 50% 100%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 0% 50%, transparent var(--hole-r), #000 var(--hole-aa)),
+    radial-gradient(circle var(--hole-r) at 100% 50%, transparent var(--hole-r), #000 var(--hole-aa));
+  mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%;
+  mask-size: var(--hole-size) 100%, var(--hole-size) 100%, 100% var(--hole-size), 100% var(--hole-size);
+  mask-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  mask-composite: intersect;
   transition: rotate 160ms ease;
 }
 

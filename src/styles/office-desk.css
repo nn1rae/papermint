@@ -55,6 +55,7 @@
 .desk-case__top {
   position: relative;
   z-index: 2;
+  height: 100%;
 }
 
 .office-desk__case .case-drawer--desk {
@@ -69,9 +70,29 @@
   background: none;
   font-style: normal;
   pointer-events: none;
-  /* The shadow follows the holes along the edge. */
-  filter: drop-shadow(0 1px 1px rgba(5, 8, 25, 0.7));
+  /* Deeper sheets lie further in the shade of the top stamp, and each shadow follows its teeth. */
+  filter: brightness(0.72) drop-shadow(0 2px 3px rgba(5, 8, 25, 0.62));
   translate: var(--slip) calc(var(--step) * var(--down));
+}
+
+.folder-pile > i:nth-child(2) {
+  filter: brightness(0.56) drop-shadow(0 2px 3px rgba(5, 8, 25, 0.66));
+}
+
+.folder-pile > i:nth-child(3) {
+  filter: brightness(0.44) drop-shadow(0 2px 3px rgba(5, 8, 25, 0.7));
+}
+
+.low-graphics .folder-pile > i {
+  filter: brightness(0.72);
+}
+
+.low-graphics .folder-pile > i:nth-child(2) {
+  filter: brightness(0.56);
+}
+
+.low-graphics .folder-pile > i:nth-child(3) {
+  filter: brightness(0.44);
 }
 
 .folder-pile > i:not(.folder-pile__next)::before {
@@ -87,7 +108,7 @@
 }
 
 .office-desk__case .folder-pile__next .case-folder__body {
-  filter: brightness(0.64);
+  filter: none;
 }
 
 /* Keep the next card's wording clear of the bottom peek edge on narrow screens. */
@@ -179,16 +200,48 @@
   will-change: translate, rotate, scale;
 }
 
+.office-desk [data-loose].is-loose {
+  z-index: 18;
+}
+
 .office-desk [data-loose].is-held {
   z-index: 20;
   filter: drop-shadow(0 16px 11px rgba(2, 4, 14, 0.55));
   cursor: grabbing;
 }
 
-/* The case that the hand carries goes over the other papers. */
+/* The case that the hand carries (or sends back) rides over the action links, sibling cards, and other papers. */
+.office-desk__case:has(.is-loose) {
+  position: relative;
+  z-index: 18;
+}
+
 .office-desk__case:has(.is-held) {
   position: relative;
   z-index: 20;
+}
+
+.office-desk__case > section:has(.is-loose) {
+  position: relative;
+  z-index: 18;
+}
+
+.office-desk__case > section:has(.is-held) {
+  position: relative;
+  z-index: 20;
+}
+
+.office-desk__case .case-drawer--desk > li:has(.is-loose) {
+  z-index: 18;
+}
+
+.office-desk__case .case-drawer--desk > li:has(.is-held) {
+  z-index: 20;
+}
+
+.office-desk__side:has(.is-loose) {
+  position: relative;
+  z-index: 17;
 }
 
 .office-desk__side:has(.is-held) {
@@ -201,7 +254,12 @@
   translate: none;
 }
 
-.low-graphics .office-desk [data-loose].is-held {
+.office-desk [data-loose='case'].is-held .case-folder {
+  filter: drop-shadow(0 -0.6px 0 rgba(255, 250, 235, 0.28));
+}
+
+.low-graphics .office-desk [data-loose].is-held,
+.low-graphics .office-desk [data-loose='case'].is-held .case-folder {
   filter: none;
 }
 

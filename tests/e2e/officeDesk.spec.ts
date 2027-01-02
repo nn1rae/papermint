@@ -290,6 +290,46 @@ test('the pile is held like a hand of cards, and a card can be carried to the la
   await expect(page.locator('.brief__words')).toContainText(main.find((c) => c.id === id)!.briefLeadText);
 });
 
+test('a dragged case card rides above the desk action links and keeps comb perforations everywhere', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await finish(page, main.slice(0, 1).map((c) => c.id));
+
+  const top = page.locator('.office-desk__case .desk-case__top');
+  const topBody = top.locator('.case-folder__body');
+  const nextBody = page.locator('.office-desk__case .folder-pile__next .case-folder__body');
+  const pileBtn = page.locator('#desk-folders');
+
+  // Every stamp on the desk and in the pile gets an exact vector comb clip-path and matching height.
+  await expect(topBody).toHaveAttribute('data-comb', '');
+  await expect(nextBody).toHaveAttribute('data-comb', '');
+  await expect(topBody).toHaveCSS('clip-path', /^path\(/);
+  const [topRect, nextRect] = await Promise.all([topBody.boundingBox(), nextBody.boundingBox()]);
+  expect(Math.abs(topRect!.height - nextRect!.height)).toBeLessThan(12);
+
+  // Drag the top card directly over "Go through the pile": the card must stay on top of the buttons.
+  const btnBox = (await pileBtn.boundingBox())!;
+  const target = { x: btnBox.x + btnBox.width * 0.5, y: btnBox.y + btnBox.height * 0.5 };
+  await page.mouse.move(topRect!.x + topRect!.width * 0.4, topRect!.y + topRect!.height * 0.7);
+  await page.mouse.down();
+  await page.mouse.move(target.x, target.y, { steps: 10 });
+  await expect(page.locator('.desk-case__top.is-held')).toHaveCount(1);
+  await expect.poll(() =>
+    page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.desk-case__top')), target)
+  ).toBe(true);
+  await page.mouse.up();
+
+  // Hand cards and the brief stamp also receive comb perforation paths.
+  await pickUp(page, 'folders');
+  const handCard = page.locator('.case-hand .case-folder__body').first();
+  await expect(handCard).toHaveAttribute('data-comb', '');
+  await expect(handCard).toHaveCSS('clip-path', /^path\(/);
+  await putPileBack(page);
+  await top.locator('[data-case-id]').click();
+  const briefStamp = page.locator('.brief__stamp .case-folder__body');
+  await expect(briefStamp).toHaveAttribute('data-comb', '');
+  await expect(briefStamp).toHaveCSS('clip-path', /^path\(/);
+});
+
 test.describe('with a finger', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test('the first tap shows a card, and the second opens it', async ({ page }) => {
