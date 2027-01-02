@@ -1598,6 +1598,9 @@ export function playHandGather(runner: CueRunner, reducedMotion = false): void {
     }
     r.l(pc('card', 0.76), 1.04, 0.145, 0.4, 0.95, 0.88);
     r.l(cardFlexSpec(), 0.52, 0.148, 0.4, 0.95, 0.88);
+    // The stack slides under, and the case on top settles on it (caseHand GATHER_MS).
+    r.l(pb('card', 0.16, 'swell', 1500, 95), 0.6, 0.2, 0.4, 0.95, 0.92);
+    r.l(pc('card', 0.6), 0.82, 0.505, 0.4, 0.95, 0.84);
   });
 }
 

@@ -3,9 +3,13 @@ import { DRAG_FROM, letGo, makeLoose, send, swallowClick, takeHold, type Loose }
 
 /** Every card keeps at least this much of itself in sight. */
 const EDGE = 11;
-/** How long the cards take to come out from under the case on top, and to go back */
-const DEAL_MS = 620;
-const GATHER_MS = 380;
+/** The pile comes out as one stack, and opens like a fan when it is in the hand. */
+const FAN_AT = 190;
+/** The stack is clear of the case on top, which goes back behind the cards. */
+const CLEAR_AT = 330;
+/** To put it back, the fan closes first. Then the stack goes under as one. */
+const UNDER_AT = 150;
+const GATHER_MS = 520;
 
 /** How far each card starts from the left. The one that is up has the room to show all of itself. */
 export function spread(count: number, width: number, card: number, up: number): number[] {
@@ -42,10 +46,12 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   const cards = [...list.children].filter((li): li is HTMLElement => li instanceof HTMLElement);
   const last = cards.length - 1;
   let loose: Loose[] = [];
+  let fan = 0;
   let lefts: number[] = [];
   let width = 0;
   let card = 0;
   let up = -1;
+  let isLeaving = false;
   let carried: Loose | undefined;
   let press: { x: number; y: number; aimX: number; aimY: number; touch: boolean } | undefined;
 
@@ -57,6 +63,7 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     list.style.height = `${Math.max(0, ...cards.map((li) => li.offsetHeight)) - 14}px`;
   };
   const lay = () => {
+    window.clearTimeout(fan);
     lefts = spread(cards.length, width, card, up);
     loose.forEach((it, i) => {
       cards[i].style.zIndex = `${i === up ? cards.length + 1 : i + 1}`;
@@ -69,7 +76,7 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     });
   };
   const raise = (i: number) => {
-    if (i === up) return;
+    if (i === up || isLeaving) return;
     up = i;
     if (i >= 0) soundEngine.playHandRiffle(last > 0 ? ((i / last) * 2 - 1) * 0.5 : 0);
     lay();
@@ -86,13 +93,36 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   };
   const desk = lamp?.closest('.office-desk__case');
   const slideUnder = (isUnder: boolean) => desk?.classList.toggle('is-over-hand', isUnder);
+  /** No hand squares a stack up quite straight. */
+  const askew = (i: number) => ((i * 37) % 5) - 2;
+  const stack = () =>
+    loose.forEach((it, i) => send(it, { x: (width - card) / 2 + askew(i) * 1.5, y: -8 - i * 0.7, turn: askew(i) * 0.6, size: 1 }));
+  let lifting: Animation | undefined;
+  /** The case on top is held up at its edge while the stack goes past below it. */
+  const liftTop = (from: number, until: number, ms: number) => {
+    lifting = lamp?.querySelector('.desk-case__top')?.animate(
+      [
+        { translate: '0 0', rotate: '0deg', easing: 'ease-out' },
+        { translate: '0 -9px', rotate: '-1.1deg', offset: from / ms, easing: 'linear' },
+        { translate: '0 -9px', rotate: '-1.1deg', offset: until / ms, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+        { translate: '0 0', rotate: '0deg' },
+      ],
+      ms
+    );
+  };
 
   measure();
   const places = cards.map(pilePlace);
-  loose = cards.map((li, i) => Object.assign(makeLoose(li, places[i]), { wait: i * 0.026 }));
-  slideUnder(!isStill);
-  const outside = window.setTimeout(() => slideUnder(false), DEAL_MS);
-  lay();
+  loose = cards.map((li, i) => makeLoose(li, places[i]));
+  let outside = 0;
+  if (isStill) lay();
+  else {
+    slideUnder(true);
+    liftTop(70, 230, 340);
+    stack();
+    fan = window.setTimeout(lay, FAN_AT);
+    outside = window.setTimeout(() => slideUnder(false), CLEAR_AT);
+  }
   soundEngine.playCardsTidy();
 
   const overLamp = (e: PointerEvent) => {
@@ -180,16 +210,21 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   return {
     gather: () => {
       soundEngine.playHandGather(isStill);
-      window.clearTimeout(outside);
-      slideUnder(!isStill);
-      loose.forEach((it, i) => {
-        it.wait = i * 0.014;
-        send(it, { ...pilePlace(cards[i]), turn: 0 });
-      });
-      return isStill ? 0 : GATHER_MS;
+      if (isStill) return 0;
+      isLeaving = true;
+      [fan, outside].forEach(window.clearTimeout, window);
+      stack();
+      liftTop(UNDER_AT + 40, GATHER_MS - 110, GATHER_MS);
+      fan = window.setTimeout(() => {
+        slideUnder(true);
+        list.closest('.case-hand')?.classList.add('is-leaving');
+        loose.forEach((it, i) => send(it, { ...pilePlace(cards[i]), turn: askew(i) * 0.3 }));
+      }, UNDER_AT);
+      return GATHER_MS;
     },
     drop: () => {
-      window.clearTimeout(outside);
+      [fan, outside].forEach(window.clearTimeout, window);
+      lifting?.cancel();
       slideUnder(false);
       lamp?.classList.remove('is-lit');
       list.removeEventListener('pointerdown', onDown);

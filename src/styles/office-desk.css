@@ -266,11 +266,11 @@
 /* ---------- The pile, held like a hand of cards ---------- */
 .office-desk--shaded > * {
   transition: filter 240ms;
-  filter: brightness(0.6);
 }
 
-.office-desk--shaded > .office-desk__case {
-  filter: none;
+/* Each paper goes back to its own light while the cards go back to the pile. */
+.home:not(:has(.case-hand.is-leaving)) .office-desk--shaded > :not(.office-desk__case) {
+  filter: brightness(0.6);
 }
 
 /* Its words would run into the heading of the hand. The button keeps the focus that comes back to it. */
@@ -293,7 +293,39 @@
   z-index: 30;
   display: block;
   padding: 26px max(20px, calc(50% - 630px)) 0;
+}
+
+.case-hand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: linear-gradient(transparent, rgba(7, 10, 28, 0.88) 74px);
+}
+
+/* The dark and the words come and go with the cards, and not at once. */
+.case-hand::before,
+.case-hand__top,
+.case-hand > .office-cat {
+  animation: desk-dims 220ms ease-out backwards;
+  transition: opacity 260ms ease-in-out;
+}
+
+.case-hand.is-leaving::before,
+.case-hand.is-leaving .case-hand__top,
+.case-hand.is-leaving > .office-cat {
+  opacity: 0;
+}
+
+.home:has(.case-hand.is-leaving) .office-desk--shaded .home__actions {
+  opacity: 1;
+  transition: opacity 160ms 200ms;
+}
+
+@keyframes desk-dims {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The cards come out from under the case on top, and go back there. */
