@@ -10,6 +10,25 @@ export function prefersLowGraphics(): boolean {
   return document.documentElement.classList.contains('low-graphics');
 }
 
+/**
+ * Waits until the page keeps up again. An animation that starts while a new page still prints its pictures
+ * is over before anybody sees it.
+ */
+export function whenCalm(onCalm: () => void): () => void {
+  let last = 0;
+  let calm = 0;
+  // A slow device never gets calm, and has waited long enough by then.
+  let left = 30;
+  const look = (now: number) => {
+    calm = last && now - last < 40 ? calm + 1 : 0;
+    last = now;
+    if (calm >= 6 || --left <= 0) onCalm();
+    else frame = requestAnimationFrame(look);
+  };
+  let frame = requestAnimationFrame(look);
+  return () => cancelAnimationFrame(frame);
+}
+
 export const FLY_MS = 380;
 /** Touchdown fraction of flyFrom's offset:0.8 keyframe under cubic-bezier(0.4, 0, 0.2, 1). */
 export const FLY_CONTACT_RATIO = 0.5203;

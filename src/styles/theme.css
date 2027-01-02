@@ -10364,7 +10364,8 @@ body:has(dialog[open]) .uv-lamp {
   opacity: 0;
 }
 
-.case-opening ~ .notice {
+.case-opening ~ .notice,
+.case-opening:not(.is-ready) ~ .case-opening-desk:has(> main) ~ * {
   opacity: 0;
 }
 

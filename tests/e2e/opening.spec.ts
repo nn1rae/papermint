@@ -127,3 +127,52 @@ for (const width of [390, 871]) {
     await expect(page.locator('.case-opening, .case-opening-desk')).toHaveCount(0);
   });
 }
+
+test('the opening waits for a page that is slow to print, and the files then lie flat under the mouse', async ({ page }) => {
+  await page.setViewportSize({ width: 871, height: 967 });
+  await page.goto('/');
+  const id = (await page.locator('[data-case-id]').first().getAttribute('data-case-id'))!;
+  await page.locator('[data-case-id]').first().click();
+  await startWork(page);
+  await page.locator('.papers').waitFor();
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (await more.isVisible()) await more.click();
+  await page.getByRole('button', { name: 'All cases' }).click();
+  const stamp = page.locator(`[data-case-id="${id}"]`);
+  await stamp.waitFor();
+
+  // The new page stops the browser for longer than the whole flight takes.
+  await page.evaluate(() => {
+    const seen = { frames: 0 };
+    Object.assign(window, { seen });
+    let hasStopped = false;
+    const look = () => {
+      if (document.querySelector('.case-opening.is-ready')) seen.frames++;
+      if (!hasStopped && document.querySelector('#root > main .papers')) {
+        hasStopped = true;
+        requestAnimationFrame(() => {
+          const until = performance.now() + 900;
+          while (performance.now() < until);
+        });
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await stamp.click();
+  await page.locator('.case-opening.is-ready').waitFor();
+  // The mouse is over the files while they still slide in.
+  const opening = page.locator('.case-opening');
+  for (let i = 0; i < 200 && (await opening.count()); i++) await page.mouse.move(150 + (i % 5), 560 + (i % 3));
+  await expect(opening).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { seen: { frames: number } }).seen.frames)).toBeGreaterThan(12);
+
+  const file = (await page.locator('.paper-spot').first().boundingBox())!;
+  await page.mouse.move(file.x + 40, file.y + 40);
+  await page.mouse.move(file.x + 44, file.y + 44);
+  await page.waitForTimeout(200);
+  const lean = await page.locator('.paper').first().evaluate((el) => el.style.transform);
+  const turns = [...lean.matchAll(/rotate[XY]\((-?[\d.]+)deg\)/g)].map((m) => Math.abs(Number(m[1])));
+  expect(turns).toHaveLength(2);
+  expect(Math.max(...turns)).toBeLessThan(7);
+});

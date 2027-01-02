@@ -131,7 +131,7 @@ function pictureOn(body: HTMLElement) {
 }
 
 export interface OpeningProps {
-  /** The case is on the page, out of sight. */
+  /** The case is on the page, out of sight, and its pictures are printed. */
   isReady: boolean;
   /** A copy of the page lies over it, so the page can change unseen. */
   onDark: () => void;

@@ -35,10 +35,12 @@ export function filesInHand(list: HTMLElement, onOrder: (ids: string[]) => void)
   const commit = (spots: HTMLElement[], from: number, to: number) => {
     const before = spots.map((spot) => ({ x: spot.offsetLeft, y: spot.offsetTop }));
     onOrder(movedTo(spots, from, to).map(idOf));
-    spots.forEach((spot, i) => {
-      const loose = looseOf(spot);
-      loose.at.x += before[i].x - spot.offsetLeft;
-      loose.at.y += before[i].y - spot.offsetTop;
+    // All of them are measured before the first one moves, or the browser lays the page out again for each file.
+    const files = spots.map(looseOf);
+    const after = spots.map((spot) => ({ x: spot.offsetLeft, y: spot.offsetTop }));
+    files.forEach((loose, i) => {
+      loose.at.x += before[i].x - after[i].x;
+      loose.at.y += before[i].y - after[i].y;
       send(loose, HOME);
     });
   };
@@ -58,8 +60,8 @@ export function filesInHand(list: HTMLElement, onOrder: (ids: string[]) => void)
     const carry = () => {
       const over = hand.y < EDGE ? hand.y - EDGE : Math.max(0, hand.y - window.innerHeight + EDGE);
       if (over) window.scrollBy({ top: over / 6, behavior: 'instant' });
-      send(loose, { x: hand.x - start.x, y: hand.y + window.scrollY - start.y, size: HELD });
       const box = list.getBoundingClientRect();
+      send(loose, { x: hand.x - start.x, y: hand.y + window.scrollY - start.y, size: HELD });
       const [x, y] = [hand.x - box.left, hand.y - box.top];
       const under = places.findIndex((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
       if (under >= 0 && under !== to) {
@@ -75,6 +77,8 @@ export function filesInHand(list: HTMLElement, onOrder: (ids: string[]) => void)
     const take = () => {
       if (isHeld) return;
       isHeld = true;
+      // The others are measured now, for the same reason.
+      spots.forEach(looseOf);
       takeHold(loose, e.clientX, e.clientY);
       carry();
     };

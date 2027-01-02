@@ -84,7 +84,8 @@ function rest(loose: Loose) {
 }
 
 function step(now: number) {
-  const seconds = Math.min(0.032, (now - last) / 1000);
+  // A frame can carry a time from before `send`, and time that runs back throws things away.
+  const seconds = Math.min(0.032, Math.max(0, now - last) / 1000);
   last = now;
   for (const loose of moving) {
     if (!loose.el.isConnected) moving.delete(loose);

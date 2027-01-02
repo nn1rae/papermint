@@ -165,6 +165,8 @@ export function tipLight(turns: 1 | 2 = 1) {
 }
 
 const onPointer = (event: PointerEvent) => {
+  // A paper also moves when its page slides in or a row comes above it, and an old place would bend it far too much.
+  invalidateRects();
   const target = event.target instanceof Node ? event.target : null;
   for (const lit of stickers.values()) {
     if (!target || !lit.paper.contains(target)) {

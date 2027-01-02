@@ -17,7 +17,7 @@ import { soundEngine } from './engine/audio';
 import { takeLinkedCaseId } from './engine/caseLink';
 import { clearActiveCaseId, keepRank, loadActiveCase, saveActiveCaseId } from './engine/caseSelector';
 import type { CaseSummary } from './engine/caseSummary';
-import { prefersReducedMotion } from './engine/motion';
+import { prefersReducedMotion, whenCalm } from './engine/motion';
 import {
   clearSavedData,
   createInitialGameState,
@@ -144,6 +144,14 @@ export const App: React.FC = () => {
       wanted = false;
     };
   }, [activeId, replayVersion]);
+
+  const isLaidOut = folderIsOpen && Boolean(ready);
+  /** The new page has printed its pictures, so the opening can go on without a stop. */
+  const [isCalm, setIsCalm] = useState<boolean>(false);
+  useEffect(() => {
+    setIsCalm(false);
+    return isLaidOut ? whenCalm(() => setIsCalm(true)) : undefined;
+  }, [isLaidOut]);
 
   useScreenFocus(
     sortingIntake
@@ -277,7 +285,7 @@ export const App: React.FC = () => {
   });
 
   const opening = {
-    isReady: folderIsOpen && Boolean(ready),
+    isReady: isLaidOut && isCalm,
     onDark: showChosenCase,
     onDone: () => {
       showChosenCase();
