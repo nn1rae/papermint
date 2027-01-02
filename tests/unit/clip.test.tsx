@@ -47,6 +47,11 @@ describe('A pin on a finding', () => {
     expect(page.querySelector('u')!.textContent).toBe('van.');
 
     click(button('The whole line'));
+    expect(text()).toBe(pin.text);
+    expect(page.querySelector('.clip__word')).toBeNull();
+    click(button('Show less'));
+    expect(text()).toBe('… van. …');
+    click(button('Edit quote'));
     click(button('Rub it out'));
     expect(saved.underlined).toBeUndefined();
     expect(document.activeElement).toBe(button('Done'));

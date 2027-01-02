@@ -15,6 +15,7 @@ import type {
 } from '../engine/types';
 import { onPages } from '../engine/loosePages';
 import { Fold } from './Fold';
+import { PinPreview } from './PinPreview';
 import { emitFloatingChip, emitMintBurst } from './ReactiveWorldLayer';
 import { hasWords, SourceJump, usePinStrips } from './Tray';
 import { useScreenFocus } from './useScreenFocus';
@@ -150,9 +151,6 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const view = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
-    window.scrollTo({ top: place.top ?? 0 });
-  }, [place]);
-  useLayoutEffect(() => {
     place.mode = viewMode;
     const mat = view.current;
     if (!mat) return;
@@ -207,6 +205,30 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
   const [filter, setFilter] = useState(place.filter ?? '');
   const isSearching = Boolean(filter.trim()) && !isReadOnly;
   const shown = isSearching ? strips.filter((strip) => hasWords(strip, filter, pins.find((p) => p.pinId === strip.id)?.note)) : strips;
+  // Keep file order. Each card takes only its own height plus the gap, so the
+  // next one can start in the first free column. Measure before restoring scroll.
+  useLayoutEffect(() => {
+    const board = list.current;
+    if (!board || typeof ResizeObserver === 'undefined') return;
+    const cards = Array.from(board.children) as HTMLElement[];
+    const fit = (card: HTMLElement, height: number) => {
+      card.style.gridRowEnd = `span ${Math.ceil((height + 16) / 4)}`;
+    };
+    const heights = cards.map((card) => card.getBoundingClientRect().height);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) fit(entry.target as HTMLElement, entry.borderBoxSize[0].blockSize);
+    });
+    board.dataset.packed = '';
+    cards.forEach((card, i) => {
+      fit(card, heights[i]);
+      observer.observe(card, { box: 'border-box' });
+    });
+    return () => observer.disconnect();
+  }, [viewMode, pins, filter, isReadOnly]);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: place.top ?? 0 });
+  }, [place]);
+
   const matches = new Set(shown.map((strip) => strip.id));
   // The first card that fits comes into view, however far away it hangs.
   const firstMatch = isSearching ? shown[0]?.id : undefined;
@@ -915,9 +937,10 @@ export const EvidenceBoard: React.FC<EvidenceBoardProps> = ({
                 tabIndex={-1}
                 className={`note note--flat clipping ${paper}${isSelected ? ' note--selected' : ''}${cameFrom === id ? ' note--came-from' : ''}`}
               >
-                <span className="strip__source">{source}</span>
+                <PinPreview source={source}>
+                  <span className="note__text">{text}</span>
+                </PinPreview>
                 {groupTitle && <span className="note__group-tag">{groupTitle}</span>}
-                <span className="note__text">{text}</span>
                 {pin.note && <span className="note__note">{pin.note}</span>}
                 {usedIn(id) && <span className={`ink note__used ${pressFor(id)}`}>{usedIn(id)}</span>}
                 {links.length > 0 && (

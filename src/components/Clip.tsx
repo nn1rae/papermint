@@ -3,6 +3,7 @@ import { soundEngine } from '../engine/audio';
 import { cuttingOf, underlineFrom, wordsIn } from '../engine/underline';
 import type { Confidence, Underline, Underlining } from '../engine/types';
 import { canAsk, inPieces } from '../engine/drawerWords';
+import { PinPreview } from './PinPreview';
 import type { ProofPick, Strip } from './Tray';
 
 const PRESS: readonly Confidence[] = ['hunch', 'likely', 'certain'];
@@ -71,7 +72,7 @@ export const Clip: React.FC<{
   onAsk?: (pick: ProofPick) => void;
   children?: React.ReactNode;
 }> = ({ pin, finding: { underlined, askedWord, confidence = 'likely' }, onUnderline, pick, onAsk, children }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   /** The first word of a line that has no end yet */
   const [start, setStart] = useState<number>();
   const line = underlined?.[pin.id];
@@ -81,8 +82,7 @@ export const Clip: React.FC<{
   const isPenned = (i: number) => cutting !== undefined && i >= cutting.pen[0] && i <= cutting.pen[1];
   const pen = `pen pen--${confidence}`;
   const isCut = first > 0 || last < words.length - 1;
-  // shortcut: a guess at what fits in the four lines of a narrow card, measure it if the cards change size
-  const canOpen = isCut || (onUnderline ? words.length > 3 : pin.text.length > 90);
+  const canEdit = onUnderline && (words.length > 3 || line || isCut);
 
   const mark = (i: number) => {
     if (start === undefined) soundEngine.playUnderlineStart();
@@ -92,25 +92,23 @@ export const Clip: React.FC<{
   };
 
   const run = (from: number, to: number) => words.slice(from, to + 1).join(' ');
-  const asking = onAsk && !isOpen;
+  const asking = onAsk && !editing;
   const whole = asking && pick?.line === pin.id;
-  const before = cutting && run(isOpen || asking ? 0 : first, cutting.pen[0] - 1);
-  const after = cutting && run(cutting.pen[1] + 1, isOpen || asking ? words.length - 1 : last);
-  const penned = cutting && (
+  const penned = (from: number, to: number) => cutting ? (
     <>
-      {first > 0 && !isOpen && '… '}
-      {before && `${before} `}
+      {from > 0 && '… '}
+      {from < cutting.pen[0] && `${run(from, cutting.pen[0] - 1)} `}
       <u className={pen}>{run(...cutting.pen)}</u>
-      {after && ` ${after}`}
-      {last < words.length - 1 && !isOpen && ' …'}
+      {to > cutting.pen[1] && ` ${run(cutting.pen[1] + 1, to)}`}
+      {to < words.length - 1 && ' …'}
     </>
-  );
+  ) : pin.text;
 
   return (
-    <div className={`clip clipping ${pin.paper}${isOpen ? ' clip--open' : ''}${whole ? ' is-asked' : ''}`} data-clip={pin.id}>
-      <span className="strip__source">{pin.source}</span>
-      {isOpen && onUnderline ? (
+    <div className={`clip clipping ${pin.paper}${editing ? ' clip--open' : ''}${whole ? ' is-asked' : ''}`} data-clip={pin.id}>
+      {editing ? (
         <>
+          <span className="strip__source">{pin.source}</span>
           <span
             className="clip__words"
             role="group"
@@ -139,30 +137,34 @@ export const Clip: React.FC<{
             {start === undefined ? 'Pick the first word, then the last.' : 'Now pick the last word.'}
           </small>
         </>
-      ) : asking ? (
-        <ProofWords
-          pin={pin}
-          word={pick?.word}
-          onAsk={onAsk}
-          quote={cutting && [before ?? '', run(...cutting.pen), after ?? '']}
-          pen={pen}
-        />
       ) : (
-        <span className={isOpen || isCut ? undefined : 'clip__text'}>{penned ?? pin.text}</span>
+        <PinPreview source={pin.source} excerpt={!asking && isCut ? penned(first, last) : undefined}>
+          {asking ? (
+            <ProofWords
+              pin={pin}
+              word={pick?.word}
+              onAsk={onAsk}
+              quote={cutting && [run(0, cutting.pen[0] - 1), run(...cutting.pen), run(cutting.pen[1] + 1, words.length - 1)]}
+              pen={pen}
+            />
+          ) : (
+            <span className="clip__text">{penned(0, words.length - 1)}</span>
+          )}
+        </PinPreview>
       )}
-      {(canOpen || asking) && (
+      {(canEdit || asking) && (
         <span className="clip__tools">
-          {canOpen && (
+          {canEdit && (
             <button
               type="button"
-              aria-expanded={isOpen}
+              aria-expanded={editing}
               onClick={() => {
-                soundEngine.playCardSlide(!isOpen);
+                soundEngine.playCardSlide(!editing);
                 setStart(undefined);
-                setIsOpen(!isOpen);
+                setEditing(!editing);
               }}
             >
-              {isOpen ? 'Done' : asking && line ? 'Edit quote' : onUnderline && !line ? 'Underline' : 'The whole line'}
+              {editing ? 'Done' : line ? 'Edit quote' : 'Underline'}
               <span className="visually-hidden">: {pin.source}</span>
             </button>
           )}
@@ -176,7 +178,7 @@ export const Clip: React.FC<{
               Whole line
             </button>
           )}
-          {isOpen && onUnderline && line && (
+          {editing && onUnderline && line && (
             <button
               type="button"
               onClick={(e) => {
