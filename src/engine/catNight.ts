@@ -21,5 +21,5 @@ const ONE = [[-3, -9, -1.8], [3, 9, 1.6]] as const;
 export function pushedAside(index: number, columns: number): CSSProperties | undefined {
   const around = columns > 2 ? [1, 2, columns + 1, columns + 2] : columns === 2 ? [0, 1, 2, 3] : [1, 2];
   const push = (columns > 2 ? WIDE : columns === 2 ? TWO : ONE)[around.indexOf(index)];
-  return push && { translate: `${push[0]}px ${push[1]}px`, rotate: `${push[2]}deg` };
+  return push && ({ '--pushed': `${push[0]}px ${push[1]}px`, '--lies': `${push[2]}deg` } as CSSProperties);
 }

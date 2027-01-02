@@ -91,6 +91,7 @@ const LISTS = [
   'pinHoles',
   'rubbedOut',
   'faceDown',
+  'deskOrder',
 ] as const;
 const isList = (value: unknown) => Array.isArray(value) && value.every((item) => item != null);
 

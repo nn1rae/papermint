@@ -19,6 +19,7 @@ import {
 import type { ConfidenceTally } from '../engine/evaluator';
 import { loadIntakeBest, loadIntakeShift } from '../engine/intake';
 import { hasOtherKey, keepOtherKey } from '../engine/secrets';
+import { inOrder, loadPileOrder, savePileOrder } from '../engine/playerOrder';
 import { caseSlot, loadSavedGame } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { loadOwnStamp } from '../engine/ownStamp';
@@ -85,6 +86,7 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     enteringArchive || cases.some((c) => c.archived && c.id === lastCaseId) ? 'archive' : null
   );
   const [isEntering, setIsEntering] = useState(enteringArchive);
+  const [pileOrder, setPileOrder] = useState(loadPileOrder);
   const [hasProofs, setHasProofs] = useState(false);
   const table = useRef<HTMLDivElement>(null);
   // After the desk has settled, so that the first look at it stays quick.
@@ -153,7 +155,11 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
   const fridayDue = career.mainLeft === 0 && !friday.done && !friday.inProgress;
   // What is filed leaves the desk, and stays under its day in the week.
   const main = tiles.filter((t) => !t.caseDef.archived);
-  const unread = main.filter((t) => !t.inProgress && !finished.includes(t.caseDef));
+  const unread = inOrder(
+    main.filter((t) => !t.inProgress && !finished.includes(t.caseDef)),
+    pileOrder,
+    (t) => t.caseDef.id
+  );
   // Noor lays the next folder out. In the archive the player takes the boxes down themselves.
   const next = onDesk.length === 0 ? unread[0] : undefined;
   const pile = unread.filter((t) => t !== next);
@@ -397,6 +403,12 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
       {!isNew && inHand === 'folders' && (
         <CaseHand
           behind={<OfficeCat />}
+          onOrder={(ids) => {
+            // The one on top of the pile stays there.
+            const order = next ? [next.caseDef.id, ...ids] : ids;
+            savePileOrder(order);
+            setPileOrder(order);
+          }}
           onPutBack={(how) => {
             if (how === 'asked') document.getElementById('desk-folders')?.focus({ preventScroll: true });
             setInHand(null);

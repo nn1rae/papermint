@@ -1,6 +1,7 @@
 import { MAX_CLAUSES, tallyConfidence, type ConfidenceTally, type DebriefEvaluation } from './evaluator';
 import { readRank } from './career';
 import type { CaseSummary } from './caseSummary';
+import { inOrder, loadPileOrder } from './playerOrder';
 import { caseSlot, parseCaseSlot } from './storage';
 import type { Confidence, PlayerSubmission, ReviewProgress, VerdictChoice } from './types';
 import { listJudgements, type Judgement } from './weakSpots';
@@ -450,7 +451,7 @@ export function pickRandomCase(
 }
 
 /**
- * Follow the recommended order until the archive opens, then vary length, setting and
+ * Follow the order of the pile, which is the recommended one unless the player changed it, until the archive opens, then vary length, setting and
  * folder colour across the larger pool. A direct pick never skips an unfinished file.
  */
 export function pickNextCase(
@@ -463,7 +464,7 @@ export function pickNextCase(
   const completedSet = new Set(completedIds);
   const unfinished = pool.filter((c) => c.id !== current.id && !completedSet.has(c.id));
   if (unfinished.length === 0) return null;
-  if (unfinished.length === 1 || pool.every(c => !c.archived)) return unfinished[0];
+  if (unfinished.length === 1 || pool.every(c => !c.archived)) return inOrder(unfinished, loadPileOrder(), (c) => c.id)[0];
 
   const recentTrail = resolveRecentCases(pool, [...completedIds, current.id]);
   const completedCount = completedSet.size;

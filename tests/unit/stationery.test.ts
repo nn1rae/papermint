@@ -32,12 +32,12 @@ describe('The paper of a file', () => {
       for (const { id } of c.documents) {
         const [before, after] = [lieOf(c.id, id, false), lieOf(c.id, id, true)];
         expect(lieOf(c.id, id, false)).toEqual(before);
-        const [a, b] = [before, after].map(({ rotate }) => parseFloat(String(rotate)));
+        const [a, b] = [before, after].map((lie) => parseFloat(Object(lie)['--lies']));
         expect(Math.abs(a)).toBeLessThanOrEqual(0.8);
         expect(Math.abs(b)).toBeLessThanOrEqual(1.3);
         expect(Math.abs(a - b)).toBeGreaterThan(0.65);
         // The player's own marks stay as they were made.
-        expect({ ...after, rotate: 0 }).toEqual({ ...before, rotate: 0 });
+        expect({ ...after, '--lies': 0 }).toEqual({ ...before, '--lies': 0 });
       }
     }
   });

@@ -32,6 +32,7 @@ const FULL: Record<string, string> = {
   'papermint:active-case-id:v1': second.id,
   'papermint:friends:v1': '["light"]',
   'papermint:shelf-display:v1': JSON.stringify([first.id]),
+  'papermint:pile-order:v1': JSON.stringify([second.id, first.id]),
   'papermint:secrets:v1': '["cat"]',
   'papermint:key:v1': 'true',
   'papermint:teas:v1': '[1,4]',
@@ -178,7 +179,7 @@ describe('Backup', () => {
     const real = FakeStorage.prototype.setItem;
     let writes = 0;
     vi.spyOn(FakeStorage.prototype, 'setItem').mockImplementation(function (this: FakeStorage, k, v) {
-      if (writes++ > 8) throw new DOMException('broken');
+      if (writes++ > 9) throw new DOMException('broken');
       real.call(this, k, v);
     });
     expect(() => restoreBackup(FULL)).toThrow(/downloaded as a backup/);

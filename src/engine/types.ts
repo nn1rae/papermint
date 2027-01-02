@@ -888,4 +888,6 @@ export interface GameState {
   rubbedOut?: VerdictChoice[];
   /** Strips for the sentence that the player ruled out and turned face down. */
   faceDown?: string[];
+  /** The files in the order that the player laid them in. Missing until the player moves one. */
+  deskOrder?: string[];
 }

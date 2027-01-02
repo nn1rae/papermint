@@ -54,7 +54,7 @@ export function lieOf(caseId: string, docId: string, isRead: boolean) {
   const first = part(1) * 1.6 - 0.8;
   const lean = isRead ? first - (first < 0 ? -1 : 1) * (0.7 + part(2) * 0.6) : first;
   return {
-    rotate: `${lean.toFixed(2)}deg`,
+    '--lies': `${lean.toFixed(2)}deg`,
     '--pressed': `${(part(3) * 14 - 6).toFixed(1)}deg`,
     '--tick': `var(--tick-${1 + Math.floor(part(4) * 3)})`,
   } as CSSProperties;

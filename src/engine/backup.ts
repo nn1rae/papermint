@@ -9,6 +9,7 @@ import { FRIENDS_KEY, SHELF_DISPLAY_KEY } from './friends';
 import { INTAKE_BEST_KEY, INTAKE_SHIFT_KEY, isIntakeShift } from './intake';
 import { flag, isObject, list, mapOf, num, oneOf, shape, text, type Check } from './saveChecks';
 import { isPlaces, PLACES_PREFIX } from './places';
+import { PILE_ORDER_KEY } from './playerOrder';
 import { KEY_KEY, SECRETS_KEY } from './secrets';
 import { LAST_SEEN_KEY, parseCaseSlot, SETTINGS_KEY, SOUND_PREF_KEY, STORAGE_PREFIX } from './storage';
 import { isOwnStamp, OWN_STAMP_KEY } from './ownStamp';
@@ -133,6 +134,7 @@ const gameState = shape(
     pinHoles: list(shape(place)),
     rubbedOut: list(verdict),
     faceDown: list(text),
+    deskOrder: list(text),
   }
 );
 
@@ -199,6 +201,7 @@ const KEYS = new Map<string, (raw: string) => boolean>([
   [ACTIVE_CASE_STORAGE_KEY, (raw) => parseCaseSlot(raw) !== null],
   [FRIENDS_KEY, json(list(text))],
   [SHELF_DISPLAY_KEY, json(list(text))],
+  [PILE_ORDER_KEY, json(list(text))],
   [SECRETS_KEY, json(list(text))],
   [KEY_KEY, (raw) => raw === 'true'],
   [TEAS_KEY, json(list(num))],

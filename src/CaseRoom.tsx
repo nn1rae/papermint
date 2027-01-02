@@ -1318,6 +1318,7 @@ const CaseRoom: React.FC<CaseRoomProps> = ({
             onLiftMug={takeMug}
             onPutMugBack={putMugBack}
             onOpenDocument={(doc, targetPinId) => handleOpenDocument(doc, targetPinId ?? null)}
+            onOrderFiles={(deskOrder) => setState((prev) => ({ ...prev, deskOrder }))}
             onPickUpObject={() => {
               setHeldObject({});
               // Something left behind can be shown to people from now on.

@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type {
   CaseDefinition,
   DocumentRequestOption,
@@ -13,8 +14,10 @@ import { hasCatSlept, pushedAside } from '../engine/catNight';
 import { hasArrived, objectOnDesk } from '../engine/deskObject';
 import { isRequestListed } from '../engine/midweek';
 import { loadCompletedCaseIds, stableHash } from '../engine/caseSelector';
+import { filesInHand } from '../engine/filesInHand';
 import { prefersReducedMotion } from '../engine/motion';
 import type { Places } from '../engine/places';
+import { inOrder } from '../engine/playerOrder';
 import { pinnedPlaces, readingMinutes } from '../engine/pinRegistry';
 import { getTotalSlots } from '../engine/storage';
 import { lieOf, stationery, stickerPlace } from '../engine/stationery';
@@ -38,6 +41,8 @@ interface InvestigationDeskProps {
   onLiftMug: () => void;
   onPutMugBack: () => void;
   onOpenDocument: (doc: EvidenceDocument, targetPinId?: string | null) => void;
+  /** The player laid the files in this order. */
+  onOrderFiles: (docIds: string[]) => void;
   onPickUpObject: () => void;
   onRequestDocument: (requestId: string) => void;
   onReadEmail: () => void;
@@ -58,6 +63,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   onLiftMug,
   onPutMugBack,
   onOpenDocument,
+  onOrderFiles,
   onPickUpObject,
   onRequestDocument,
   onReadEmail,
@@ -75,8 +81,12 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
   const completedReqSet = new Set(state.completedRequestIds);
   const pinnedIds = new Set(state.pins.map((p) => p.pinId));
 
-  // Preserve case definition order strictly so document order never hints at importance
-  const unlockedDocs = caseDef.documents.filter((d) => unlockedSet.has(d.id));
+  // The case's own order, or the player's: nothing else, so the order never hints at importance
+  const unlockedDocs = inOrder(
+    caseDef.documents.filter((d) => unlockedSet.has(d.id)),
+    state.deskOrder ?? [],
+    (d) => d.id
+  );
   // A granted request keeps its place, so that the next one does not move under the pointer.
   const listedRequests = caseDef.documentRequests.filter(
     (r) => completedReqSet.has(r.id) || isRequestListed(caseDef, state, r.id)
@@ -208,6 +218,11 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
 
   // Where the cat has slept, the files around that place are pushed aside until the player picks them up.
   const papers = useRef<HTMLUListElement>(null);
+  const orderFiles = useRef(onOrderFiles);
+  useEffect(() => {
+    orderFiles.current = onOrderFiles;
+  });
+  useEffect(() => filesInHand(papers.current!, (ids) => flushSync(() => orderFiles.current(ids))), []);
   const [columns, setColumns] = useState(1);
   const catSlept = hasCatSlept(caseDef, state.slotsSpent);
   useLayoutEffect(() => {
@@ -274,7 +289,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
             </h2>
             <p className="section-subtitle">
               Every one of these looks official. Reading is free: open a file, and select a line to
-              pin it.
+              pin it. Drag the files into any order you like.
               {isFirstFullCase &&
                 ' This is a full case, so there is a lot of paper. You do not have to read it all before you start.'}{' '}
               <strong>
@@ -318,6 +333,7 @@ export const InvestigationDesk: React.FC<InvestigationDeskProps> = ({
                   type="button"
                   className={`paper paper--${doc.kind}${isOpened ? ' paper--opened' : ''}`}
                   data-doc-id={doc.id}
+                  aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
                   onClick={(e) => {
                     if (mugInHand && isOpened) onStandMug(doc.id);
                     else if ((e.target as Element).closest('.mug-mark--mug')) onLiftMug();

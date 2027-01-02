@@ -5483,15 +5483,44 @@ button.out-gap {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr));
   gap: 26px 20px;
+  /* The hand measures the places of the files from here. */
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Its turn belongs to the file, and is set in `stationery.ts`. */
+/* Its turn belongs to the file, and is set in `stationery.ts`. The style of the element is for the hand that moves it. */
 .paper-spot {
   display: grid;
   position: relative;
+  rotate: var(--lies);
+  translate: var(--pushed, none);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.paper-spot :is(img, canvas) {
+  -webkit-user-drag: none;
+}
+
+.paper-spot.is-loose {
+  z-index: 1;
+  will-change: translate, rotate, scale;
+}
+
+.paper-spot.is-held {
+  z-index: 20;
+  filter: drop-shadow(0 16px 11px rgba(2, 4, 14, 0.55));
+}
+
+.paper-spot.is-held .paper {
+  cursor: grabbing;
+}
+
+.low-graphics .paper-spot.is-held {
+  filter: none;
 }
 
 .paper {

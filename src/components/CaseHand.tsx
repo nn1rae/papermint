@@ -5,22 +5,26 @@ import { prefersReducedMotion } from '../engine/motion';
 /** The pile, held like a hand of cards in front of the desk. Nothing on the page moves for it. */
 export const CaseHand: React.FC<{
   onPutBack: (how: 'asked' | 'left') => void;
+  /** The player put the cards in this order. */
+  onOrder: (caseIds: string[]) => void;
   /** Whoever looks over the top of the cards */
   behind: React.ReactNode;
   /** One list item for each case */
   children: React.ReactNode;
-}> = ({ onPutBack, behind, children }) => {
+}> = ({ onPutBack, onOrder, behind, children }) => {
   const list = useRef<HTMLUListElement>(null);
   const hand = useRef<Hand | null>(null);
   const timer = useRef(0);
   const putBack = useRef(onPutBack);
+  const order = useRef(onOrder);
   useEffect(() => {
     putBack.current = onPutBack;
+    order.current = onOrder;
   });
 
   useLayoutEffect(() => {
     const lamp = document.querySelector<HTMLElement>('.office-desk__case .case-drawer--desk > li:last-child');
-    hand.current = holdHand(list.current!, lamp, prefersReducedMotion());
+    hand.current = holdHand(list.current!, lamp, prefersReducedMotion(), (ids) => order.current(ids));
     return () => {
       window.clearTimeout(timer.current);
       hand.current?.drop();

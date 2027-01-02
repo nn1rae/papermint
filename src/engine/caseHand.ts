@@ -33,6 +33,25 @@ export function cardAt(x: number, lefts: readonly number[], card: number, up: nu
   return Math.max(0, lefts.filter((left) => x >= left).length - 1);
 }
 
+/** The nearest of the places in the hand, for a card that is carried along it */
+export function placeAt(x: number, places: readonly number[]): number {
+  const off = places.map((place) => Math.abs(place - x));
+  return off.indexOf(Math.min(...off));
+}
+
+/**
+ * The card under a finger that slides. It starts from the card that the finger came down on, and the first
+ * and the last card come up a little before the edges, so the card that is up stays under the finger.
+ */
+export function slideTo(x: number, from: { x: number; i: number }, last: number, width: number, card: number): number {
+  const edge = card / 4;
+  const to =
+    x < from.x
+      ? from.i - (from.i * (from.x - x)) / Math.max(1, from.x - edge)
+      : from.i + ((last - from.i) * (x - from.x)) / Math.max(1, width - edge - from.x);
+  return Math.round(clamp(to, 0, last));
+}
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export interface Hand {
@@ -41,10 +60,13 @@ export interface Hand {
   drop: () => void;
 }
 
-/** Deals the cards of a list out of the pile, and lets the player run along them, lift one and carry it. */
-export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: boolean): Hand {
+/** Deals the cards of a list out of the pile, and lets the player run along them, lift one, and carry it to the lamp or to another place. */
+export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: boolean, onOrder: (caseIds: string[]) => void): Hand {
   const cards = [...list.children].filter((li): li is HTMLElement => li instanceof HTMLElement);
   const last = cards.length - 1;
+  // A finger needs no wide gap beside the card that is up, and the gap would push that card away from it.
+  const isEven = window.matchMedia('(hover: none)').matches;
+  const leftsFor = (i: number) => spread(cards.length, width, card, isEven ? -1 : i);
   let loose: Loose[] = [];
   let fan = 0;
   let lefts: number[] = [];
@@ -53,7 +75,7 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   let up = -1;
   let isLeaving = false;
   let carried: Loose | undefined;
-  let press: { x: number; y: number; aimX: number; aimY: number; touch: boolean } | undefined;
+  let press: { x: number; y: number; aimX: number; aimY: number; touch: boolean; from: number; slidAt: number; hasSlid?: boolean } | undefined;
 
   const measure = () => {
     width = list.clientWidth;
@@ -64,9 +86,11 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   };
   const lay = () => {
     window.clearTimeout(fan);
-    lefts = spread(cards.length, width, card, up);
+    lefts = leftsFor(up);
     loose.forEach((it, i) => {
-      cards[i].style.zIndex = `${i === up ? cards.length + 1 : i + 1}`;
+      // Without the gap, the cards on both sides lie lower the further away they are, so each one shows an edge.
+      const under = isEven && i > up && up >= 0 ? 2 * up - i + cards.length : i + 1;
+      cards[i].style.zIndex = `${i === up ? cards.length * 2 : under}`;
       if (it === carried) return;
       const off = i - last / 2;
       // Held in one hand, so the outer cards lie lower.
@@ -81,6 +105,14 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     if (i >= 0) soundEngine.playHandRiffle(last > 0 ? ((i / last) * 2 - 1) * 0.5 : 0);
     lay();
   };
+  /** The card that is up goes to another place, and the others make room. */
+  const moveTo = (to: number) => {
+    if (to === up) return;
+    cards.splice(to, 0, ...cards.splice(up, 1));
+    loose.splice(to, 0, ...loose.splice(up, 1));
+    raise(to);
+  };
+  const tellOrder = () => onOrder(cards.map((li) => li.querySelector<HTMLElement>('[data-case-id]')!.dataset.caseId!));
   /** Under the case on top, and no larger than it, so that nothing sticks out */
   const pilePlace = (li: HTMLElement) => {
     const [pile, here] = [lamp?.getBoundingClientRect(), list.getBoundingClientRect()];
@@ -139,13 +171,17 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     // The first tap shows what a card is, and the second opens it.
     const shows = touch && i !== up;
     raise(i);
-    press = { x: e.clientX, y: e.clientY, aimX: lefts[i], aimY: loose[i].aim.y, touch };
+    press = { x: e.clientX, y: e.clientY, aimX: lefts[i], aimY: loose[i].aim.y, touch, from: i, slidAt: along(e) };
     if (shows) window.addEventListener('pointerup', swallowClick, { once: true });
   };
   const onMove = (e: PointerEvent) => {
     if (carried && press) {
       send(carried, { x: press.aimX + e.clientX - press.x, y: press.aimY + e.clientY - press.y });
       lamp?.classList.toggle('is-lit', overLamp(e));
+      // Above the hand or below it, the card has its old place.
+      const box = list.getBoundingClientRect();
+      const isIn = !overLamp(e) && e.clientY > box.top && e.clientY < box.bottom;
+      moveTo(isIn ? placeAt(carried.aim.x, cards.map((_, i) => leftsFor(i)[i])) : press.from);
       return;
     }
     if (!press) {
@@ -153,22 +189,27 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
       return;
     }
     const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
-    if (up >= 0 && -dy > DRAG_FROM * 2 && -dy > Math.abs(dx)) {
+    if (up >= 0 && (press.touch ? -dy > DRAG_FROM * 2 && -dy > Math.abs(dx) : Math.hypot(dx, dy) > DRAG_FROM)) {
       carried = loose[up];
-      Object.assign(press, { aimX: carried.aim.x, aimY: carried.aim.y });
+      // It may have come here under a finger that slid, so the hand takes it where the finger is now.
+      if (press.touch) Object.assign(press, { x: e.clientX, y: e.clientY });
+      Object.assign(press, { aimX: carried.aim.x, aimY: carried.aim.y, from: up });
       takeHold(carried, press.x, press.y);
       send(carried, { size: 1.09 });
-    } else if (Math.abs(dx) > DRAG_FROM) {
-      // A finger goes along the cards at an even pace, however close they are.
-      raise(press.touch ? clamp(Math.floor((along(e) / width) * cards.length), 0, last) : cardAt(along(e), lefts, card, up));
-      press.x = press.touch ? press.x : e.clientX;
+    } else if (press.touch && Math.abs(dx) > DRAG_FROM) {
+      press.hasSlid = true;
+      const to = slideTo(along(e), { x: press.slidAt, i: press.from }, last, width, card);
+      // From each card the finger can go up as well, and lift it.
+      if (to !== up) Object.assign(press, { x: e.clientX, y: e.clientY });
+      raise(to);
     }
   };
   const onUp = (e: PointerEvent) => {
-    const wasTouch = press?.touch && Math.abs(e.clientX - press.x) > DRAG_FROM;
+    const from = press?.from;
+    const hasSlid = press?.hasSlid;
     press = undefined;
     if (!carried) {
-      if (wasTouch) swallowClick();
+      if (hasSlid) swallowClick();
       return;
     }
     const it = carried;
@@ -178,7 +219,9 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     if (e.type === 'pointerup' && overLamp(e)) it.el.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     else {
       soundEngine.playCardDrop();
+      if (e.type !== 'pointerup') moveTo(from!);
       lay();
+      if (up !== from) tellOrder();
     }
     // After the click above, which has to get through.
     swallowClick();
@@ -191,6 +234,10 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     const to = { ArrowRight: up + 1, ArrowLeft: up - 1, Home: 0, End: last }[e.key];
     if (to === undefined) return;
     e.preventDefault();
+    if (e.shiftKey && up >= 0) {
+      moveTo(clamp(to, 0, last));
+      return tellOrder();
+    }
     cards[clamp(to, 0, last)].querySelector('button')?.focus({ preventScroll: true });
   };
   const onResize = () => {

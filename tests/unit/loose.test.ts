@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
 import { soundEngine } from '../../src/engine/audio';
-import { cardAt, spread } from '../../src/engine/caseHand';
+import { cardAt, placeAt, slideTo, spread } from '../../src/engine/caseHand';
 import { makeLoose, moveOn, takeHold } from '../../src/engine/loose';
 import { letteringAt, pencilSides, rollPencil } from '../../src/engine/pencilRoll';
 
@@ -42,6 +42,35 @@ it('does not flicker between two cards at their edge', () => {
     let up = second;
     for (let i = 0; i < 12; i++) up = cardAt(x, spread(11, 831, 224, up), 224, up);
     expect(cardAt(x, spread(11, 831, 224, up), 224, up)).toBe(up);
+  }
+});
+
+it('finds the place for a carried card, and keeps the one it was taken from', () => {
+  for (const [count, width, card] of [[1, 300, 143], [2, 280, 143], [11, 280, 143], [11, 831, 224]]) {
+    const places = Array.from({ length: count }, (_, i) => spread(count, width, card, i)[i]);
+    places.forEach((place, i) => expect(placeAt(place, places)).toBe(i));
+    expect(placeAt(-500, places)).toBe(0);
+    expect(placeAt(5000, places)).toBe(count - 1);
+  }
+});
+
+it('keeps the card that is up under a finger that slides, and reaches every card', () => {
+  const [count, width, card] = [11, 340, 143];
+  const lefts = spread(count, width, card, -1);
+  for (let i = 0; i < count; i++) {
+    // The finger came down somewhere on the card.
+    for (const x0 of [lefts[i] + 15, lefts[i] + card / 2, lefts[i] + card - 15]) {
+      const seen = new Set<number>();
+      for (let x = 8; x <= width - 8; x++) {
+        const up = slideTo(x, { x: x0, i }, count - 1, width, card);
+        seen.add(up);
+        expect(x).toBeGreaterThan(lefts[up] - 1);
+        expect(x).toBeLessThan(lefts[up] + card + 1);
+      }
+      expect(seen).toContain(0);
+      expect(seen).toContain(count - 1);
+      expect(slideTo(x0, { x: x0, i }, count - 1, width, card)).toBe(i);
+    }
   }
 });
 
