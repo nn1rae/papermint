@@ -398,12 +398,27 @@
 }
 
 .look--2 > .paper--log {
+  --notch: 6px;
+  --stripe: 9px;
   padding: 28px 22px 26px;
-  background:
-    conic-gradient(from 135deg at 50% 0, var(--mat-hole, var(--bg-canvas)) 90deg, transparent 0) 0 0 / 12px 6px repeat-x,
-    conic-gradient(from -45deg at 50% 100%, var(--mat-hole, var(--bg-canvas)) 90deg, transparent 0) 0 100% / 12px 6px repeat-x,
-    linear-gradient(90deg, rgba(150, 40, 75, 0.28) 9px, transparent 9px),
-    var(--base);
+  background: transparent;
+  isolation: isolate;
+}
+
+/* Cut only the paper, leaving the shadow and focus outline intact. Full-height
+   tiles prevent a second row of notches when WebKit rotates the card. */
+.look--2 > .paper--log::before,
+.sheet--log.look--2 .white-sheet__body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(150, 40, 75, 0.28) var(--stripe), transparent var(--stripe)), var(--base);
+  mask-image:
+    conic-gradient(from -45deg at 50% var(--notch), transparent 90deg, #000 0),
+    conic-gradient(from 135deg at 50% calc(100% - var(--notch)), transparent 90deg, #000 0);
+  mask-size: calc(2 * var(--notch)) 100%;
+  mask-composite: intersect;
 }
 
 .look--3 > .paper--log {
@@ -677,11 +692,15 @@
   background-color: rgba(40, 110, 70, 0.17);
 }
 
+.sheet--log.look--2 {
+  background: transparent;
+}
+
 .sheet--log.look--2 .white-sheet__body {
-  background:
-    conic-gradient(from 135deg at 50% 0, var(--mat-hole) 90deg, transparent 0) 0 0 / 16px 8px repeat-x,
-    conic-gradient(from -45deg at 50% 100%, var(--mat-hole) 90deg, transparent 0) 0 100% / 16px 8px repeat-x,
-    linear-gradient(90deg, rgba(150, 40, 75, 0.28) calc(var(--edge) / 2), transparent calc(var(--edge) / 2));
+  --notch: 8px;
+  --stripe: calc(var(--edge) / 2);
+  background: transparent;
+  isolation: isolate;
 }
 
 .sheet--log.look--2 .log-row:nth-child(even) {
