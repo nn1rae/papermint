@@ -10328,7 +10328,8 @@ body:has(dialog[open]) .uv-lamp {
   will-change: transform, opacity;
 }
 
-.case-opening__face {
+/* A card that was copied has its own width already. */
+.case-opening__face > .case-folder__body {
   min-width: 240px;
 }
 

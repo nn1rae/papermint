@@ -27,12 +27,14 @@ function signedArea2(points: readonly (readonly [number, number])[]): number {
  * Adapts pitch by at most half a tooth so an exact integer count spans both axes, with shared
  * quarter-circle holes at every corner. When `hole` is passed, punches that polygon out using
  * counter-clockwise winding so even default `nonzero` fill leaves a clean aperture.
+ * `[left, top]` moves the whole outline.
  */
 export function combPerforationPath(
   width: number,
   height: number,
   pitch = DEFAULT_PITCH,
-  hole?: readonly (readonly [number, number])[]
+  hole?: readonly (readonly [number, number])[],
+  [left, top]: readonly [number, number] = [0, 0]
 ): string {
   const safePitch = pitch > 0 ? pitch : DEFAULT_PITCH;
   const nx = Math.max(2, Math.round(width / safePitch));
@@ -84,7 +86,10 @@ export function combPerforationPath(
     );
   }
 
-  return `path('${parts.join(' ')}')`;
+  const moved = left || top
+    ? parts.map((part) => part.replace(/([ML]|A\S+ \S+ 0 0 0 )(\S+) (\S+)/g, (_, draw, x, y) => `${draw}${fmt(+x + left)} ${fmt(+y + top)}`))
+    : parts;
+  return `path('${moved.join(' ')}')`;
 }
 
 let started = false;

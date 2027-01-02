@@ -1,7 +1,6 @@
 import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
 import type { CaseSummary } from '../engine/caseSummary';
-import { prefersLowGraphics } from '../engine/motion';
 import { caseSlot } from '../engine/storage';
 import { useSkip, type OpeningProps } from './CaseOpening';
 import { OutCard } from './OutCard';
@@ -40,10 +39,10 @@ function copyTin(tin: HTMLElement): HTMLElement {
 }
 
 /** When each thing happens, in ms. A box that is out already starts at the last step. */
-const CARD_AT = 400;
-const PEN_AT = 690;
-const SIGNED_AT = 1000;
-const THROUGH_AT = 1190;
+const CARD_AT = 180;
+const PEN_AT = 400;
+const SIGNED_AT = 640;
+const THROUGH_AT = 680;
 const THROUGH_MS = 640;
 /** How far above its tin the empty space starts, as .out-gap has it */
 const HEADROOM = 18;
@@ -77,8 +76,6 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
     const find = (name: string) => room.current!.querySelector<HTMLElement>(`.archive-opening__${name}`)!;
     const [gap, tin, dark] = ['gap', 'tin', 'dark'].map(find);
     const card = gap.querySelector<HTMLElement>('.out-card')!;
-    const archive = place.closest<HTMLElement>('.archive')!;
-    const page = archive.closest<HTMLElement>('#root');
     const [width, height] = [window.innerWidth, window.innerHeight];
 
     const rect = place.getBoundingClientRect();
@@ -107,7 +104,7 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
         { transform: 'none', easing: 'cubic-bezier(0.6, 0, 0.3, 1)' },
         { transform: 'scale(1.13) rotateX(-9deg)', offset: 0.36, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
         { transform: `translate(${side * width * 0.12}px, ${height - rect.top + rect.height * 2}px) scale(2.1) rotateX(-34deg) rotateZ(${side * 5}deg)` },
-      ], 0, 650);
+      ], 0, 480);
       move(card, [
         { transform: `translateY(${-from.height * 1.1}px) rotate(4deg)` },
         { transform: 'translateY(3px) rotate(-1deg)', offset: 0.82 },
@@ -129,7 +126,7 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
     say(start, () => soundEngine.playArchiveDive(isOut), 'dive');
     move(card, [{ translate: '0 0' }, { translate: `0 ${from.height}px` }], start, 260, 'cubic-bezier(0.5, 0, 0.9, 0.5)');
 
-    // The shelf and the gap grow around the same point, until the gap is wider than the screen.
+    // The gap grows until it is wider than the screen.
     const x = from.left + from.width / 2;
     const y = from.top + from.height / 2;
     const scale = 1.15 * Math.max(width / from.width, height / from.height);
@@ -138,30 +135,17 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
       { transform: `translate(${width / 2 - x}px, ${height / 2 - y}px) scale(${scale})` },
     ];
     const easing = 'cubic-bezier(0.6, 0, 0.75, 0.6)';
-    const at = archive.getBoundingClientRect();
-    // To draw the whole shelf for this takes a moment, so it waits until the pen is down and nothing moves.
-    const grow = window.setTimeout(() => {
-      if (prefersLowGraphics()) return;
-      Object.assign(archive.style, { transformOrigin: `${x - at.left}px ${y - at.top}px`, willChange: 'transform', zIndex: '1' });
-      // The large shelf would make the page longer and wider.
-      if (page) page.style.overflow = 'clip';
-      const shelf = move(archive, through, start + 60, THROUGH_MS, easing);
-      // Empty when neither has started yet.
-      if (growth.startTime !== null) shelf.startTime = growth.startTime;
-    }, isOut ? 0 : SIGNED_AT);
-    const growth = move(gap, through, start + 60, THROUGH_MS, easing);
+    // The shelf stays still: to draw all its pictures anew for this stops the page for half a second.
+    move(gap, through, start + 60, THROUGH_MS, easing);
     // The page changes as soon as nobody can see it, so that the dark is short.
-    move(dark, [{ opacity: 0 }, { opacity: 1 }], start + 60 + THROUGH_MS * 0.5, THROUGH_MS * 0.3).onfinish = () => latest.current.onDark();
+    move(dark, [{ opacity: 0 }, { opacity: 1 }], start + 60 + THROUGH_MS * 0.25, THROUGH_MS * 0.45).onfinish = () => latest.current.onDark();
 
     return () => {
-      window.clearTimeout(grow);
       moves.forEach((animation) => animation.cancel());
       cues.current.forEach((cue) => cue.cancel());
       cues.current = [];
       copy?.remove();
       place.style.opacity = '';
-      if (page) page.style.overflow = '';
-      Object.assign(archive.style, { transformOrigin: '', willChange: '', zIndex: '' });
     };
   }, [box]);
 

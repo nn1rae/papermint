@@ -3,6 +3,7 @@ import { caseNumber, folderColour } from '../engine/caseSelector';
 import { caseSlot } from '../engine/storage';
 import type { CaseSummary } from '../engine/caseSummary';
 import { soundEngine, type ScheduledCue } from '../engine/audio';
+import { combPerforationPath } from '../engine/perforation';
 import { CoverPicture } from './CoverPicture';
 
 export interface OpeningFolder {
@@ -258,7 +259,8 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
     letter.getAnimations().forEach((animation) => animation.finish());
     const rect = own.getBoundingClientRect();
     const turn = parseFloat(getComputedStyle(place).rotate) || 0;
-    const [mine, theirs] = [pictureOn(folder.card ?? face.querySelector<HTMLElement>('.case-folder__body')!), pictureOn(own)];
+    const body = face.querySelector<HTMLElement>('.case-folder__body')!;
+    const [mine, theirs] = [pictureOn(body), pictureOn(own)];
     const size = theirs.width / mine.width;
     // The edge of the small stamp, measured on the large one, when the two pictures lie on each other
     const edge = {
@@ -267,6 +269,10 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
       width: own.offsetWidth / size,
       height: own.offsetHeight / size,
     };
+    const teethOf = (el: HTMLElement) => parseFloat(getComputedStyle(el).getPropertyValue('--perforation')) || 13;
+    const [teeth, smallTeeth] = [teethOf(body), teethOf(own) / size];
+    // From here on the face has the teeth, and keeps them while it gets smaller.
+    Object.assign(body.style, { clipPath: 'none', mask: 'none' });
     const copy = copyStamp(own);
     hinged.append(copy);
     Object.assign(hinged.style, {
@@ -306,11 +312,23 @@ export const CaseOpening: React.FC<OpeningProps & { folder: OpeningFolder }> = (
     }));
     move(face, over((ms) => {
       const tucked = tuckedAt(ms);
-      const inset = [edge.top, width - edge.left - edge.width, height - edge.top - edge.height, edge.left];
-      return { clipPath: `inset(${inset.map((side) => `${(side * tucked).toFixed(2)}px`).join(' ')})`, opacity: tucked < 1 ? 1 : 0 };
+      const [w, h] = [mix(width, edge.width, tucked), mix(height, edge.height, tucked)];
+      return {
+        clipPath: combPerforationPath(w, h, mix(teeth, smallTeeth, tucked), undefined, [edge.left * tucked, edge.top * tucked]),
+        opacity: tucked < 1 ? 1 : 0,
+      };
     }));
+    // The words go first, so that the edge never cuts through them.
+    body.querySelectorAll('.case-folder__value, .case-folder__words').forEach((el) =>
+      move(el, over((ms) => ({ opacity: 1 - between(wayAt(ms), 0.02, 0.25) })))
+    );
     move(hinged, over((ms) => ({ opacity: between(tuckedAt(ms), 0.55, 1) })));
-    move(find('shade'), over((ms) => ({ opacity: 1 - tuckedAt(ms) })));
+    // It stays under the card, or its light middle looks like a second, white card.
+    move(find('shade'), over((ms) => {
+      const tucked = tuckedAt(ms);
+      const inset = [edge.top, width - edge.left - edge.width, height - edge.top - edge.height, edge.left];
+      return { inset: inset.map((side) => `${(7 + side * tucked).toFixed(2)}px`).join(' '), opacity: 1 - tucked };
+    }));
     move(place.querySelector('.case-folder'), over((ms) => ({ opacity: ms < PRESSED_AT ? 0 : 1 })));
     // The hinges and the note come last, and hold it.
     place.querySelectorAll('.brief__hinge, figcaption').forEach((el) =>

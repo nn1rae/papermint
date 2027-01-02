@@ -52,3 +52,14 @@ it('appends a counter-clockwise cutout subpath regardless of input winding', () 
     expect(area2).toBeLessThan(0);
   }
 });
+
+it('moves the whole outline without changing its shape', () => {
+  const numbers = (path: string) => [...path.matchAll(/(?:[ML]|A\S+ \S+ 0 0 0 )(\S+) ([\d.-]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+  const still = numbers(combPerforationPath(208, 268));
+  const moved = numbers(combPerforationPath(208, 268, 13, undefined, [7, 40]));
+  expect(moved).toHaveLength(still.length);
+  moved.forEach(([x, y], i) => {
+    expect(x - still[i][0]).toBeCloseTo(7);
+    expect(y - still[i][1]).toBeCloseTo(40);
+  });
+});

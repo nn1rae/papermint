@@ -172,7 +172,7 @@
   transition: translate 160ms ease-out, opacity 200ms, filter 240ms;
 }
 
-.office-desk [aria-expanded='true'] {
+.office-desk [aria-expanded='true']:not(.desk-plate) {
   opacity: 0.3;
 }
 
@@ -449,15 +449,7 @@
   display: contents;
 }
 
-.office-desk--covered .office-desk__case {
-  z-index: 3;
-  grid-row: 3;
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: min(100%, 690px);
-}
-
-/* Only the edges of the papers are in sight, so the heading is for who cannot see that. */
+/* The stamp on the case says it, so the heading is for who cannot see that. */
 .office-desk--covered section > :is(.section-title, .section-subtitle) {
   position: absolute;
   width: 1px;
@@ -474,107 +466,193 @@
   font-size: 2.1rem;
 }
 
-.office-desk--covered .desk-week {
-  grid-row: 1;
-  grid-column: 3 / -1;
-  margin-bottom: -28px;
-  rotate: 0.6deg;
-}
+/* A narrow desk shows only the edges of the papers, above the case. */
+@media (max-width: 1239px) {
+  .office-desk--covered .office-desk__case {
+    z-index: 3;
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 690px);
+  }
 
-.office-desk--covered .desk-week > span {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  min-height: 72px;
-  padding: 9px;
-}
+  .office-desk--covered .desk-week {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    margin-bottom: -28px;
+    rotate: 0.3deg;
+  }
 
-.office-desk--covered .desk-week__marks {
-  gap: 3px;
-  padding-top: 4px;
-}
+  .office-desk--covered .desk-week > span {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 72px;
+    padding: 9px;
+  }
 
-.office-desk--covered .desk-week__marks i {
-  width: 9px;
-  height: 9px;
-}
+  .office-desk--covered .desk-week__marks {
+    gap: 3px;
+    padding-top: 4px;
+  }
 
-.office-desk--covered :is(.desk-pile, .desk-pass, .desk-intake) {
-  grid-row: 2;
-  width: 100%;
-  height: 60px;
-}
+  .office-desk--covered .desk-week__marks i {
+    width: 9px;
+    height: 9px;
+  }
 
-.office-desk--covered .desk-pile {
-  z-index: 1;
-  grid-column: 1 / span 5;
-  rotate: -1.6deg;
-}
+  .office-desk--covered :is(.desk-pile, .desk-pass, .desk-intake) {
+    grid-row: 2;
+    width: 100%;
+    height: 60px;
+  }
 
-.office-desk--covered .desk-pass {
-  grid-column: 6 / span 4;
-  padding: 23px 12px 0;
-  overflow: hidden;
-  rotate: 1.4deg;
-}
+  .office-desk--covered .desk-pile {
+    z-index: 1;
+    grid-column: 1 / span 5;
+    rotate: -1.6deg;
+  }
 
-.office-desk--covered .desk-intake {
-  z-index: 1;
-  grid-column: 10 / -1;
-  padding: 13px 10px 0;
-  overflow: hidden;
-  rotate: -0.9deg;
-}
+  .office-desk--covered .desk-pass {
+    grid-column: 6 / span 4;
+    padding: 23px 12px 0;
+    overflow: hidden;
+    rotate: 1.4deg;
+  }
 
-.office-desk--covered :is(.desk-pass, .desk-intake) strong {
-  font-size: 1.12rem;
-  white-space: nowrap;
-}
+  .office-desk--covered .desk-intake {
+    z-index: 1;
+    grid-column: 10 / -1;
+    padding: 13px 10px 0;
+    overflow: hidden;
+    rotate: -0.9deg;
+  }
 
-/* The case lies over the rest of each of them. */
-.office-desk--covered :is(.desk-week small, .desk-pencil, .desk-pass strong ~ span, .desk-intake strong + span, .post-envelope__to) {
-  display: none;
-}
+  .office-desk--covered :is(.desk-pass, .desk-intake) strong {
+    font-size: 1.12rem;
+    white-space: nowrap;
+  }
 
-.office-desk--covered .post-envelope__from {
-  height: 1.25em;
-  overflow: hidden;
-}
+  /* The case lies over the rest of each of them. */
+  .office-desk--covered :is(.desk-week small, .desk-pencil, .desk-pass strong ~ span, .desk-intake strong + span, .post-envelope__to) {
+    display: none;
+  }
 
-.office-desk--covered .post-envelope__state {
-  top: 35px;
-  bottom: auto;
-}
+  .office-desk--covered .post-envelope__from {
+    height: 1.25em;
+    overflow: hidden;
+  }
 
-.office-desk--covered .desk-pile__empty {
-  place-content: start center;
-  padding-top: 10px;
-  /* The days lie behind the tray. */
-  background: #131a3c;
-  font-size: 1rem;
-  line-height: 1.2;
-}
+  .office-desk--covered .post-envelope__state {
+    top: 35px;
+    bottom: auto;
+  }
 
-/* It hangs beside the buttons, and the cat needs that place once the pile is gone. */
-.office-desk--covered .desk-plate {
-  z-index: 4;
-  grid-row: 4;
-  grid-column: 8 / -1;
-  margin-top: -42px;
-}
+  .office-desk--covered .desk-pile__empty {
+    place-content: start center;
+    min-height: 72px;
+    padding-top: 10px;
+    /* The days lie behind the tray. */
+    background: #131a3c;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
 
-.office-desk--covered:has(.office-cat) .desk-plate {
-  margin-top: 12px;
-}
+  /* It hangs beside the buttons, and the cat needs that place once the pile is gone. */
+  .office-desk--covered .desk-plate {
+    z-index: 4;
+    grid-row: 4;
+    grid-column: 8 / -1;
+    margin-top: -42px;
+  }
 
-@media (hover: hover) {
-  .office-desk--covered :is(.desk-pile, .desk-pass, .desk-week, .desk-intake):is(button):hover {
-    translate: 0 -9px;
+  .office-desk--covered:has(.office-cat) .desk-plate {
+    margin-top: 12px;
+  }
+
+  @media (hover: hover) {
+    .office-desk--covered :is(.desk-pile, .desk-pass, .desk-week, .desk-intake):is(button):hover {
+      translate: 0 -9px;
+    }
+  }
+
+  .office-desk--covered .desk-pass-spot {
+    display: contents;
   }
 }
 
-.office-desk--covered .desk-pass-spot {
-  display: contents;
+/* A wide desk has room beside the case, so each paper shows its whole face there. */
+@media (min-width: 1240px) {
+  .office-desk--covered {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 690px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 22px 26px;
+    padding: 26px 30px 24px;
+  }
+
+  .office-desk--covered .office-desk__case {
+    z-index: 3;
+    grid-row: 2 / span 2;
+    grid-column: 2;
+  }
+
+  .office-desk--covered .desk-week {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .office-desk--covered .desk-pile {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    rotate: -1.4deg;
+  }
+
+  /* The pass lies below it, and must stay beside the case. */
+  .office-desk--covered .post-envelope__to {
+    display: none;
+  }
+
+  .office-desk--covered .post-envelope__from {
+    max-height: 5em;
+    overflow: hidden;
+  }
+
+  /* The case lies on the edge of these two. */
+  .office-desk--covered .desk-pass-spot {
+    grid-row: 3;
+    grid-column: 1;
+    width: calc(100% + 44px);
+  }
+
+  .office-desk--covered .desk-pass-spot:has(.is-loose) {
+    z-index: 18;
+  }
+
+  .office-desk--covered .desk-pass {
+    rotate: -1.2deg;
+  }
+
+  .office-desk--covered .desk-pencil {
+    right: 62px;
+  }
+
+  .office-desk--covered .desk-intake {
+    grid-row: 2;
+    grid-column: 3;
+    width: calc(100% + 44px);
+    min-height: 112px;
+    margin: 12px 0 0 -44px;
+    padding-left: 62px;
+    align-content: start;
+    text-wrap: balance;
+    justify-self: start;
+  }
+
+  .office-desk--covered .desk-plate {
+    grid-row: 3;
+    grid-column: 3;
+  }
 }
 
 /* ---------- Noor's parcel, beside the shelf ---------- */
