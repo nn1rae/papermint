@@ -1510,7 +1510,7 @@ const SCENES: SceneDef[] = [
     description: 'Stamp lifts off grid (0 ms, sheen 160 ms) → camera dives through hole (240 ms, pass-through ~930 ms) → 3 files slide out (960/1030/1100 ms)',
     events: [
       { atMs: 0, label: 'Stamp lifts', play: (e) => e.playCaseLift() },
-      { atMs: 240, label: 'Camera dive', play: (e) => e.playFolderOpen() },
+      { atMs: 200, label: 'Letter in, stamp down', play: (e) => e.playFolderOpen() },
       { atMs: 938, label: 'Pass hole' },
       { atMs: 960, label: 'Files slide' },
     ],

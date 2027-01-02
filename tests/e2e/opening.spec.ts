@@ -105,3 +105,25 @@ test('a button of the brief works on the first click as soon as it is in sight',
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+for (const width of [390, 871]) {
+  test(`${width}px wide: the chosen stamp lands exactly where the letter has it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const chosen = page.locator('[data-case-id]').first();
+    await chosen.click();
+    // Its place on the desk is empty, so there is only one of it.
+    await expect(chosen).toHaveCSS('opacity', '0');
+    await page.locator('.case-opening.is-ready').waitFor();
+    await pauseAnimations(page);
+    // Pressed down, a moment before the real one takes over
+    await page.evaluate(() => document.getAnimations().forEach((animation) => {
+      animation.currentTime = 609;
+    }));
+    const [flown, own] = await Promise.all(['.case-opening__hinged .case-folder__body', '.brief__stamp .case-folder__body']
+      .map((stamp) => page.locator(stamp).boundingBox()));
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(flown![side] - own![side])).toBeLessThan(2);
+    await page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
+    await expect(page.locator('.case-opening, .case-opening-desk')).toHaveCount(0);
+  });
+}

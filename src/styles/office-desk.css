@@ -294,13 +294,40 @@
   display: block;
   padding: 26px max(20px, calc(50% - 630px)) 0;
   background: linear-gradient(transparent, rgba(7, 10, 28, 0.88) 74px);
-  transition: transform 240ms cubic-bezier(0.4, 0, 0.6, 1), opacity 200ms ease-out;
 }
 
-.in-hand.case-hand.is-opening {
-  opacity: 0;
-  transform: translateY(130px);
+/* The cards come out from under the case on top, and go back there. */
+.office-desk__case.is-over-hand {
+  position: relative;
+  z-index: 31;
+}
+
+/* Prints the pictures of the pile before the player takes it, out of sight. */
+.pile-proofs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 200px;
+  visibility: hidden;
   pointer-events: none;
+}
+
+.pile-proofs > * {
+  position: absolute;
+  width: 100%;
+  /* The ink of the stamps, or the prints would not be theirs. */
+  color: var(--print);
+}
+
+/* The desk comes back into the light after a case. */
+.home:has(> .office-desk) {
+  animation: desk-returns 200ms ease-out;
+}
+
+@keyframes desk-returns {
+  from {
+    opacity: 0.5;
+  }
 }
 
 .case-hand__top {

@@ -3,6 +3,9 @@ import { DRAG_FROM, letGo, makeLoose, send, swallowClick, takeHold, type Loose }
 
 /** Every card keeps at least this much of itself in sight. */
 const EDGE = 11;
+/** How long the cards take to come out from under the case on top, and to go back */
+const DEAL_MS = 620;
+const GATHER_MS = 380;
 
 /** How far each card starts from the left. The one that is up has the room to show all of itself. */
 export function spread(count: number, width: number, card: number, up: number): number[] {
@@ -71,14 +74,24 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
     if (i >= 0) soundEngine.playHandRiffle(last > 0 ? ((i / last) * 2 - 1) * 0.5 : 0);
     lay();
   };
-  const pilePlace = () => {
+  /** Under the case on top, and no larger than it, so that nothing sticks out */
+  const pilePlace = (li: HTMLElement) => {
     const [pile, here] = [lamp?.getBoundingClientRect(), list.getBoundingClientRect()];
-    return pile ? { x: pile.left - here.left + (pile.width - card) / 2, y: pile.top - here.top } : { x: (width - card) / 2, y: 0 };
+    if (!pile) return { x: (width - card) / 2, y: 0, size: 1 };
+    return {
+      x: pile.left - here.left + (pile.width - card) / 2,
+      y: pile.top - here.top + (pile.height - li.offsetHeight) / 2,
+      size: Math.min(1, (pile.height * 0.94) / li.offsetHeight, (pile.width * 0.94) / card),
+    };
   };
+  const desk = lamp?.closest('.office-desk__case');
+  const slideUnder = (isUnder: boolean) => desk?.classList.toggle('is-over-hand', isUnder);
 
   measure();
-  const from = pilePlace();
-  loose = cards.map((li, i) => Object.assign(makeLoose(li, from), { wait: i * 0.026 }));
+  const places = cards.map(pilePlace);
+  loose = cards.map((li, i) => Object.assign(makeLoose(li, places[i]), { wait: i * 0.026 }));
+  slideUnder(!isStill);
+  const outside = window.setTimeout(() => slideUnder(false), DEAL_MS);
   lay();
   soundEngine.playCardsTidy();
 
@@ -167,14 +180,17 @@ export function holdHand(list: HTMLElement, lamp: HTMLElement | null, isStill: b
   return {
     gather: () => {
       soundEngine.playHandGather(isStill);
-      const place = pilePlace();
+      window.clearTimeout(outside);
+      slideUnder(!isStill);
       loose.forEach((it, i) => {
         it.wait = i * 0.014;
-        send(it, { ...place, turn: 0, size: 1 });
+        send(it, { ...pilePlace(cards[i]), turn: 0 });
       });
-      return isStill ? 0 : 300;
+      return isStill ? 0 : GATHER_MS;
     },
     drop: () => {
+      window.clearTimeout(outside);
+      slideUnder(false);
       lamp?.classList.remove('is-lit');
       list.removeEventListener('pointerdown', onDown);
       list.removeEventListener('pointerleave', onLeave);

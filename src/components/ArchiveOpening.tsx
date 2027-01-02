@@ -149,9 +149,9 @@ export const ArchiveOpening: React.FC<OpeningProps & { box: OpeningBox }> = ({ b
       // Empty when neither has started yet.
       if (growth.startTime !== null) shelf.startTime = growth.startTime;
     }, isOut ? 0 : SIGNED_AT);
-    move(dark, [{ opacity: 0 }, { opacity: 1 }], start + 60 + THROUGH_MS * 0.6, THROUGH_MS * 0.4);
     const growth = move(gap, through, start + 60, THROUGH_MS, easing);
-    growth.onfinish = () => latest.current.onDark();
+    // The page changes as soon as nobody can see it, so that the dark is short.
+    move(dark, [{ opacity: 0 }, { opacity: 1 }], start + 60 + THROUGH_MS * 0.5, THROUGH_MS * 0.3).onfinish = () => latest.current.onDark();
 
     return () => {
       window.clearTimeout(grow);

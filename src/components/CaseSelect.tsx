@@ -85,7 +85,13 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
     enteringArchive || cases.some((c) => c.archived && c.id === lastCaseId) ? 'archive' : null
   );
   const [isEntering, setIsEntering] = useState(enteringArchive);
+  const [hasProofs, setHasProofs] = useState(false);
   const table = useRef<HTMLDivElement>(null);
+  // After the desk has settled, so that the first look at it stays quick.
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setHasProofs(true), 700);
+    return () => window.clearTimeout(timer);
+  }, []);
   React.useEffect(() => {
     if (deliverOutstandingMail(cases)) setInbox(readInbox(cases));
   }, [cases]);
@@ -406,6 +412,16 @@ export const CaseSelect: React.FC<CaseSelectProps> = ({
             </li>
           ))}
         </CaseHand>
+      )}
+
+      {!isNew && hasProofs && (
+        <div className="pile-proofs" aria-hidden="true">
+          {pile.map(({ caseDef, folder }) => (
+            <span key={caseDef.id} className={`color-tile--${folder}`}>
+              <CoverPicture caseId={caseDef.id} solved={false} />
+            </span>
+          ))}
+        </div>
       )}
 
       {!isNew && inHand && inHand !== 'folders' && (

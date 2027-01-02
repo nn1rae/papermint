@@ -83,6 +83,20 @@ function show(canvas: HTMLCanvasElement, picture: CachedPrint) {
   canvas.classList.add('is-printed');
 }
 
+/** What a print shows, without its size */
+const subjectOf = (canvas: HTMLCanvasElement, { art, viewBox, turn = 4, foil = false }: EngravingProps) =>
+  [turn, foil, getComputedStyle(canvas).color, viewBox, readDrawing(art)].join('|');
+
+/** The same picture from another size, until its own is ready, so that a stamp is never blank twice. */
+function standIn(canvas: HTMLCanvasElement, props: EngravingProps) {
+  const subject = `|${subjectOf(canvas, props)}`;
+  const key = [...prints.keys()].reverse().find((k) => k.endsWith(subject));
+  if (!key) return;
+  // It was there before, so it does not fade in.
+  canvas.style.transition = 'none';
+  show(canvas, prints.get(key)!);
+}
+
 /** Rasterizes an SVG fragment into a decoded Image without blocking on a shared canvas. */
 async function decodeSvg(art: string, view: number[], width: number, height: number, rough = 1) {
   const [w, h] = [Math.ceil(width / rough), Math.ceil(height / rough)];
@@ -166,7 +180,7 @@ async function print(
   if (!width || !height) return;
   const art = readDrawing(drawing);
   const colour = getComputedStyle(canvas).color;
-  const key = [width, height, sharpness, turn, foil, colour, viewBox, art].join('|');
+  const key = [width, height, sharpness, subjectOf(canvas, { art: drawing, viewBox, turn, foil })].join('|');
   const ready = recallPrint(key);
   if (ready) {
     show(canvas, ready);
@@ -340,6 +354,7 @@ export const Engraving: React.FC<EngravingProps> = ({ art, viewBox, turn, foil, 
       if (size === wanted && (started || drawer.has(canvas))) return;
       wanted = size;
       started = false;
+      if (width && height && !canvas.classList.contains('is-printed')) standIn(canvas, { art, viewBox, turn, foil });
       const draw = () => {
         started = true;
         const stale = () => gone || wanted !== size;

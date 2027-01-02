@@ -249,7 +249,7 @@ function tinSlideSpec(): LayerBufferSpec {
   };
 }
 
-/** Accelerating dark wooden-shelf gap rush for ArchiveOpening dive (counterpart to stampPassSpec). */
+/** Accelerating dark wooden-shelf gap rush for ArchiveOpening dive. */
 function archiveGapRushSpec(): LayerBufferSpec {
   return {
     key: 'sec:archive-gap-rush-v1',
